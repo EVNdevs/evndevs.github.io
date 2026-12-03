@@ -1,0 +1,45 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "sort-by-sight/level-1.v1.json",
+   "id": "sort-by-sight-1",
+   "version": 1,
+   "sha256": "a8ac353754c19b12330e8221a8bef076c6b9d889e26e89161dbcf066c7e70182",
+   "current": true,
+   "title": "Sort by sight · Level 1: The training light",
+   "limit": 853.5,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "sort-by-sight/level-2.v1.json",
+   "id": "sort-by-sight-2",
+   "version": 1,
+   "sha256": "07d9ecfdd57b3ca74eca9120e92e822b394d73880c13fb52ac7e4d56d430fc4d",
+   "current": true,
+   "title": "Sort by sight · Level 2: The hidden light",
+   "limit": 853.5,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "sort-by-sight/level-3.v1.json",
+   "id": "sort-by-sight-3",
+   "version": 1,
+   "sha256": "36e1c4ba2e81754747bc702cd61774c79e142f3e5145137de74796326b4fe074",
+   "current": true,
+   "title": "Sort by sight · Level 3: Objects you have not seen",
+   "limit": 853.5,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  }
+ ]
+}

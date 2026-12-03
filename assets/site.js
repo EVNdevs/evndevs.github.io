@@ -544,9 +544,26 @@
   function scrollToSlug(slug, doc) {
     var target = slug ? document.getElementById(slug) : null;
     if (target) { target.scrollIntoView(); window.scrollBy(0, -8); return; }
+    var fwd = slug && HEADING_FORWARDS.hasOwnProperty(doc) && HEADING_FORWARDS[doc].hasOwnProperty(slug) && HEADING_FORWARDS[doc][slug];
+    if (fwd) { location.replace(location.href.split('#')[0] + '#/' + doc + '/' + fwd); return; }
     window.scrollTo(0, 0);
     if (MOVED_MAPS[doc] && slug) { forwardMoved(slug, doc); }
   }
+
+  /* SITE-29 (#103): a heading shortened to two to five words keeps its old route - #/<route>/<old slug> is replaced by
+     #/<route>/<new slug> (an old slug is never a heading now, so this runs only on a miss). scripts/test_site_routes.js
+     checks every entry lands on a heading of its document and that no old slug is one. */
+  var HEADING_FORWARDS = {
+    blocks: {
+      'robot-a-drive-base-two-wheel-motors-driven-together': 'robot-a-drive-base',
+      'sensors-the-evn-standard-peripherals-you-read': 'sensors-standard-peripherals',
+      'helper-functions-at-the-top-of-the-program': 'helper-functions'
+    },
+    calibration: {
+      'from-the-board-view-with-the-map-of-directions': 'from-the-board-view-map',
+      'advanced-reading-the-bars-auto-exposure-and-the-camera-controls': 'advanced-bars-exposure-camera-controls'
+    }
+  };
 
   /* #/api/<slug> of the one-page API reference (older extension builds, bookmarks): the heading is in a
      part now, so the route is replaced by that part's. #/getting-started/<slug> of the one-page Getting
@@ -2108,7 +2125,8 @@
                      REPORT_URL: REPORT_URL, renderMarkdown: renderMarkdown,
                      assignIds: assignIds, renderCallouts: renderCallouts, prepareTables: prepareTables,
                      addCopyButtons: addCopyButtons, markScrollers: markScrollers, indexDoc: indexDoc,
-                     buildIndex: buildIndex, search: search, snippet: snippet, routeOf: routeOf };
+                     buildIndex: buildIndex, search: search, snippet: snippet, routeOf: routeOf,
+                     HEADING_FORWARDS: HEADING_FORWARDS };
 
   /* ---- go ----------------------------------------------------------------------------------------- */
 

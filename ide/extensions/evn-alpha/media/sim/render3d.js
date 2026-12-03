@@ -331,21 +331,25 @@ void main() {
     /* A course's prints (docs/COURSE_CONTENT_DESIGN.md §4, CC-6; src/sim/course/prints.ts says the file's words and the
      * frame): generated patterns, never image files. printCells is the pattern's grid of cells, row 0 at the top, column 0
      * at the left, 1 white: an ArUco tag's 6 x 6 (its black border, then OpenCV's DICT_4X4_50 marker from
-     * media/sim/aruco_4x4_50.js - rotation 0 is a row's first 2 bytes, most significant bit first, row-major), a
+     * media/sim/aruco_4x4_50.js - rotation 0 is a row's first 2 bytes, most significant bit first, row-major), an AprilTag
+     * 36h11's 8 x 8 (media/sim/apriltag_36h11.js, the same way, 5 bytes), a
      * checkerboard's squares (the top-left black), or a board of dots (`dots`: each cell a black dot half its pitch across);
      * null for a pattern this file does not know or an ArUco id the table lacks (the loader refuses both). */
     const PRINT_PROUD = 0.2;
     function printCells(pattern) {
-        let m = /^aruco-4x4-50:(\d+)$/.exec(pattern);
+        // lane g104 l7 (OQ 1854 (ii) (a)): an AprilTag 36h11 print, OpenCV's DICT_APRILTAG_36h11 from
+        // media/sim/apriltag_36h11.js, 8 x 8 cells with its black border: rotation 0 its first 5 bytes, whose last holds
+        // bits 32-35 in its low 4 (OpenCV's getBitsFromByteList), so `w` is a byte's bit count
+        let m = /^(aruco-4x4-50|apriltag-36h11):(\d+)$/.exec(pattern);
         if (m) {
-            const D = root.EVNAruco4x4_50, hx = D && D.bytes[Number(m[1])];
+            const D = m[1] === 'aruco-4x4-50' ? root.EVNAruco4x4_50 : root.EVNApril36h11, hx = D && D.bytes[Number(m[2])];
             if (!hx) { return null; }
-            const n = D.markerSize, cells = [];
+            const n = D.markerSize, cells = [], last = (n * n - 1) >> 3;
             for (let r = 0; r < n + 2; r++) {
                 const row = [];
                 for (let c = 0; c < n + 2; c++) {
-                    const k = (r - 1) * n + (c - 1);
-                    row.push(r >= 1 && r <= n && c >= 1 && c <= n ? (parseInt(hx.substr(2 * (k >> 3), 2), 16) >> (7 - (k & 7))) & 1 : 0);
+                    const k = (r - 1) * n + (c - 1), w = (k >> 3) < last ? 8 : n * n - 8 * last;
+                    row.push(r >= 1 && r <= n && c >= 1 && c <= n ? (parseInt(hx.substr(2 * (k >> 3), 2), 16) >> (w - 1 - (k & 7))) & 1 : 0);
                 }
                 cells.push(row);
             }
@@ -399,9 +403,11 @@ void main() {
             const alpha = g.alpha === undefined ? 1 : g.alpha;
             if (nv !== g.n || ni % 3 || !/^#[0-9a-f]{6}$/i.test(g.color) || !(alpha > 0 && alpha <= 1)) { throw new Error('a malformed group'); }
             // a textured group (OQ 496: the board's art): `uv` uint16 per vertex (u, v x 65535; v 0 the image's bottom row, as
-            // texture() uploads it flipped) and `tex` its texture in m.textures
+            // texture() uploads it flipped) and `tex` its texture in m.textures: an integer index (a string "0" would find the
+            // texture here and match no group's in setModels) and the group opaque (the translucent pass draws no texture) -
+            // else the group is malformed, never silently left undrawn (review simdefaults r3 N5; the converter writes neither)
             const UV = g.uv !== undefined ? bytes(g.uv) : null;
-            if (UV && (UV.byteLength !== nv * 4 || !Array.isArray(m.textures) || !m.textures[g.tex])) { throw new Error('a malformed textured group'); }
+            if (UV && (UV.byteLength !== nv * 4 || !Number.isInteger(g.tex) || alpha < 1 || !Array.isArray(m.textures) || !m.textures[g.tex])) { throw new Error('a malformed textured group'); }
             const out = new Array(ni * 8);
             const v = (k) => { if (k >= nv) { throw new Error('an index out of range'); } return [P.getInt16(6 * k, true) * q, P.getInt16(6 * k + 2, true) * q, P.getInt16(6 * k + 4, true) * q]; };
             const nt = ni / 3, idx = new Array(ni), fa = new Array(nt), fu = new Array(nt), at = Array.from({ length: nv }, () => []);
@@ -636,7 +642,7 @@ void main() {
         }
 
         /** the paint of a rect of the floor (the pieces given, or every piece) drawn into a canvas */
-        paintCanvas(rect, pieces, px) {
+        paintCanvas(rect, pieces, px, pictures) {
             const [x0, y0, x1, y1] = rect;
             let w = Math.max(2, Math.min(4096, Math.round((x1 - x0) * px))), h = Math.max(2, Math.min(4096, Math.round((y1 - y0) * px)));
             // WebGL 1 has mipmaps for power-of-two textures only: a camera's paint is drawn at the next power of two
@@ -660,6 +666,8 @@ void main() {
                 if (p.kind === 'fill') { c.fill(); } else { c.stroke(); }
                 c.restore();
             }
+            // OQ 2392 (b): the pictures printed on the floor's squares, over the paint (media/junior/floor_pictures.js)
+            if (pictures && self.evnFloorPictures) { self.evnFloorPictures.paintAll(c, pictures); }
             return cv;
         }
 
@@ -730,7 +738,7 @@ void main() {
                 this.cells(t, b[0], b[1], b[2], b[3], () => 0);
                 // (G2.3: without the lights - each is its own quad, below - so a light's change bakes nothing again; P0c-3t-1
                 // (P0C3T §6): without the paint on a terrain piece, drawn on the piece's top by terrainPieces)
-                this.statics.push({ mesh: new Mesh(gl, t), tex: this.texture(this.paintCanvas(b, geom.paint.filter((p) => p.light === undefined && p.on === undefined), k)) });
+                this.statics.push({ mesh: new Mesh(gl, t), tex: this.texture(this.paintCanvas(b, geom.paint.filter((p) => p.light === undefined && p.on === undefined), k, geom.pictures)) });
                 this.terrainPieces(geom);
             } else {
                 this.statics.push({ mesh: new Mesh(gl, fl), color: hex('#d9dadc') });
@@ -1293,6 +1301,28 @@ void main() {
             this.draw(vp, m, color, { mesh: this.cyl });
         }
 
+        /** Junior's sides (wristband.js parts3d: { panels, mark, shape, colour, markColour }, the robot's frame) at the
+         *  robot's matrix `base`. The mark is a thin box textured with the shape: on its outer (-y) face the texture's u runs
+         *  forward and v up, so the shape stands upright and unmirrored seen from the robot's right. Its texture is drawn
+         *  once per shape and colour; with no Path2D (an old worker) the mark is a plain square of the mark's colour. */
+        juniorSides(vp, base, sd) {
+            const box = (p, color, opts) => this.draw(vp, M4.chain(base, M4.trans(p.x, p.y, p.z), M4.scale(p.sx, p.sy, p.sz)), hex6(color), Object.assign({ mesh: this.box }, opts));
+            for (const p of sd.panels || []) { box(p, p.colour); }
+            if (!sd.mark || !sd.shape) { return; }
+            const key = `${sd.shape.id}|${sd.colour}|${sd.markColour}|${sd.shape.d}`;
+            if (!this.markTex) { this.markTex = new Map(); }
+            let tex = this.markTex.get(key);
+            if (tex === undefined && this.gl && typeof Path2D === 'function') {
+                const PX = 64, cv = this.canvas2d(PX, PX), c = cv.getContext('2d'), k = (PX * 0.8) / sd.shape.box;
+                c.fillStyle = sd.colour; c.fillRect(0, 0, PX, PX);
+                c.setTransform(k, 0, 0, k, PX * 0.1, PX * 0.1);
+                c.fillStyle = sd.markColour; c.fill(new Path2D(sd.shape.d), 'evenodd');
+                tex = this.texture(cv);
+                this.markTex.set(key, tex);
+            }
+            box(sd.mark, sd.markColour, tex ? { tex } : {});
+        }
+
         /** a model's meshes at model matrix m (one draw per colour); a translucent group (alpha < 1: the board's shield) kept
          *  for the end of the frame, drawn after everything opaque with depth writes off so what is behind it shows */
         drawModel(vp, m, model) {
@@ -1344,6 +1374,9 @@ void main() {
             }
             // the caster
             part(b.caster, 0, 8, 8, 8, 8, '#9aa0a6', this.cyl, [M4.rx(Math.PI / 2)]);
+            // Junior's sides (docs/curriculum/JR_DESIGN.md JD-2, JR4; media/junior/wristband.js parts3d, which sim.js body3()
+            // puts in the body): the right panel red, the left blue, the wristband's shape on the right panel's outer face
+            if (b.sides) { this.juniorSides(vp, base, b.sides); }
             // the colour sensors, lit by what they read
             const tcs = this.model('colour_sensor');
             for (const c of hw.colorSensors) {

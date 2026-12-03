@@ -1,0 +1,156 @@
+{
+ "format": "evn-course/1",
+ "id": "robot-vacuum-3",
+ "challenge": "robot-vacuum",
+ "level": 3,
+ "version": 1,
+ "module": "G2.2",
+ "title": "Robot vacuum · Level 3: The sofa and the chair",
+ "brief": "The bumper robot starts anywhere free in a 1800 x 1200 mm room with walls 100 mm high, at any heading; the level fixes the robot. A sofa 500 x 300 mm, 150 mm high, stands in the middle of the room and a chair 300 x 300 mm against the east wall. 30 of the floor's 150 mm squares are dusty, somewhere new every run (never under the furniture). A dusty square is cleaned when the robot's body passes over its centre; a square under the start is cleaned by leaving it and coming back. The run ends when the program ends or at 60 s: there is no finish line, the most dust wins. 90 x (squares cleaned / 30) points, plus 10 if the robot was never stuck (never more than 2 s on end pushing on a wall or furniture without moving). Pass: mean 60 or more over 5 runs, 4 of them never stuck.",
+ "field": {
+  "random": [
+   {
+    "name": "dust",
+    "draw": "cells-v1",
+    "n": 30,
+    "box": [
+     0,
+     0,
+     1800,
+     1200
+    ],
+    "cell": 150,
+    "except": [
+     [
+      650,
+      450,
+      1150,
+      750
+     ],
+     [
+      1500,
+      450,
+      1800,
+      750
+     ]
+    ]
+   }
+  ],
+  "arena": {
+   "size": [
+    1800,
+    1200
+   ],
+   "startBox": [
+    0,
+    0,
+    1800,
+    1200
+   ],
+   "startPaint": false,
+   "goal": null,
+   "obstacles": [
+    {
+     "name": "sofa",
+     "x": 900,
+     "y": 600,
+     "w": 500,
+     "d": 300,
+     "h": 150,
+     "color": "#7a5230"
+    },
+    {
+     "name": "chair",
+     "x": 1650,
+     "y": 600,
+     "w": 300,
+     "d": 300,
+     "h": 150,
+     "color": "#9a6b3f"
+    }
+   ],
+   "areas": [
+    {
+     "group": "dusty",
+     "from": "dust",
+     "rect": [
+      -75,
+      -75,
+      75,
+      75
+     ],
+     "paint": "grey"
+    }
+   ],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 150
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "base": "bumper"
+ },
+ "start": {
+  "nominal": {
+   "x": 150,
+   "y": 150,
+   "heading": 45
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 180
+  },
+  "draw": "free-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 5
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 60,
+  "goal": "footprintInside",
+  "final": "runEnd",
+  "end": "goal",
+  "cover": {
+   "group": "dusty",
+   "timeAt": 20
+  },
+  "events": [
+   "stuck"
+  ]
+ },
+ "constants": {},
+ "score": {
+  "run": "round(90 * covered / 30 + if(stuckMaxS <= 2, 10, 0), 1)",
+  "summary": "round(sum(r in runs: r.points) / count(r in runs: true), 1)",
+  "values": {
+   "cleaned": {
+    "value": "round(sum(r in runs: r.covered) / n, 1)",
+    "unit": "squares"
+   },
+   "neverStuck": {
+    "value": "count(r in runs: r.stuckMaxS <= 2)",
+    "unit": "runs"
+   }
+  }
+ },
+ "pass": "score >= 60 & neverStuck >= 0.8 * n",
+ "sources": [
+  {
+   "doc": "docs/curriculum/G02.md",
+   "where": "G2.2 Bump and turn: the robot (the bumper robot) and the Challenge - Robot vacuum paragraph, level table and scoring (level 3)"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+   "where": "§15.1 kernel.events stuck, §15.2 kernel.cover and cells-v1 (its example: the sofa's except rect), §13.2 free-v1 (G2.2 L3's room)"
+  },
+  {
+   "doc": "docs/session/2026-11-15_w13-cur-a/g22/DESIGN.md",
+   "where": "the places the record leaves open (the chair's wall), the references"
+  }
+ ]
+}

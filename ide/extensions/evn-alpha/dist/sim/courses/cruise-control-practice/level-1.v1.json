@@ -1,0 +1,156 @@
+{
+  "format": "evn-course/1",
+  "id": "cruise-control-practice-1",
+  "challenge": "cruise-control-practice",
+  "level": 1,
+  "version": 1,
+  "module": "G7.3",
+  "title": "Cruise control practice · Level 1: The held start",
+  "brief": "Practice for Cruise control (G7.3.6's held start), not scored for a pass. Cruise control Level 1's straight lane 3000 x 400 mm between two red no-go strips, and its start. For the first 3.00 s after Run a hand holds the robot back: a steady 6.6 N pushing it backwards, its tyres pressed down to twice their grip. The class robot at full power on both wheels stays put, its wheels scrabbling at about 105 mm/s; a robot pushing less is pushed back. At 3.00 s the hand lets go and the grip is the lane's own again. Hold 200 mm/s along the lane with dc() only (no DriveBase, no run(), drive() or other controlled move on motors 1-2). The course measures the robot's true forward speed along the lane every 10 ms from 3.00 s (the release) to 9.00 s after Run, both included (601 samples), and scores each run max(0, 100 - 2 x MAE), MAE the mean |v - 200| in mm/s. A run that puts a wheel on a red strip, calls a controlled move or ends before 9.00 s scores 0 and does not finish. Starts vary by +-30 mm and +-2 deg. The class robot, fixed. Measured: a PI loop at Kp 0.5, Ki 5 scores 0 without an anti-windup rule (MAE 52.5 mm/s: the surge after the release) and 83.8 with the clamping rule (MAE 8.1).",
+  "field": {
+    "arena": {
+      "size": [
+        3000,
+        600
+      ],
+      "startBox": [
+        150,
+        120,
+        450,
+        480
+      ],
+      "goal": null,
+      "obstacles": [],
+      "areas": [
+        {
+          "name": "edgeS",
+          "rect": [
+            0,
+            0,
+            3000,
+            100
+          ],
+          "paint": "red",
+          "noGo": true
+        },
+        {
+          "name": "edgeN",
+          "rect": [
+            0,
+            500,
+            3000,
+            600
+          ],
+          "paint": "red",
+          "noGo": true
+        }
+      ],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    }
+  },
+  "robot": {
+    "rule": "fixed"
+  },
+  "start": {
+    "nominal": {
+      "x": 300,
+      "y": 300,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 30,
+      "heading": 2
+    },
+    "draw": "lane-v1",
+    "lane": {
+      "x": [
+        270,
+        330
+      ]
+    }
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 10,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "noGo": "wheels",
+    "sample": {
+      "signal": {
+        "of": "chassis",
+        "q": "vAlong",
+        "axisDeg": 0
+      },
+      "everyMs": 10,
+      "windows": [
+        {
+          "fromS": 3,
+          "toS": 9,
+          "ref": 200
+        }
+      ],
+      "stats": [
+        "mae"
+      ]
+    },
+    "program": {
+      "noMove": [
+        1,
+        2
+      ]
+    }
+  },
+  "constants": {},
+  "score": {
+    "run": "if(sampled & moveTicks == 0 & noGoEntries == 0, max(0, 100 - 2 * mae_1), 0)",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.sampled & r.moveTicks == 0 & r.noGoEntries == 0)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": null,
+  "sources": [
+    {
+      "doc": "docs/OPEN_QUESTIONS.md",
+      "where": "OQ 1830 (a): a Cruise control practice level whose dist holds the robot back with a force event for the first 3 s"
+    },
+    {
+      "doc": "vscode-evn-alpha/docs/SIMULATOR_LAB_DIST_DESIGN.md",
+      "where": "DS-3a's steady force (events kind force: N, dir, at_mm, forS)"
+    },
+    {
+      "doc": "vscode-evn-alpha/assets/courses/cruise-control/level-1.v1.json",
+      "where": "the lane, the start, the robot and the sampled kernel"
+    }
+  ],
+  "dist": {
+    "events": [
+      {
+        "at": 0,
+        "kind": "force",
+        "N": 6.6,
+        "dir": 180,
+        "at_mm": 0,
+        "forS": 3
+      },
+      {
+        "at": 0,
+        "kind": "slip",
+        "wheel": "both",
+        "mu": 2,
+        "forS": 3
+      }
+    ]
+  }
+}

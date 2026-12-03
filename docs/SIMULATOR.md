@@ -805,16 +805,38 @@ say there that they are practice until a later version; today their runs are gra
 
 | Challenge | Module | Levels |
 | :--- | :--- | :--- |
+| *Robot says hello* | G1.1 | 1 *One visitor*, 2 *Two visitors*, 3 *On the star* |
+| *Neighbourhood delivery* | G1.2 | 1 *House 3*, 2 *Bakery, then house 7* |
+| *Zoo trip* | G1.3 | 1 *The lion*, 2 *The lion, then the giraffe*, 3 *Every animal on the card* |
+| *Robot parade* | G1.4 | 1 *The square*, 2 *The square dance* |
+| *Perfect parking* | G2.1 | 1 *The bay at 54 cm*, 2 *Turn back, then park* |
+| *Robot vacuum* | G2.2 | 1 *An empty room*, 2 *The sofa*, 3 *The sofa and the chair* |
+| *Traffic-light town* | G2.3 | 1 *Main Street*, 2 *Turn at the sign*, 3 *Across town* |
+| *Bus route* | G2.4 | 1 *The Oval*, 2 *The yellow square*, 3 *The sharp bend* |
+| *Drag race* | G3.1 | 1 *The class robot*, 2 *81.6 mm wheels*, 3 *A 300 g load* |
+| *Line time-trial* | G3.2 | 1 *The Oval*, 2 *S-bends and zigzags*, 3 *Corners and gaps* |
 | *Maze runner* | G3.3 | 1 *One corridor*, 2 *A dead end*, 3 *The island* |
+| *Ball rescue* | G3.4 | 1 *One ball home*, 2 *Two balls home* |
 | *Shape artist* | G4.1 | 1 *A square that closes*, 2 *Triangle, then hexagon*, 3 *A star on a mystery robot* (practice) |
+| *Ship navigator* | G4.2 | 1 *Sailing orders*, 2 *The crosswind current*, 3 *Five buoys*, 4 *A gentle current* (practice), 5 *A strong current* (practice) |
+| *Mini mission* | G4.3 | 1 *Two cubes home*, 2 *Cubes home, then park*, 3 *Four tasks in the round* |
+| *Colour sorter* | G4.4 | 1 *Red and blue*, 2 *Three colours*, 3 *Under a dimmer light* |
 | *Translate and beat* | G5.1 | 1 *A square that closes*, 2 *Triangle, hexagon, star*, 3 *A rosette* |
 | *Obstacle course* | G5.2 | 1 *Around the block*, 2 *Slalom*, 3 *The gauntlet* |
+| *Rescue line lite* | G5.3 | 1 *Smooth line*, 2 *Gaps and markers*, 3 *Ramp and debris* |
+| *Warehouse picker* | G5.4 | 1 *Fetch the red crate*, 2 *Fetch in the order on the slip*, 3 *Read the slip off the floor, one aisle blocked* |
 | *Treasure map* | G6.1 | 1 *Four treasures, square legs*, 2 *Four treasures, any angle*, 3 *Five treasures, your order* |
+| *Hill climb and push* | G6.2 | 1 *Up the ramp*, 2 *Up the ramp with a load*, 3 *Push the box* |
+| *Full rescue line* | G6.3 | 1, 2, 3 |
+| *Shared-space service robot* | G6.4 | 1 *Clear one table*, 2 *Clear a table while people cross*, 3 *A full service loop* |
 | *Precision stop* | G7.1 | 1 *Stop at 100 mm*, 2 *A moving start*, 3 *A moving start, a wider angle* |
-| *Weightlifter* | G7.2 | 1 *Lift 50 g*, 3 *Lift 150 g fastest, energy counted* |
-| *Cruise control* | G7.3 | 1 *The flat lane*, 3 *The payload* |
+| *Weightlifter* | G7.2 | 1 *Lift 50 g*, 2 *The heaviest payload*, 3 *Lift 150 g fastest, energy counted* |
+| *Cruise control* | G7.3 | 1 *The flat lane*, 2 *The bump and the ramp*, 3 *The payload* |
+| *EVN Cup mission* | G7.4 | 1 *Rover, beacon, park*, 2 *All six missions*, 3 *All six, shuffled* |
 | *Slalom gates* | G8.1 | 1 *Through the gates*, 2 *Faster*, 3 *Random gates* |
+| *Blind navigator* | G8.2 | 1 *A square*, 2 *Five waypoints*, 3 *Slippery patches and a gyro bias* |
 | *Maze mapper* | G8.3 | 1 *Find the exit*, 2 *Map it, come home*, 3 *The centre, a map, home* |
+| *Rescue line open* | G8.4 | 1 *Field #01, no victims*, 2 *An unseen field, no victims*, 3 *An unseen field with victims* |
 | *Model match* | G9.1 | 1 *The free motor's step* (practice), 2 *The arm's step* (practice) |
 | *Arm position shoot-out* | G9.2 | 1 *Five targets, bare arm* (practice), 2 *Five targets, 200 g payload* (practice), 3 *Five targets, a payload on or off, a noisy angle* (practice) |
 | *Line grand prix* | G9.3 | 1 *Flowing loop*, 2 *Hairpins* |
@@ -826,7 +848,15 @@ say there that they are practice until a later version; today their runs are gra
 | *Lane keeper bench* | G10.3 | 1 *Two laps*, 2 *Cones*, 3 *An unseen track*: all practice |
 | *Tag navigator* | G10.4 | 1 *Visit all four*, 2 *The printed order*, 3 *Hidden tags* (practice) |
 | *Tag navigator bench* | G10.4 | 1 *Visit all four*, 2 *The printed order*, 3 *Hidden tags*: all practice |
-| *Disturbance gauntlet* | G11.4 | 1 *Hold 300 deg/s* (practice), 2 *Hold the arm level* (practice), 3 *Twenty plants, one tuning* (practice) |
+| *Digital twin* | G11.1 | 1 *Predict a scripted drive* |
+| *See the unseen* | G11.2 | 1 *The speed from the angle* |
+| *Keep track* | G11.3 | 1 *Odometry and gyro on a slippery patch* (practice), 3 *The gyro freezes* (practice) |
+| *Disturbance gauntlet* | G11.4 | 1 *Hold 300 deg/s*, 2 *Hold the arm level*, 3 *Twenty plants, one tuning* (practice) |
+| *Autonomous courier* | G12.1 | 1 *The known map*, 2 *Boxes not on the map*, 3 *Drops and a person* |
+| *Pick and place* | G12.3 | 1 *four balls to spots whose coordinates are given*, 2 *Coloured spots*, 3 *From the conveyor* |
+| *Pick and place bench* | G12.3 | 2 *Coloured spots* (practice), 3 *From the conveyor* (practice) |
+| *EVN Open practice* | G12.4 | 1 *Four requirements, five runs*, 2 *Twenty unseen starts, the Wilson bound*, 3 *A shifted start and a push* |
+| *EVN Open car practice* | G12.4 | 1 *One lap, a crossing, a sign, a cone*, 2 *Twenty unseen starts, the Wilson bound*, 3 *A shifted start and a push* |
 
 The list also holds six scenes to practise on, with no pass rule: each run scores 100 if the robot touches nothing and 0
 if it does. They are *Ten-cell corridor*, *Island maze*, *Wall board*, *Checkerboard on a stand*, *Measure with a
@@ -1669,12 +1699,29 @@ so an overloaded servo moves near its free speed that long before it stalls; the
 a claw on a weak servo is never lifted: the jaws slide up it); a motor feels it as a load its controller holds. The
 balls carried off the floor add to the robot's mass for driving (each once, a ball in a claw inside a bin too).
 
+**Crates.** A claw also grips a loose block (an obstacle with a mass, such as G5.4's 50 mm crate; not an actor such as a
+person, not one another claw grips) when both jaws meet it - more than 0.2 mm into its heights - with its middle between them, each jaw
+at most 5 mm into a face (jaws closed through a crate's end are no grip), and the jaws closing or still. A ball between
+the same jaws is gripped first. The jaws stop at the ball's hold gap with the crate's half-width across them as the
+radius (48.29 mm on the 50 mm crate, the preset's claw on a Geekservo), the servo stalled holding it. The gripped crate
+rides the jaws: it moves and turns with them, and adds its mass to the robot's once it is lifted 1 mm. It is let go when
+the jaws open wider than it: set down on what is under its middle (the floor, or the top of a block it is over), and
+pushed out of a block it was set down overlapping (3 mm a tick, the least way out). The claw's ball-held switch reads a
+crate as it reads a ball: closed while one is gripped or has its middle between the jaws. Off the WRO tables, a Stop
+that restarts the simulated board keeps a crate's grip (the crate stays in the claw where it was, the servos at their
+angles); a gripped ball is not kept that way (it lies where the restarted board's course puts it, the claw empty).
+
 **Against the course.** The course's obstacles, pillars and evacuation-zone walls stop a mechanism's parts at their own
 heights, as they stop the body. A part driven into one stops the robot there (a loose obstacle is pushed, and the
 referee's contact is the body's); a bar above an obstacle's top passes over it. A joint swung into one stops at the
 last clear angle, its actuator stalled against it, as at an end stop (`stalled()` is True, `run_until_stalled`
-returns there), and moves away freely. Not modelled: a joint pushes nothing out of its way, a part's contact is no load
-on its actuator, a claw's own jaws close through a block, and ramps, raised tiles, seesaws and the floor stop no part
+returns there), and moves away freely. A gripped crate is part of what the joint carries: it stops on a shelf or any
+other block it meets, and another mechanism's joint stops on it. A gripped ball or crate driven or turned into a block
+stops the robot there, as a part does (the ball within a tick's travel of the jaws: 0.1 mm at 100 mm/s), and its
+contact with the block is the robot's for the referee (`touches`, and `endOnTouch: true`; a named `endOnTouch: [names]` /
+`touchesOf_<name>` reads the robot's outline and its parts, not a carried ball or crate). Not modelled:
+a joint pushes nothing out of its way, a part's contact is no load on its actuator, a claw's own jaws close through a
+block they do not grip, and ramps, raised tiles, seesaws and the floor stop no part
 (a scoop's lip goes under the floor to take a ball off it). A robot put down with a part more than 5 mm into a block
 stays there, the joint free. On the WRO tables the parts are bodies: see *Physics*.
 

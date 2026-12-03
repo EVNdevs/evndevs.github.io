@@ -33,6 +33,32 @@
    "id": "evn-cup-3",
    "version": 1,
    "sha256": "e98f8080e0569523151edc14ef62faaf34355a7367eebedcc11e417b772e7b65",
+   "current": false,
+   "title": "EVN Cup mission · Level 3: All six, shuffled",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "evn-cup/level-3.v2.json",
+   "id": "evn-cup-3",
+   "version": 2,
+   "sha256": "5d371a9c820ea0c886236d1d9234d4b5781ca99065eb05ceaf72355875c13560",
+   "current": false,
+   "title": "EVN Cup mission · Level 3: All six, shuffled",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "evn-cup/level-3.v3.json",
+   "id": "evn-cup-3",
+   "version": 3,
+   "sha256": "b898dde9cb1fa8e4ecc8ac256fc3f1d64e55e08c6513c467eb7de5ce59fb4b6e",
    "current": true,
    "title": "EVN Cup mission · Level 3: All six, shuffled",
    "limit": 120,

@@ -1,0 +1,27 @@
+/* The standalone Junior page's shell (JR8; scripts/build_junior_site.js index.html; src/junior/standalone/ui.ts): the
+   webview fills the window; the teacher's boxes sit above it. The Junior page's own look is media/junior/page.css,
+   inside the webview. */
+html, body { margin: 0; height: 100%; background: #ffffff; color: #111518; font: 18px/1.4 system-ui, sans-serif; }
+#jr8Stage { position: fixed; inset: 0; }
+.jr8-webview { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.jr8-status { position: fixed; left: 16px; right: 16px; top: 16px; max-width: 720px; margin: 0 auto; padding: 16px; background: #ffffff; border: 2px solid #4a5560; border-radius: 8px; z-index: 2; }
+.jr8-status ul { margin: 8px 0 0; padding-left: 24px; }
+.jr8-status a { color: #1f5fb4; }
+#jr8Layer { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#jr8Layer > * { pointer-events: auto; }
+.jr8-modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(17, 21, 24, 0.55); }
+.jr8-box { max-width: min(560px, calc(100vw - 32px)); padding: 20px; background: #ffffff; border-radius: 10px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); }
+.jr8-box h2 { margin: 0 0 12px; font-size: 20px; }
+.jr8-box input { box-sizing: border-box; width: 100%; padding: 10px; font: inherit; border: 2px solid #4a5560; border-radius: 6px; }
+.jr8-why { min-height: 1.4em; color: #a4161a; }
+.jr8-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.jr8-buttons button, .jr8-pick button, .jr8-status button { min-height: 44px; padding: 8px 16px; font: inherit; border: 2px solid #1f5fb4; border-radius: 6px; background: #1f5fb4; color: #ffffff; cursor: pointer; }
+.jr8-buttons button.secondary { background: #ffffff; color: #1f5fb4; }
+.jr8-pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.jr8-pick .jr8-sep { font-weight: 700; margin-top: 8px; }
+.jr8-pick .muted { opacity: 0.8; }
+.jr8-note { position: fixed; right: 16px; bottom: 16px; max-width: min(480px, calc(100vw - 32px)); padding: 12px 16px; background: #ffffff; border: 2px solid #4a5560; border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
+.jr8-note p { margin: 0; }
+.jr8-error { border-color: #a4161a; }
+.jr8-warning { border-color: #b35c00; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #f3a712; outline-offset: 2px; }

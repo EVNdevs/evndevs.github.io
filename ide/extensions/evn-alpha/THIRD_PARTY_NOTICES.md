@@ -10,7 +10,7 @@ third-party files, the Blockly block editor (Apache License 2.0), the Jost typef
 Pyodide 0.28.3 - CPython 3.13 compiled to WebAssembly, the robot simulator's Python (Mozilla Public License 2.0;
 CPython itself: the PSF License Agreement) - pdf.js 6.4.299, the simulator's renderer of a WRO mat (Apache License
 2.0) - Jolt Physics through JoltPhysics.js 1.1.1, the simulator's physics engine (MIT) - and OpenCV 4.10.0's ArUco
-dictionary `DICT_4X4_50`, the simulator's printed tags (Apache License 2.0) - ship in the extension with
+dictionary `DICT_4X4_50` and its AprilTag `DICT_APRILTAG_36h11`, the simulator's printed tags (Apache License 2.0) - ship in the extension with
 their licence files beside them (`media/blockly/LICENSE`, `media/fonts/LICENSE-Jost.txt`, for Pyodide the files in
 `media/pyodide/` listed under "Pyodide" below, for pdf.js `dist/sim/LICENSE-pdfjs.txt`, for Jolt the files in
 `media/jolt/` listed under "Jolt Physics" below, for OpenCV `media/sim/LICENSE-OpenCV.txt`; the sources: <https://github.com/pyodide/pyodide/tree/0.28.3>,
@@ -295,7 +295,11 @@ tag the simulator draws is the one `cv2.aruco` detects. The 50 markers' bytes, a
 `media/sim/aruco_4x4_50.js` (in the extension and in the browser IDE), written by `scripts/aruco_dict.py` from the
 pinned release (`opencv-python-headless` 4.10.0.84) and otherwise unchanged; no OpenCV code ships. The licence's text
 ships beside it in `media/sim/LICENSE-OpenCV.txt`, after OpenCV's `COPYRIGHT` lines, each copied verbatim from OpenCV
-4.10.0's `LICENSE` and `COPYRIGHT`. OpenCV 4.10.0 ships no NOTICE file.
+4.10.0's `LICENSE` and `COPYRIGHT`. OpenCV 4.10.0 ships no NOTICE file. The simulator also draws AprilTag prints (a
+course's `apriltag-36h11:<id>` pattern) from OpenCV 4.10.0's `DICT_APRILTAG_36h11`: its first 50 markers' bytes ship as
+`media/sim/apriltag_36h11.js`, written by the same script from the same release (OpenCV's
+`modules/objdetect/src/aruco/apriltag/predefined_dictionaries_apriltag.hpp`, under the same licence) and otherwise
+unchanged.
 
 ## RCJ Rescue CMS tile images and the 2026 official fields (the simulator's RCJ courses)
 

@@ -1,0 +1,679 @@
+{
+  "format": "evn-course/1",
+  "id": "line-grand-prix-3",
+  "challenge": "line-grand-prix",
+  "level": 3,
+  "version": 1,
+  "module": "G9.3",
+  "title": "Line grand prix \u00b7 Level 3: Unseen tracks",
+  "brief": "One lap of a 6 m track drawn for the run: each run draws one of the level's eight tracks (snakes, chicanes and S-bends of radius 100 to 300 mm after long straights), in a 3000 x 1900 mm arena. The robot starts on the line at the south straight's west end, heading east (anticlockwise), within 10 mm and 5 degrees. A 19 mm black line on white. Each run also varies the conditions: the colour sensors' noise is doubled, the pack is 7.1, 7.9 or 8.7 V (above 8.4 V reads 8.4), and the room's light and the mat's shade are each 90, 100 or 110 % of nominal. The robot is G9.3's line racer (EV3 Large on 81.6 mm wheels, four colour sensors in a row 70 mm ahead of the axle, +27, +9, -9, -27 mm left, 8 mm up); a run on a changed robot is not this level's. One lap with a flying start: the clock starts when the robot's centre first crosses the start line, 350 mm along the line ahead of the start, and stops when it crosses it again a lap later, which ends the run. The lap is valid if the robot's centre never strays more than 120 mm from the line and the line is never under none of the sensors' footprints (a disc round each, its radius the sensor's height) for more than 0.3 s at a time, read on every 1 ms tick from the start line's crossing; the first tick that breaks either rule ends the run, and so does the lap's clock passing 3 x par (not valid). Score: 100 x min(1, par / T) for a valid lap, else 0. Par 15.3 s (the reference's mean lap; every track is 6000 mm, so one par serves them all). Pass: a mean of at least 60 with 8 of 10 runs valid.",
+  "field": {
+    "random": [
+      {
+        "name": "track",
+        "draw": "paths-v1",
+        "of": [
+          [
+            [
+              "S",
+              1000.4425712435727
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "A",
+              100,
+              -180
+            ],
+            [
+              "A",
+              100,
+              180
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "S",
+              300
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              200.0
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              1900.4425712435727
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              400
+            ],
+            [
+              "A",
+              200,
+              90
+            ]
+          ],
+          [
+            [
+              "S",
+              828.9823875833172
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "S",
+              300
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "S",
+              100
+            ],
+            [
+              "A",
+              150,
+              90
+            ],
+            [
+              "S",
+              700.0
+            ],
+            [
+              "A",
+              150,
+              90
+            ],
+            [
+              "S",
+              1628.9823875833172
+            ],
+            [
+              "A",
+              300,
+              90
+            ],
+            [
+              "S",
+              400
+            ],
+            [
+              "A",
+              300,
+              90
+            ]
+          ],
+          [
+            [
+              "S",
+              664.8231222243376
+            ],
+            [
+              "A",
+              150,
+              90
+            ],
+            [
+              "A",
+              150,
+              -180
+            ],
+            [
+              "A",
+              150,
+              180
+            ],
+            [
+              "A",
+              150,
+              -90
+            ],
+            [
+              "S",
+              300
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              100.0
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              1864.8231222243376
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              400
+            ],
+            [
+              "A",
+              200,
+              90
+            ]
+          ],
+          [
+            [
+              "S",
+              900.4425712435727
+            ],
+            [
+              "A",
+              150,
+              90
+            ],
+            [
+              "A",
+              150,
+              -180
+            ],
+            [
+              "A",
+              150,
+              90
+            ],
+            [
+              "S",
+              300
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              400.0
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              1800.4425712435727
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              400
+            ],
+            [
+              "A",
+              200,
+              90
+            ]
+          ],
+          [
+            [
+              "S",
+              1728.9823875833172
+            ],
+            [
+              "A",
+              150,
+              90
+            ],
+            [
+              "S",
+              700.0
+            ],
+            [
+              "A",
+              150,
+              90
+            ],
+            [
+              "S",
+              500
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "A",
+              100,
+              -180
+            ],
+            [
+              "A",
+              100,
+              180
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "S",
+              628.9823875833172
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              400
+            ],
+            [
+              "A",
+              200,
+              90
+            ]
+          ],
+          [
+            [
+              "S",
+              736.2833058845927
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "S",
+              200
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "S",
+              300
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              300
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              300
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "S",
+              150
+            ],
+            [
+              "A",
+              100,
+              180
+            ],
+            [
+              "S",
+              150
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "S",
+              936.2833058845927
+            ],
+            [
+              "A",
+              300,
+              90
+            ],
+            [
+              "S",
+              100.0
+            ],
+            [
+              "A",
+              300,
+              90
+            ]
+          ],
+          [
+            [
+              "S",
+              1771.6814692820412
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "S",
+              800.0
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "S",
+              300
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "S",
+              200
+            ],
+            [
+              "A",
+              100,
+              -90
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "S",
+              871.6814692820412
+            ],
+            [
+              "A",
+              100,
+              90
+            ],
+            [
+              "S",
+              800
+            ],
+            [
+              "A",
+              100,
+              90
+            ]
+          ],
+          [
+            [
+              "S",
+              1328.9823875833174
+            ],
+            [
+              "A",
+              150,
+              180
+            ],
+            [
+              "S",
+              400
+            ],
+            [
+              "A",
+              150,
+              -180
+            ],
+            [
+              "S",
+              400
+            ],
+            [
+              "A",
+              150,
+              180
+            ],
+            [
+              "S",
+              1328.9823875833174
+            ],
+            [
+              "A",
+              200,
+              90
+            ],
+            [
+              "S",
+              500.0
+            ],
+            [
+              "A",
+              200,
+              90
+            ]
+          ]
+        ]
+      },
+      {
+        "name": "pack",
+        "draw": "uniform-v1",
+        "min": 7.1,
+        "max": 8.7,
+        "step": 0.8
+      },
+      {
+        "name": "light",
+        "draw": "uniform-v1",
+        "min": 90,
+        "max": 110,
+        "step": 10
+      },
+      {
+        "name": "shade",
+        "draw": "uniform-v1",
+        "min": 90,
+        "max": 110,
+        "step": 10
+      }
+    ],
+    "arena": {
+      "size": [
+        3000,
+        1900
+      ],
+      "startBox": [
+        630,
+        330,
+        670,
+        370
+      ],
+      "goal": null,
+      "obstacles": [],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 60,
+      "startPaint": false,
+      "lines": [
+        {
+          "name": "track",
+          "path": {
+            "from": "track"
+          },
+          "at": [
+            600,
+            350,
+            0
+          ],
+          "line": 19,
+          "paint": "black",
+          "startLine": 400
+        }
+      ]
+    }
+  },
+  "robot": {
+    "rule": "fixed",
+    "base": "line-racer"
+  },
+  "start": {
+    "nominal": {
+      "x": 650,
+      "y": 350,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 10,
+      "heading": 5
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "dist": {
+    "sensors": [
+      {
+        "device": "colour:1",
+        "scale": 2
+      },
+      {
+        "device": "colour:2",
+        "scale": 2
+      },
+      {
+        "device": "colour:3",
+        "scale": 2
+      },
+      {
+        "device": "colour:4",
+        "scale": 2
+      }
+    ],
+    "pack": {
+      "V": {
+        "$": "pack"
+      }
+    },
+    "light": {
+      "ambient": 0,
+      "gain": {
+        "$": "light / 100"
+      }
+    },
+    "floor": {
+      "shade": {
+        "$": "shade / 100"
+      }
+    }
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 55.9,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "line": {
+      "line": "track",
+      "laps": 1,
+      "offMm": 120,
+      "lostS": 0.3,
+      "maxLapS": 45.9
+    }
+  },
+  "constants": {
+    "par": 15.3
+  },
+  "score": {
+    "run": "if(lapValid, 100 * min(1, par / lapTime), 0)",
+    "summary": "round(sum(r in runs: r.points) / count(r in runs: true), 1)"
+  },
+  "pass": "score >= 60 & count(r in runs: r.lapValid) >= 0.8 * n",
+  "sources": [
+    {
+      "doc": "docs/curriculum/G09.md",
+      "where": "G9.3 Line grand prix, the challenge paragraph and the level table, level 3 (an unseen track from a seed, 5-7 m, radii >= 100 mm; noise x 2, the pack +-10 %, room light, the mat's shade)"
+    },
+    {
+      "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+      "where": "\u00a720.12: a drawn line (paths-v1), G9.3 L3 (lane eng-g93, docs/session/2026-11-20_s1120r/)"
+    }
+  ]
+}

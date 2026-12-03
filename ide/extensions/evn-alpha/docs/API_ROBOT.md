@@ -24,9 +24,9 @@ These are parts of the `evn` module (`import evn`, or `from evn import battery, 
 
 **`evn.battery.low()` in detail**
 
-- The cell usually decides first (the pack reads a little more than its two cells together), so `low()` can be `True` while `voltage()` still reads slightly above the threshold, and a pack whose cells have drifted apart stays low with a healthy-looking total. Each threshold keeps its own state (up to four), so a program can warn at one level and stop at another.
+- The cell usually decides first (the pack reads a little more than its two cells together). So `low()` can be `True` while `voltage()` still reads slightly above the threshold, and a pack whose cells have drifted apart stays low with a healthy-looking total. Each threshold keeps its own state (up to four), so a program can warn at one level and stop at another.
 - `False` with no pack; a negative or NaN threshold raises `ValueError`.
-- **Why 6600:** on a full run-down (four motors at ±800 deg/s) the pack fell about 200 mV an hour to 6.6 V, then dropped off a cliff, and its own protection switched the board off at about 6.14 V with no warning; the default tripped about half an hour before that cut (35 minutes on the weaker cell; the pack total crossed 6.6 V 30 minutes before, 6.4 V only 10)
+- **Why 6600:** on a full run-down (four motors at ±800 deg/s) the pack fell about 200 mV an hour to 6.6 V, then dropped off a cliff. Its own protection switched the board off at about 6.14 V with no warning. The default tripped about half an hour before that cut (35 minutes on the weaker cell; the pack total crossed 6.6 V 30 minutes before, 6.4 V only 10).
 
 ### Clock, version and restarts
 
@@ -133,9 +133,9 @@ Constants: `Port.A..D` = 1..4, `Direction.CLOCKWISE=0 / COUNTERCLOCKWISE=1`, `St
 
 **`hold()` in detail**
 
-- An arm light enough for friction to hold (under about 85 % of the motor's breakaway) is held with no push; one close to the breakaway is held with a push just beyond it, so it cannot slip - more than friction alone needs, so it draws current, and its next move starts with that push (after a slow, jerky lift the push that lifted it is kept instead).
+- An arm light enough for friction to hold (under about 85 % of the motor's breakaway) is held with no push. One close to the breakaway is held with a push just beyond it, so it cannot slip. That is more than friction alone needs, so it draws current, and its next move starts with that push (after a slow, jerky lift the push that lifted it is kept instead).
 - An arm still settling at its target after a slow move can sag until the motor has learned its weight again. The motor cannot feel a load taken away while it holds still (a weight lifted off, an arm lowered onto a rest): it keeps that push, drawing current, and the next command starts with it.
-- A push beyond the breakaway turns a freed shaft on its own until the motor catches up: an arm just over its breakaway, or one held close to it, can jump a few degrees (about 5° on an EV3 Medium, modelled). Some motors can keep a small back-and-forth while they hold ([known limitations](KNOWN_LIMITATIONS.md#motors)). Use `stop()` when the motor need not hold.
+- A push beyond the breakaway turns a freed shaft on its own until the motor catches up. An arm just over its breakaway, or one held close to it, can jump a few degrees (about 5° on an EV3 Medium, modelled). Some motors can keep a small back-and-forth while they hold ([known limitations](KNOWN_LIMITATIONS.md#motors)). Use `stop()` when the motor need not hold.
 - A `DriveBase`'s wheels start each command afresh instead (what they learn is a turn's scrub, not a load)
 
 ### Speed in percent
@@ -255,7 +255,7 @@ A first pulse that alone disagrees (gear play it took up, a touch only it met ea
 **`control.thermal()` in detail**
 
 - It is an estimate: these motors have no thermal data, the board measures no motor current or temperature, and the figures are a seller's table (CM22) or a stand-in (Pololu gives no rated current).
-- On, a stall at full drive for 2 s lowers the drive to a safe hold (1.58 V / 2.10 V) while it stays stalled; the full drive is back 56 s (CM22) / 30 s (25D) after the shaft is freed - so squaring on a wall for over 2 s with it on costs that wheel 56 s / 30 s.
+- On, a stall at full drive for 2 s lowers the drive to a safe hold (1.58 V / 2.10 V) while it stays stalled. The full drive is back 56 s (CM22) / 30 s (25D) after the shaft is freed, so squaring on a wall for over 2 s with it on costs that wheel 56 s / 30 s.
 - `control.thermal()` reads `(on, derated, heat_ms, limit_ms, hold_mv, cool_ratio)`; `settings()` keeps reading your own cap; `calibrate()` is refused while derated. A stall while it is off is not counted, and turning it back on before the count has cooled resumes the derate. Never counted: `dc()` under 100 %, a hold or move below the cap, a shaft creeping just above the stall speed
 
 Default limits, at the motor shaft:
@@ -311,13 +311,13 @@ Tell the board once which motor is on a port. Then every `Motor(port)` — in an
 
 **The `model` argument in detail**
 
-- `"JGA25-370 6V 77RPM"` (`"jga25"`: a 6 V, 77 rpm, 1:78 gearmotor with an 11 cpr hall encoder, 3432 counts per revolution, rated 6 V but not capped: it runs on the pack like the other motors - `m.settings(max_voltage=6000)` holds it to its rating -, EV3 Large control class, limits its no-load speed at the voltage it runs on (about 600 deg/s on the pack, 462 at 6 V) and 2400 deg/s²)
-- `"Pololu 25D 9.7:1 HP 12V"` (`"pololu25d_9_7"`: Pololu #4842, a 12 V high-power 9.68:1 gearmotor with a 48 CPR encoder, 464.64 counts per revolution, 1000 rpm = 6000 deg/s no-load at 12 V — about 3500 deg/s on the pack, its 12 V rating above the pack so no cap binds —, EV3 Medium control class, limits 3000 deg/s and 20000 deg/s²; its stall current is above the port's 3 A rating, so never hold it stalled)
-- `"CHR-GM16-030PA 9V 1:63"` (`"chr16_63"`: a 16 mm 9 V gearmotor, 1:63, with a 7 ppr hall encoder on the motor shaft, 1764 counts per revolution, 215 rpm = 1290 deg/s no-load at 9 V, the port capped at 9 V, above the 2S pack, so it never binds, EV3 Large control class, limits 900 deg/s and 10000 deg/s²; the family runs 1:10 to 1:360, and another ratio is a custom motor with 7 × 4 × the ratio counts)
-- `"CM22-2230 12V 1:49"` (`"cm22_49"`: a 22 mm 12 V planetary gearmotor, 1:49, with a 16 ppr hall encoder on the motor shaft, 3136 counts per revolution, 185 rpm = 1110 deg/s no-load at 12 V — about 760 deg/s on the pack —, the port capped at 12 V, above the pack, so it never binds, EV3 Large control class, limits 700 deg/s and 5000 deg/s²;
-  - do not hold it stalled: on a full pack its stall reaches the gearbox's 8.5 kg·cm maximum and about 5× its rated current;
-  - its figures were measured on two bare motors and its 1:49 checked by turning the shaft against a mark;
-  - the family runs 1:3.5 to 1:510, and another ratio is a custom motor with 16 × 4 × the ratio counts)
+- `"JGA25-370 6V 77RPM"` (`"jga25"`): a 6 V, 77 rpm, 1:78 gearmotor with an 11 cpr hall encoder, 3432 counts per revolution. It is rated 6 V but not capped: it runs on the pack like the other motors (`m.settings(max_voltage=6000)` holds it to its rating). EV3 Large control class. Limits: its no-load speed at the voltage it runs on (about 600 deg/s on the pack, 462 at 6 V) and 2400 deg/s².
+- `"Pololu 25D 9.7:1 HP 12V"` (`"pololu25d_9_7"`): Pololu #4842, a 12 V high-power 9.68:1 gearmotor with a 48 CPR encoder, 464.64 counts per revolution. 1000 rpm = 6000 deg/s no-load at 12 V, about 3500 deg/s on the pack; its 12 V rating is above the pack, so no cap binds. EV3 Medium control class, limits 3000 deg/s and 20000 deg/s². Its stall current is above the port's 3 A rating, so never hold it stalled.
+- `"CHR-GM16-030PA 9V 1:63"` (`"chr16_63"`): a 16 mm 9 V gearmotor, 1:63, with a 7 ppr hall encoder on the motor shaft, 1764 counts per revolution. 215 rpm = 1290 deg/s no-load at 9 V; the port is capped at 9 V, above the 2S pack, so it never binds. EV3 Large control class, limits 900 deg/s and 10000 deg/s². The family runs 1:10 to 1:360, and another ratio is a custom motor with 7 × 4 × the ratio counts.
+- `"CM22-2230 12V 1:49"` (`"cm22_49"`): a 22 mm 12 V planetary gearmotor, 1:49, with a 16 ppr hall encoder on the motor shaft, 3136 counts per revolution. 185 rpm = 1110 deg/s no-load at 12 V, about 760 deg/s on the pack; the port is capped at 12 V, above the pack, so it never binds. EV3 Large control class, limits 700 deg/s and 5000 deg/s².
+  - Do not hold it stalled: on a full pack its stall reaches the gearbox's 8.5 kg·cm maximum and about 5× its rated current.
+  - Its figures were measured on two bare motors and its 1:49 checked by turning the shaft against a mark.
+  - The family runs 1:3.5 to 1:510, and another ratio is a custom motor with 16 × 4 × the ratio counts.
 
 `evn.motor_config(port)` returns `{"port", "model", "custom", "control_class", "counts_per_rev", "rated_voltage", "no_load_speed", "stored", "session"}`:
 
@@ -456,8 +456,8 @@ The base holds that `Pose`, so it is never collected under the loop. `robot.clos
 **`use_gyro()` in detail**
 
 - An IMU on the pose gives the heading. `use_gyro(False)` drops the corrections accumulated so far, so a holding robot's wheels move back to their uncorrected targets (a small motion). `use_gyro(True)` again while it is on only re-checks the setup: nothing moves. Another robot's `stop()` / `brake()` leaves this robot's correction alone.
-- **Waiting for the IMU:** with an IMU on the pose, `use_gyro(True)` first waits for `IMU.ready()` (about a second of stillness with a stored IMU calibration, up to ~27 s without one) and raises `OSError` after `timeout` ms (35000; `timeout=0` looks once).
-- `use_gyro(True, wait=False)` does not wait: the robot drives on its wheels alone until the IMU is ready, and the loop turns on at the first maneuver, `drive()` or `hold()` of a robot not already holding after that (`use_gyro()` reads `True` from then). Turning on while moving leaves the robot about 10 ms of travel short (about 5 mm at 600 mm/s), as `use_gyro(True)` mid-move does.
+- **Waiting for the IMU:** with an IMU on the pose, `use_gyro(True)` first waits for `IMU.ready()` (about a second of stillness with a stored IMU calibration, up to ~27 s without one). It raises `OSError` after `timeout` ms (35000; `timeout=0` looks once).
+- `use_gyro(True, wait=False)` does not wait: the robot drives on its wheels alone until the IMU is ready. The loop turns on at the first maneuver, `drive()` or `hold()` of a robot not already holding after that (`use_gyro()` reads `True` from then). Turning on while moving leaves the robot about 10 ms of travel short (about 5 mm at 600 mm/s), as `use_gyro(True)` mid-move does.
 - By default `IMU.ready()` needs the robot at rest, so a program that never rests may never turn it on: `use_gyro()` staying `False` is the only sign
 
 ### Settings
@@ -561,13 +561,13 @@ Frames: `x` East / `y` North in mm (without a compass, `x` is +90° from the hea
 
 **Pose `reset()` in detail**
 
-- With a compass the new frame is kept: the compass is re-referenced to it from up to 16 readings taken while the heading is still the reset's and the robot stands still (for 0.3 s its wheels not commanded to move and within about one encoder step of where they were — a motor holding its position and hunting a step back and forth counts as still) — at once from those taken before the reset (a turn may follow at once, and a straight driven since does not spoil them),
+- With a compass the new frame is kept: the compass is re-referenced to it from up to 16 readings taken while the heading is still the reset's and the robot stands still. Still is 0.3 s with its wheels not commanded to move and within about one encoder step of where they were (a motor holding its position and hunting a step back and forth counts as still). The compass is re-referenced at once from the readings taken before the reset (a turn may follow at once, and a straight driven since does not spoil them),
   - else from the next ones (about 0.6 s after the robot stops).
 - A robot that never stands still that long takes the readings it took cruising straight at a steady speed after 5 s, and `sources()` leaves `'compass'` out until then.
-- Only when the robot turns before any such reading are the ones it took cruising straight at a steady speed used instead, and a drive motor's field, if it reaches the compass, is then in the frame: let the robot stand still for a second before or after `reset()` (a robot that turns before any reading at all waits for its heading to come back, 5 s at most, then takes them where it is, the gyro's error on that turn in the frame).
+- Only when the robot turns before any such reading are the ones it took cruising straight at a steady speed used instead. A drive motor's field, if it reaches the compass, is then in the frame: let the robot stand still for a second before or after `reset()`. A robot that turns before any reading at all waits for its heading to come back, 5 s at most, then takes them where it is, the gyro's error on that turn in the frame.
 - The compass then corrects the heading's drift in the frame, so `reset(heading=0)` at the start of a program gives a heading that starts at 0 and stays within the compass's local accuracy of it. Reset where the compass reads the Earth's field (away from steel): a disturbance there is taken into the frame.
 - A new compass frame under a running `Pose` (`Compass.north()`, a calibration installed or finished) leaves a frame `reset()` chose alone. To move only the origin and keep the compass's north, `reset(x, y, pose.heading())`.
-- A program run again from the user button does `reset()` by itself to a `Pose` an imported module kept (its own, or a `DriveBase`'s): x, y and the heading 0, with a compass among the sources too (the compass then keeps the new frame, as above) - its sources, settings and what it has learnt kept
+- A program run again from the user button does `reset()` by itself to a `Pose` an imported module kept (its own, or a `DriveBase`'s). It sets x, y and the heading 0, with a compass among the sources too (the compass then keeps the new frame, as above). Its sources, settings and what it has learnt are kept.
 
 **Example**
 

@@ -13,7 +13,7 @@ Keep the board on USB with the [live console](BOARD_VIEW.md#the-live-console) co
 3. **Put the REPL on the module.** **Put the REPL on this Bluetooth module** (the broadcast button) switches the board's prompt onto it. It offers **Make it permanent**, which writes the lines into `boot.py` on the board, so the REPL is on the module at every start. Only one module carries the REPL at a time.
 4. **Choose the module's port.** **Use the Bluetooth port for the board** (the plug button) lists the *Standard Serial over Bluetooth link* ports (on Windows); pick the module's. It is now this board's **wireless link**: the row reads `link COM11 (98:D3:41:F7:18:02)`, with the module's Bluetooth address.
 
-![Serial 1 set to an EVN Bluetooth module on the Board view, reading "Bluetooth · no answer (a module in data mode, or nothing attached)", its buttons beside it and the gear, and its tooltip: "Serial 1: an EVN Bluetooth module, bt1 in the command line. No wireless link yet. Buttons: pair it, put the REPL on it, choose its COM port, try the link now."](images/bluetooth-serial-row.png)
+![Serial 1 set to an EVN Bluetooth module on the Board view, reading "Bluetooth · no answer (a module in data mode, or nothing attached)", its buttons beside it and the gear, and its tooltip: "Serial 1: an EVN Bluetooth module, bt1 in the command line. No wireless link yet. Buttons: pair it, put the REPL on it, choose its Bluetooth port, try the link now."](images/bluetooth-serial-row.png)
 
 You never have to pick that port again. The link is kept by the module's address, so the board is still found if Windows gives the port another number. The list leaves out Windows' *incoming* Bluetooth ports, which can never reach a module.
 

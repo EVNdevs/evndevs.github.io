@@ -149,7 +149,10 @@
         document.body.classList.toggle('junior', isJunior);
         document.getElementById('btnWords').hidden = !isJunior;
         document.getElementById('btnPictures').hidden = isJunior || !fromJunior;
-        const tb = isJunior ? JRB.toolboxFor({ grade: JR.gradeOf(doc && doc.lesson), list: junior && junior.toolbox }) : evnBlocks.TOOLBOX;
+        // categories: the workspace was made with the standard (category) toolbox, and Blockly cannot change a toolbox's
+        // kind in place, so a flat Junior list is one category here; the Junior page (JR2a) shows it flat (JD-3).
+        // junior: a Junior file holds catalogue blocks only (review jr1_r1 B2)
+        const tb = isJunior ? JRB.toolboxFor({ grade: JR.gradeOf(doc && doc.lesson), list: junior && junior.toolbox, junior: true, categories: true }) : evnBlocks.TOOLBOX;
         const key = isJunior ? JSON.stringify(tb) : 'standard';
         if (key !== toolboxKey) { workspace.updateToolbox(tb); toolboxKey = key; }
     }
@@ -326,6 +329,8 @@
                 const changed = juniorChanges(doc);
                 if (changed.length) { warning = 'Opened with changes: ' + changed.join('; ') + '.'; }
                 if (!junior.robot) { warning = 'Junior mode: ' + junior.why + '. The blocks can be edited; the program cannot run until the robot is found.' + (warning ? ' ' + warning : ''); }
+                // JR1 (JR_DESIGN.md JD-5): no lesson manifest on this device: said to the teacher, never guessed
+                if (junior.note) { warning = (warning ? warning + ' ' : '') + 'Junior mode: ' + junior.note + '.'; }
             } else if (kind !== undefined) {
                 // another kind, or a Junior file of a later version: read-only (see catch), never saved
                 setMode(false, null);

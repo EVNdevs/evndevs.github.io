@@ -14,6 +14,32 @@
     "default": 5,
     "fixed": 5
    }
+  },
+  {
+   "file": "drag-race/level-2.v1.json",
+   "id": "drag-race-2",
+   "version": 1,
+   "sha256": "4a9d6eae6b0cde98747a6d329923d3c6478981a558255e94934dac5707076b31",
+   "current": true,
+   "title": "Drag race · Level 2: 81.6 mm wheels",
+   "limit": 20,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "drag-race/level-3.v1.json",
+   "id": "drag-race-3",
+   "version": 1,
+   "sha256": "ae5a7baf7c432cd88c17701aa64b4cc566c28af34a3e1b3f60b6b6aea1526dfc",
+   "current": true,
+   "title": "Drag race · Level 3: A 300 g load",
+   "limit": 20,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
   }
  ]
 }

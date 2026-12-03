@@ -16,6 +16,19 @@
    }
   },
   {
+   "file": "weightlifter/level-2.v1.json",
+   "id": "weightlifter-2",
+   "version": 1,
+   "sha256": "366b550639568842b8216d10a08be6beb7100c43f39f7dc3c98a58b33df24ceb",
+   "current": true,
+   "title": "Weightlifter · Level 2: The heaviest payload",
+   "limit": 10,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
    "file": "weightlifter/level-3.v1.json",
    "id": "weightlifter-3",
    "version": 1,

@@ -13,7 +13,8 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "disturbance-gauntlet/level-1.v2.json",
@@ -26,20 +27,36 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "disturbance-gauntlet/level-1.v3.json",
    "id": "disturbance-gauntlet-1",
    "version": 3,
    "sha256": "777d4dce54d4036bd5c617178230866033edbb66348823ae3a1d0ac929bb2dc3",
+   "current": false,
+   "title": "Disturbance gauntlet · Level 1: Hold 300 deg/s",
+   "limit": 7,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "disturbance-gauntlet/level-1.v4.json",
+   "id": "disturbance-gauntlet-1",
+   "version": 4,
+   "sha256": "59e91a5370c1527c882b9c22687f074f41055d8a2f072b1f6252a1958e6eb944",
    "current": true,
    "title": "Disturbance gauntlet · Level 1: Hold 300 deg/s",
    "limit": 7,
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "disturbance-gauntlet/level-2.v1.json",
@@ -52,20 +69,36 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "disturbance-gauntlet/level-2.v2.json",
    "id": "disturbance-gauntlet-2",
    "version": 2,
    "sha256": "c1c89190363bb742ded97a3393f0909964150ec0f7c5c5210fa722039f65903a",
+   "current": false,
+   "title": "Disturbance gauntlet · Level 2: Hold the arm level",
+   "limit": 6,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "disturbance-gauntlet/level-2.v3.json",
+   "id": "disturbance-gauntlet-2",
+   "version": 3,
+   "sha256": "7ff97d33f0df8c16b24d648c571c3367c41ad45df35aa8e5521dd9811cc83ae1",
    "current": true,
    "title": "Disturbance gauntlet · Level 2: Hold the arm level",
    "limit": 6,
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "disturbance-gauntlet/level-3.v1.json",
@@ -78,20 +111,36 @@
    "runs": {
     "default": 5,
     "fixed": 20
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "disturbance-gauntlet/level-3.v2.json",
    "id": "disturbance-gauntlet-3",
    "version": 2,
    "sha256": "414f27b4dc774a1290be4f475c742880a820127cc0e8667ed5512fe2c84aab41",
+   "current": false,
+   "title": "Disturbance gauntlet · Level 3: Twenty plants, one tuning",
+   "limit": 6.5,
+   "runs": {
+    "default": 5,
+    "fixed": 20
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "disturbance-gauntlet/level-3.v3.json",
+   "id": "disturbance-gauntlet-3",
+   "version": 3,
+   "sha256": "6620e2cb77bc3d466c56bcbfae29ffda064da782dc4e886b968ac5f6be577b70",
    "current": true,
    "title": "Disturbance gauntlet · Level 3: Twenty plants, one tuning",
    "limit": 6.5,
    "runs": {
     "default": 5,
     "fixed": 20
-   }
+   },
+   "ownRobot": true
   }
  ]
 }

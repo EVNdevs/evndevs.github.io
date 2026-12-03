@@ -22,7 +22,7 @@ No VS Code? The browser IDE needs no install. Do steps 1 and 2, open the IDE in 
   The motors run from the cells, not from USB, so the cells must deliver a high current:
   choose cells rated **at least 25 A continuous**. The cells shipped to customers in Singapore are P26B.
   - Why 25 A? Each of the four motor channels peaks at 4 A, so 4 A x 4 = 16 A. The board's 5 V and 3.3 V supplies
-    (TPS5430 step-down converters) give up to 3 A each, (15 + 9.9) W, which takes (15 + 9.9) W / 0.9 = 4.5 A from the
+    (TPS5430 step-down converters) give up to 3 A each, (15 + 9.9) W. That takes (15 + 9.9) W / 0.9 = 4.5 A from the
     cells at 6.1 V, where the pack switches the board off. That is 20.5 A at worst, plus headroom
     ([current ratings](BOARD.md#current-ratings)).
 - **A USB-C data cable.** Some USB-C cables only charge. With one of those the computer never sees the board.

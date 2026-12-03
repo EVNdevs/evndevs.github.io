@@ -2,8 +2,8 @@
  *
  * The Junior blocks are data (src/junior/junior.js CATALOGUE, increment J1): this file only draws them. It registers a
  * Blockly block type for each catalogue entry (`jr_...`) and for the program's start (`jr_start`):
- *   - a picture (an image field; the pictures are the owner's, design §8 O1: until they are drawn each is a placeholder,
- *     marked as such, drawn here from the picture's id),
+ *   - a picture (an image field: the picture's file, media/junior/pictures/<id>.svg, JR_DESIGN.md JD-2 / JR4, drawn by
+ *     src/junior/pictures.js; each a marked placeholder until the owner's set, OQ 685 / OQ 1341),
  *   - its number on a number pad (N25: tap the number; a pad of 0-9 and OK, at most as many digits as its largest
  *     value; a stepper of - / + as the access alternative; the arrow keys step it too),
  *   - its spoken label (the record's words, junior.js `say`) as the picture's alt text, so Blockly's ARIA composer
@@ -14,16 +14,27 @@
  *
  * Also here: the Junior toolbox from a lesson's list of block types (the lesson manifest, design §4.6; without one the
  * grade's blocks), and the Junior workspace's greying: a stack that does not hang from the start block, and every
- * block after a *forever* (N20), is disabled (`EVN_JR_NOT_RUN`), as evn_blocks.js applySections greys the standard
+ * block after a *forever* (N20) or an *end* (OQ 1580 (a)), is disabled (`EVN_JR_NOT_RUN`), as evn_blocks.js applySections greys the standard
  * editor's loose stacks.
  *
  * Browser: a classic script after blockly_compressed.js, evn_blocks.js and junior.js (the global evnJunior); it sets
  * the global evnJuniorBlocks. Node (test_junior.js, test_blocks_a11y.js): require(...)(Blockly, junior).
  */
 (function (root, factory) {
-    // without junior.js (a page that does not load it, a failed load) there is no Junior mode, and the editor is the standard one
-    if (typeof module === 'object' && module.exports) { module.exports = factory; } else { root.evnJuniorBlocks = root.evnJunior ? factory(root.Blockly, root.evnJunior) : null; }
-}(typeof self !== 'undefined' ? self : this, function (Blockly, junior) {
+    // the pictures' folder (media/junior/pictures/, JR_DESIGN.md JD-2, JR4): beside this script's own folder, so any page
+    // that serves media/ (the blocks editor's webview, the Simulator panel's, the browser IDE) finds them under its own
+    // policy (img-src the webview's source); Node: the folder's file URL. opts.pictureBase (a URL ending in "/") overrides.
+    if (typeof module === 'object' && module.exports) {
+        const base = require('url').pathToFileURL(require('path').join(__dirname, '..', 'junior', 'pictures')).href + '/';
+        module.exports = (B, j, opts) => factory(B, j, Object.assign({ pictureBase: base }, opts));
+    } else {
+        const s = root.document && root.document.currentScript;
+        let base = null;
+        try { base = s && s.src ? new URL('../junior/pictures/', s.src).href : null; } catch (e) { base = null; }
+        // without junior.js (a page that does not load it, a failed load) there is no Junior mode, and the editor is the standard one
+        root.evnJuniorBlocks = root.evnJunior ? factory(root.Blockly, root.evnJunior, { pictureBase: base }) : null;
+    }
+}(typeof self !== 'undefined' ? self : this, function (Blockly, junior, opts) {
     'use strict';
 
     const JR_START = junior.JR_START;
@@ -48,31 +59,33 @@
         jr_wait: ['pic', 'N'], jr_slow: ['pic'], jr_fast: ['pic'], jr_normal: ['pic', 'normal'], jr_wait_button: ['pic'],
         jr_repeat: ['pic', 'N', 'DO'], jr_drive: ['pic'], jr_stop: ['pic'],
         jr_drive_cm: ['pic', 'drive forward', 'CM', 'cm'], jr_back_cm: ['pic', 'back', 'CM', 'cm'],
-        jr_wheel_turns: ['pic', 'wheels turn', 'TURNS', 'times'], jr_turn_part: ['pic', 'turn', 'DIR', 'a', 'PART'],
+        jr_wheel_turns: ['pic', 'wheels turn', 'TURNS', 'times'], jr_wheel_turns_back: ['pic', 'wheels turn back', 'TURNS', 'times'],
+        jr_turn_part: ['pic', 'turn', 'DIR', 'a', 'PART'],
         jr_dice_turn: ['pic', 'turn a dice amount'], jr_steer_left: ['pic', 'steer left'], jr_steer_right: ['pic', 'steer right'],
         jr_forever: ['pic', 'forever', 'DO'], jr_wait_until: ['pic', 'wait until', 'COND'],
         jr_bumper: ['pic', 'bumper pressed?'], jr_sees: ['pic', 'sees', 'COLOR', '?'], jr_colour: ['pic', 'colour'],
         jr_brightness: ['pic', 'brightness'], jr_robot_distance: ['pic', 'robot distance (cm)'],
+        jr_set_led: ['pic', 'set LED to', 'ON'], jr_toggle_light: ['pic', 'toggle light'], jr_stalled: ['pic', 'robot is stalled?'],
+        jr_end: ['pic', 'end'],
     };
     /** the number fields: their largest value and their step (junior.js's ranges: the pad 0-99, centimetres 0-500, wheel
-     * turns in quarters 0-20) */
-    const PADS = { N: { max: junior.PAD_MAX, step: 1 }, CM: { max: 500, step: 1 }, TURNS: { max: 20, step: 0.25 } };
+     * turns in quarters 0-99, OQ 1561 (a)) */
+    const PADS = { N: { max: junior.PAD_MAX, step: 1 }, CM: { max: 500, step: 1 }, TURNS: { max: junior.PAD_MAX, step: 0.25 } };
     const DROPDOWNS = {
         DIR: [['right', 'right'], ['left', 'left']],
         PART: [['quarter', 'quarter'], ['half', 'half'], ['third', 'third']],
         COLOR: Object.keys(junior.COLOUR_WORD).map((k) => [junior.COLOUR_WORD[k], k]),
     };
 
-    /** The placeholder picture for a picture id (design §8 O1: the owner's art replaces it): a dashed tile with the id's
-     * initials and a "?" corner, so nobody takes it for the real picture. An SVG data URI (the webview's CSP allows
-     * `img-src data:`). */
+    /** where the picture files are (a URL ending in "/"), or null: none known (a page whose script has no URL) */
+    const PICTURE_BASE = opts && typeof opts.pictureBase === 'string' && opts.pictureBase ? opts.pictureBase : null;
+    /** The picture of a picture id (JR_DESIGN.md JD-2, JR4): its file, media/junior/pictures/<id>.svg (each a placeholder,
+     * `data-placeholder="1"`, until the owner's set replaces it: OQ 685, OQ 1341). With no folder known, a wordless
+     * placeholder tile drawn here (a dashed square), so nobody takes it for the real picture. */
     function pictureUri(id) {
-        const words = String(id || '?').split('-').filter(Boolean);
-        const initials = words.slice(0, 2).map((w) => w[0].toUpperCase()).join('');
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><title>placeholder picture: ' + id + '</title>'
-            + '<rect x="1.5" y="1.5" width="33" height="33" rx="7" fill="#ffffff" fill-opacity="0.9" stroke="#111518" stroke-width="1.5" stroke-dasharray="3 2"/>'
-            + '<text x="18" y="23" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#111518">' + initials + '</text>'
-            + '<text x="31" y="10" font-family="sans-serif" font-size="8" text-anchor="end" fill="#c25e4f">?</text></svg>';
+        if (PICTURE_BASE) { return PICTURE_BASE + encodeURIComponent(String(id || '')) + '.svg'; }
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" data-placeholder="1"><title>placeholder picture: ' + id + '</title>'
+            + '<rect x="1.5" y="1.5" width="33" height="33" rx="7" fill="#ffffff" fill-opacity="0.9" stroke="#111518" stroke-width="1.5" stroke-dasharray="3 2"/></svg>';
         return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     }
 
@@ -221,12 +234,81 @@
         return def;
     }
 
+    /* ---- the picture's place in its block's face (OQ 1343) ------------------------------------------------------- */
+
+    /** The top left of a w x h picture centred in the face [left, right] x [top, bottom] (pure; test_junior.js). */
+    function faceLayout(f) {
+        return { x: f.left + (f.right - f.left - f.w) / 2, y: f.top + (f.bottom - f.top - f.h) / 2 };
+    }
+
+    /** whether `type` is a block this file draws (a catalogue block or the start; a `same` entry is the editor's own) */
+    const isJuniorType = (type) => type === JR_START || (!!junior.BY_TYPE[type] && !junior.BY_TYPE[type].same);
+
+    /**
+     * Centre each Junior picture in its block's face (OQ 1343, the owner: "Icon alignment on the block is slightly high
+     * and left"). The renderer (zelos) puts a picture at the row's left padding and its row's middle; a statement block is
+     * wider than its picture (the notch sets its least width) and its top edge carries the notch, so the picture sat left
+     * and high. Here, from the block's own measured rows (no number per block):
+     *   - across, the face runs from the row's left edge to the next element after the picture (its number field, a
+     *     dropdown, its words), or to the row's right edge when the picture is the last thing on it;
+     *   - down, from the block's top edge less the notch (NOTCH_HEIGHT, when the block has one) or the input row above,
+     *     to the input row below (a repeat's mouth) or the body's bottom (the bottom row's baseline: the tab hangs below).
+     * The picture is centred in that box; the row's other fields move down with it, so a number stays level with its
+     * picture; an input on the row (an inline value slot and the block plugged into it) is not moved. A value block (an
+     * output: the sensing blocks' round and hexagonal ends) is left as the renderer draws it.
+     * `info`: a zelos RenderInfo after its finalize_ (rows, elements, xPos, centerline set). Returns the faces it centred.
+     */
+    function faceAlign(info) {
+        const T = Blockly.blockRendering && Blockly.blockRendering.Types;
+        const out = [];
+        if (!T || info.outputConnection || !info.block_ || !isJuniorType(info.block_.type)) { return out; }
+        const rows = info.rows;
+        for (let r = 0; r < rows.length; r++) {
+            const row = rows[r];
+            if (!T.isInputRow(row)) { continue; }
+            const els = row.elements;
+            const k = els.findIndex((e) => T.isField(e) && e.field instanceof Blockly.FieldImage);
+            if (k < 0) { continue; }
+            const pic = els[k];
+            let prev = null, next = null;
+            for (let q = r - 1; q >= 0 && !prev; q--) { if (T.isInputRow(rows[q])) { prev = rows[q]; } }
+            for (let q = r + 1; q < rows.length && !next; q++) { if (T.isInputRow(rows[q])) { next = rows[q]; } }
+            const top = prev ? prev.yPos + prev.height : (info.topRow && info.topRow.hasPreviousConnection ? info.constants_.NOTCH_HEIGHT : 0);
+            const bottom = next ? next.yPos : info.bottomRow.baseline;
+            const after = els.slice(k + 1).find((e) => !T.isSpacer(e));
+            const left = row.xPos, right = after ? after.xPos : row.xPos + row.width;
+            const at = faceLayout({ left, right, top, bottom, w: pic.width, h: pic.height });
+            const dy = at.y + pic.height / 2 - pic.centerline;
+            pic.xPos = at.x;
+            // only fields move with the picture (its number, words, dropdown): an input (jr_wait_until's inline condition)
+            // keeps zelos' centring in its row, so a plugged block never leaves the face (jricons review r1 B1)
+            for (const e of els) { if (T.isField(e)) { e.centerline += dy; } }
+            out.push({ left, right, top, bottom, x: at.x, y: at.y, w: pic.width, h: pic.height });
+        }
+        return out;
+    }
+
+    let faceInstalled = false;
+    /** faceAlign after zelos' own layout, for the Junior blocks only (both the Junior page and the blocks editor draw
+     * with zelos; a standard block is never touched) */
+    function installFaceAlign() {
+        const Info = Blockly.zelos && Blockly.zelos.RenderInfo;
+        if (faceInstalled || !Info || typeof Info.prototype.finalize_ !== 'function') { return; }
+        faceInstalled = true;
+        const base = Info.prototype.finalize_;
+        Info.prototype.finalize_ = function () {
+            base.call(this);
+            faceAlign(this);
+        };
+    }
+
     let registered = false;
     /** Register the Junior block types (once). They have no generator: toStandard writes the program. */
     function register() {
         if (registered) { return; }
         registered = true;
         definePad();
+        installFaceAlign();
         const defs = [{
             type: JR_START, message0: '%1 start', args0: [{ type: 'field_image', src: pictureUri('start-flag'), width: PICTURE_SIZE, height: PICTURE_SIZE, alt: 'start' }],
             nextStatement: null, style: 'evn_start_blocks', tooltip: 'The program starts here: blocks under it run, top to bottom.',
@@ -255,34 +337,93 @@
         const num = (n) => ({ shadow: { type: 'math_number', fields: { NUM: n } } });
         switch (type) {
             case 'jr_wait_until': return { kind: 'block', type, inputs: { COND: { shadow: { type: 'logic_boolean', fields: { BOOL: 'TRUE' } } } } };
+            // *set LED to* starts with true in its slot (G2.2.2's bug hunt *set LED to on*); *bumper pressed?* goes over it
+            case 'jr_set_led': return { kind: 'block', type, inputs: { ON: { shadow: { type: 'logic_boolean', fields: { BOOL: 'TRUE' } } } } };
             case 'evn_wait': return { kind: 'block', type, inputs: { TIME: num(500) } };
             case 'logic_operation': return { kind: 'block', type, fields: { OP: 'OR' } };
             case 'logic_compare': return { kind: 'block', type, inputs: { B: num(0) } };
             case 'evn_color': return { kind: 'block', type, fields: { COLOR: 'RED' } };
+            // G2.4's word toolbox (jrc-sweep-g2 r1 S7): drive / straight / turn with the editor's own numbers
+            // (evn_blocks.js TOOLBOX, Robot): G2.4 has no number block, so a fresh block needs a number to type into
+            case 'evn_drivebase_straight': return { kind: 'block', type, inputs: { DISTANCE: num(300) } };
+            case 'evn_drivebase_turn': return { kind: 'block', type, inputs: { ANGLE: num(90) } };
+            case 'evn_drivebase_drive': return { kind: 'block', type, inputs: { SPEED: num(200), TURN: num(0) } };
             default: return { kind: 'block', type };
         }
     }
 
+    /** the category a standard type outside the catalogue goes in, above FLAT_MAX (G2.4's cut toolbox, JD-3) */
+    const OTHER = ['other', 'evn_motor', 'Blocks'];
+    /** a toolbox of at most this many entries is one flat flyout (JR_DESIGN.md JD-3; src/junior/manifest.js FLAT_MAX) */
+    const FLAT_MAX = 12;
+
     /**
-     * The Junior toolbox: the lesson's list of block types (its manifest, design §4.6), else every catalogue block of
-     * the lesson's grade and the grades below it. Categories by group, in a fixed order; a type outside the catalogue is
-     * left out (only catalogue blocks can be in a Junior program). Returns Blockly's category toolbox JSON.
+     * The Junior toolbox (JR_DESIGN.md JD-3; increment JR1): the lesson's list of block types (its manifest's `toolbox`,
+     * in its order), else every catalogue block of the lesson's grade and the grades below it. With `opts.junior` (the
+     * toolbox of a Junior file: the blocks editor's Junior mode, the Junior page) a listed type is kept only when it is a
+     * catalogue block, as a Junior program can hold no other (junior.js toStandard; review jr1_r1 B2); without it (a
+     * word-blocks file's cut toolbox, G2.4) a block the editor registers is kept too. The start block and a type nothing
+     * registers are left out.
+     *   - At most FLAT_MAX entries: one flat flyout in the list's order, no categories (`flyoutToolbox`), for band A.
+     *   - Above it, or with `opts.categories` (the blocks editor, whose workspace is made with the standard category
+     *     toolbox: Blockly cannot change a toolbox's kind in place): categories by group in a fixed order, the list's
+     *     order inside each; standard types outside the catalogue last, in one category.
+     *   - With `opts.editor` (the blocks editor's own category toolbox, evn_blocks.js TOOLBOX) on a word-blocks file (not
+     *     `opts.junior`; G2.4's cut toolbox on the Junior page): always categories, whatever the length, each named and
+     *     coloured as the editor's top-level category that holds the type ("The wait block is in Timing", G2.4.4), in the
+     *     order the list first names one, the list's order inside each; a type the editor holds nowhere last, in one
+     *     category. The word blocks are too wide for a flat flyout beside the program in a small window (jrg24tb: 917-1527
+     *     px at 125 %; the owner 2026-11-22: "Narrower word toolbox"): one category at a time fits, opened over the robot's
+     *     side (media/junior/page.js JuniorGridFlyout.getX).
+     * Returns Blockly's toolbox JSON.
      */
     function toolboxFor(opts) {
         const list = opts && Array.isArray(opts.list) ? opts.list : null;
         const grade = Number(opts && opts.grade) || 1;
-        const types = list ? list.filter((t) => junior.BY_TYPE[t]) : junior.CATALOGUE.filter((c) => c.grade <= grade).map((c) => c.type);
+        const std = !(opts && opts.junior);
+        const known = (t) => typeof t === 'string' && t !== JR_START && (!!junior.BY_TYPE[t] || (std && !!(Blockly.Blocks && Blockly.Blocks[t])));
+        const types = list ? list.filter((t, i) => known(t) && list.indexOf(t) === i)
+            : junior.CATALOGUE.filter((c) => c.grade <= grade).map((c) => c.type);
+        if (opts && opts.editor && !opts.junior) { return editorCategories(types, opts.editor); }
+        if (types.length <= FLAT_MAX && !(opts && opts.categories)) {
+            return { kind: 'flyoutToolbox', contents: types.map(item) };
+        }
         const contents = [];
-        for (const [group, style, name] of GROUPS) {
-            const here = types.filter((t) => junior.BY_TYPE[t].group === group);
+        for (const [group, style, name] of GROUPS.concat([OTHER])) {
+            const here = types.filter((t) => (junior.BY_TYPE[t] ? junior.BY_TYPE[t].group : 'other') === group);
             if (here.length) { contents.push({ kind: 'category', name, categorystyle: style + '_category', contents: here.map(item) }); }
         }
         return { kind: 'categoryToolbox', contents };
     }
 
+    /** a word-blocks toolbox in the editor's categories (toolboxFor's `opts.editor`): each type under the editor's top-level
+     *  category that first holds it (a nested one counts for its top), the categories in the order `types` first names
+     *  one */
+    function editorCategories(types, editor) {
+        const home = {};
+        const walk = (items, top) => {
+            for (const c of items || []) {
+                if (c.kind === 'category') { walk(c.contents, top || c); } else if (c.kind === 'block' && top && !(c.type in home)) { home[c.type] = top; }
+            }
+        };
+        walk(editor && editor.contents, null);
+        const cats = [], other = [];
+        for (const t of types) {
+            const top = home[t];
+            if (!top) { other.push(item(t)); continue; }
+            let c = cats.find((x) => x.top === top);
+            if (!c) { c = { top, entry: { kind: 'category', name: top.name, categorystyle: top.categorystyle, contents: [] } }; cats.push(c); }
+            c.entry.contents.push(item(t));
+        }
+        const contents = cats.map((c) => c.entry);
+        if (other.length) { contents.push({ kind: 'category', name: OTHER[2], categorystyle: OTHER[1] + '_category', contents: other }); }
+        return { kind: 'categoryToolbox', contents };
+    }
+
     /* ---- the Junior workspace ------------------------------------------------------------------------------------- */
 
-    /** Grey (disable) what never runs: a stack not under the start block, and the blocks after a *forever* (N20).
+    /** Grey (disable) what never runs: a stack not under the start block, and the blocks after a *forever* (N20) or an
+     * *end* (OQ 1580 (a)): the catalogue's `final` blocks.
      * Idempotent; another disabled reason (the user's own) is left alone. */
     function applySections(workspace) {
         const set = (b, dead) => { if (!b.isShadow() && b.hasDisabledReason(NOT_RUN) !== dead) { b.setDisabledReason(dead, NOT_RUN); } };
@@ -298,6 +439,22 @@
             }
         };
         for (const top of workspace.getTopBlocks(false)) { chain(top, top.type !== JR_START); }
+        markEnds(workspace);
+    }
+    /** OQ 2101 (c) (owner 2026-11-22): each *end* toStandard refuses for its place (junior.js misplacedEnds, on the
+     *  workspace as it is saved) carries a warning (Blockly's warning icon, its text strings.js' warn.end-place), every
+     *  other *end* none; set only when it changes, so applySections stays idempotent */
+    function markEnds(workspace) {
+        const ends = workspace.getBlocksByType('jr_end', false);
+        if (!ends.length) { return; }
+        const bad = new Set(junior.misplacedEnds({ workspace: Blockly.serialization.workspaces.save(workspace) }));
+        const text = junior.STRINGS.text('warn.end-place');
+        for (const b of ends) {
+            const want = bad.has(b.id) ? text : null;
+            const icon = b.getIcon && Blockly.icons ? b.getIcon(Blockly.icons.IconType.WARNING) : null;
+            const now = icon && icon.getText ? icon.getText() : null;
+            if (now !== want && typeof b.setWarningText === 'function') { b.setWarningText(want); }
+        }
     }
 
     /** A Junior document -> Blockly state to load: the document's workspace, with a start block made when it has none
@@ -316,5 +473,5 @@
             workspace: workspaceState(null) };
     }
 
-    return { JR_START, NOT_RUN, PAD_FIELD, GROUPS, FACE, register, definition, toolboxFor, applySections, workspaceState, emptyDocument, pictureUri, altOf, padText };
+    return { JR_START, NOT_RUN, PAD_FIELD, PICTURE_SIZE, GROUPS, FACE, FLAT_MAX, register, definition, toolboxFor, applySections, workspaceState, emptyDocument, pictureUri, altOf, padText, faceLayout, faceAlign };
 }));

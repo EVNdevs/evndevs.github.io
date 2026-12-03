@@ -1,0 +1,208 @@
+{
+ "format": "evn-course/1",
+ "id": "warehouse-picker-2",
+ "challenge": "warehouse-picker",
+ "level": 2,
+ "version": 1,
+ "module": "G5.4",
+ "title": "Warehouse picker \u00b7 Level 2: Fetch in the order on the slip",
+ "brief": "180 s. Line 1 is the order slip, `order = [\"blue\", \"red\"]`: two of the three colours, filled in for each run by the runner. Fetch the crates in that order to the home bay. Each crate stands at its own spot every run, as in level 1. Five starts as level 1. Score: 50 \u00d7 (crates delivered in the slip's order \u00f7 2), 40 \u00d7 min(1, 60 s \u00f7 time) if both were, 10 if no shelf was touched. Pass: mean 60 and at least 4 of 5 runs deliver every crate asked.",
+ "field": {
+  "random": [
+   {
+    "name": "slip",
+    "draw": "sample-v1",
+    "of": [
+     "red",
+     "blue",
+     "yellow"
+    ],
+    "k": 2
+   }
+  ],
+  "arena": {
+   "size": [
+    2000,
+    1500
+   ],
+   "startBox": [
+    0,
+    0,
+    400,
+    300
+   ],
+   "startPaint": false,
+   "goal": null,
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 150,
+   "obstacles": [
+    {
+     "name": "shelf1",
+     "shape": "box",
+     "x": 600,
+     "y": 800,
+     "w": 200,
+     "d": 800,
+     "h": 150,
+     "color": "#8c8c8c"
+    },
+    {
+     "name": "shelf2",
+     "shape": "box",
+     "x": 1200,
+     "y": 800,
+     "w": 200,
+     "d": 800,
+     "h": 150,
+     "color": "#8c8c8c"
+    },
+    {
+     "name": "shelf3",
+     "shape": "box",
+     "x": 1800,
+     "y": 800,
+     "w": 200,
+     "d": 800,
+     "h": 150,
+     "color": "#8c8c8c"
+    },
+    {
+     "name": "red",
+     "shape": "box",
+     "x": 900,
+     "y": 1300,
+     "w": 50,
+     "d": 50,
+     "h": 50,
+     "massG": 40,
+     "color": "#d22828"
+    },
+    {
+     "name": "blue",
+     "shape": "box",
+     "x": 1500,
+     "y": 1300,
+     "w": 50,
+     "d": 50,
+     "h": 50,
+     "massG": 40,
+     "color": "#2850d2"
+    },
+    {
+     "name": "yellow",
+     "shape": "box",
+     "x": 1500,
+     "y": 300,
+     "w": 50,
+     "d": 50,
+     "h": 50,
+     "massG": 40,
+     "color": "#e6c800"
+    }
+   ],
+   "areas": [
+    {
+     "name": "home",
+     "rect": [
+      0,
+      0,
+      400,
+      300
+     ],
+     "paint": "green"
+    }
+   ]
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "base": "warehouse-picker"
+ },
+ "start": {
+  "nominal": {
+   "x": 200,
+   "y": 150,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 20,
+   "heading": 3
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 5
+ },
+ "reveal": {
+  "line": {
+   "value": "slip",
+   "as": "order"
+  }
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 180,
+  "goal": "footprintInside",
+  "delivery": {
+   "area": "home",
+   "items": [
+    "red",
+    "blue",
+    "yellow"
+   ],
+   "keys": [
+    "red",
+    "blue",
+    "yellow"
+   ],
+   "order": {
+    "from": "slip"
+   },
+   "shelves": [
+    "shelf1",
+    "shelf2",
+    "shelf3"
+   ]
+  }
+ },
+ "constants": {
+  "par": 60
+ },
+ "score": {
+  "run": "round(50 * placeInOrder / placeAsked + if(placeAllInOrder, 40 * min(1, par / placeT), 0) + if(shelfTouched, 0, 10), 1)",
+  "values": {
+   "delivered": {
+    "value": "count(r in runs: r.placeDelivered)",
+    "unit": "runs delivering every crate asked"
+   }
+  },
+  "summary": "round(sum(r in runs: r.points) / n, 1)"
+ },
+ "pass": "score >= 60 & delivered >= 4",
+ "sources": [
+  {
+   "doc": "docs/curriculum/G05.md",
+   "where": "G5.4 Warehouse picker: the challenge paragraph, the level table (level 2) and the scoring; the module's Robot line"
+  },
+  {
+   "doc": "docs/OPEN_QUESTIONS.md",
+   "where": "OQ 962 (SF (b), fixed spots: each colour's crate always at its own spot, the drafts' colour shuffle removed; the seed varies the start and the slip) and OQ 867 (the claw grips a crate, option A; T1 (a), T2 (b))"
+  },
+  {
+   "doc": "docs/OPEN_QUESTIONS.md",
+   "where": "OQ 781 (the drafts' layout adopted: shelf, aisle and spot positions)"
+  },
+  {
+   "doc": "docs/design/WAREHOUSE_DELIVERY.md",
+   "where": "kernel.delivery: the delivery words"
+  },
+  {
+   "doc": "docs/design/WAREHOUSE_PICKER_OPEN.md",
+   "where": "\u00a72 N3 A (the slip a sample-v1 draw), \u00a73 T1 / T2 (the shelf word)"
+  }
+ ]
+}

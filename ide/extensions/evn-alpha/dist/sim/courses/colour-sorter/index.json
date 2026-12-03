@@ -7,6 +7,19 @@
    "id": "colour-sorter-1",
    "version": 1,
    "sha256": "f4bf6dcf9c8f6d8f2266760cc8f8dbdcd13b61956fff25dcce1305f87aa3b9db",
+   "current": false,
+   "title": "Colour sorter · Level 1: Red and blue",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-1.v2.json",
+   "id": "colour-sorter-1",
+   "version": 2,
+   "sha256": "fe454074d50725623e2ccfd3983023a9832774e9f6a48cf4874697aeac5af573",
    "current": true,
    "title": "Colour sorter · Level 1: Red and blue",
    "limit": 90,
@@ -20,6 +33,19 @@
    "id": "colour-sorter-2",
    "version": 1,
    "sha256": "73f6531577d8760b1dd1dfaff8f492a35e9e8887cecf47661b85466f988593d2",
+   "current": false,
+   "title": "Colour sorter · Level 2: Three colours",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-2.v2.json",
+   "id": "colour-sorter-2",
+   "version": 2,
+   "sha256": "b17fb12e68b450776c6249a21fda61dcbd771ef44892488186dee3442e8daa21",
    "current": true,
    "title": "Colour sorter · Level 2: Three colours",
    "limit": 90,
@@ -33,8 +59,47 @@
    "id": "colour-sorter-3",
    "version": 1,
    "sha256": "580f69275cd194b8a64aa537d8d75a79935161a88f31d588378dda0a91ec43ed",
+   "current": false,
+   "title": "Colour sorter · Level 3: Under a dimmer light",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-3.v2.json",
+   "id": "colour-sorter-3",
+   "version": 2,
+   "sha256": "9d2a874935d87e0789655e36b1a9db5b9db85eb7b4ce04fc83ee665acf16e74c",
    "current": true,
    "title": "Colour sorter · Level 3: Under a dimmer light",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-4.v1.json",
+   "id": "colour-sorter-4",
+   "version": 1,
+   "sha256": "33256238470a67089cec586f505bb17e3d9e275c9488355733614ba72ec29b21",
+   "current": false,
+   "title": "Colour sorter · Level 4: A slightly dimmer light (practice)",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-4.v2.json",
+   "id": "colour-sorter-4",
+   "version": 2,
+   "sha256": "ce584081bdd3958e628fdbcb4d9434ddcab2750d357e6e251804cc8e2e972d14",
+   "current": true,
+   "title": "Colour sorter · Level 4: A slightly dimmer light (practice)",
    "limit": 90,
    "runs": {
     "default": 5,

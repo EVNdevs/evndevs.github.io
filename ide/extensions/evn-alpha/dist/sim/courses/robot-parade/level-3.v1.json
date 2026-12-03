@@ -1,0 +1,206 @@
+{
+ "format": "evn-course/1",
+ "id": "robot-parade-3",
+ "challenge": "robot-parade",
+ "level": 3,
+ "version": 1,
+ "module": "G1.4",
+ "title": "Robot parade \u00b7 Level 3: The star",
+ "brief": "Drive a five-point star: 5 sides of 2 squares with star turns, through the 5 point flags in order (the robot's middle within 100 mm of each): up 2 squares first, then each star turn to the right, the fifth point back at the start; end in the start box. No wheel may cross the red border. 120 s. 10 for each flag passed in order, 10 for never crossing the border, and, when the run finishes (every flag in order, ending in the start box), up to 40 for elegance: all 40 for a program of 4 blocks or fewer (Run counted once), 40 x 4 / blocks above it. The blocks are counted from the Junior program the run came from: a program written in Python earns no elegance points.",
+ "field": {
+  "arena": {
+   "size": [
+    1800,
+    1800
+   ],
+   "startBox": [
+    600,
+    300,
+    900,
+    600
+   ],
+   "goal": null,
+   "obstacles": [],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 100,
+   "areas": [
+    {
+     "name": "flag1",
+     "circle": [
+      750,
+      1050,
+      100
+     ],
+     "paint": null
+    },
+    {
+     "name": "flag2",
+     "circle": [
+      1102.7,
+      564.6,
+      100
+     ],
+     "paint": null
+    },
+    {
+     "name": "flag3",
+     "circle": [
+      532,
+      750,
+      100
+     ],
+     "paint": null
+    },
+    {
+     "name": "flag4",
+     "circle": [
+      1102.7,
+      935.4,
+      100
+     ],
+     "paint": null
+    },
+    {
+     "name": "flag5",
+     "circle": [
+      750,
+      450,
+      100
+     ],
+     "paint": null
+    },
+    {
+     "name": "borderS",
+     "rect": [
+      0,
+      0,
+      1800,
+      300
+     ],
+     "paint": "red",
+     "noGo": true
+    },
+    {
+     "name": "borderN",
+     "rect": [
+      0,
+      1500,
+      1800,
+      1800
+     ],
+     "paint": "red",
+     "noGo": true
+    },
+    {
+     "name": "borderW",
+     "rect": [
+      0,
+      300,
+      300,
+      1500
+     ],
+     "paint": "red",
+     "noGo": true
+    },
+    {
+     "name": "borderE",
+     "rect": [
+      1500,
+      300,
+      1800,
+      1500
+     ],
+     "paint": "red",
+     "noGo": true
+    }
+   ]
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "base": "junior"
+ },
+ "start": {
+  "nominal": {
+   "x": 750,
+   "y": 450,
+   "heading": 90
+  },
+  "vary": {
+   "xy": 15,
+   "heading": 2
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 5
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 120,
+  "goal": "footprintInside",
+  "end": "afterProgram",
+  "still": {
+   "s": 0.5,
+   "dps": 5,
+   "mms": 3
+  },
+  "final": "runEnd",
+  "noGo": "wheels",
+  "visits": {
+   "targets": [
+    {
+     "area": "flag1"
+    },
+    {
+     "area": "flag2"
+    },
+    {
+     "area": "flag3"
+    },
+    {
+     "area": "flag4"
+    },
+    {
+     "area": "flag5"
+    }
+   ]
+  },
+  "program": {
+   "blocks": true
+  }
+ },
+ "constants": {
+  "sx0": 600,
+  "sx1": 900,
+  "sy0": 300,
+  "sy1": 600,
+  "bk": 4,
+  "runBlock": 1
+ },
+ "score": {
+  "run": "round(10 * visitedInOrder + if(visitedInOrder == 5 & endX >= sx0 & endX <= sx1 & endY >= sy0 & endY <= sy1 & blocksCounted, 40 * min(1, bk / (programBlocks + runBlock)), 0) + if(noGoEntries == 0, 10, 0), 1)",
+  "values": {
+   "finished": {
+    "value": "count(r in runs: r.visitedInOrder == 5 & r.endX >= sx0 & r.endX <= sx1 & r.endY >= sy0 & r.endY <= sy1)",
+    "unit": "runs"
+   }
+  },
+  "summary": "round(sum(r in runs: r.points) / n, 1)"
+ },
+ "pass": "score >= 60 & finished >= 0.8 * n",
+ "sources": [
+  {
+   "doc": "docs/curriculum/G01.md",
+   "where": "G1.4 Again and again, Challenge \u2014 Robot parade: the parade ground (its 4 x 4 squares from (300, 300); the start box B1, facing up; the point flags, the middle within 100 mm), the level table (level 3: a five-point star, 5 sides of 2 squares with star turns, 5 point flags, back into the start box; +-15 mm, +-2 deg; 120 s; no par: elegance, 4 blocks), the scoring paragraph (10 for each of the star's 5 flags in order, 10 for the border; elegance 40 x min(1, 4 / blocks), Run counted once, paid only when the run finishes (G1 \"The robot\" scoring rule): the blocks from the Junior document, OQ 1380 (b); Run counted once by the constant runBlock, OQ 603's default); the flags at the star G1.4.8's reference draws (repeat 5 [forward 2, star turn], turn(144) clockwise): (750, 1050), (1102.7, 564.6), (532, 750), (1102.7, 935.4) and the start (750, 450)"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+   "where": "\u00a711.3 (visits without a dwell: on entry; in order), \u00a711.5 (noGo wheels: past the red border), \u00a711.8 (end afterProgram), \u00a713.1 (the fixed robot), \u00a712.9 (kernel.program.blocks: programBlocks, blocksCounted)"
+  }
+ ]
+}

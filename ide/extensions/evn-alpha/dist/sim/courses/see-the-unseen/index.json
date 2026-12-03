@@ -1,0 +1,48 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "see-the-unseen/level-1.v1.json",
+   "id": "see-the-unseen-1",
+   "version": 1,
+   "sha256": "b84c65ed98648b5b429a749238d69ce1df1df2366b4d9f9c4798411af0479766",
+   "current": true,
+   "title": "See the unseen · Level 1: The speed from the angle",
+   "limit": 8,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "see-the-unseen/level-2.v1.json",
+   "id": "see-the-unseen-2",
+   "version": 1,
+   "sha256": "a20bf21339d5b8a08940928896d5b8796018deca9319d81dfa275e1c186bc6c5",
+   "current": true,
+   "title": "See the unseen · Level 2: The hidden weight",
+   "limit": 8,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "see-the-unseen/level-3.v1.json",
+   "id": "see-the-unseen-3",
+   "version": 1,
+   "sha256": "8794319509c46b9138a0168ab0543e689fd8604c619ce12d36035bf222579270",
+   "current": true,
+   "title": "See the unseen · Level 3: The changing load",
+   "limit": 8,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  }
+ ]
+}

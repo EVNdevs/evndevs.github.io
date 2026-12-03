@@ -35,7 +35,26 @@
     'use strict';
 
     /** the run's end, in the card's words */
-    const ENDS = { goal: 'goal', time: 'out of time', ended: 'stopped short', error: 'error', still: 'stood still', touch: 'touched', visits: 'every target visited', reach: 'within reach', window: 'the window closed', lane: 'the lane judge', line: 'the line judge', tiles: 'the tile judge', cover: 'covered the count', route: 'end of the route', offRoad: 'off the road' };
+    const ENDS = { goal: 'goal', time: 'out of time', ended: 'stopped short', error: 'error', still: 'stood still', touch: 'touched', visits: 'every target visited', fall: 'fell', stop: 'stopped in the box', reach: 'within reach', window: 'the window closed', lane: 'the lane judge', line: 'the line judge', tiles: 'the tile judge', cover: 'covered the count', route: 'end of the route', offRoad: 'off the road' };
+
+    /** a body-rig level's run that stood to its limit (kernel.balance with no stop - its keys `fell` false and `tUp`, no
+     *  `boxStop` - ended `time`): on such a level the limit is the task done, not a miss (COURSE_FORMAT_DESIGN.md §30.9, OQ 1824
+     *  (b)). Its words "stood 30 s" (the limit it stood) and its row "ok"; src/sim/challengeReport.ts endWord() says the same
+     *  (test_challenge.js balanceKernel K10 ties the two) */
+    function stood(r) { return r.end === 'time' && !!r.m && r.m.fell === false && typeof r.m.tUp === 'number' && !('boxStop' in r.m); }
+
+    /** a run's end in the card's words: a stood limit's own (stood()), else ENDS', an unknown end as itself */
+    function endWord(r) { return stood(r) ? `stood ${r.m.tUp} s` : (ENDS[r.end] || r.end); }
+
+    /** a run's ball ends (RunResult.balls) as one line, the text src/sim/course/pickPlace.ts ballEndsText() makes (test_challenge.js
+     *  pickPlaceGaps C-4 ties the two); '' when the run has none or an entry is not one */
+    function ballLine(balls) {
+        if (!Array.isArray(balls) || !balls.length) { return ''; }
+        const ok = (e) => !!e && typeof e.name === 'string' && typeof e.drop === 'boolean' && [0, 5, 10].includes(e.band)
+            && (e.spot === null || (typeof e.spot === 'string' && typeof e.d === 'number' && Number.isFinite(e.d)));
+        if (!balls.every(ok)) { return ''; }
+        return balls.map((e) => `${e.name} ${e.spot !== null ? `on ${e.spot}, ${e.d.toFixed(1)} mm: +${e.band}` : 'on no spot: +0'}${e.drop ? ', dropped (-5)' : ''}`).join(' · ');
+    }
 
     /** the page's one live region: made once per document, found again after */
     function region(doc, el) {
@@ -138,7 +157,7 @@
             this.$('chRows').textContent = '';
             this.$('chMaps').textContent = '';
             this.$('chMaps').hidden = true;
-            this.$('chSum').textContent = purpose === 'student' || purpose === 'rehearse' ? '' : 'The report is in the editor.';
+            this.$('chSum').textContent = purpose === 'student' || purpose === 'rehearse' || purpose === 'calibrate' ? '' : 'The report is in the editor.';
             this.$('chLine').textContent = '';
             this.$('chLine').hidden = true;
             this.$('chSave').disabled = true;
@@ -151,14 +170,15 @@
         /** a run's row, as the challenge worker gave its result */
         row(r) {
             const el = this.el;
-            const atGoal = r.reached || (this.tiles && !!r.m && r.m.goal === true);
+            const atGoal = r.reached || (this.tiles && !!r.m && r.m.goal === true) || stood(r);
             const tr = el('tr', { class: atGoal ? 'ok' : 'miss' },
                 el('td', {}, String(r.run)),
                 el('td', { title: `x ${r.start.x} mm, y ${r.start.y} mm, heading ${r.start.heading}°` }, r.run === 1 && !this.tiles ? 'nominal' : `${r.start.x}, ${r.start.y}, ${r.start.heading}°`),
-                el('td', { title: r.error || '' }, ENDS[r.end] || r.end),
+                el('td', { title: r.error || '' }, endWord(r)),
                 el('td', {}, `${r.time} s`),
                 el('td', {}, String(r.touches)),
-                el('td', {}, String(r.points)),
+                // CFD §13.7: a calibration run is not scored, so its row shows no points
+                el('td', {}, this.purpose === 'calibrate' ? '-' : String(r.points)),
                 el('td', {}, this.purpose === 'student' || this.rounds ? el('button', { class: 'btn', type: 'button', title: this.rounds ? 'Put the robot at this run\'s start on its round\'s field and run that round\'s program (shown beside the editor, read-only)' : 'Put the robot at this run\'s start, to run your program from there and watch', onclick: () => this.tryAt(r.start, r) }, 'Try') : ''));
             this.$('chRows').append(tr);
             // why a run ended in an error, as text under its own row: the tooltip alone reaches neither a keyboard nor a
@@ -168,6 +188,10 @@
             // a series report's state and a refused write, as text under the row (COURSE_FORMAT_DESIGN.md §17.7, lane e2-report)
             const rep = reportSentences(r.m, this.reportFile);
             if (rep.length) { this.$('chRows').append(el('tr', { class: 'why' }, el('td', { colspan: '7' }, rep.join(' ')))); }
+            // a Pick and place run's ball ends, as text under the row (docs/design/PICK_AND_PLACE_GAPS.md §3: which ball cost
+            // the points; the line is pickPlace.ts ballEndsText()'s)
+            const balls = ballLine(r.balls);
+            if (balls) { this.$('chRows').append(el('tr', { class: 'why balls' }, el('td', { colspan: '7' }, balls))); }
         }
 
         /** P0c-2r §5.6: a round's heading row ("Round 2: house 5", "Round 2" on a field round), its runs' rows under it */
@@ -179,6 +203,16 @@
          *  the host could not score them (`m.error`: the page's note says why) */
         summary(m) {
             if (m.error) { this.$('chProg').textContent = 'not scored'; return false; }
+            // CFD §13.7 (lane eng-g41cal): a calibration run's card shows what it measured, said; no score, no line, no Save
+            if (this.purpose === 'calibrate') {
+                const text = calibrationText(m.calibrate);
+                this.$('chProg').textContent = 'done';
+                this.$('chSum').textContent = text;
+                this.jobId = m.id;
+                this.held = { save: false, practice: false, runs: 0 };
+                this.say(text);
+                return true;
+            }
             const s = m.summary;
             this.$('chProg').textContent = 'done';
             // a level's named values (COURSE_FORMAT_DESIGN.md §12.3) after the summary, an undefined one as -
@@ -449,6 +483,22 @@
         return out;
     }
 
+    /** CFD §13.7: a calibration's card line from the host's `calibrate` (calibrationWords: per run, its shown words) - a turn
+     *  (trailTurned, counter-clockwise +) as "turned 3445.2° clockwise (to the right)", any other word as "<word> <value>", a
+     *  value the run did not give as "-"; one run's line, or each run's under its number */
+    function calibrationText(list) {
+        const runs = Array.isArray(list) ? list.slice(0, 3) : [];
+        const word = (w) => {
+            const v = w && w.value, name = String(w && w.word);
+            if (typeof v !== 'number' || !Number.isFinite(v)) { return `${name} -`; }
+            if (name === 'trailTurned') { return v === 0 ? 'the robot did not turn' : `the robot turned ${Math.abs(v)}° ${v < 0 ? 'clockwise (to the right)' : 'anticlockwise (to the left)'}`; }
+            return `${name} ${v}`;
+        };
+        const line = (r) => (Array.isArray(r && r.words) ? r.words.slice(0, 4).map(word).join(', ') : '-');
+        if (!runs.length) { return 'Calibration run: nothing measured'; }
+        return runs.length === 1 ? `Calibration run: ${line(runs[0])}.` : runs.map((r) => `Calibration run ${r.run}: ${line(r)}.`).join(' ');
+    }
+
     /** a heading as the panel states it: above -180, up to 180 */
     function wrap180(d) { const a = ((d % 360) + 360) % 360; return a > 180 ? a - 360 : a; }
     /** a whole number as the panel says it: never "-0" */
@@ -562,5 +612,5 @@
         if (it && it.card === cardId) { cancel(it); }
     }
 
-    root.EVNCard = { ChallengeCard, CheckCard, ENDS, region, sayer, parseBox, poseText, poseSentence, wrap180, reportSentences, readButton, stopReading, NO_VOICE, NO_VOICE_LINE };
+    root.EVNCard = { ChallengeCard, CheckCard, ENDS, region, sayer, parseBox, poseText, poseSentence, wrap180, reportSentences, ballLine, readButton, stopReading, calibrationText, NO_VOICE, NO_VOICE_LINE };
 })(typeof self !== 'undefined' ? self : this);

@@ -1,6 +1,6 @@
-"use strict";(()=>{var Ve=Object.create;var Y=Object.defineProperty;var Je=Object.getOwnPropertyDescriptor;var Ke=Object.getOwnPropertyNames;var Ye=Object.getPrototypeOf,Xe=Object.prototype.hasOwnProperty;var l=(e,t)=>Y(e,"name",{value:t,configurable:!0}),S=(e=>typeof require<"u"?require:typeof Proxy<"u"?new Proxy(e,{get:(t,r)=>(typeof require<"u"?require:t)[r]}):e)(function(e){if(typeof require<"u")return require.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not supported')});var Qe=(e,t,r,o)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of Ke(t))!Xe.call(e,s)&&s!==r&&Y(e,s,{get:()=>t[s],enumerable:!(o=Je(t,s))||o.enumerable});return e};var P=(e,t,r)=>(r=e!=null?Ve(Ye(e)):{},Qe(t||!e||!e.__esModule?Y(r,"default",{value:e,enumerable:!0}):r,e));var X="https://evn-notebook.invalid/pyodide/",D=class extends Error{static{l(this,"NetworkBlocked")}constructor(t){super(`NetworkBlocked: ${t} is blocked: the notebook makes no network requests`),this.name="NetworkBlocked"}toString(){return this.message}},Ze=["fetch","XMLHttpRequest","WebSocket","EventSource","WebTransport","importScripts","Worker","SharedWorker","FontFace"],U=l(e=>String(e&&typeof e=="object"&&"url"in e?e.url:e),"urlOf");function Q(e,t){let r=l(function(o){throw new D(t&&o!==void 0?`${e}(${U(o)})`:e)},"f");return Object.defineProperty(r,"name",{value:e}),r}l(Q,"blocker");function de(){let e={};for(let t of Ze)e[t]=Q(t,t!=="XMLHttpRequest");return e}l(de,"blockingStubs");function fe(e){let t={},r,o=de(),s=l(c=>{let g=typeof c.body=="string"||c.body instanceof Uint8Array?c.body:new Uint8Array(c.body);return new Response(g,{status:200,headers:{"Content-Type":c.type}})},"respond"),n=l(function(g){let _=U(g);if(_.startsWith(X)){let w=_.slice(X.length),F=t[w];if(F)return Promise.resolve(s(F));let O=r?.(w);if(O)return O.then(s)}throw new D(`fetch(${_})`)},"fetch"),i=[];for(let c=Object.getPrototypeOf(e);c&&c!==Object.prototype;c=Object.getPrototypeOf(c))i.push(c);let f=l((c,g,_)=>{try{Object.defineProperty(c,g,{value:_,writable:!1,configurable:!1,enumerable:!1})}catch{try{c[g]=_}catch{}}},"defineOn"),p=l((c,g)=>{f(e,c,g);for(let _ of i)Object.prototype.hasOwnProperty.call(_,c)&&f(_,c,g)},"define"),u=typeof e.importScripts=="function"?e.importScripts.bind(e):void 0;p("fetch",n);for(let c of["XMLHttpRequest","WebSocket","EventSource","WebTransport","Worker","SharedWorker","FontFace"])p(c,o[c]);if("fonts"in e){let c={add:Q("fonts.add",!1),load:Q("fonts.load",!1),check:l(()=>!1,"check")};p("fonts",c)}let m=e.Cache;if(m&&m.prototype){let c=l(w=>U(w).startsWith(X),"ownUrl"),g=m.prototype.add,_=m.prototype.addAll;typeof g=="function"&&(m.prototype.add=function(w){return c(w)?g.call(this,w):Promise.reject(new D(`Cache.add(${U(w)})`))}),typeof _=="function"&&(m.prototype.addAll=function(w){let F=Array.from(w||[]).find(O=>!c(O));return F!==void 0?Promise.reject(new D(`Cache.addAll(${U(F)})`)):_.call(this,w)})}return{serve(c){Object.assign(t,c)},provide(c){r=c},closeImportScripts(){u&&p("importScripts",o.importScripts)},importScripts:u}}l(fe,"installNetworkGuard");function pe(e){let t=["setTimeout","clearTimeout","setInterval","clearInterval","queueMicrotask","Array","Object","Date","WeakRef","Math","JSON","console","eval","Promise","Error","TypeError","RangeError","Symbol","Number","String","Boolean","BigInt","Map","Set","WeakMap","Reflect","Proxy","ArrayBuffer","DataView","Int8Array","Uint8Array","Uint8ClampedArray","Int16Array","Uint16Array","Int32Array","Uint32Array","Float32Array","Float64Array","BigInt64Array","BigUint64Array","TextEncoder","TextDecoder","FinalizationRegistry","AbortController","AbortSignal","Headers","Request","Response","Blob","URL","performance","structuredClone","isNaN","isFinite","parseInt","parseFloat"],r={};for(let o of t)e[o]!==void 0&&(r[o]=typeof e[o]=="function"&&/^[a-z]/.test(o)&&o!=="eval"?e[o].bind(e):e[o]);return Object.assign(r,de()),r}l(pe,"jsGlobals");var M=fe(globalThis);var et=Object.defineProperty,d=l((e,t)=>et(e,"name",{value:t,configurable:!0}),"o"),me=(e=>typeof S<"u"?S:typeof Proxy<"u"?new Proxy(e,{get:l((t,r)=>(typeof S<"u"?S:t)[r],"get")}):e)(function(e){if(typeof S<"u")return S.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not supported')}),tt=(()=>{for(var e=new Uint8Array(128),t=0;t<64;t++)e[t<26?t+65:t<52?t+71:t<62?t-4:t*4-205]=t;return r=>{for(var o=r.length,s=new Uint8Array((o-(r[o-1]=="=")-(r[o-2]=="="))*3/4|0),n=0,i=0;n<o;){var f=e[r.charCodeAt(n++)],p=e[r.charCodeAt(n++)],u=e[r.charCodeAt(n++)],m=e[r.charCodeAt(n++)];s[i++]=f<<2|p>>4,s[i++]=p<<4|u>>2,s[i++]=u<<6|m}return s}})();function he(e){return!isNaN(parseFloat(e))&&isFinite(e)}l(he,"se");d(he,"_isNumber");function I(e){return e.charAt(0).toUpperCase()+e.substring(1)}l(I,"S");d(I,"_capitalize");function J(e){return function(){return this[e]}}l(J,"L");d(J,"_getter");var C=["isConstructor","isEval","isNative","isToplevel"],L=["columnNumber","lineNumber"],z=["fileName","functionName","source"],rt=["args"],nt=["evalOrigin"],V=C.concat(L,z,rt,nt);function N(e){if(e)for(var t=0;t<V.length;t++)e[V[t]]!==void 0&&this["set"+I(V[t])](e[V[t]])}l(N,"p");d(N,"StackFrame");N.prototype={getArgs:d(function(){return this.args},"getArgs"),setArgs:d(function(e){if(Object.prototype.toString.call(e)!=="[object Array]")throw new TypeError("Args must be an Array");this.args=e},"setArgs"),getEvalOrigin:d(function(){return this.evalOrigin},"getEvalOrigin"),setEvalOrigin:d(function(e){if(e instanceof N)this.evalOrigin=e;else if(e instanceof Object)this.evalOrigin=new N(e);else throw new TypeError("Eval Origin must be an Object or StackFrame")},"setEvalOrigin"),toString:d(function(){var e=this.getFileName()||"",t=this.getLineNumber()||"",r=this.getColumnNumber()||"",o=this.getFunctionName()||"";return this.getIsEval()?e?"[eval] ("+e+":"+t+":"+r+")":"[eval]:"+t+":"+r:o?o+" ("+e+":"+t+":"+r+")":e+":"+t+":"+r},"toString")};N.fromString=d(function(e){var t=e.indexOf("("),r=e.lastIndexOf(")"),o=e.substring(0,t),s=e.substring(t+1,r).split(","),n=e.substring(r+1);if(n.indexOf("@")===0)var i=/@(.+?)(?::(\d+))?(?::(\d+))?$/.exec(n,""),f=i[1],p=i[2],u=i[3];return new N({functionName:o,args:s||void 0,fileName:f,lineNumber:p||void 0,columnNumber:u||void 0})},"StackFrame$$fromString");for(R=0;R<C.length;R++)N.prototype["get"+I(C[R])]=J(C[R]),N.prototype["set"+I(C[R])]=(function(e){return function(t){this[e]=!!t}})(C[R]);var R;for(T=0;T<L.length;T++)N.prototype["get"+I(L[T])]=J(L[T]),N.prototype["set"+I(L[T])]=(function(e){return function(t){if(!he(t))throw new TypeError(e+" must be a Number");this[e]=Number(t)}})(L[T]);var T;for(B=0;B<z.length;B++)N.prototype["get"+I(z[B])]=J(z[B]),N.prototype["set"+I(z[B])]=(function(e){return function(t){this[e]=String(t)}})(z[B]);var B,Z=N;function ge(){var e=/^\s*at .*(\S+:\d+|\(native\))/m,t=/^(eval@)?(\[native code])?$/;return{parse:d(function(r){if(r.stack&&r.stack.match(e))return this.parseV8OrIE(r);if(r.stack)return this.parseFFOrSafari(r);throw new Error("Cannot parse given Error object")},"ErrorStackParser$$parse"),extractLocation:d(function(r){if(r.indexOf(":")===-1)return[r];var o=/(.+?)(?::(\d+))?(?::(\d+))?$/,s=o.exec(r.replace(/[()]/g,""));return[s[1],s[2]||void 0,s[3]||void 0]},"ErrorStackParser$$extractLocation"),parseV8OrIE:d(function(r){var o=r.stack.split(`
-`).filter(function(s){return!!s.match(e)},this);return o.map(function(s){s.indexOf("(eval ")>-1&&(s=s.replace(/eval code/g,"eval").replace(/(\(eval at [^()]*)|(,.*$)/g,""));var n=s.replace(/^\s+/,"").replace(/\(eval code/g,"(").replace(/^.*?\s+/,""),i=n.match(/ (\(.+\)$)/);n=i?n.replace(i[0],""):n;var f=this.extractLocation(i?i[1]:n),p=i&&n||void 0,u=["eval","<anonymous>"].indexOf(f[0])>-1?void 0:f[0];return new Z({functionName:p,fileName:u,lineNumber:f[1],columnNumber:f[2],source:s})},this)},"ErrorStackParser$$parseV8OrIE"),parseFFOrSafari:d(function(r){var o=r.stack.split(`
-`).filter(function(s){return!s.match(t)},this);return o.map(function(s){if(s.indexOf(" > eval")>-1&&(s=s.replace(/ line (\d+)(?: > eval line \d+)* > eval:\d+:\d+/g,":$1")),s.indexOf("@")===-1&&s.indexOf(":")===-1)return new Z({functionName:s});var n=/((.*".+"[^@]*)?[^@]*)(?:@)/,i=s.match(n),f=i&&i[1]?i[1]:void 0,p=this.extractLocation(s.replace(n,""));return new Z({functionName:f,fileName:p[0],lineNumber:p[1],columnNumber:p[2],source:s})},this)},"ErrorStackParser$$parseFFOrSafari")}}l(ge,"le");d(ge,"ErrorStackParser");var st=new ge,it=st,A=typeof process=="object"&&typeof process.versions=="object"&&typeof process.versions.node=="string"&&!process.browser,ye=A&&typeof module<"u"&&typeof module.exports<"u"&&typeof me<"u"&&typeof __dirname<"u",at=A&&!ye,vt=typeof globalThis.Bun<"u",ot=typeof Deno<"u",_e=!A&&!ot,lt=_e&&typeof window=="object"&&typeof document=="object"&&typeof document.createElement=="function"&&"sessionStorage"in window&&typeof importScripts!="function",ct=_e&&typeof importScripts=="function"&&typeof self=="object",kt=typeof navigator=="object"&&typeof navigator.userAgent=="string"&&navigator.userAgent.indexOf("Chrome")==-1&&navigator.userAgent.indexOf("Safari")>-1,K=typeof read=="function"&&typeof load=="function",be,te,we,ue,re;async function ne(){if(!A||(be=(await import("node:url")).default,ue=await import("node:fs"),re=await import("node:fs/promises"),we=(await import("node:vm")).default,te=await import("node:path"),se=te.sep,typeof me<"u"))return;let e=ue,t=await import("node:crypto"),r=await import("ws"),o=await import("node:child_process"),s={fs:e,crypto:t,ws:r,child_process:o};globalThis.require=function(n){return s[n]}}l(ne,"C");d(ne,"initNodeModules");function ve(e,t){return te.resolve(t||".",e)}l(ve,"fe");d(ve,"node_resolvePath");function ke(e,t){return t===void 0&&(t=location),new URL(e,t).toString()}l(ke,"me");d(ke,"browser_resolvePath");var q;A?q=ve:K?q=d(e=>e,"resolvePath"):q=ke;var se;A||(se="/");function xe(e,t){return e.startsWith("file://")&&(e=e.slice(7)),e.includes("://")?{response:fetch(e)}:{binary:re.readFile(e).then(r=>new Uint8Array(r.buffer,r.byteOffset,r.byteLength))}}l(xe,"pe");d(xe,"node_getBinaryResponse");function Se(e,t){if(e.startsWith("file://")&&(e=e.slice(7)),e.includes("://"))throw new Error("Shell cannot fetch urls");return{binary:Promise.resolve(new Uint8Array(readbuffer(e)))}}l(Se,"ge");d(Se,"shell_getBinaryResponse");function Ee(e,t){let r=new URL(e,location);return{response:fetch(r,t?{integrity:t}:{})}}l(Ee,"ye");d(Ee,"browser_getBinaryResponse");var H;A?H=xe:K?H=Se:H=Ee;async function Ne(e,t){let{response:r,binary:o}=H(e,t);if(o)return o;let s=await r;if(!s.ok)throw new Error(`Failed to load '${e}': request failed.`);return new Uint8Array(await s.arrayBuffer())}l(Ne,"K");d(Ne,"loadBinaryFile");var W;if(lt)W=d(async e=>await import(e),"loadScript");else if(ct)W=d(async e=>{try{globalThis.importScripts(e)}catch(t){if(t instanceof TypeError)await import(e);else throw t}},"loadScript");else if(A)W=Fe;else if(K)W=load;else throw new Error("Cannot determine runtime environment");async function Fe(e){e.startsWith("file://")&&(e=e.slice(7)),e.includes("://")?we.runInThisContext(await(await fetch(e)).text()):await import(be.pathToFileURL(e).href)}l(Fe,"be");d(Fe,"nodeLoadScript");async function je(e){if(A){await ne();let t=await re.readFile(e,{encoding:"utf8"});return JSON.parse(t)}else if(K){let t=read(e);return JSON.parse(t)}else return await(await fetch(e)).json()}l(je,"G");d(je,"loadLockFile");async function Pe(){if(ye)return __dirname;let e;try{throw new Error}catch(o){e=o}let t=it.parse(e)[0].fileName;if(A&&!t.startsWith("file://")&&(t=`file://${t}`),at){let o=await import("node:path");return(await import("node:url")).fileURLToPath(o.dirname(t))}let r=t.lastIndexOf(se);if(r===-1)throw new Error("Could not extract indexURL path from pyodide module location");return t.slice(0,r)}l(Pe,"X");d(Pe,"calculateDirname");function Ae(e){return e.substring(0,e.lastIndexOf("/")+1)||globalThis.location?.toString()||"."}l(Ae,"Q");d(Ae,"calculateInstallBaseUrl");function Oe(e){let t=e.FS,r=e.FS.filesystems.MEMFS,o=e.PATH,s={DIR_MODE:16895,FILE_MODE:33279,mount:d(function(n){if(!n.opts.fileSystemHandle)throw new Error("opts.fileSystemHandle is required");return r.mount.apply(null,arguments)},"mount"),syncfs:d(async(n,i,f)=>{try{let p=s.getLocalSet(n),u=await s.getRemoteSet(n),m=i?u:p,c=i?p:u;await s.reconcile(n,m,c),f(null)}catch(p){f(p)}},"syncfs"),getLocalSet:d(n=>{let i=Object.create(null);function f(m){return m!=="."&&m!==".."}l(f,"c"),d(f,"isRealDir");function p(m){return c=>o.join2(m,c)}l(p,"l"),d(p,"toAbsolute");let u=t.readdir(n.mountpoint).filter(f).map(p(n.mountpoint));for(;u.length;){let m=u.pop(),c=t.stat(m);t.isDir(c.mode)&&u.push.apply(u,t.readdir(m).filter(f).map(p(m))),i[m]={timestamp:c.mtime,mode:c.mode}}return{type:"local",entries:i}},"getLocalSet"),getRemoteSet:d(async n=>{let i=Object.create(null),f=await dt(n.opts.fileSystemHandle);for(let[p,u]of f)p!=="."&&(i[o.join2(n.mountpoint,p)]={timestamp:u.kind==="file"?new Date((await u.getFile()).lastModified):new Date,mode:u.kind==="file"?s.FILE_MODE:s.DIR_MODE});return{type:"remote",entries:i,handles:f}},"getRemoteSet"),loadLocalEntry:d(n=>{let i=t.lookupPath(n).node,f=t.stat(n);if(t.isDir(f.mode))return{timestamp:f.mtime,mode:f.mode};if(t.isFile(f.mode))return i.contents=r.getFileDataAsTypedArray(i),{timestamp:f.mtime,mode:f.mode,contents:i.contents};throw new Error("node type not supported")},"loadLocalEntry"),storeLocalEntry:d((n,i)=>{if(t.isDir(i.mode))t.mkdirTree(n,i.mode);else if(t.isFile(i.mode))t.writeFile(n,i.contents,{canOwn:!0});else throw new Error("node type not supported");t.chmod(n,i.mode),t.utime(n,i.timestamp,i.timestamp)},"storeLocalEntry"),removeLocalEntry:d(n=>{var i=t.stat(n);t.isDir(i.mode)?t.rmdir(n):t.isFile(i.mode)&&t.unlink(n)},"removeLocalEntry"),loadRemoteEntry:d(async n=>{if(n.kind==="file"){let i=await n.getFile();return{contents:new Uint8Array(await i.arrayBuffer()),mode:s.FILE_MODE,timestamp:new Date(i.lastModified)}}else{if(n.kind==="directory")return{mode:s.DIR_MODE,timestamp:new Date};throw new Error("unknown kind: "+n.kind)}},"loadRemoteEntry"),storeRemoteEntry:d(async(n,i,f)=>{let p=n.get(o.dirname(i)),u=t.isFile(f.mode)?await p.getFileHandle(o.basename(i),{create:!0}):await p.getDirectoryHandle(o.basename(i),{create:!0});if(u.kind==="file"){let m=await u.createWritable();await m.write(f.contents),await m.close()}n.set(i,u)},"storeRemoteEntry"),removeRemoteEntry:d(async(n,i)=>{await n.get(o.dirname(i)).removeEntry(o.basename(i)),n.delete(i)},"removeRemoteEntry"),reconcile:d(async(n,i,f)=>{let p=0,u=[];Object.keys(i.entries).forEach(function(g){let _=i.entries[g],w=f.entries[g];(!w||t.isFile(_.mode)&&_.timestamp.getTime()>w.timestamp.getTime())&&(u.push(g),p++)}),u.sort();let m=[];if(Object.keys(f.entries).forEach(function(g){i.entries[g]||(m.push(g),p++)}),m.sort().reverse(),!p)return;let c=i.type==="remote"?i.handles:f.handles;for(let g of u){let _=o.normalize(g.replace(n.mountpoint,"/")).substring(1);if(f.type==="local"){let w=c.get(_),F=await s.loadRemoteEntry(w);s.storeLocalEntry(g,F)}else{let w=s.loadLocalEntry(g);await s.storeRemoteEntry(c,_,w)}}for(let g of m)if(f.type==="local")s.removeLocalEntry(g);else{let _=o.normalize(g.replace(n.mountpoint,"/")).substring(1);await s.removeRemoteEntry(c,_)}},"reconcile")};e.FS.filesystems.NATIVEFS_ASYNC=s}l(Oe,"Z");d(Oe,"initializeNativeFS");var dt=d(async e=>{let t=[];async function r(s){for await(let n of s.values())t.push(n),n.kind==="directory"&&await r(n)}l(r,"r"),d(r,"collect"),await r(e);let o=new Map;o.set(".",e);for(let s of t){let n=(await e.resolve(s)).join("/");o.set(n,s)}return o},"getFsHandles"),ft=tt("AGFzbQEAAAABDANfAGAAAW9gAW8BfwMDAgECByECD2NyZWF0ZV9zZW50aW5lbAAAC2lzX3NlbnRpbmVsAAEKEwIHAPsBAPsbCwkAIAD7GvsUAAs="),pt=(async function(){if(!(globalThis.navigator&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&typeof navigator.maxTouchPoints<"u"&&navigator.maxTouchPoints>1)))try{let e=await WebAssembly.compile(ft);return await WebAssembly.instantiate(e)}catch(e){if(e instanceof WebAssembly.CompileError)return;throw e}})();async function Ie(){let e=await pt;if(e)return e.exports;let t=Symbol("error marker");return{create_sentinel:d(()=>t,"create_sentinel"),is_sentinel:d(r=>r===t,"is_sentinel")}}l(Ie,"te");d(Ie,"getSentinelImport");function $e(e){let t={noImageDecoding:!0,noAudioDecoding:!0,noWasmDecoding:!1,preRun:Ce(e),print:e.stdout,printErr:e.stderr,onExit(r){t.exitCode=r},thisProgram:e._sysExecutable,arguments:e.args,API:{config:e},locateFile:d(r=>e.indexURL+r,"locateFile"),instantiateWasm:Le(e.indexURL)};return t}l($e,"ne");d($e,"createSettings");function Re(e){return function(t){let r="/";try{t.FS.mkdirTree(e)}catch(o){console.error(`Error occurred while making a home directory '${e}':`),console.error(o),console.error(`Using '${r}' for a home directory instead`),e=r}t.FS.chdir(e)}}l(Re,"we");d(Re,"createHomeDirectory");function Te(e){return function(t){Object.assign(t.ENV,e)}}l(Te,"Ee");d(Te,"setEnvironment");function Be(e){return e?[async t=>{t.addRunDependency("fsInitHook");try{await e(t.FS,{sitePackages:t.API.sitePackages})}finally{t.removeRunDependency("fsInitHook")}}]:[]}l(Be,"Pe");d(Be,"callFsInitHook");function De(e){let t=e.HEAPU32[e._Py_Version>>>2],r=t>>>24&255,o=t>>>16&255,s=t>>>8&255;return[r,o,s]}l(De,"ke");d(De,"computeVersionTuple");function Me(e){let t=Ne(e);return async r=>{r.API.pyVersionTuple=De(r);let[o,s]=r.API.pyVersionTuple;r.FS.mkdirTree("/lib"),r.API.sitePackages=`/lib/python${o}.${s}/site-packages`,r.FS.mkdirTree(r.API.sitePackages),r.addRunDependency("install-stdlib");try{let n=await t;r.FS.writeFile(`/lib/python${o}${s}.zip`,n)}catch(n){console.error("Error occurred while installing the standard library:"),console.error(n)}finally{r.removeRunDependency("install-stdlib")}}}l(Me,"Ie");d(Me,"installStdlib");function Ce(e){let t;return e.stdLibURL!=null?t=e.stdLibURL:t=e.indexURL+"python_stdlib.zip",[Me(t),Re(e.env.HOME),Te(e.env),Oe,...Be(e.fsInit)]}l(Ce,"Ne");d(Ce,"getFileSystemInitializationFuncs");function Le(e){if(typeof WasmOffsetConverter<"u")return;let{binary:t,response:r}=H(e+"pyodide.asm.wasm"),o=Ie();return function(s,n){return(async function(){s.sentinel=await o;try{let i;r?i=await WebAssembly.instantiateStreaming(r,s):i=await WebAssembly.instantiate(await t,s);let{instance:f,module:p}=i;n(f,p)}catch(i){console.warn("wasm instantiation failed!"),console.warn(i)}})(),{}}}l(Le,"Fe");d(Le,"getInstantiateWasmFunc");var ut="0.28.3";function G(e){return e===void 0||e.endsWith("/")?e:e+"/"}l(G,"_");d(G,"withTrailingSlash");var ee=ut;async function ie(e={}){if(e.lockFileContents&&e.lockFileURL)throw new Error("Can't pass both lockFileContents and lockFileURL");await ne();let t=e.indexURL||await Pe();t=G(q(t));let r=e;if(r.packageBaseUrl=G(r.packageBaseUrl),r.cdnUrl=G(r.packageBaseUrl??`https://cdn.jsdelivr.net/pyodide/v${ee}/full/`),!e.lockFileContents){let c=e.lockFileURL??t+"pyodide-lock.json";r.lockFileContents=je(c),r.packageBaseUrl??=Ae(c)}r.indexURL=t,r.packageCacheDir&&(r.packageCacheDir=G(q(r.packageCacheDir)));let o={fullStdLib:!1,jsglobals:globalThis,stdin:globalThis.prompt?globalThis.prompt:void 0,args:[],env:{},packages:[],packageCacheDir:r.packageBaseUrl,enableRunUntilComplete:!0,checkAPIVersion:!0,BUILD_ID:"cc7a4bb4c6f36f12592fef0934292b5fddb0e313ca5dc4a5a9519bb7610c67e3"},s=Object.assign(o,r);s.env.HOME??="/home/pyodide",s.env.PYTHONINSPECT??="1";let n=$e(s),i=n.API;if(i.lockFilePromise=Promise.resolve(r.lockFileContents),typeof _createPyodideModule!="function"){let c=`${s.indexURL}pyodide.asm.js`;await W(c)}let f;if(e._loadSnapshot){let c=await e._loadSnapshot;ArrayBuffer.isView(c)?f=c:f=new Uint8Array(c),n.noInitialRun=!0,n.INITIAL_MEMORY=f.length}let p=await _createPyodideModule(n);if(n.exitCode!==void 0)throw new p.ExitStatus(n.exitCode);if(e.pyproxyToStringRepr&&i.setPyProxyToStringMethod(!0),e.convertNullToNone&&i.setCompatNullToNone(!0),i.version!==ee&&s.checkAPIVersion)throw new Error(`Pyodide version does not match: '${ee}' <==> '${i.version}'. If you updated the Pyodide version, make sure you also updated the 'indexURL' parameter passed to loadPyodide.`);p.locateFile=c=>{throw c.endsWith(".so")?new Error(`Failed to find dynamic library "${c}"`):new Error(`Unexpected call to locateFile("${c}")`)};let u;f&&(u=i.restoreSnapshot(f));let m=i.finalizeBootstrap(u,e._snapshotDeserializer);return i.sys.path.insert(0,""),i._pyodide.set_excepthook(),await i.packageIndexReady,i.initializeStreams(s.stdin,s.stdout,s.stderr),m}l(ie,"at");d(ie,"loadPyodide");var ze=String.raw`
+"use strict";(()=>{var Ye=Object.create;var J=Object.defineProperty;var He=Object.getOwnPropertyDescriptor;var Ve=Object.getOwnPropertyNames;var Je=Object.getPrototypeOf,Xe=Object.prototype.hasOwnProperty;var l=(e,t)=>J(e,"name",{value:t,configurable:!0}),S=(e=>typeof require<"u"?require:typeof Proxy<"u"?new Proxy(e,{get:(t,r)=>(typeof require<"u"?require:t)[r]}):e)(function(e){if(typeof require<"u")return require.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not supported')});var Qe=(e,t,r,o)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of Ve(t))!Xe.call(e,n)&&n!==r&&J(e,n,{get:()=>t[n],enumerable:!(o=He(t,n))||o.enumerable});return e};var I=(e,t,r)=>(r=e!=null?Ye(Je(e)):{},Qe(t||!e||!e.__esModule?J(r,"default",{value:e,enumerable:!0}):r,e));var X="https://evn-notebook.invalid/pyodide/",$=class extends Error{static{l(this,"NetworkBlocked")}constructor(t){super(`NetworkBlocked: ${t} is blocked: the notebook makes no network requests`),this.name="NetworkBlocked"}toString(){return this.message}},Ze=["fetch","XMLHttpRequest","WebSocket","EventSource","WebTransport","importScripts","Worker","SharedWorker","FontFace"],z=l(e=>String(e&&typeof e=="object"&&"url"in e?e.url:e),"urlOf");function Q(e,t){let r=l(function(o){throw new $(t&&o!==void 0?`${e}(${z(o)})`:e)},"f");return Object.defineProperty(r,"name",{value:e}),r}l(Q,"blocker");function ce(){let e={};for(let t of Ze)e[t]=Q(t,t!=="XMLHttpRequest");return e}l(ce,"blockingStubs");function pe(e){let t={},r,o=ce(),n=l(d=>{let m=typeof d.body=="string"||d.body instanceof Uint8Array?d.body:new Uint8Array(d.body);return new Response(m,{status:200,headers:{"Content-Type":d.type}})},"respond"),s=l(function(m){let g=z(m);if(g.startsWith(X)){let w=g.slice(X.length),j=t[w];if(j)return Promise.resolve(n(j));let P=r?.(w);if(P)return P.then(n)}throw new $(`fetch(${g})`)},"fetch"),a=[];for(let d=Object.getPrototypeOf(e);d&&d!==Object.prototype;d=Object.getPrototypeOf(d))a.push(d);let p=l((d,m,g)=>{try{Object.defineProperty(d,m,{value:g,writable:!1,configurable:!1,enumerable:!1})}catch{try{d[m]=g}catch{}}},"defineOn"),f=l((d,m)=>{p(e,d,m);for(let g of a)Object.prototype.hasOwnProperty.call(g,d)&&p(g,d,m)},"define"),u=typeof e.importScripts=="function"?e.importScripts.bind(e):void 0;f("fetch",s);for(let d of["XMLHttpRequest","WebSocket","EventSource","WebTransport","Worker","SharedWorker","FontFace"])f(d,o[d]);if("fonts"in e){let d={add:Q("fonts.add",!1),load:Q("fonts.load",!1),check:l(()=>!1,"check")};f("fonts",d)}let h=e.Cache;if(h&&h.prototype){let d=l(w=>z(w).startsWith(X),"ownUrl"),m=h.prototype.add,g=h.prototype.addAll;typeof m=="function"&&(h.prototype.add=function(w){return d(w)?m.call(this,w):Promise.reject(new $(`Cache.add(${z(w)})`))}),typeof g=="function"&&(h.prototype.addAll=function(w){let j=Array.from(w||[]).find(P=>!d(P));return j!==void 0?Promise.reject(new $(`Cache.addAll(${z(j)})`)):g.call(this,w)})}return{serve(d){Object.assign(t,d)},provide(d){r=d},closeImportScripts(){u&&f("importScripts",o.importScripts)},importScripts:u}}l(pe,"installNetworkGuard");function fe(e){let t=["setTimeout","clearTimeout","setInterval","clearInterval","queueMicrotask","Array","Object","Date","WeakRef","Math","JSON","console","eval","Promise","Error","TypeError","RangeError","Symbol","Number","String","Boolean","BigInt","Map","Set","WeakMap","Reflect","Proxy","ArrayBuffer","DataView","Int8Array","Uint8Array","Uint8ClampedArray","Int16Array","Uint16Array","Int32Array","Uint32Array","Float32Array","Float64Array","BigInt64Array","BigUint64Array","TextEncoder","TextDecoder","FinalizationRegistry","AbortController","AbortSignal","Headers","Request","Response","Blob","URL","performance","structuredClone","isNaN","isFinite","parseInt","parseFloat"],r={};for(let o of t)e[o]!==void 0&&(r[o]=typeof e[o]=="function"&&/^[a-z]/.test(o)&&o!=="eval"?e[o].bind(e):e[o]);return Object.assign(r,ce()),r}l(fe,"jsGlobals");var D=pe(globalThis);var et=Object.defineProperty,c=l((e,t)=>et(e,"name",{value:t,configurable:!0}),"o"),he=(e=>typeof S<"u"?S:typeof Proxy<"u"?new Proxy(e,{get:l((t,r)=>(typeof S<"u"?S:t)[r],"get")}):e)(function(e){if(typeof S<"u")return S.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not supported')}),tt=(()=>{for(var e=new Uint8Array(128),t=0;t<64;t++)e[t<26?t+65:t<52?t+71:t<62?t-4:t*4-205]=t;return r=>{for(var o=r.length,n=new Uint8Array((o-(r[o-1]=="=")-(r[o-2]=="="))*3/4|0),s=0,a=0;s<o;){var p=e[r.charCodeAt(s++)],f=e[r.charCodeAt(s++)],u=e[r.charCodeAt(s++)],h=e[r.charCodeAt(s++)];n[a++]=p<<2|f>>4,n[a++]=f<<4|u>>2,n[a++]=u<<6|h}return n}})();function _e(e){return!isNaN(parseFloat(e))&&isFinite(e)}l(_e,"se");c(_e,"_isNumber");function A(e){return e.charAt(0).toUpperCase()+e.substring(1)}l(A,"S");c(A,"_capitalize");function H(e){return function(){return this[e]}}l(H,"L");c(H,"_getter");var M=["isConstructor","isEval","isNative","isToplevel"],L=["columnNumber","lineNumber"],U=["fileName","functionName","source"],rt=["args"],st=["evalOrigin"],Y=M.concat(L,U,rt,st);function E(e){if(e)for(var t=0;t<Y.length;t++)e[Y[t]]!==void 0&&this["set"+A(Y[t])](e[Y[t]])}l(E,"p");c(E,"StackFrame");E.prototype={getArgs:c(function(){return this.args},"getArgs"),setArgs:c(function(e){if(Object.prototype.toString.call(e)!=="[object Array]")throw new TypeError("Args must be an Array");this.args=e},"setArgs"),getEvalOrigin:c(function(){return this.evalOrigin},"getEvalOrigin"),setEvalOrigin:c(function(e){if(e instanceof E)this.evalOrigin=e;else if(e instanceof Object)this.evalOrigin=new E(e);else throw new TypeError("Eval Origin must be an Object or StackFrame")},"setEvalOrigin"),toString:c(function(){var e=this.getFileName()||"",t=this.getLineNumber()||"",r=this.getColumnNumber()||"",o=this.getFunctionName()||"";return this.getIsEval()?e?"[eval] ("+e+":"+t+":"+r+")":"[eval]:"+t+":"+r:o?o+" ("+e+":"+t+":"+r+")":e+":"+t+":"+r},"toString")};E.fromString=c(function(e){var t=e.indexOf("("),r=e.lastIndexOf(")"),o=e.substring(0,t),n=e.substring(t+1,r).split(","),s=e.substring(r+1);if(s.indexOf("@")===0)var a=/@(.+?)(?::(\d+))?(?::(\d+))?$/.exec(s,""),p=a[1],f=a[2],u=a[3];return new E({functionName:o,args:n||void 0,fileName:p,lineNumber:f||void 0,columnNumber:u||void 0})},"StackFrame$$fromString");for(R=0;R<M.length;R++)E.prototype["get"+A(M[R])]=H(M[R]),E.prototype["set"+A(M[R])]=(function(e){return function(t){this[e]=!!t}})(M[R]);var R;for(C=0;C<L.length;C++)E.prototype["get"+A(L[C])]=H(L[C]),E.prototype["set"+A(L[C])]=(function(e){return function(t){if(!_e(t))throw new TypeError(e+" must be a Number");this[e]=Number(t)}})(L[C]);var C;for(B=0;B<U.length;B++)E.prototype["get"+A(U[B])]=H(U[B]),E.prototype["set"+A(U[B])]=(function(e){return function(t){this[e]=String(t)}})(U[B]);var B,Z=E;function me(){var e=/^\s*at .*(\S+:\d+|\(native\))/m,t=/^(eval@)?(\[native code])?$/;return{parse:c(function(r){if(r.stack&&r.stack.match(e))return this.parseV8OrIE(r);if(r.stack)return this.parseFFOrSafari(r);throw new Error("Cannot parse given Error object")},"ErrorStackParser$$parse"),extractLocation:c(function(r){if(r.indexOf(":")===-1)return[r];var o=/(.+?)(?::(\d+))?(?::(\d+))?$/,n=o.exec(r.replace(/[()]/g,""));return[n[1],n[2]||void 0,n[3]||void 0]},"ErrorStackParser$$extractLocation"),parseV8OrIE:c(function(r){var o=r.stack.split(`
+`).filter(function(n){return!!n.match(e)},this);return o.map(function(n){n.indexOf("(eval ")>-1&&(n=n.replace(/eval code/g,"eval").replace(/(\(eval at [^()]*)|(,.*$)/g,""));var s=n.replace(/^\s+/,"").replace(/\(eval code/g,"(").replace(/^.*?\s+/,""),a=s.match(/ (\(.+\)$)/);s=a?s.replace(a[0],""):s;var p=this.extractLocation(a?a[1]:s),f=a&&s||void 0,u=["eval","<anonymous>"].indexOf(p[0])>-1?void 0:p[0];return new Z({functionName:f,fileName:u,lineNumber:p[1],columnNumber:p[2],source:n})},this)},"ErrorStackParser$$parseV8OrIE"),parseFFOrSafari:c(function(r){var o=r.stack.split(`
+`).filter(function(n){return!n.match(t)},this);return o.map(function(n){if(n.indexOf(" > eval")>-1&&(n=n.replace(/ line (\d+)(?: > eval line \d+)* > eval:\d+:\d+/g,":$1")),n.indexOf("@")===-1&&n.indexOf(":")===-1)return new Z({functionName:n});var s=/((.*".+"[^@]*)?[^@]*)(?:@)/,a=n.match(s),p=a&&a[1]?a[1]:void 0,f=this.extractLocation(n.replace(s,""));return new Z({functionName:p,fileName:f[0],lineNumber:f[1],columnNumber:f[2],source:n})},this)},"ErrorStackParser$$parseFFOrSafari")}}l(me,"le");c(me,"ErrorStackParser");var nt=new me,at=nt,T=typeof process=="object"&&typeof process.versions=="object"&&typeof process.versions.node=="string"&&!process.browser,ye=T&&typeof module<"u"&&typeof module.exports<"u"&&typeof he<"u"&&typeof __dirname<"u",it=T&&!ye,kt=typeof globalThis.Bun<"u",ot=typeof Deno<"u",ge=!T&&!ot,lt=ge&&typeof window=="object"&&typeof document=="object"&&typeof document.createElement=="function"&&"sessionStorage"in window&&typeof importScripts!="function",dt=ge&&typeof importScripts=="function"&&typeof self=="object",vt=typeof navigator=="object"&&typeof navigator.userAgent=="string"&&navigator.userAgent.indexOf("Chrome")==-1&&navigator.userAgent.indexOf("Safari")>-1,V=typeof read=="function"&&typeof load=="function",be,te,we,ue,re;async function se(){if(!T||(be=(await import("node:url")).default,ue=await import("node:fs"),re=await import("node:fs/promises"),we=(await import("node:vm")).default,te=await import("node:path"),ne=te.sep,typeof he<"u"))return;let e=ue,t=await import("node:crypto"),r=await import("ws"),o=await import("node:child_process"),n={fs:e,crypto:t,ws:r,child_process:o};globalThis.require=function(s){return n[s]}}l(se,"C");c(se,"initNodeModules");function ke(e,t){return te.resolve(t||".",e)}l(ke,"fe");c(ke,"node_resolvePath");function ve(e,t){return t===void 0&&(t=location),new URL(e,t).toString()}l(ve,"me");c(ve,"browser_resolvePath");var G;T?G=ke:V?G=c(e=>e,"resolvePath"):G=ve;var ne;T||(ne="/");function xe(e,t){return e.startsWith("file://")&&(e=e.slice(7)),e.includes("://")?{response:fetch(e)}:{binary:re.readFile(e).then(r=>new Uint8Array(r.buffer,r.byteOffset,r.byteLength))}}l(xe,"pe");c(xe,"node_getBinaryResponse");function Se(e,t){if(e.startsWith("file://")&&(e=e.slice(7)),e.includes("://"))throw new Error("Shell cannot fetch urls");return{binary:Promise.resolve(new Uint8Array(readbuffer(e)))}}l(Se,"ge");c(Se,"shell_getBinaryResponse");function Ne(e,t){let r=new URL(e,location);return{response:fetch(r,t?{integrity:t}:{})}}l(Ne,"ye");c(Ne,"browser_getBinaryResponse");var K;T?K=xe:V?K=Se:K=Ne;async function Ee(e,t){let{response:r,binary:o}=K(e,t);if(o)return o;let n=await r;if(!n.ok)throw new Error(`Failed to load '${e}': request failed.`);return new Uint8Array(await n.arrayBuffer())}l(Ee,"K");c(Ee,"loadBinaryFile");var W;if(lt)W=c(async e=>await import(e),"loadScript");else if(dt)W=c(async e=>{try{globalThis.importScripts(e)}catch(t){if(t instanceof TypeError)await import(e);else throw t}},"loadScript");else if(T)W=je;else if(V)W=load;else throw new Error("Cannot determine runtime environment");async function je(e){e.startsWith("file://")&&(e=e.slice(7)),e.includes("://")?we.runInThisContext(await(await fetch(e)).text()):await import(be.pathToFileURL(e).href)}l(je,"be");c(je,"nodeLoadScript");async function Fe(e){if(T){await se();let t=await re.readFile(e,{encoding:"utf8"});return JSON.parse(t)}else if(V){let t=read(e);return JSON.parse(t)}else return await(await fetch(e)).json()}l(Fe,"G");c(Fe,"loadLockFile");async function Ie(){if(ye)return __dirname;let e;try{throw new Error}catch(o){e=o}let t=at.parse(e)[0].fileName;if(T&&!t.startsWith("file://")&&(t=`file://${t}`),it){let o=await import("node:path");return(await import("node:url")).fileURLToPath(o.dirname(t))}let r=t.lastIndexOf(ne);if(r===-1)throw new Error("Could not extract indexURL path from pyodide module location");return t.slice(0,r)}l(Ie,"X");c(Ie,"calculateDirname");function Te(e){return e.substring(0,e.lastIndexOf("/")+1)||globalThis.location?.toString()||"."}l(Te,"Q");c(Te,"calculateInstallBaseUrl");function Pe(e){let t=e.FS,r=e.FS.filesystems.MEMFS,o=e.PATH,n={DIR_MODE:16895,FILE_MODE:33279,mount:c(function(s){if(!s.opts.fileSystemHandle)throw new Error("opts.fileSystemHandle is required");return r.mount.apply(null,arguments)},"mount"),syncfs:c(async(s,a,p)=>{try{let f=n.getLocalSet(s),u=await n.getRemoteSet(s),h=a?u:f,d=a?f:u;await n.reconcile(s,h,d),p(null)}catch(f){p(f)}},"syncfs"),getLocalSet:c(s=>{let a=Object.create(null);function p(h){return h!=="."&&h!==".."}l(p,"c"),c(p,"isRealDir");function f(h){return d=>o.join2(h,d)}l(f,"l"),c(f,"toAbsolute");let u=t.readdir(s.mountpoint).filter(p).map(f(s.mountpoint));for(;u.length;){let h=u.pop(),d=t.stat(h);t.isDir(d.mode)&&u.push.apply(u,t.readdir(h).filter(p).map(f(h))),a[h]={timestamp:d.mtime,mode:d.mode}}return{type:"local",entries:a}},"getLocalSet"),getRemoteSet:c(async s=>{let a=Object.create(null),p=await ct(s.opts.fileSystemHandle);for(let[f,u]of p)f!=="."&&(a[o.join2(s.mountpoint,f)]={timestamp:u.kind==="file"?new Date((await u.getFile()).lastModified):new Date,mode:u.kind==="file"?n.FILE_MODE:n.DIR_MODE});return{type:"remote",entries:a,handles:p}},"getRemoteSet"),loadLocalEntry:c(s=>{let a=t.lookupPath(s).node,p=t.stat(s);if(t.isDir(p.mode))return{timestamp:p.mtime,mode:p.mode};if(t.isFile(p.mode))return a.contents=r.getFileDataAsTypedArray(a),{timestamp:p.mtime,mode:p.mode,contents:a.contents};throw new Error("node type not supported")},"loadLocalEntry"),storeLocalEntry:c((s,a)=>{if(t.isDir(a.mode))t.mkdirTree(s,a.mode);else if(t.isFile(a.mode))t.writeFile(s,a.contents,{canOwn:!0});else throw new Error("node type not supported");t.chmod(s,a.mode),t.utime(s,a.timestamp,a.timestamp)},"storeLocalEntry"),removeLocalEntry:c(s=>{var a=t.stat(s);t.isDir(a.mode)?t.rmdir(s):t.isFile(a.mode)&&t.unlink(s)},"removeLocalEntry"),loadRemoteEntry:c(async s=>{if(s.kind==="file"){let a=await s.getFile();return{contents:new Uint8Array(await a.arrayBuffer()),mode:n.FILE_MODE,timestamp:new Date(a.lastModified)}}else{if(s.kind==="directory")return{mode:n.DIR_MODE,timestamp:new Date};throw new Error("unknown kind: "+s.kind)}},"loadRemoteEntry"),storeRemoteEntry:c(async(s,a,p)=>{let f=s.get(o.dirname(a)),u=t.isFile(p.mode)?await f.getFileHandle(o.basename(a),{create:!0}):await f.getDirectoryHandle(o.basename(a),{create:!0});if(u.kind==="file"){let h=await u.createWritable();await h.write(p.contents),await h.close()}s.set(a,u)},"storeRemoteEntry"),removeRemoteEntry:c(async(s,a)=>{await s.get(o.dirname(a)).removeEntry(o.basename(a)),s.delete(a)},"removeRemoteEntry"),reconcile:c(async(s,a,p)=>{let f=0,u=[];Object.keys(a.entries).forEach(function(m){let g=a.entries[m],w=p.entries[m];(!w||t.isFile(g.mode)&&g.timestamp.getTime()>w.timestamp.getTime())&&(u.push(m),f++)}),u.sort();let h=[];if(Object.keys(p.entries).forEach(function(m){a.entries[m]||(h.push(m),f++)}),h.sort().reverse(),!f)return;let d=a.type==="remote"?a.handles:p.handles;for(let m of u){let g=o.normalize(m.replace(s.mountpoint,"/")).substring(1);if(p.type==="local"){let w=d.get(g),j=await n.loadRemoteEntry(w);n.storeLocalEntry(m,j)}else{let w=n.loadLocalEntry(m);await n.storeRemoteEntry(d,g,w)}}for(let m of h)if(p.type==="local")n.removeLocalEntry(m);else{let g=o.normalize(m.replace(s.mountpoint,"/")).substring(1);await n.removeRemoteEntry(d,g)}},"reconcile")};e.FS.filesystems.NATIVEFS_ASYNC=n}l(Pe,"Z");c(Pe,"initializeNativeFS");var ct=c(async e=>{let t=[];async function r(n){for await(let s of n.values())t.push(s),s.kind==="directory"&&await r(s)}l(r,"r"),c(r,"collect"),await r(e);let o=new Map;o.set(".",e);for(let n of t){let s=(await e.resolve(n)).join("/");o.set(s,n)}return o},"getFsHandles"),pt=tt("AGFzbQEAAAABDANfAGAAAW9gAW8BfwMDAgECByECD2NyZWF0ZV9zZW50aW5lbAAAC2lzX3NlbnRpbmVsAAEKEwIHAPsBAPsbCwkAIAD7GvsUAAs="),ft=(async function(){if(!(globalThis.navigator&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&typeof navigator.maxTouchPoints<"u"&&navigator.maxTouchPoints>1)))try{let e=await WebAssembly.compile(pt);return await WebAssembly.instantiate(e)}catch(e){if(e instanceof WebAssembly.CompileError)return;throw e}})();async function Ae(){let e=await ft;if(e)return e.exports;let t=Symbol("error marker");return{create_sentinel:c(()=>t,"create_sentinel"),is_sentinel:c(r=>r===t,"is_sentinel")}}l(Ae,"te");c(Ae,"getSentinelImport");function Oe(e){let t={noImageDecoding:!0,noAudioDecoding:!0,noWasmDecoding:!1,preRun:Me(e),print:e.stdout,printErr:e.stderr,onExit(r){t.exitCode=r},thisProgram:e._sysExecutable,arguments:e.args,API:{config:e},locateFile:c(r=>e.indexURL+r,"locateFile"),instantiateWasm:Le(e.indexURL)};return t}l(Oe,"ne");c(Oe,"createSettings");function Re(e){return function(t){let r="/";try{t.FS.mkdirTree(e)}catch(o){console.error(`Error occurred while making a home directory '${e}':`),console.error(o),console.error(`Using '${r}' for a home directory instead`),e=r}t.FS.chdir(e)}}l(Re,"we");c(Re,"createHomeDirectory");function Ce(e){return function(t){Object.assign(t.ENV,e)}}l(Ce,"Ee");c(Ce,"setEnvironment");function Be(e){return e?[async t=>{t.addRunDependency("fsInitHook");try{await e(t.FS,{sitePackages:t.API.sitePackages})}finally{t.removeRunDependency("fsInitHook")}}]:[]}l(Be,"Pe");c(Be,"callFsInitHook");function $e(e){let t=e.HEAPU32[e._Py_Version>>>2],r=t>>>24&255,o=t>>>16&255,n=t>>>8&255;return[r,o,n]}l($e,"ke");c($e,"computeVersionTuple");function De(e){let t=Ee(e);return async r=>{r.API.pyVersionTuple=$e(r);let[o,n]=r.API.pyVersionTuple;r.FS.mkdirTree("/lib"),r.API.sitePackages=`/lib/python${o}.${n}/site-packages`,r.FS.mkdirTree(r.API.sitePackages),r.addRunDependency("install-stdlib");try{let s=await t;r.FS.writeFile(`/lib/python${o}${n}.zip`,s)}catch(s){console.error("Error occurred while installing the standard library:"),console.error(s)}finally{r.removeRunDependency("install-stdlib")}}}l(De,"Ie");c(De,"installStdlib");function Me(e){let t;return e.stdLibURL!=null?t=e.stdLibURL:t=e.indexURL+"python_stdlib.zip",[De(t),Re(e.env.HOME),Ce(e.env),Pe,...Be(e.fsInit)]}l(Me,"Ne");c(Me,"getFileSystemInitializationFuncs");function Le(e){if(typeof WasmOffsetConverter<"u")return;let{binary:t,response:r}=K(e+"pyodide.asm.wasm"),o=Ae();return function(n,s){return(async function(){n.sentinel=await o;try{let a;r?a=await WebAssembly.instantiateStreaming(r,n):a=await WebAssembly.instantiate(await t,n);let{instance:p,module:f}=a;s(p,f)}catch(a){console.warn("wasm instantiation failed!"),console.warn(a)}})(),{}}}l(Le,"Fe");c(Le,"getInstantiateWasmFunc");var ut="0.28.3";function q(e){return e===void 0||e.endsWith("/")?e:e+"/"}l(q,"_");c(q,"withTrailingSlash");var ee=ut;async function ae(e={}){if(e.lockFileContents&&e.lockFileURL)throw new Error("Can't pass both lockFileContents and lockFileURL");await se();let t=e.indexURL||await Ie();t=q(G(t));let r=e;if(r.packageBaseUrl=q(r.packageBaseUrl),r.cdnUrl=q(r.packageBaseUrl??`https://cdn.jsdelivr.net/pyodide/v${ee}/full/`),!e.lockFileContents){let d=e.lockFileURL??t+"pyodide-lock.json";r.lockFileContents=Fe(d),r.packageBaseUrl??=Te(d)}r.indexURL=t,r.packageCacheDir&&(r.packageCacheDir=q(G(r.packageCacheDir)));let o={fullStdLib:!1,jsglobals:globalThis,stdin:globalThis.prompt?globalThis.prompt:void 0,args:[],env:{},packages:[],packageCacheDir:r.packageBaseUrl,enableRunUntilComplete:!0,checkAPIVersion:!0,BUILD_ID:"cc7a4bb4c6f36f12592fef0934292b5fddb0e313ca5dc4a5a9519bb7610c67e3"},n=Object.assign(o,r);n.env.HOME??="/home/pyodide",n.env.PYTHONINSPECT??="1";let s=Oe(n),a=s.API;if(a.lockFilePromise=Promise.resolve(r.lockFileContents),typeof _createPyodideModule!="function"){let d=`${n.indexURL}pyodide.asm.js`;await W(d)}let p;if(e._loadSnapshot){let d=await e._loadSnapshot;ArrayBuffer.isView(d)?p=d:p=new Uint8Array(d),s.noInitialRun=!0,s.INITIAL_MEMORY=p.length}let f=await _createPyodideModule(s);if(s.exitCode!==void 0)throw new f.ExitStatus(s.exitCode);if(e.pyproxyToStringRepr&&a.setPyProxyToStringMethod(!0),e.convertNullToNone&&a.setCompatNullToNone(!0),a.version!==ee&&n.checkAPIVersion)throw new Error(`Pyodide version does not match: '${ee}' <==> '${a.version}'. If you updated the Pyodide version, make sure you also updated the 'indexURL' parameter passed to loadPyodide.`);f.locateFile=d=>{throw d.endsWith(".so")?new Error(`Failed to find dynamic library "${d}"`):new Error(`Unexpected call to locateFile("${d}")`)};let u;p&&(u=a.restoreSnapshot(p));let h=a.finalizeBootstrap(u,e._snapshotDeserializer);return a.sys.path.insert(0,""),a._pyodide.set_excepthook(),await a.packageIndexReady,a.initializeStreams(n.stdin,n.stdout,n.stderr),h}l(ae,"at");c(ae,"loadPyodide");var Ue=String.raw`
 import sys, os, builtins, linecache, traceback, importlib.util, json as _json
 # a worker has no page to draw on (§3.7): Matplotlib's agg backend, set before any learner cell can import it
 os.environ['MPLBACKEND'] = 'agg'
@@ -11,9 +11,88 @@ _warnings.filterwarnings('ignore', message='FigureCanvasAgg is non-interactive')
 # the probe machinery's own modules (§3.8 "Isolation"), captured here before any learner cell, from the standard
 # library: a learner's json.py, copy.py or random.py in the working folder cannot change a probe's reply
 import io as _io, contextlib as _contextlib, copy as _copy, base64 as _base64, math as _math, random as _random
+import gc as _gc
 # the worker's own routes (kernelWorker.ts): mask() defers a Stop's SIGINT until the worker takes control back
 import _evn_nb_host as _host
 from pyodide.code import eval_code_async as _eval_code_async, find_imports as _find_imports
+
+# Invariant (review tools-follow-nb r3 S1, lane nb-restore): no learner code runs under the mask (_restore, the replies)
+# through what a learner can rebind; the routes still open are listed at run()'s invariant comment. The kernel shares
+# builtins, os, random and json with the learner, who can rebind their functions, so what it calls under the mask is
+# bound here, before any learner cell: this module's functions read a private copy of builtins (a learner's builtins.any
+# = hook, or a deleted builtins.any: review tools-follow-nb r1 N1); os.chdir / os.getcwd; random's state read and put
+# back through the C base class (random.setstate is Python: it looks up super and sets gauss_next by attribute); and
+# json's C encoder (json.dumps / JSONEncoder are Python, and read isinstance from builtins). _restore also reads no
+# attribute of a learner object and calls no key's __hash__ (_restore_dict, review nb-restore r1 S1); a key a learner
+# gave the same hash as another key in a dict still has its __eq__ called on a lookup there (review nb-restore r2 S1),
+# and an audit hook still sees the os.chdir of a probe that moved the folder (lane nb-kernel). What can still run
+# learner code after the mask is listed at run()'s invariant comment
+__builtins__ = dict(builtins.__dict__)
+_chdir, _getcwd = os.chdir, os.getcwd
+# the dicts _restore works on, read here (review nb-restore r1 N1: a learner can swap a shared module's class, so a later
+# sys.path / sys.modules read could run its __getattribute__): sys.modules is the interpreter's own dict
+_MODULES, _BUILTINS, _SYS = sys.modules, builtins.__dict__, sys.__dict__
+# _probe's masked lines read sys's dict and a bound sys.exception, not through sys's class (review nb-restore r2 N1)
+_exception = sys.exception
+# list's own C methods, which call no override of a learner's list subclass (review nb-restore r1 N4)
+_list_copy, _list_setitem, _ALL = list.copy, list.__setitem__, slice(None)
+import _random as _random_c
+_RNG = _random._inst                              # the instance random.random() and the module's functions draw from
+_RNG_DICT = _RNG.__dict__                         # its gauss_next lives here
+_rng_get, _rng_set = _random_c.Random.getstate, _random_c.Random.setstate
+from _json import make_encoder as _c_make_encoder, encode_basestring_ascii as _c_encode_ascii
+from itertools import islice as _islice
+# _frames_text's parts, bound here (lane nbwin): the record class and formatter traceback prints with, linecache's two
+# calls extract_tb makes, and the repeat cutoff of traceback's StackSummary.format (CPython's _RECURSIVE_CUTOFF, 3)
+_FrameSummary, _format_list = traceback.FrameSummary, traceback.format_list
+_lazycache, _checkcache = linecache.lazycache, linecache.checkcache
+_CUTOFF = 3
+_TYPE_MRO = type.__dict__['__mro__'].__get__
+_TYPE_DICT = type.__dict__['__dict__'].__get__
+_SLOT = type(int.__dict__['__index__'])           # a C slot wrapper (int's, NumPy's), never a learner function
+from operator import index as _index
+_INT_INDEX = int.__index__                        # an int's own value as an exact int (an int subclass's too)
+
+
+def _tb_limit():
+    """sys.tracebacklimit as extract_tb uses it (review nbwin r1 F2, r2 F1): None when unset; else the int islice reads
+    from it, negative as 0. An int or int subclass (a bool as 0 / 1) gives its own value, as PyNumber_Index takes it,
+    with no __index__ called (one a learner subclass defines is ignored, as in CPython). Another type's __index__ is
+    called only when it is C (the first class in the type's MRO that defines it holds a slot wrapper: a NumPy integer's,
+    by reading; no row loads NumPy), so no learner code runs; a learner-defined __index__, or a value with none or one
+    that fails (extract_tb would raise), is ignored: no cap"""
+    limit = _SYS.get('tracebacklimit')
+    if limit is None:
+        return None
+    mro = _TYPE_MRO(type(limit))
+    is_int = False
+    for c in mro:
+        if c is int:                       # identity (review nbwin r3): int in mro compares with ==, which would run a
+            is_int = True                  # learner metaclass's __eq__ after the mask
+            break
+    if is_int:
+        limit = _INT_INDEX(limit)
+        return 0 if limit < 0 else limit
+    for c in mro:
+        d = _TYPE_DICT(c)
+        if '__index__' in d:
+            if type(d['__index__']) is not _SLOT:
+                return None
+            try:
+                limit = _index(limit)          # an exact int (PyNumber_Index copies an int subclass)
+            except Exception:
+                return None                    # a C slot that refuses this value (int.__index__ bound on another class)
+            return 0 if limit < 0 else limit
+    return None
+
+
+def _enc_default(o):
+    raise TypeError('not JSON serializable')
+
+
+def _dumps(o):
+    """json.dumps(o) (its separators, ASCII and NaN rules) in C only: the C encoder, a fresh circular-check dict"""
+    return ''.join(_c_make_encoder({}, _enc_default, _c_encode_ascii, None, ': ', ', ', False, False, True)(o, 0))
 
 import sysconfig as _sysconfig
 # where loadPackage installs the notebook packages (NB-3; sysconfig gives '//lib/...', which normpath keeps): their modules
@@ -82,16 +161,20 @@ def _py(o):
     """review nb3_r1 B1: every value bound for the reply as a plain Python value - a NumPy scalar (int32 heights on
     wasm32, bool, float32) as its Python number, a tuple or array as a list, nan and infinity as None (the client's
     JSON.parse refuses NaN)"""
-    if o is None or isinstance(o, (str, bool)):
+    if o is None or isinstance(o, bool):
         return o
+    if isinstance(o, str):
+        return ''.join((o,))        # an exact str: a learner str subclass (a title) dies here, unmasked (nb-restore r1 S1)
     if isinstance(o, dict):
-        return {str(k): _py(v) for k, v in o.items()}
+        return {''.join((str(k),)): _py(v) for k, v in o.items()}
     if isinstance(o, (list, tuple)):
         return [_py(v) for v in o]
     item = getattr(o, 'item', None)
     if callable(item) and getattr(o, 'ndim', 1) == 0:
         o = item()
-        if isinstance(o, (str, bool)) or o is None:
+        if isinstance(o, str):
+            return ''.join((o,))    # an exact str (review nb-restore r2 N3: an item() that gives a learner str subclass)
+        if isinstance(o, bool) or o is None:
             return o
     if hasattr(o, 'tolist'):
         return _py(o.tolist())
@@ -100,7 +183,7 @@ def _py(o):
     try:
         f = float(o)
     except (TypeError, ValueError):
-        return str(o)
+        return ''.join((str(o),))   # an exact str (review nb-restore r2 N3: a __str__ that gives a learner str subclass)
     return f if _math.isfinite(f) else None
 
 
@@ -431,6 +514,145 @@ def _render_figures():
     return out
 
 
+_TYPE_NAME = type.__dict__['__name__'].__get__
+_CONTEXT = BaseException.__dict__['__context__'].__get__
+_TB = BaseException.__dict__['__traceback__']     # C descriptors: a learner property of these names is never called
+_CTX = BaseException.__dict__['__context__']
+_CAUSE = BaseException.__dict__['__cause__']
+_ARGS = BaseException.__dict__['args'].__get__
+_GROUP_EXCS = BaseExceptionGroup.__dict__['exceptions'].__get__
+_REFS = sys.getrefcount
+
+
+def _unlink_tracebacks(held):
+    """the held errors' tracebacks taken apart one entry at a time (lane nbcut, s1202o, review nbcut r1 R1-R3). Freeing
+    a long traceback at once recurses once per entry in CPython's dealloc; about 7000 entries (one error re-raised in a
+    loop) overflow the stack on Windows, a fatal Pyodide error that loses the kernel. The walk covers each held error
+    and, through __context__ / __cause__ and an exception group's members, the errors they hold (a visited set against
+    cycles). An error is cut only when the kernel's hold is all that keeps it (its refcount is the walk's own edges,
+    read in C), and only when every error that holds it is cut too: an error the learner still reaches keeps its
+    traceback (R1). In a cut error, tb_next is cleared before each entry is dropped, so no free recurses. After it the
+    cut errors' __context__ / __cause__ are cleared, and they are let go holders first. A Stop is held back: the walk
+    is resumable at every point where one can be raised (a call's end, a loop's back edge; a __del__ run by a free
+    only prints it), so it finishes, then the Stop is raised (R3). Only C is called (the class through type(), the
+    slots through their descriptors); an error the learner still holds, or a group whose sequences someone else holds,
+    is left whole, and its free later is the learner's own (a limit, docs/NOTEBOOK_DESIGN.md 3.8)"""
+    probe = object()
+    sole = _REFS(probe)                  # an object only one local holds, read the way x and t are below
+    probe = None
+    stopped = False
+    while True:                          # 1. the graph: nodes, each one's edges in (held slots, slots of other nodes)
+        try:
+            nodes, index, inref, parents = [], {}, [], []
+            x = c = r = a = g = s = kids = None
+            for r in held:
+                if issubclass(type(r), BaseException):
+                    k = id(r)
+                    if k in index:
+                        inref[index[k]] += 1
+                    else:
+                        index[k] = len(nodes)
+                        nodes.append(r)
+                        inref.append(1)
+                        parents.append([])
+            r = None
+            j = 0
+            while j < len(nodes):
+                x = nodes[j]
+                kids = [_CTX.__get__(x), _CAUSE.__get__(x)]
+                if issubclass(type(x), BaseExceptionGroup):
+                    # BaseExceptionGroup keeps its members in a tuple and its args (message, the sequence it was given):
+                    # the members are walked only when nothing else holds those three
+                    a = _ARGS(x)
+                    g = _GROUP_EXCS(x)
+                    s = a[1] if len(a) == 2 else None
+                    if s is g:
+                        s = None
+                        mine = _REFS(g) == sole + 2
+                    else:
+                        seq = s is None or ((type(s) is list or type(s) is tuple) and _REFS(s) == sole + 1)
+                        mine = _REFS(g) == sole + 1 and seq
+                    if mine and _REFS(a) == sole + 1:
+                        kids.extend(g)
+                        if s is not None:
+                            kids.extend(s)
+                    a = g = s = None
+                for c in kids:
+                    if c is not None and issubclass(type(c), BaseException):
+                        k = id(c)
+                        if k in index:
+                            inref[index[k]] += 1
+                            parents[index[k]].append(j)
+                        else:
+                            index[k] = len(nodes)
+                            nodes.append(c)
+                            inref.append(1)
+                            parents.append([j])
+                c = kids = x = None
+                j += 1
+            # 2. which nodes are the kernel's alone: no other reference, and every holder one too
+            cut = []
+            for j in range(len(nodes)):
+                x = nodes[j]
+                cut.append(_REFS(x) == sole + 1 + inref[j])
+            x = None
+            more = True
+            while more:
+                more = False
+                for j in range(len(nodes)):
+                    if cut[j]:
+                        for p in parents[j]:
+                            if not cut[p]:
+                                cut[j] = False
+                                more = True
+                                break
+            break
+        except KeyboardInterrupt:
+            stopped = True               # nothing is cut yet, and held keeps every node: start again
+    i, n, t, own = 0, len(nodes), None, 0
+    while True:                          # 3. each cut node's traceback, one entry at a time
+        try:
+            while True:
+                if t is not None:
+                    if _REFS(t) == own:
+                        t.tb_next, t, own = None, t.tb_next, sole
+                    else:
+                        t = None         # held beyond here (a learner's saved traceback): left whole
+                    continue
+                if i == n:
+                    break
+                if cut[i]:
+                    t, own = _TB.__get__(nodes[i]), sole + 1
+                i += 1
+            break
+        except KeyboardInterrupt:
+            stopped = True               # resumed where it was (t still holds the rest)
+    while True:                          # 4. the cut nodes' links cleared
+        try:
+            for j in range(n):
+                if cut[j]:
+                    _CTX.__set__(nodes[j], None)
+                    _CAUSE.__set__(nodes[j], None)
+            break
+        except KeyboardInterrupt:
+            stopped = True
+    while True:                          # 5. let go holders first (a group before the members its tuple holds)
+        try:
+            while nodes:
+                nodes.pop(0)
+            break
+        except KeyboardInterrupt:
+            stopped = True
+    if stopped:
+        raise KeyboardInterrupt
+
+
+def _cname(o):
+    """the class name of o read through type's own descriptor: C only, so it is safe under the mask (a learner metaclass's
+    __name__ is never called)"""
+    return _TYPE_NAME(type(o))
+
+
 class _EvnKernel:
     def __init__(self, cfg):
         self.workdir = cfg['workdir']
@@ -445,6 +667,9 @@ class _EvnKernel:
         os.makedirs(self.workdir, exist_ok=True)
         os.chdir(self.workdir)
         self.ns = {'__name__': '__main__', '__builtins__': builtins}
+        # what the masked restore dropped, the figures it left open, and gc's state before the mask: let go, closed
+        # and put back at the next call's start (_release)
+        self._held, self._figs, self._gc_was = [], None, None
         builtins.input = self._input
         for name, src in cfg['modules'].items():
             self._preload(name, src)
@@ -458,6 +683,7 @@ class _EvnKernel:
         import types
         m = types.ModuleType(name)
         m.__file__ = '<' + name + '>'
+        m.__builtins__ = builtins                # the real builtins, not this module's private copy (exec's default)
         exec(compile(src, '<' + name + '>', 'exec'), m.__dict__)
         sys.modules[name] = m
 
@@ -518,30 +744,169 @@ class _EvnKernel:
     # can land in the kernel's own bookkeeping after a cell or probe. Before that bookkeeping the kernel calls
     # _host.mask() in a guard (while True: try: _host.mask(); break; except KeyboardInterrupt: continue): from then
     # until the worker takes control back (kernelWorker.ts unmask) the interpreter reads a blank signal buffer, so no
-    # new SIGINT is seen. The call is a JS function, not a Python one, so no signal check comes before it; a SIGINT
-    # taken in just before is raised at the check after the call, inside the guard, and the guard calls it again
+    # new SIGINT is seen. The real mask is a JS function, not a Python one, so no signal check comes before it (a
+    # learner can rebind _host.mask to a Python one, which then runs there instead: review nb-kernel r3 S1, not closed);
+    # a SIGINT taken in just before is raised at the check after the call, inside the guard, and the guard calls it
+    # again
+
+    def _frames_text(self, e):
+        """the learner's frames of e's traceback as Python prints them ('' when none): the text of format_list over
+        extract_tb's learner records, at a cost set by the frames shown, not by the traceback's length (lane nbwin,
+        s1202o). format_list shows the first _CUTOFF records of a run of one (file, line, function) and then one
+        "[Previous line repeated N more times]" line, but builds every record first: on Pyodide 0.28 (Python 3.13) a
+        40,000-entry traceback (one error re-raised in a loop) took 0.4 s to extract and 1.9 s to format, twice when a
+        Stop cuts format_error, and the second time is after the mask, where a Stop cannot end it: past the client's 3 s
+        stop wait on a loaded Windows host the worker was ended and the learner's variables lost (NB-2 s1 / cutkeep in the
+        0.2.79 gate). So the chain is walked here once, reading only C slots, the runs counted, and records built for
+        each run's first _CUTOFF entries only, as extract_tb builds them (the line from co_positions, else tb_lineno;
+        linecache.lazycache per record and checkcache per file); sys.tracebacklimit caps the entries as extract_tb's
+        limit does (_tb_limit). test_notebook.js' fttext row holds the text equal to the old one on the
+        shapes that differ. It calls no learner code: the slots are C, linecache reads a cell's text from
+        linecache.cache and a file from disk, and format_list formats those records (a learner module that sets its own
+        __spec__ / __loader__, whose get_source linecache would call, aside)"""
+        limit = _tb_limit()
+        runs, run, tb = [], None, _TB.__get__(e)
+        while tb is not None and limit != 0:
+            if limit is not None:
+                limit -= 1
+            code = tb.tb_frame.f_code
+            fn = code.co_filename
+            if self._learner_frame(fn):
+                pos = (None, None, None, None)
+                if tb.tb_lasti >= 0:
+                    pos = next(_islice(code.co_positions(), tb.tb_lasti // 2, None))
+                key = (fn, tb.tb_lineno if pos[0] is None else pos[0], code.co_name)
+                # a line of None is never folded: StackSummary.format starts a new run there (review nbwin r1 F1)
+                if run is not None and key[1] is not None and run[0] == key:
+                    run[2] += 1
+                    if run[2] <= _CUTOFF:
+                        run[1].append((tb.tb_frame, pos))
+                else:
+                    run = [key, [(tb.tb_frame, pos)], 1]
+                    runs.append(run)
+            tb = tb.tb_next
+        if not runs:
+            return ''
+        files = set()
+        for (fn, lineno, name), kept, count in runs:
+            for i in range(len(kept)):
+                f, pos = kept[i]
+                files.add(fn)
+                _lazycache(fn, f.f_globals)
+                kept[i] = _FrameSummary(fn, lineno, name, lookup_line=False, end_lineno=pos[1], colno=pos[2], end_colno=pos[3])
+        for fn in files:
+            _checkcache(fn)
+        out = ['Traceback (most recent call last):\n']
+        for key, kept, count in runs:
+            out.extend(_format_list(kept))
+            if count > _CUTOFF:
+                count -= _CUTOFF
+                out.append('  [Previous line repeated ' + str(count) + ' more time' + ('s' if count > 1 else '') + ']\n')
+        return ''.join(out)
 
     def format_error(self, e):
-        frames = [f for f in traceback.extract_tb(e.__traceback__) if self._learner_frame(f.filename)]
-        text = ''
-        if frames:
-            text = 'Traceback (most recent call last):\n' + ''.join(traceback.format_list(frames))
+        """the cell's error: its learner frames, then the exception's own text. The learner's __str__ runs here (in
+        format_exception_only, whose _safe_string catches any exception from it, a KeyboardInterrupt too, and in str(e)),
+        so run() calls this before the mask"""
+        text = self._frames_text(e)
         text += ''.join(traceback.format_exception_only(type(e), e))
-        return {'name': type(e).__name__, 'message': str(e), 'stack': text.rstrip('\n')}
+        try:
+            message = ''.join((str(e),))   # an exact str: a learner str subclass is let go here (r1 S3a)
+        except KeyboardInterrupt:
+            raise                          # a Stop inside the learner's __str__: run() replies KeyboardInterrupt
+        except BaseException:
+            message = ''                   # review nbstr_r1 S2: only str(e) failed; the text above is kept
+        # the class name read in C (review tools-follow-nb r1 S2: a learner metaclass's __name__ can give a str subclass,
+        # kept in the reply to run()'s end, under the mask)
+        return {'name': _cname(e), 'message': message, 'stack': text.rstrip('\n')}
+
+    def _release(self):
+        """at each call's start, unmasked: gc put back as it was before the last mask (review nb-runq r1 S3c), then
+        what the last masked restore dropped (_held: only what a probe's own unwinding could not let go, _unwind) let go,
+        and the figures it left open (_figs) closed, so a learner __del__ or close callback in them is stoppable. True
+        when a Stop landed in them (review nb-runq r1 N2): Python ignores a KeyboardInterrupt in __del__ (it only prints
+        it), so the unraisable hook is watched; the call then replies KeyboardInterrupt. Figures whose close was stopped
+        are kept for the next call's start (N3), not left for the next cell to draw"""
+        was, self._gc_was = self._gc_was, None
+        if was:
+            _gc.enable()
+        held, figs = self._held, self._figs
+        self._held, self._figs = [], None
+        if not held and figs is None:
+            return False
+
+        def close():
+            plt, before = figs
+            try:
+                for n in plt.get_fignums():
+                    if n not in before:
+                        plt.close(n)
+            except KeyboardInterrupt:
+                self._figs = figs
+                raise
+        unlink = lambda: _unlink_tracebacks(held)
+        return self._stoppable(*((close, unlink, held.clear) if figs is not None else (unlink, held.clear)))
+
+    @staticmethod
+    def _stoppable(*steps):
+        """each step called in turn, unmasked; True when a Stop landed in one: raised there (the step ends, the next
+        runs), or raised in a __del__, where Python ignores it and only prints it (so the unraisable hook is watched)"""
+        stopped = []
+        hook = sys.unraisablehook
+
+        def seen(u):
+            if isinstance(u.exc_value, KeyboardInterrupt):
+                stopped.append(1)
+            hook(u)
+        sys.unraisablehook = seen
+        try:
+            for step in steps:
+                try:
+                    step()
+                except KeyboardInterrupt:
+                    stopped.append(1)
+                except BaseException:
+                    pass
+        finally:
+            if sys.unraisablehook is seen:       # review nb-runq r2 N3: a hook a __del__ installed here is kept
+                sys.unraisablehook = hook
+        return bool(stopped)
+
+    def _gc_hold(self):
+        """review nb-runq r1 S3c: no automatic collection under the mask (it would run a learner __del__ in cyclic
+        garbage there); called just before it, and _release puts gc back. The state is stored before gc is turned off,
+        so a Stop between the two leaves gc on, never off for good; a cell that turned gc off itself keeps it off"""
+        if self._gc_was is None:
+            self._gc_was = _gc.isenabled()
+            _gc.disable()
 
     async def run(self, code, label):
+        if self._release():
+            try:
+                self._gc_hold()                  # review nb-runq r2 N4: this mask too
+            except BaseException:
+                pass
+            while True:
+                try:
+                    _host.mask()
+                    break
+                except KeyboardInterrupt:
+                    continue
+            return _dumps({'ok': False, 'error': {'name': 'KeyboardInterrupt', 'message': '', 'stack': 'KeyboardInterrupt'}, 'figures': []})
         linecache.cache[label] = (len(code), None, code.splitlines(True), label)
         stop = self.check_imports(code)
         if stop:
-            return _json.dumps({'ok': False, 'refused': stop, 'install': self.install})
+            return _dumps({'ok': False, 'refused': stop, 'install': self.install})
         if self.to_load:
             import pyodide_js
             await pyodide_js.loadPackage(sorted(self.to_load))
-        error, text, figures = None, None, []
+        value, error, text, figures = None, None, None, []
         try:
             value = await _eval_code_async(code, self.ns, filename=label)
             if value is not None:
-                text = repr(value)                 # the learner's __repr__: still stoppable
+                # the learner's __repr__: still stoppable. ''.join makes an exact str, so a str subclass it returned is
+                # let go here, not when run() returns, under the mask (review nb-runq r1 S3a)
+                text = ''.join((repr(value),))
         except BaseException as e:
             error = e
         # the figures the cell left open (§3.7), drawn even when it raised, as Jupyter does; a drawing error is the
@@ -551,6 +916,50 @@ class _EvnKernel:
         except BaseException as e:
             if error is None:
                 error = e
+        # Invariant (review gf5nb_r3 S1, nbstr_r1 S1 / N1 / N2): no learner code runs after the mask. So, before it: the
+        # error text (format_error: the learner's __str__), the learner's value and error let go (their __del__, and the
+        # cell's frames the traceback holds), and the streams flushed (a learner's sys.stdout.flush). All of that is
+        # stoppable, and a looping __str__ is stopped only because the client stores the SIGINT again every 100 ms
+        # (kernel.ts SIGINT_REPEAT_MS): format_exception_only's _safe_string swallows the first KeyboardInterrupt and
+        # str(e) enters the __str__ again. The same re-store can land in format_error's own frames step (a Stop that
+        # caught a cell in C code, at any phase of the 100 ms grid): then the error is kept, and after the mask the
+        # reply is its learner frames (_frames_text: no learner code) and KeyboardInterrupt, not a bare name (S1). gc is
+        # held off from just before the mask to the next call's start (_gc_hold, review nb-runq r1 S3c). What can still
+        # run learner code after the mask: a Stop that cuts these steps leaves their part to it (a str subclass, a value
+        # or error dying at run()'s end), and, in _frames_text on that cut path (failure None: a Stop, or an error such
+        # as a learner traceback function that raises, cut format_error; review nb-kernel r2 S1), a learner module's own
+        # __spec__ / __loader__ that linecache calls, a traceback / linecache function a learner rebound, and a builtin
+        # they read (those modules' own code reads the shared builtins and their functions at call time; lane nb-restore
+        # bound the restore's and the replies' calls only). And a learner who reaches the kernel's own globals (import
+        # __main__), a dict key a learner gave the same hash as another key (its __eq__, on a masked lookup), and an
+        # audit hook (sys.addaudithook: _restore's os.chdir is audited, called only when a probe moved the folder, and
+        # the cut path's traceback raises audit events, frame reads and linecache's file opens; review nb-restore r2 S1,
+        # lane nb-kernel); and a learner who rebinds the worker's _evn_nb_host.mask (the kernel looks it up at each
+        # call, so a learner function runs where the mask starts, and one that does not call the real mask leaves a Stop
+        # live there; review nb-kernel r3 S1, not closed)
+        failed, failure, cut = error is not None, None, False
+        if failed:
+            try:
+                failure = self.format_error(error)
+            except KeyboardInterrupt:
+                cut = True
+            except BaseException:
+                pass
+        value = None
+        if failure is not None:
+            error = None
+        try:
+            sys.stdout.flush()
+        except BaseException:
+            pass
+        try:
+            sys.stderr.flush()
+        except BaseException:
+            pass
+        try:
+            self._gc_hold()
+        except BaseException:
+            pass
         # the cell has ended: the rest is the kernel's own, with the SIGINT deferred (R2-S2)
         while True:
             try:
@@ -558,14 +967,16 @@ class _EvnKernel:
                 break
             except KeyboardInterrupt:
                 continue
-        for s in (sys.stdout, sys.stderr):
-            try:
-                s.flush()
-            except BaseException:
-                pass
-        if error is not None:
-            return _json.dumps({'ok': False, 'error': self.format_error(error), 'figures': figures})
-        return _json.dumps({'ok': True, 'value': text, 'figures': figures})
+        if failed and failure is None:
+            name = 'KeyboardInterrupt' if cut else _cname(error)
+            failure = {'name': name, 'message': '', 'stack': self._frames_text(error) + name}
+            # review nb-runq r1 S3b: its traceback holds run()'s frame, which holds it, so dropped here it would wait for
+            # the cyclic gc; held, it is let go at the next call's start (_release)
+            self._held.append(error)
+            error = None
+        if failure is not None:
+            return _dumps({'ok': False, 'error': failure, 'figures': figures})
+        return _dumps({'ok': True, 'value': text, 'figures': figures})
 
     # ---- the check probes (§3.8) ----------------------------------------------------------------------------------
 
@@ -574,78 +985,190 @@ class _EvnKernel:
     CAP_REPR = 200             # anything else: its repr, cut here
 
     def _snapshot(self):
-        s = {'modules': dict(sys.modules), 'builtins': dict(builtins.__dict__), 'path': list(sys.path),
-             'ns': dict(self.ns), 'random': _random.getstate(), 'cwd': os.getcwd()}
-        np = sys.modules.get('numpy')
+        # random's state and the folder read in C (bound at kernel import), so _restore puts back exact values. sys.path:
+        # the object itself, and its items copied by list's C copy when it is a list (a learner's list subclass
+        # included, its overrides never called), else None (nothing to copy without running learner code)
+        p = _SYS.get('path')
+        s = {'modules': dict(_MODULES), 'builtins': dict(_BUILTINS), 'pathobj': p,
+             'path': _list_copy(p) if issubclass(type(p), list) else None,
+             'ns': dict(self.ns), 'random': (_rng_get(_RNG), _RNG_DICT.get('gauss_next')), 'cwd': _getcwd()}
+        p = None
+        np = _MODULES.get('numpy')       # sys's dict, not its class (review nb-restore r2 N2)
         if np is not None:
             try:
                 s['np'] = (np, np.random.get_state())
+            except KeyboardInterrupt:
+                raise                            # a Stop ends the probe (_probe's clause; lane nb-kernel, review r1 S2)
             except BaseException:
                 pass
-        plt = sys.modules.get('matplotlib.pyplot')
+        plt = _MODULES.get('matplotlib.pyplot')
         if plt is not None:
             try:
                 s['figs'] = (plt, set(plt.get_fignums()))
+            except KeyboardInterrupt:
+                raise                            # a Stop ends the probe (as above)
             except BaseException:
                 pass
         return s
 
-    @staticmethod
-    def _restore_dict(d, snap):
-        for k in [k for k in d if k not in snap]:
-            del d[k]
-        for k, v in snap.items():
-            if k not in d or d[k] is not v:
-                d[k] = v
+    def _unwind(self, s):
+        """review nb-runq r1 B1: the first, unmasked half of a probe's restore, run as its call ends (work's wrapper in
+        _probe), inside its redirect: the names the call added to the learner's namespace are taken out, the values it
+        replaced put back, and all of them let go here; then the figures it opened are closed. So their __del__ and
+        close callbacks run before the mask: stoppable, their printing in the probe's reply, and whatever they rebind
+        undone by the masked _restore after it, as when _restore let them go itself. A Stop cuts a step short and is
+        reported: True, and the probe replies KeyboardInterrupt (a Stop in a __del__ is otherwise only printed). What it
+        cut off is left to the masked _restore, which holds it to the next call's start (_release): those finalizers
+        then run after the restore, the B1 effect, on a stopped probe only (review nb-runq r2 N4).
+        builtins and sys.modules are unwound here too (review nb-runq r2 S1: left to _restore, what a call bound there
+        died at the next call's start, after the restore), sys.modules keeping the notebook packages' modules by
+        _restore's own rule (_kept_modules); _restore keeps its copy of both for what a finalizer rebinds or a Stop
+        cuts, so review nb2_r1 S4's mutants (nb_test_rows.js) take both copies out, and its finalizer row has a mutant
+        per _restore copy. Its last step puts numpy.random's legacy state back (rng below: unmasked, as NumPy's
+        set_state is a name a learner can rebind)"""
+        dropped = []
 
-    def _restore(self, s):
-        # figures the call opened are closed first (pyplot may be a module the call imported, which the next lines drop)
-        figs = s.get('figs')
-        plt = sys.modules.get('matplotlib.pyplot') if figs is None else figs[0]
-        if plt is not None:
-            before = figs[1] if figs else set()
-            try:
+        def unbind(d, snap, keep):
+            for k in [k for k in d if k not in snap and k not in keep]:
+                dropped.append(d.pop(k))
+            for k, v in snap.items():
+                if k in d and d[k] is not v:
+                    dropped.append(d[k])
+                    d[k] = v
+
+        plt = None
+
+        def take():
+            # pyplot taken first, before the modules the call imported are dropped, and handed to _restore in the
+            # snapshot (it closes what a Stop left open here); inside _stoppable, so a Stop here is caught and reported
+            # (review tools-follow-nb r1 N2)
+            nonlocal plt
+            figs = s.get('figs')
+            plt = sys.modules.get('matplotlib.pyplot') if figs is None else figs[0]
+            if figs is None and plt is not None:
+                s['figs'] = (plt, set())
+            unbind(self.ns, s['ns'], ())
+            unbind(builtins.__dict__, s['builtins'], ())
+            # the modules that stay (NB-3) are read here, unmasked (_package_module / _library_module read module
+            # attributes, which a learner object in sys.modules can hook), and _restore keeps the same set (review
+            # nb-restore r1 S1 A)
+            s['kept'] = kept = self._kept_modules(s)
+            unbind(sys.modules, s['modules'], kept)
+
+        def close():
+            if plt is not None:
+                # take() sets s['figs'] on the line after plt, before it drops anything (review tools-follow-nb r2 N2);
+                # only a Stop between those two lines leaves it unset, and the KeyError then ends this step inside
+                # _stoppable (except BaseException), with nothing dropped by close() yet: harmless
+                before = s['figs'][1]
                 for n in plt.get_fignums():
                     if n not in before:
                         plt.close(n)
-            except BaseException:
-                pass
+
+        def rng():
+            # numpy.random's legacy state is put back here, unmasked, not in _restore (review tools-follow-nb r3 S1):
+            # np.random.set_state is NumPy's Python-level name, which a learner can rebind, and NumPy is imported after
+            # the kernel, so it cannot be bound before any learner cell. A hook there runs where a Stop or the timeout
+            # reaches it. A Stop as the call ends (here, or anywhere in _unwind before this step: review nb-restore r1 N3)
+            # skips it, nothing masked does it again, and that state stays as the call left it; the probe then replies
+            # KeyboardInterrupt. Last, so a finalizer the steps above ran cannot change it after
+            if 'np' in s:
+                np, st = s['np']
+                np.random.set_state(st)
+        return self._stoppable(take, dropped.clear, close, rng)
+
+    @staticmethod
+    def _kept_modules(s):
+        """the modules a call imported that stay after it (NB-3, _restore's comment): all of the interpreter's library
+        ones when it imported a notebook package, else none"""
+        new = {k: m for k, m in sys.modules.items() if k not in s['modules']}
+        if any(_package_module(m) for m in new.values()):
+            # this exact line is test_notebook_packages.js' NB-3 r2 R2-S1 mutant anchor ('kept = dict(new)'), and
+            # nb_test_rows.js' pkgRow mutant's, beside one mutant per site (_unwind's s['kept'], _restore's update)
+            kept = {k: m for k, m in new.items() if _library_module(m)}
+            return kept
+        return {}
+
+    def _restore_dict(self, d, snap):
+        """d made snap again; the old d returned. What is dropped or replaced goes to self._held, not away: its
+        __del__ would run here, under the mask (after _unwind that is only what a finalizer bound there, or what a Stop
+        left it). No key's __hash__ runs (review nb-restore r1 S1 B): d is copied (held), cleared and refilled from snap,
+        exact dicts whose stored hashes are used; d keeps its identity. A key a learner gave the same hash as another key
+        in that dict still has its __eq__ called on a lookup there (review nb-restore r2 S1)"""
+        old = dict(d)
+        self._held.append(old)
+        d.clear()
+        d.update(snap)
+        return old
+
+    def _restore(self, s):
+        # runs under the mask (R2-S2), after _unwind, so it runs no learner code (review nbstr r3 N1): it undoes what
+        # the call's finalizers rebound; what it still drops (a finalizer's new binding, or what a Stop kept _unwind
+        # from) is kept in self._held, and figures still open (plt.close runs close callbacks, and pyplot may be a
+        # learner's module) are closed, both at the next call's start (_release). pyplot is taken now, as it may be a
+        # module the call imported, which the next lines drop
+        figs = s.get('figs')
+        plt = _MODULES.get('matplotlib.pyplot') if figs is None else figs[0]
+        if plt is not None:
+            self._figs = (plt, figs[1] if figs else set())
         # NB-3: when the call first imported a notebook package (NumPy, Matplotlib: site-packages), every module it
         # imported from the interpreter's own library stays (review nb3_r2 R2-S1: by that positive list; a learner's
         # file outside /evn/, a module made in the call, a namespace package of the learner's are dropped). A package's C extensions cannot be imported twice in one process
         # (dropped, the next import makes a second NumPy: "The NumPy module was reloaded", and Matplotlib then fails), and
         # the standard-library modules it pulled in are the ones it holds (review nb3_r1 S1: dropped, the next 'import
         # numbers' made a second 'numbers', and isinstance(np.int64(1), numbers.Integral) was False). A call that imported
-        # no package drops what it imported, as before (NB-2's colorsys row)
-        new = {k: m for k, m in sys.modules.items() if k not in s['modules']}
-        kept = {}
-        if any(_package_module(m) for m in new.values()):
-            kept = {k: m for k, m in new.items() if _library_module(m)}
-        self._restore_dict(sys.modules, s['modules'])
-        sys.modules.update(kept)
-        self._restore_dict(builtins.__dict__, s['builtins'])
-        sys.path[:] = s['path']
+        # no package drops what it imported, as before (NB-2's colorsys row). The set is the one _unwind read, unmasked
+        # (s['kept']); when a Stop or an error cut _unwind before it, every module the call added stays (telling a
+        # library module from a learner's would read their attributes here, masked; test_notebook.js maskRows' kept0,
+        # lane nb-kernel). Then the snapshot's entries win
+        kept = s.get('kept')
+        old = self._restore_dict(_MODULES, s['modules'])
+        _MODULES.update(old if kept is None else kept)
+        _MODULES.update(s['modules'])
+        old = None
+        self._restore_dict(_BUILTINS, s['builtins'])
+        # sys.path: the learner's own object put back when the call rebound it, and its items by list's C methods (no
+        # override of a list subclass runs; review tools-follow-nb r3 S1, nb-restore r1 N4)
+        p0, cur = s['pathobj'], _SYS.get('path')
+        if cur is not p0:
+            self._held.append(cur)
+            _SYS['path'] = p0
+        if s['path'] is not None:
+            self._held.append(_list_copy(p0))
+            _list_setitem(p0, _ALL, s['path'])
+        p0 = cur = None
         self._restore_dict(self.ns, s['ns'])
-        _random.setstate(s['random'])
-        if 'np' in s:
-            np, st = s['np']
+        # random's state through the C base class, bound at kernel import (random.setstate may be a learner's); the old
+        # gauss_next held, as a learner object there would die here
+        st, gauss = s['random']
+        _rng_set(_RNG, st)
+        self._held.append(_RNG_DICT.get('gauss_next'))
+        _RNG_DICT['gauss_next'] = gauss
+        # numpy.random's legacy state was put back by _unwind (unmasked)
+        # the folder: os.chdir only when the call moved it (lane nb-kernel, review nb-restore r2 S1: os.chdir raises an
+        # audit event, so a learner's audit hook runs there, masked; os.getcwd raises none). A probe that moved the
+        # folder still has its chdir audited; so would one whose folder cannot be read (getcwd raising: not seen in
+        # Pyodide, where removing the current folder fails; review nb-kernel r1 N2)
+        try:
+            here = _getcwd()
+        except BaseException:
+            here = None
+        if here != s['cwd']:
             try:
-                np.random.set_state(st)
+                _chdir(s['cwd'])
             except BaseException:
                 pass
-        try:
-            os.chdir(s['cwd'])
-        except BaseException:
-            pass
 
     def _summary(self, v, depth=0):
         """(summary, truncated): §3.8's probe.get form"""
-        if v is None or isinstance(v, (bool, str)):
+        if v is None or isinstance(v, bool):
             return v, False
+        if isinstance(v, str):
+            return ''.join((v,)), False        # an exact str (r1 S3a: a learner subclass never reaches the reply)
         if isinstance(v, int):
             if -2 ** 53 <= v <= 2 ** 53:
                 return int(v), False
-            return {'type': 'int', 'text': str(v)}, False
+            return {'type': 'int', 'text': ''.join((str(v),))}, False   # an exact str (an int subclass's __str__)
         if isinstance(v, float):
             if _math.isfinite(v):
                 return float(v), False
@@ -658,7 +1181,9 @@ class _EvnKernel:
                 flat = v.ravel()
                 cut = flat.size > self.CAP_ELEMENTS
                 data = [self._summary(x, depth + 1)[0] for x in flat[:self.CAP_ELEMENTS].tolist()]
-                d = {'type': 'ndarray', 'shape': list(v.shape), 'dtype': str(v.dtype), 'data': data}
+                # plain ints and an exact str (review tools-follow-nb r2 S1: a learner ndarray subclass's shape / dtype
+                # can give an int or str subclass, kept in the reply under the mask); int() copies an int subclass
+                d = {'type': 'ndarray', 'shape': [int(x) for x in v.shape], 'dtype': ''.join((str(v.dtype),)), 'data': data}
                 if cut:
                     d['truncated'] = True
                 return d, cut
@@ -684,16 +1209,18 @@ class _EvnKernel:
                         break
                     sx, tx = self._summary(x, depth + 1)
                     cut = cut or tx
-                    items[str(k)] = sx
+                    items[''.join((str(k),))] = sx
                 d = {'type': 'dict', 'items': items}
                 if cut:
                     d['truncated'] = True
                 return d, cut
         try:
-            r = repr(v)
+            r = ''.join((repr(v),))
+        except KeyboardInterrupt:
+            raise                              # a Stop inside the learner's __repr__ stops the probe (nbstr)
         except BaseException as e:
-            r = '<repr failed: ' + type(e).__name__ + '>'
-        d = {'type': type(v).__name__, 'repr': r[:self.CAP_REPR]}
+            r = '<repr failed: ' + _cname(e) + '>'    # class names read in C: no learner metaclass __name__ (r1 S2)
+        d = {'type': _cname(v), 'repr': r[:self.CAP_REPR]}
         if len(r) > self.CAP_REPR:
             d['truncated'] = True
         return d, len(r) > self.CAP_REPR
@@ -701,28 +1228,80 @@ class _EvnKernel:
     def _probe(self, work):
         """run work() between snapshot and restore, its printing captured; the reply as a JSON text. The streams are
         put back and the state restored with the SIGINT deferred (R2-S2), so a timed-out probe always restores and never
-        leaves sys.stdout / sys.stderr pointing at its buffer"""
-        out = _io.StringIO()
-        snap = self._snapshot()
-        streams = (sys.stdout, sys.stderr)
-        reply = {'ok': False, 'error': {'type': 'KeyboardInterrupt', 'message': ''}}
-        try:
-            sys.stdout = sys.stderr = out
+        leaves sys.stdout / sys.stderr pointing at its buffer. As the call ends (returned or raised), still unmasked and
+        inside the redirect, _unwind lets go of what it bound (review nb-runq r1 B1) and gc is held off for the mask"""
+        if self._release():
             try:
-                reply = work()
-            except BaseException as e:
-                reply = {'ok': False, 'error': {'type': type(e).__name__, 'message': str(e)}}
-        finally:
+                self._gc_hold()                  # review nb-runq r2 N4: this mask too
+            except BaseException:
+                pass
             while True:
                 try:
                     _host.mask()
                     break
                 except KeyboardInterrupt:
                     continue
-            sys.stdout, sys.stderr = streams
-            self._restore(snap)
+            return _dumps({'ok': False, 'error': {'type': 'KeyboardInterrupt', 'message': ''}, 'stdout': ''})
+        out = _io.StringIO()
+        snap = streams = None
+        learner = work
+
+        def work():
+            try:
+                return learner()
+            finally:
+                stopped = self._unwind(snap)
+                self._gc_hold()
+                if stopped:
+                    raise KeyboardInterrupt
+        reply = {'ok': False, 'error': {'type': 'KeyboardInterrupt', 'message': ''}}
+        try:
+            try:
+                # review nb-restore r2 N2: the snapshot and the streams are read inside the try, so a Stop there (a
+                # learner key's __eq__ in a dict copy, a learner numpy / pyplot's own functions) ends in the clauses below
+                # with the KeyboardInterrupt reply; nothing taken, nothing restored. Both through sys's dict, not its class,
+                # and so is the redirect (review nb-kernel r1 S1: a learner's sys class with a stdout property kept the
+                # probe's buffer when the redirect went through the class and the put-back through the dict)
+                snap = self._snapshot()
+                streams = (_SYS.get('stdout'), _SYS.get('stderr'))
+                _SYS['stdout'] = _SYS['stderr'] = out
+                try:
+                    reply = work()
+                except BaseException as e:
+                    # review nb-runq r2 S2: exact strs (the class name read in C; ''.join copies a learner str
+                    # subclass __str__ gave), so it is let go here, unmasked, not with the reply under the mask
+                    reply = {'ok': False, 'error': {'type': _cname(e), 'message': ''.join((str(e),))}}
+            finally:
+                while True:
+                    try:
+                        _host.mask()
+                        break
+                    except KeyboardInterrupt:
+                        continue
+                # review nb-restore r2 N1: masked, so through sys's dict, not its class (a learner's sys.__class__)
+                if streams is not None:
+                    _SYS['stdout'], _SYS['stderr'] = streams
+                if snap is not None:
+                    self._restore(snap)
+        except KeyboardInterrupt:
+            # review gf5nb_r3 S1: a Stop inside the handler's str(e) (the learner's __str__) escapes it; it ends here,
+            # masked, as the default KeyboardInterrupt reply. Invariant: no exception leaves _probe (this clause and the
+            # next), so Pyodide never formats one whose __context__ is the learner's exception (that would run its
+            # __str__ masked). The learner's exception is that __context__: held to the next call's start (its __del__
+            # unmasked, _release)
+            self._held.append(_exception())
+        except BaseException as x:
+            # review nbstr_r1 S3, nb-runq r1 S2: the handler's str(e) raised (a learner __str__ that calls str(self):
+            # RecursionError; or SystemExit, GeneratorExit, a learner's own BaseException class), or the snapshot did (a
+            # learner key's __eq__ that raises: its class is the reply's type; review nb-restore r2 N2).
+            # Masked here, so the reply is made in C only: the learner exception's class name (x's __context__) and
+            # traceback's own text for an unprintable message
+            c = _CONTEXT(x)
+            reply = {'ok': False, 'error': {'type': _cname(x if c is None else c), 'message': '<exception str() failed>'}}
+            self._held.append(x)
+            c = None
         reply['stdout'] = out.getvalue()
-        return _json.dumps(reply)
+        return _dumps(reply)
 
     def probe_call(self, fn, args, kwargs):
         def work():
@@ -805,6 +1384,9 @@ class _EvnKernel:
         raise TypeError('unknown value in the check: ' + tag)
 
     def probe_ser(self, names, limit):
+        was, self._gc_was = self._gc_was, None      # gc back on as before the last mask (r1 S3c; no mask here)
+        if was:
+            _gc.enable()
         try:
             values = {}
             for n in _json.loads(names):
@@ -839,6 +1421,6 @@ class _EvnKernel:
             return _json.dumps({'ok': True, 'value': self._summary(value)[0], 'stdout': out.getvalue()})
         except BaseException as e:
             return _json.dumps({'ok': False, 'error': {'type': type(e).__name__, 'message': str(e)}, 'stdout': out.getvalue()})
-`;function Ue(e){return e.startsWith(".")||e==="Submissions"||e==="__pycache__"}l(Ue,"skippedFolder");var mt=["/evn","/work"];function We(e){let t=null,r=null,o=-1,s=!1,n=Promise.resolve(),i=new Map,f=new Map,p=new Map,u=0,m=l(()=>Number(t?._module?.HEAP8?.length??0),"memory"),c=l(a=>{let h=new TextDecoder;return{write(v){let y=h.decode(v,{stream:!0});return y&&o>=0&&e.post({t:a,id:o,text:y}),v.length}}},"streams"),g=l(a=>`${a.size}:${+a.mtime}`,"keyOf"),_,w=new Uint8Array(1),F=l(()=>{_&&t&&t.setInterruptBuffer(_)},"unmask"),O=[];function oe(a){let h=t.FS,v=[];for(let y of a??[])try{let E=y.path.slice(0,y.path.lastIndexOf("/"));E&&h.mkdirTree(E),h.writeFile(y.path,y.data),typeof y.mtime=="number"&&h.utime(y.path,y.mtime,y.mtime),i.set(y.path,g(h.stat(y.path)))}catch{v.push(y.path)}return O.push(...v),v}l(oe,"writeMirror");function Ge(){let a=t.FS,h=[],v=l(y=>{let E;try{E=a.readdir(y)}catch{return}for(let k of E){if(k==="."||k==="..")continue;let x=`${y}/${k}`,b;try{b=a.stat(x)}catch{continue}if(a.isDir(b.mode)){Ue(k)||v(x);continue}if(!a.isFile(b.mode))continue;let j=g(b);i.get(x)!==j&&(h.push({path:x,data:a.readFile(x)}),i.set(x,j))}},"walk");for(let y of mt)v(y);return h}l(Ge,"scanChanged");async function qe(a){let h=Date.now();a.files&&(M?.serve({"pyodide.asm.wasm":{body:a.files.wasm,type:"application/wasm"},"python_stdlib.zip":{body:a.files.stdlib,type:"application/zip"}}),e.loadGlue?.(a.files.asm),M?.closeImportScripts());let v=new Set(Object.values(JSON.parse(a.lock).packages||{}).map(x=>String(x.file_name)));M?.provide(x=>v.has(x)?new Promise((b,j)=>{let $=++u;p.set($,{resolve:b,reject:j}),e.post({t:"file",req:$,name:x})}):void 0),t=await ie({indexURL:a.indexURL,packageBaseUrl:a.packageDir??a.indexURL,...a.packageDir?{packageCacheDir:a.packageDir}:{},lockFileContents:a.lock,jsglobals:pe(globalThis),stdout:l(()=>{},"stdout"),stderr:l(()=>{},"stderr")});let y=t.loadPackage.bind(t);t.loadPackage=async(x,b={})=>{let j=[],$=await y(x,{...b,messageCallback:b.messageCallback??(()=>{}),errorCallback:l(ce=>{j.push(ce),b.errorCallback?.(ce)},"errorCallback")});if(j.length)throw new Error(j.join(`
-`));return $},t.setStdout(c("stdout")),t.setStderr(c("stderr")),a.interrupt&&(_=new Uint8Array(a.interrupt),t.setInterruptBuffer(_)),s=!!a.mirror,t.registerJsModule("_evn_nb_host",{mask:l(()=>{_&&t.setInterruptBuffer(w)},"mask"),copy_in:l((x,b)=>new Promise(j=>{let $=++u;f.set($,j),e.post({t:"copyIn",id:o,req:$,path:String(x),cwd:String(b)})}),"copy_in")}),t.runPython(ze,{filename:"<evn-kernel>"});let E=t.globals.get("_EvnKernel"),k=t.toPy({workdir:a.workdir,roots:a.roots,unvendored:a.unvendored,packages:a.packages,missing:a.missing??[],missing_line:a.missingLine??null,has:a.has,modules:a.modules});r=E(k),k.destroy(),E.destroy(),e.post({t:"ready",ms:Date.now()-h,memory:m()})}l(qe,"init");async function He(a,h,v,y,E){o=a,O=[];for(let b of E??[])i.delete(b);let k;try{oe(y);try{k=JSON.parse(await r.run(h,v))}finally{F()}}catch(b){k={ok:!1,error:{name:String(b?.name??"Error"),message:String(b?.message??b),stack:String(b?.message??b)}}}finally{o=-1}let x;if(s)try{x=Ge()}catch(b){e.post({t:"stderr",id:a,text:`The notebook could not read back the cell's files: ${b?.message??b}
-`})}e.post({t:"done",id:a,ok:!!k.ok,value:k.value??null,error:k.error,refused:k.refused,install:k.install??void 0,memory:m(),changed:x,unwritten:O.length?O:void 0,figures:k.figures&&k.figures.length?k.figures:void 0})}l(He,"run");let le=l(a=>JSON.stringify({ok:!1,error:{type:String(a?.type??a?.name??"Error"),message:String(a?.message??a)}}),"failReply");e.onMessage(a=>{if(a.t==="init")n=n.then(()=>qe(a)).catch(h=>e.post({t:"failed",message:String(h?.message??h)}));else if(a.t==="run")n=n.then(()=>r?He(a.id,a.code,a.label,a.files,a.dirty):e.post({t:"done",id:a.id,ok:!1,error:{name:"KernelError",message:"the notebook's Python did not start",stack:""},memory:0}));else if(a.t==="copyInReply"){let h=f.get(a.req);f.delete(a.req);let v=a.error,y=oe(a.files);y.length&&(v=`could not put ${y.join(", ")} into the notebook's copy (a folder there has that name?)`),h?.(JSON.stringify({copied:(a.copied??a.files.map(E=>E.path)).filter(E=>!y.includes(E)),error:v??null}))}else if(a.t==="fileReply"){let h=p.get(a.req);p.delete(a.req),h&&(a.data?h.resolve({body:a.data,type:"application/octet-stream"}):h.reject(new Error(a.error??"the package file could not be read")))}else a.t==="probe"?n=n.then(async()=>{let h;try{if(!r)throw new Error("the notebook's Python did not start");try{a.kind==="call"?h=r.probe_call(a.fn,a.args,a.kwargs):a.kind==="get"?h=r.probe_get(JSON.stringify(a.names)):h=r.probe_ser(JSON.stringify(a.names),a.limit)}finally{F()}}catch(v){h=le(v)}e.post({t:"probeDone",id:a.id,reply:h})}):a.t==="ref"&&(n=n.then(async()=>{let h;try{if(!r)throw new Error("the reference's Python did not start");h=await r.ref_run(a.code,a.inputs)}catch(v){h=le(v)}e.post({t:"refDone",id:a.id,reply:h})}))})}l(We,"serveKernel");var ae=globalThis;We({post:l(e=>ae.postMessage(e),"post"),onMessage:l(e=>{ae.onmessage=t=>e(t.data)},"onMessage"),loadGlue:l(e=>{let t=URL.createObjectURL(new Blob([e],{type:"text/javascript"}));try{(M?.importScripts??ae.importScripts)(t)}finally{URL.revokeObjectURL(t)}},"loadGlue")});})();
+`;function ze(e){return e.startsWith(".")||e==="Submissions"||e==="__pycache__"}l(ze,"skippedFolder");var ht=["/evn","/work"];function We(e){let t=null,r=null,o=-1,n=!1,s=Promise.resolve(),a=new Map,p=new Map,f=new Map,u=0,h=l(()=>Number(t?._module?.HEAP8?.length??0),"memory"),d=l(i=>{let _=new TextDecoder;return{write(k){let y=_.decode(k,{stream:!0});return y&&o>=0&&e.post({t:i,id:o,text:y}),k.length}}},"streams"),m=l(i=>`${i.size}:${+i.mtime}`,"keyOf"),g,w=new Uint8Array(1),j=l(()=>{g&&t&&t.setInterruptBuffer(g)},"unmask"),P=[];function oe(i){let _=t.FS,k=[];for(let y of i??[])try{let N=y.path.slice(0,y.path.lastIndexOf("/"));N&&_.mkdirTree(N),_.writeFile(y.path,y.data),typeof y.mtime=="number"&&_.utime(y.path,y.mtime,y.mtime),a.set(y.path,m(_.stat(y.path)))}catch{k.push(y.path)}return P.push(...k),k}l(oe,"writeMirror");function qe(){let i=t.FS,_=[],k=l(y=>{let N;try{N=i.readdir(y)}catch{return}for(let v of N){if(v==="."||v==="..")continue;let x=`${y}/${v}`,b;try{b=i.stat(x)}catch{continue}if(i.isDir(b.mode)){ze(v)||k(x);continue}if(!i.isFile(b.mode))continue;let F=m(b);a.get(x)!==F&&(_.push({path:x,data:i.readFile(x)}),a.set(x,F))}},"walk");for(let y of ht)k(y);return _}l(qe,"scanChanged");async function Ge(i){let _=Date.now();i.files&&(D?.serve({"pyodide.asm.wasm":{body:i.files.wasm,type:"application/wasm"},"python_stdlib.zip":{body:i.files.stdlib,type:"application/zip"}}),e.loadGlue?.(i.files.asm),D?.closeImportScripts());let k=new Set(Object.values(JSON.parse(i.lock).packages||{}).map(x=>String(x.file_name)));D?.provide(x=>k.has(x)?new Promise((b,F)=>{let O=++u;f.set(O,{resolve:b,reject:F}),e.post({t:"file",req:O,name:x})}):void 0),t=await ae({indexURL:i.indexURL,packageBaseUrl:i.packageDir??i.indexURL,...i.packageDir?{packageCacheDir:i.packageDir}:{},lockFileContents:i.lock,jsglobals:fe(globalThis),stdout:l(()=>{},"stdout"),stderr:l(()=>{},"stderr")});let y=t.loadPackage.bind(t);t.loadPackage=async(x,b={})=>{let F=[],O=await y(x,{...b,messageCallback:b.messageCallback??(()=>{}),errorCallback:l(de=>{F.push(de),b.errorCallback?.(de)},"errorCallback")});if(F.length)throw new Error(F.join(`
+`));return O},t.setStdout(d("stdout")),t.setStderr(d("stderr")),i.interrupt&&(g=new Uint8Array(i.interrupt),t.setInterruptBuffer(g)),n=!!i.mirror,t.registerJsModule("_evn_nb_host",{mask:l(()=>{g&&t.setInterruptBuffer(w)},"mask"),copy_in:l((x,b)=>new Promise(F=>{let O=++u;p.set(O,F),e.post({t:"copyIn",id:o,req:O,path:String(x),cwd:String(b)})}),"copy_in")}),t.runPython(Ue,{filename:"<evn-kernel>"});let N=t.globals.get("_EvnKernel"),v=t.toPy({workdir:i.workdir,roots:i.roots,unvendored:i.unvendored,packages:i.packages,missing:i.missing??[],missing_line:i.missingLine??null,has:i.has,modules:i.modules});r=N(v),v.destroy(),N.destroy(),e.post({t:"ready",ms:Date.now()-_,memory:h()})}l(Ge,"init");async function Ke(i,_,k,y,N){o=i,P=[];for(let b of N??[])a.delete(b);let v;try{oe(y);try{v=JSON.parse(await r.run(_,k))}finally{j()}}catch(b){v={ok:!1,error:{name:String(b?.name??"Error"),message:String(b?.message??b),stack:String(b?.message??b)}}}finally{o=-1}let x;if(n)try{x=qe()}catch(b){e.post({t:"stderr",id:i,text:`The notebook could not read back the cell's files: ${b?.message??b}
+`})}e.post({t:"done",id:i,ok:!!v.ok,value:v.value??null,error:v.error,refused:v.refused,install:v.install??void 0,memory:h(),changed:x,unwritten:P.length?P:void 0,figures:v.figures&&v.figures.length?v.figures:void 0})}l(Ke,"run");let le=l(i=>JSON.stringify({ok:!1,error:{type:String(i?.type??i?.name??"Error"),message:String(i?.message??i)}}),"failReply");e.onMessage(i=>{if(i.t==="init")s=s.then(()=>Ge(i)).catch(_=>e.post({t:"failed",message:String(_?.message??_)}));else if(i.t==="run")s=s.then(()=>r?Ke(i.id,i.code,i.label,i.files,i.dirty):e.post({t:"done",id:i.id,ok:!1,error:{name:"KernelError",message:"the notebook's Python did not start",stack:""},memory:0}));else if(i.t==="copyInReply"){let _=p.get(i.req);p.delete(i.req);let k=i.error,y=oe(i.files);y.length&&(k=`could not put ${y.join(", ")} into the notebook's copy (a folder there has that name?)`),_?.(JSON.stringify({copied:(i.copied??i.files.map(N=>N.path)).filter(N=>!y.includes(N)),error:k??null}))}else if(i.t==="fileReply"){let _=f.get(i.req);f.delete(i.req),_&&(i.data?_.resolve({body:i.data,type:"application/octet-stream"}):_.reject(new Error(i.error??"the package file could not be read")))}else i.t==="probe"?s=s.then(async()=>{let _;try{if(!r)throw new Error("the notebook's Python did not start");try{i.kind==="call"?_=r.probe_call(i.fn,i.args,i.kwargs):i.kind==="get"?_=r.probe_get(JSON.stringify(i.names)):_=r.probe_ser(JSON.stringify(i.names),i.limit)}finally{j()}}catch(k){_=le(k)}e.post({t:"probeDone",id:i.id,reply:_})}):i.t==="ref"&&(s=s.then(async()=>{let _;try{if(!r)throw new Error("the reference's Python did not start");_=await r.ref_run(i.code,i.inputs)}catch(k){_=le(k)}e.post({t:"refDone",id:i.id,reply:_})}))})}l(We,"serveKernel");var ie=globalThis;We({post:l(e=>ie.postMessage(e),"post"),onMessage:l(e=>{ie.onmessage=t=>e(t.data)},"onMessage"),loadGlue:l(e=>{let t=URL.createObjectURL(new Blob([e],{type:"text/javascript"}));try{(D?.importScripts??ie.importScripts)(t)}finally{URL.revokeObjectURL(t)}},"loadGlue")});})();

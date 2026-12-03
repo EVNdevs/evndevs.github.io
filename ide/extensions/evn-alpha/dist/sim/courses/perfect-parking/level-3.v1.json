@@ -1,0 +1,191 @@
+{
+ "format": "evn-course/1",
+ "id": "perfect-parking-3",
+ "challenge": "perfect-parking",
+ "level": 3,
+ "version": 1,
+ "module": "G2.1",
+ "title": "Perfect parking \u00b7 Level 3: The bay the panel draws",
+ "brief": "Three rounds. In each round the panel draws a bay: its middle line somewhere from 40 to 150 cm on the ruler (whole centimetres), its lines 4 cm either side. The bay is shown only on the lane: read where it is, then you have 2 minutes to change your program, and it runs 3 times from new starts. Park: stop with the robot's front bumper between the bay's lines. 30 s a run. 50 for parked, up to 40 for closeness to the middle line (all 40 within 1 cm, 10 at a bay line), 10 for touching no cone. No par. The score is the mean over all 9 runs; pass: 60 or more and 8 of the 9 parked.",
+ "field": {
+  "arena": {
+   "size": [
+    2000,
+    600
+   ],
+   "startBox": [
+    0,
+    150,
+    215,
+    450
+   ],
+   "goal": null,
+   "obstacles": [
+    {
+     "name": "coneL",
+     "shape": "cylinder",
+     "x": {
+      "$": "s0 + bay"
+     },
+     "y": 500,
+     "w": 80,
+     "d": 80,
+     "h": 150
+    },
+    {
+     "name": "coneR",
+     "shape": "cylinder",
+     "x": {
+      "$": "s0 + bay"
+     },
+     "y": 100,
+     "w": 80,
+     "d": 80,
+     "h": 150
+    }
+   ],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 150,
+   "startPaint": false,
+   "areas": [
+    {
+     "name": "startLine",
+     "rect": [
+      198.0,
+      150,
+      202.0,
+      450
+     ],
+     "paint": "black"
+    },
+    {
+     "name": "bayLine1",
+     "rect": [
+      {
+       "$": "s0 + bay - 45"
+      },
+      150,
+      {
+       "$": "s0 + bay - 35"
+      },
+      450
+     ],
+     "paint": "black"
+    },
+    {
+     "name": "bayLine2",
+     "rect": [
+      {
+       "$": "s0 + bay + 35"
+      },
+      150,
+      {
+       "$": "s0 + bay + 45"
+      },
+      450
+     ],
+     "paint": "black"
+    },
+    {
+     "name": "bayMiddle",
+     "rect": [
+      {
+       "$": "s0 + bay - 2"
+      },
+      150,
+      {
+       "$": "s0 + bay + 2"
+      },
+      450
+     ],
+     "paint": "black"
+    }
+   ]
+  },
+  "random": [
+   {
+    "name": "bay",
+    "draw": "uniform-v1",
+    "min": 400,
+    "max": 1500,
+    "step": 10
+   }
+  ]
+ },
+ "robot": {
+  "rule": "fixed",
+  "base": "junior-front90"
+ },
+ "start": {
+  "nominal": {
+   "x": 110,
+   "y": 300,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 10,
+   "heading": 2
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 9
+ },
+ "rounds": {
+  "n": 3,
+  "runs": 3,
+  "values": [
+   "bay"
+  ],
+  "show": {
+   "bay": "field"
+  },
+  "editS": 120,
+  "call": false
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 30,
+  "goal": "footprintInside",
+  "end": "afterProgram",
+  "still": {
+   "s": 0.5,
+   "dps": 5,
+   "mms": 3
+  },
+  "final": "runEnd"
+ },
+ "constants": {
+  "s0": 200,
+  "front": 90
+ },
+ "score": {
+  "run": "round(if(stopped & (endX + front * cosd(endHeading) - s0) >= bay - 40 & (endX + front * cosd(endHeading) - s0) <= bay + 40, 50 + min(40, 50 - abs((endX + front * cosd(endHeading) - s0) - bay) / 10 * 10), 0) + if(touchesOf_coneL + touchesOf_coneR == 0, 10, 0), 1)",
+  "values": {
+   "finished": {
+    "value": "count(r in runs: r.points >= 50)",
+    "unit": "runs"
+   }
+  },
+  "summary": "round(sum(r in runs: r.points) / n, 1)"
+ },
+ "pass": "score >= 60 & finished >= 0.8 * n",
+ "sources": [
+  {
+   "doc": "docs/curriculum/G02.md",
+   "where": "G2.1 Measure the world, Challenge \u2014 Perfect parking: the lane, the ruler from the start line (here x 200), the front bumper (the Junior robot's front 90 mm), the bay (lines 8 cm apart, a cone each side), the level table (level 3: three rounds, the bay's middle drawn 40 to 150 cm and read off the ruler, 2 minutes, 3 seeded runs; starts +-10 mm, +-2 deg; N = 9, mean >= 60 and at least 8 of 9 finish), the scoring paragraph (parked, closeness 40 - 10 (d - 1), a cone); \"How a run is measured\". Level 2's lane, cones and bay lines, placed at the drawn middle; a run finishes when it parks (points >= 50: parked scores at least 60 less a cone's 10, not parked at most 10)"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+   "where": "\u00a714.1 (uniform-v1: 400..1500 step 10, 111 whole-cm middles), \u00a714.2 (scalars in geometry: the cones' x and the bay lines' rects over bay and s0), \u00a710.2 (endX / endY / endHeading, stopped), \u00a711.8 (end afterProgram), \u00a711.4 (touches by name), \u00a713.1 (the fixed robot), \u00a713.2 (uniform-square-v1)"
+  },
+  {
+   "doc": "docs/session/2026-11-14_w12-heapprobes/g12/P0C2R_DESIGN.md",
+   "where": "\u00a71 (G2.1 L3: bay 400..1500 mm, drawn only, shown on the ruler only), \u00a72 the rounds key (n 3, runs 3, bay shown as the field, editS 120, call false), \u00a713 the cut (a round program from a blocks editor is not built: challengeHost.ts refuses a blocks panel or a *.evnblocks.py as a round's source)"
+  }
+ ]
+}

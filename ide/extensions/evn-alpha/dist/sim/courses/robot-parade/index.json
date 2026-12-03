@@ -14,6 +14,32 @@
     "default": 5,
     "fixed": 5
    }
+  },
+  {
+   "file": "robot-parade/level-2.v1.json",
+   "id": "robot-parade-2",
+   "version": 1,
+   "sha256": "b922588322764a63d4617b3429822e012188cd90e78931aace6288898cbe387e",
+   "current": true,
+   "title": "Robot parade · Level 2: The square dance",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "robot-parade/level-3.v1.json",
+   "id": "robot-parade-3",
+   "version": 1,
+   "sha256": "27943b4707d2ae34355e3c28b82be89da361019856c521d63c06311275125408",
+   "current": true,
+   "title": "Robot parade · Level 3: The star",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
   }
  ]
 }

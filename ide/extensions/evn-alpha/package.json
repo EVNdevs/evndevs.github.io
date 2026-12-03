@@ -2,7 +2,7 @@
   "name": "evn-alpha-micropython",
   "displayName": "EVN ALPHA MicroPython",
   "description": "Early-access tooling for the EVN ALPHA robotics controller: flash the MicroPython firmware, run programs, open the REPL, autocomplete for the evn motor API, and a Blockly block editor that generates MicroPython.",
-  "version": "0.2.78",
+  "version": "0.2.79",
   "publisher": "evn-alpha",
   "license": "MIT",
   "preview": true,
@@ -735,6 +735,26 @@
         "category": "EVN"
       },
       {
+        "command": "evn.openJuniorLesson",
+        "title": "Open a lesson in Junior mode",
+        "category": "EVN"
+      },
+      {
+        "command": "evn.junior.resetPin",
+        "title": "Reset the Junior teacher PIN",
+        "category": "EVN"
+      },
+      {
+        "command": "evn.junior.openPage",
+        "title": "Open a kept lesson on the Junior page",
+        "category": "EVN"
+      },
+      {
+        "command": "evn.junior.noKey",
+        "title": "A key VS Code would take, taken by Junior mode",
+        "category": "EVN"
+      },
+      {
         "command": "evn.openOfflineLessons",
         "title": "Open offline lessons",
         "category": "EVN"
@@ -854,6 +874,14 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "evn.junior.openPage",
+          "when": "false"
+        },
+        {
+          "command": "evn.junior.noKey",
+          "when": "false"
+        },
         {
           "command": "evn.addOfflineLessons",
           "when": "evn.offlineOn"
@@ -1751,6 +1779,46 @@
         "key": "ctrl+f1",
         "mac": "cmd+f1",
         "when": "editorTextFocus && resourceLangId == python"
+      },
+      {
+        "command": "evn.junior.noKey",
+        "key": "ctrl+w",
+        "mac": "cmd+w",
+        "when": "evn.juniorActive"
+      },
+      {
+        "command": "evn.junior.noKey",
+        "key": "ctrl+f4",
+        "when": "evn.juniorActive"
+      },
+      {
+        "command": "evn.junior.noKey",
+        "key": "f1",
+        "when": "evn.juniorActive"
+      },
+      {
+        "command": "evn.junior.noKey",
+        "key": "ctrl+shift+p",
+        "mac": "cmd+shift+p",
+        "when": "evn.juniorActive"
+      },
+      {
+        "command": "evn.junior.noKey",
+        "key": "ctrl+p",
+        "mac": "cmd+p",
+        "when": "evn.juniorActive"
+      },
+      {
+        "command": "evn.junior.noKey",
+        "key": "ctrl+b",
+        "mac": "cmd+b",
+        "when": "evn.juniorActive"
+      },
+      {
+        "command": "evn.junior.noKey",
+        "key": "ctrl+j",
+        "mac": "cmd+j",
+        "when": "evn.juniorActive"
       }
     ],
     "languages": [

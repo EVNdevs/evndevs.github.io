@@ -40,6 +40,19 @@
     "default": 5,
     "fixed": 5
    }
+  },
+  {
+   "file": "treasure-map/level-4.v1.json",
+   "id": "treasure-map-4",
+   "version": 1,
+   "sha256": "1350fe88e77bd382c71fda08b386eeea47504b64b580be366994456b738a3674",
+   "current": true,
+   "title": "Treasure map · Level 4: Slippery patches (practice)",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
   }
  ]
 }

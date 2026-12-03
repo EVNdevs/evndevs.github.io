@@ -1,0 +1,310 @@
+{
+  "format": "evn-course/1",
+  "id": "keep-track-3",
+  "challenge": "keep-track",
+  "level": 3,
+  "version": 1,
+  "module": "G11.3",
+  "title": "Keep track · Level 3: The gyro freezes",
+  "brief": "Keep track of the robot for 60 s while it drives a tour, and say how sure you are. Line 1 is legs = [(x, y), ...]: a scored run fills it in; a practice run does not, so write seed 0's there yourself: legs = [(1700, 600), (2000, 1200), (900, 1000), (1500, 1100), (300, 1300)]. The robot starts at (400, 900) facing +x (the class robot: EV3 Medium motors on ports 1 (left, mirrored) and 2, 62.4 mm wheels, axle track 178 mm, the IMU on I2C 8). The tour: the figure-of-eight through (800, 500), (1200, 900), (1600, 1300), (2000, 900), (1600, 500), (1200, 900), (800, 1300) and back to (400, 900), in that order, then each of the five legs, in any order; a point counts within 250 mm. A slippery 350 x 350 mm patch, not shown, lies across the eight near its crossing (1200, 900), a new place each run. Report the estimate x_mm, y_mm, th_rad (the arena's frame, counter-clockwise) and its covariance Pxx, Pxy, Pxth, Pyy, Pyth, Pthth (mm^2, mm^2, mm rad, mm^2, mm rad, rad^2): print each row as EST,x,y,th,Pxx,Pxy,Pxth,Pyy,Pyth,Pthth (its time is when it is printed), or write track.csv (t_ms first) after the motors stop; one route, not both; at most 20000 rows. The rows must cover the run from 1 s to 61 s, never more than 100 ms apart. Once in each run, at a time between 20 s and 40 s, the gyro freezes: angular_velocity() repeats its last reading to the end of the run (it samples every 5 ms at its default 200 Hz; heading() is not affected); a practice run's freeze comes at 40 s, the window's end. Print ALARM,gyro within 1 s of the freeze: a printed line ALARM,<word> is an alarm, timed when it is printed (level 3's own harness, lesson 9's keep_track_sim3.py, gives your estimator's step() the gyro's own reading, math.radians(angular_velocity()[2]) (rad/s, counter-clockwise), once a step, and prints each (t, word) it appends to self.alarms). No tags at this level and no other failure: the simulator's challenge runs have no camera yet, and a wheel fault is not built. A run ends when the program ends, or at 65 s. A run finishes with the whole tour driven, the window covered, every P positive definite, no alarm before the freeze and the first alarm at or after it ALARM,gyro within 1 s (later alarms are not judged); it scores (5 x accuracy + 2 x consistency) / 7, accuracy 100 x (1 - RMS / 70 mm) (at least 0), consistency the % of rows whose NEES (e^T P^-1 e, e the row's error in mm, mm and rad at its time) is in [0.216, 9.35]. This level is practice: it has no pass. Par: 35 mm.",
+  "field": {
+    "random": [
+      {
+        "name": "legs",
+        "draw": "points-v1",
+        "n": 5,
+        "box": [
+          300,
+          300,
+          2100,
+          1500
+        ],
+        "grid": 100,
+        "gap": 400,
+        "legs": "any",
+        "from": [
+          400,
+          900
+        ]
+      },
+      {
+        "name": "patch",
+        "draw": "points-v1",
+        "n": 1,
+        "box": [
+          1000,
+          700,
+          1400,
+          1100
+        ],
+        "grid": 100,
+        "gap": 100,
+        "legs": "any",
+        "from": [
+          400,
+          900
+        ]
+      },
+      {
+        "name": "ft",
+        "draw": "uniform-v1",
+        "min": 20,
+        "max": 40,
+        "step": 0.5
+      }
+    ],
+    "arena": {
+      "size": [
+        2400,
+        1800
+      ],
+      "startBox": [
+        300,
+        800,
+        500,
+        1000
+      ],
+      "goal": null,
+      "obstacles": [],
+      "areas": [
+        {
+          "name": "e1",
+          "group": "eight",
+          "circle": [
+            800,
+            500,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e2",
+          "group": "eight",
+          "circle": [
+            1200,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e3",
+          "group": "eight",
+          "circle": [
+            1600,
+            1300,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e4",
+          "group": "eight",
+          "circle": [
+            2000,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e5",
+          "group": "eight",
+          "circle": [
+            1600,
+            500,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e6",
+          "group": "eight",
+          "circle": [
+            1200,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e7",
+          "group": "eight",
+          "circle": [
+            800,
+            1300,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e8",
+          "group": "eight",
+          "circle": [
+            400,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "group": "leg",
+          "from": "legs",
+          "circle": 250,
+          "paint": null
+        },
+        {
+          "group": "slick",
+          "from": "patch",
+          "rect": [
+            -175,
+            -175,
+            175,
+            175
+          ],
+          "paint": null,
+          "mu": 0.2
+        }
+      ],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    }
+  },
+  "robot": {
+    "rule": "fixed",
+    "base": "odometry-imu8"
+  },
+  "start": {
+    "nominal": {
+      "x": 400,
+      "y": 900,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 0,
+      "heading": 0
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 65,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "visits": {
+      "targets": [
+        {
+          "group": "eight"
+        },
+        {
+          "group": "leg"
+        }
+      ]
+    },
+    "report": {
+      "kind": "series",
+      "routes": [
+        "file",
+        "stream"
+      ],
+      "file": "track.csv",
+      "prefix": "EST",
+      "columns": [
+        "t_ms",
+        "x_mm",
+        "y_mm",
+        "th_rad",
+        "Pxx",
+        "Pxy",
+        "Pxth",
+        "Pyy",
+        "Pyth",
+        "Pthth"
+      ],
+      "frame": "arena",
+      "align": "hold",
+      "fromMs": 1000,
+      "to": 61000,
+      "cover": {
+        "gapMs": 100,
+        "ends": "gap"
+      },
+      "rms": [
+        "xy",
+        "th"
+      ],
+      "nees": {
+        "band": [
+          0.216,
+          9.35
+        ]
+      },
+      "alarms": {
+        "prefix": "ALARM",
+        "withinMs": 1000,
+        "failures": {
+          "gyro": {
+            "kind": "freeze",
+            "device": "imu:8/gyro"
+          }
+        }
+      },
+      "maxRows": 20000
+    }
+  },
+  "constants": {
+    "k": 13,
+    "eight": 8,
+    "par": 35
+  },
+  "reveal": {
+    "line": {
+      "value": "legs",
+      "as": "legs"
+    }
+  },
+  "score": {
+    "run": "if(repCovered & repPd & alarmOk & visitedInOrder >= eight & visited == k, round((5 * 100 * clamp(1 - repRms_xy / (2 * par), 0, 1) + 2 * repNees) / 7, 1), 0)",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.repCovered & r.repPd & r.alarmOk & r.visitedInOrder >= eight & r.visited == k)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": null,
+  "sources": [
+    {
+      "doc": "docs/curriculum/G11.md",
+      "where": "G11.3 The challenge - Keep track, level 3"
+    },
+    {
+      "doc": "vscode-evn-alpha/learn/content/lessons/G11/G11.3/G11.3.8.md",
+      "where": "keeptrack.py, the practice field: level 3's failures (the gyro freeze at uniform(20, 40) s, to the run's end)"
+    },
+    {
+      "doc": "docs/session/2026-11-14_w11-g11/design_kt3.md",
+      "where": "section 2, the level; section 7, owner items W11G-1 and W11G-2"
+    }
+  ],
+  "dist": {
+    "events": [
+      {
+        "at": {
+          "$": "ft"
+        },
+        "kind": "freeze",
+        "device": "imu:8/gyro",
+        "forS": 50
+      }
+    ]
+  }
+}

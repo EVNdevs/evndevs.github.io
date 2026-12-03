@@ -7,6 +7,19 @@
    "id": "perfect-parking-1",
    "version": 1,
    "sha256": "6fba19224e0c795c833b1e413130a39748c84348aa7daa98cdf033d3ecea1cab",
+   "current": false,
+   "title": "Perfect parking · Level 1: The bay at 54 cm",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "perfect-parking/level-1.v2.json",
+   "id": "perfect-parking-1",
+   "version": 2,
+   "sha256": "d34f1c3e7b8669c91720938df4ff5421a8a5a43ec521e5d9173c49a95c5b4ec7",
    "current": true,
    "title": "Perfect parking · Level 1: The bay at 54 cm",
    "limit": 30,
@@ -20,12 +33,51 @@
    "id": "perfect-parking-2",
    "version": 1,
    "sha256": "649320268960c5e82a96704552d0aa4d518fd6e25fb3ae62febededed03aa7d8",
+   "current": false,
+   "title": "Perfect parking · Level 2: Turn back, then park",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "perfect-parking/level-2.v2.json",
+   "id": "perfect-parking-2",
+   "version": 2,
+   "sha256": "aeeb6513354f061eecf7ecd7895efc8991327f3eaaf98d513048efec0abf4321",
    "current": true,
    "title": "Perfect parking · Level 2: Turn back, then park",
    "limit": 30,
    "runs": {
     "default": 5,
     "fixed": 5
+   }
+  },
+  {
+   "file": "perfect-parking/level-3.v1.json",
+   "id": "perfect-parking-3",
+   "version": 1,
+   "sha256": "a02c112e5a4921917b4117e0180d899026acf79b9f102159dd304a639087078d",
+   "current": false,
+   "title": "Perfect parking · Level 3: The bay the panel draws",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 9
+   }
+  },
+  {
+   "file": "perfect-parking/level-3.v2.json",
+   "id": "perfect-parking-3",
+   "version": 2,
+   "sha256": "d5bea80de1868c031b9c2d05a2398737fa6b7e9abbf5e94b1a3d182afd88cf22",
+   "current": true,
+   "title": "Perfect parking · Level 3: The bay the panel draws",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 9
    }
   }
  ]

@@ -7,6 +7,19 @@
    "id": "neighbourhood-delivery-1",
    "version": 1,
    "sha256": "2058982b7bbd2d4d143b508ad8e5bdcf805fe0756027a07af378cf80bff5ad66",
+   "current": false,
+   "title": "Neighbourhood delivery · Level 1: House 3",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "neighbourhood-delivery/level-1.v2.json",
+   "id": "neighbourhood-delivery-1",
+   "version": 2,
+   "sha256": "979db46f7bb0c56daa5537db3685b0558e728b75648c0433a640aedb3efe2fc4",
    "current": true,
    "title": "Neighbourhood delivery · Level 1: House 3",
    "limit": 60,
@@ -20,12 +33,51 @@
    "id": "neighbourhood-delivery-2",
    "version": 1,
    "sha256": "3b15ec2bc90c349d1e63dbb50add0e3da36eeaaf55d4d5bb2f617dd7a31bbf79",
+   "current": false,
+   "title": "Neighbourhood delivery · Level 2: Bakery, then house 7",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "neighbourhood-delivery/level-2.v2.json",
+   "id": "neighbourhood-delivery-2",
+   "version": 2,
+   "sha256": "66d367b3edd0fe15b580164767980ba7354195458f5a7965bdc3eddcafd098e6",
    "current": true,
    "title": "Neighbourhood delivery · Level 2: Bakery, then house 7",
    "limit": 60,
    "runs": {
     "default": 5,
     "fixed": 5
+   }
+  },
+  {
+   "file": "neighbourhood-delivery/level-3.v1.json",
+   "id": "neighbourhood-delivery-3",
+   "version": 1,
+   "sha256": "c727fa2ad825a9a6d363056fc9a412f967a2afff344dea1c905adb74fe7b8ad2",
+   "current": false,
+   "title": "Neighbourhood delivery · Level 3: The house the panel draws",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 9
+   }
+  },
+  {
+   "file": "neighbourhood-delivery/level-3.v2.json",
+   "id": "neighbourhood-delivery-3",
+   "version": 2,
+   "sha256": "7592af8aa19a2057e7a069c15e2bd63a12ffe7ae2c7d11b4e534d8d26d60d67b",
+   "current": true,
+   "title": "Neighbourhood delivery · Level 3: The house the panel draws",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 9
    }
   }
  ]

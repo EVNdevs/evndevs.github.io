@@ -39,7 +39,8 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "model-match/level-2.v2.json",
@@ -49,6 +50,20 @@
    "current": true,
    "title": "Model match · Level 2: The arm's step",
    "limit": 3,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "model-match/level-3.v1.json",
+   "id": "model-match-3",
+   "version": 1,
+   "sha256": "f19186da160d0fded9aa54869977f3cb5ba4a1f1d5f21580caba23504b913343",
+   "current": true,
+   "title": "Model match · Level 3: The robot's drive",
+   "limit": 4,
    "runs": {
     "default": 5,
     "fixed": 10

@@ -1,0 +1,85 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "keep-track/level-1.v1.json",
+   "id": "keep-track-1",
+   "version": 1,
+   "sha256": "e1976a759f1358c93cb448f4254753f27de47229202672c97431ba35d4d6306c",
+   "current": false,
+   "title": "Keep track · Level 1: Odometry and gyro on a slippery patch",
+   "limit": 65,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "keep-track/level-1.v2.json",
+   "id": "keep-track-1",
+   "version": 2,
+   "sha256": "86d93a74051bda4167f1976105e9953418144ef9c5d2b5f9f0f7fb842d1c7445",
+   "current": false,
+   "title": "Keep track · Level 1: Odometry and gyro on a slippery patch",
+   "limit": 65,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "keep-track/level-1.v3.json",
+   "id": "keep-track-1",
+   "version": 3,
+   "sha256": "391ca2621f2552da3a8bf68928878b56c2a1ca4fdc39b0a3756513afb61f12bd",
+   "current": true,
+   "title": "Keep track · Level 1: Odometry and gyro on a slippery patch",
+   "limit": 65,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "keep-track/level-2.v1.json",
+   "id": "keep-track-2",
+   "version": 1,
+   "sha256": "c78da70ab874b0b812060d3f91294523e136663e58ac48c0ecb6a7a7f1503a21",
+   "current": true,
+   "title": "Keep track · Level 2: Landmark fixes from the camera",
+   "limit": 65,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
+   "file": "keep-track/level-3.v1.json",
+   "id": "keep-track-3",
+   "version": 1,
+   "sha256": "46e9c481730ced723ec194620e3ea4440f016a23f95c62fc6a5ba1dc9847afcc",
+   "current": false,
+   "title": "Keep track · Level 3: The gyro freezes",
+   "limit": 65,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "keep-track/level-3.v2.json",
+   "id": "keep-track-3",
+   "version": 2,
+   "sha256": "7f718acb05bc8790cf3aa495711663870a126f41deadbe170334b0b03818d288",
+   "current": true,
+   "title": "Keep track · Level 3: A sensor fails",
+   "limit": 65,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  }
+ ]
+}

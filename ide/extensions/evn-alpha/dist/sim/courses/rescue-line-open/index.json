@@ -20,6 +20,19 @@
    "id": "rescue-line-open-2",
    "version": 1,
    "sha256": "8f0cdf6b630b0d95490f5310aa7327d0dd8c58655a67e2af7bdfd5ce687888a8",
+   "current": false,
+   "title": "Rescue line open · Level 2: An unseen field, no victims",
+   "limit": 970,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "rescue-line-open/level-2.v2.json",
+   "id": "rescue-line-open-2",
+   "version": 2,
+   "sha256": "a98acd93d7b82b4b2d4d3b8e415a1047e7fa84a4f8b5d4179cc5cffe594660d9",
    "current": true,
    "title": "Rescue line open · Level 2: An unseen field, no victims",
    "limit": 970,
@@ -33,6 +46,19 @@
    "id": "rescue-line-open-3",
    "version": 1,
    "sha256": "e4587ef1a95aa5331df541db881dda9a8e6bea7f1380370828c3e5b219c34567",
+   "current": false,
+   "title": "Rescue line open · Level 3: An unseen field with victims",
+   "limit": 970,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "rescue-line-open/level-3.v2.json",
+   "id": "rescue-line-open-3",
+   "version": 2,
+   "sha256": "ea567ea640939dcbbdecc82c8515bd1540c31bc9f500a334b09234cb79f5e2db",
    "current": true,
    "title": "Rescue line open · Level 3: An unseen field with victims",
    "limit": 970,

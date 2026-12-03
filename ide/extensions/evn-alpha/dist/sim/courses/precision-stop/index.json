@@ -33,6 +33,19 @@
    "id": "precision-stop-3",
    "version": 1,
    "sha256": "93e357e79445364bcc782ee4c993543e4b19d535b0a9c39ba065100ab85774af",
+   "current": false,
+   "title": "Precision stop · Level 3: A moving start, a wider angle",
+   "limit": 15,
+   "runs": {
+    "default": 5,
+    "fixed": 20
+   }
+  },
+  {
+   "file": "precision-stop/level-3.v2.json",
+   "id": "precision-stop-3",
+   "version": 2,
+   "sha256": "aa80c6aec58bd712bd43d8dbc0e6a4283ad852dbef763ebe5a16941681cef15d",
    "current": true,
    "title": "Precision stop · Level 3: A moving start, a wider angle",
    "limit": 15,

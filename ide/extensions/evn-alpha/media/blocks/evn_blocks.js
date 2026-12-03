@@ -19,23 +19,29 @@
      * workspace reads as one palette on the white and the dark scheme. Blocks refer to them by
      * style name; editor.js puts them into the Blockly theme (see PALETTE below). */
     const PALETTE = {
-        evn_motor: '#9a8763',       // tan: the brand accent, deepened for white text
-        evn_sense: '#3f9fb4',       // cyan
+        // White block words on every colour here are at least 4.5:1 (WCAG 1.4.3; owner, 2026-11-22, OQ 1900 (a): "Deepen
+        // colours"): the nine categories that failed (and the comment, Lists and colour styles) were deepened to a hex at
+        // 4.5:1 found by a search along the colour's HSL line (lane blk-contrast's: the lightest within 0.5 degrees of hue
+        // and 0.01 of saturation; other hexes meet the same bounds), darker. Both schemes draw these colours; every one is
+        // 3:1 or more on the dark workspace (the deepened ones about 4.05, graphite 3.03; on the dark flyout graphite is
+        // 2.74, OQ 2210). scripts/test_blocks_a11y.js "contrast" measures both schemes in the page. Was, before:
+        evn_motor: '#857454',       // tan: the brand accent (was #9a8763, 3.49:1)
+        evn_sense: '#348091',       // cyan (was #3f9fb4, 3.07)
         evn_output: '#8d5b8f',      // plum: displays, LEDs, servos, Bluetooth, and the Serial and I2C category (UART, I2C)
-        evn_time: '#c25e4f',        // terracotta
-        evn_board: '#5f9e88',       // jade
+        evn_time: '#c05647',        // terracotta (was #c25e4f, 4.19)
+        evn_board: '#4d806e',       // jade (was #5f9e88, 3.12)
         evn_advanced: '#5f6368',    // graphite
-        evn_start: '#b07a0c',       // amber: the two section hats, "set up" and "program" (Pybricks' yellow, deepened for white text)
-        evn_comment: '#7a7f84',     // grey: the comment block
-        logic: '#5f7fb8',           // slate blue
-        loop: '#5a9c5f',            // green
+        evn_start: '#9f6d0a',       // amber: the two section hats, "set up" and "program" (Pybricks' yellow; was #b07a0c, 3.73)
+        evn_comment: '#73777c',     // grey: the comment block (was #7a7f84, 4.04)
+        logic: '#5476b4',           // slate blue (was #5f7fb8, 4.03)
+        loop: '#4b834f',            // green (was #5a9c5f, 3.30)
         math: '#7c6ab5',            // violet
-        text: '#b8678c',            // rose
-        variable: '#d38a3a',        // orange
-        variable_dynamic: '#d38a3a',
+        text: '#b15a82',            // rose (was #b8678c, 3.92)
+        variable: '#a76825',        // orange (was #d38a3a, 2.81)
+        variable_dynamic: '#a76825',
         procedure: '#8c6d55',       // brown
-        list: '#7a8f9c',
-        colour: '#9e9e9e',
+        list: '#657985',            // (was #7a8f9c, 3.37)
+        colour: '#767676',          // (was #9e9e9e, 2.68)
     };
     const BLOCK_STYLES = {};
     const CATEGORY_STYLES = {};
@@ -1946,7 +1952,7 @@
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>');
     const HAT_ICONS = {
         plug: ICON('<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/>'),
-        play: ICON('<circle cx="12" cy="12" r="10" fill="#fff" stroke="none"/><path d="M10 8l6 4-6 4z" fill="#b07a0c" stroke="none"/>'),
+        play: ICON('<circle cx="12" cy="12" r="10" fill="#fff" stroke="none"/><path d="M10 8l6 4-6 4z" fill="' + PALETTE.evn_start + '" stroke="none"/>'),
         playOff: ICON('<circle cx="12" cy="12" r="10" stroke-opacity="0.6"/><path d="M10 8l6 4-6 4z" fill="#fff" fill-opacity="0.6" stroke="none"/>'),
     };
     const SETUP_HAT = 'evn_setup_start';
@@ -2904,7 +2910,16 @@
         // Blockly's loop trap, as controls_repeat_ext writes it: empty unless a caller sets INFINITE_LOOP_TRAP, STATEMENT_PREFIX
         // or STATEMENT_SUFFIX (only Junior's line map does, src/junior/junior.js generate: a *forever*'s passes;
         // JR_JUNIOR_MODE.md D3, jr-j2 r2 S-c), so every plain generation is unchanged
-        const body = generator.addLoopTrap(generator.statementToCode(block, 'DO'), block) || generator.PASS;
+        let inner = generator.statementToCode(block, 'DO');
+        // An empty body under Junior (src/junior/junior.js generate sets FOREVER_YIELD_MS, junior-defects s1130c): a bare
+        // `while True: pass` never calls into the runtime, so the simulator's time never advances (a Run spins until Stop
+        // and test_lessons.js hangs; G2.2.5-floor.evnblocks is one). The body waits as *wait until* does (evn_wait_until's
+        // wait(10)). Unset (every other caller), the standard editor's empty *forever* is Blockly's `pass`, unchanged.
+        if (!inner && generator.FOREVER_YIELD_MS) {
+            use('wait');
+            inner = generator.INDENT + 'wait(' + generator.FOREVER_YIELD_MS + ')\n';
+        }
+        const body = generator.addLoopTrap(inner, block) || generator.PASS;
         return 'while True:\n' + body;
     };
     generator.forBlock['evn_stopwatch_time'] = function () {
@@ -4401,8 +4416,13 @@ def ${generator.FUNCTION_NAME_PLACEHOLDER_}(name):
         return generator.workspaceToCode(workspace);
     }
 
+    /** An empty *forever*'s wait a pass under the Junior generation (ms; jr-ide3, review jr-ide2 r1 N3): the one value
+     *  src/junior/junior.js generate(), media/junior/page.js standardPython (G2.4's word blocks on the Junior page) and
+     *  scripts/lesson_programs.js' Junior-page path set as generator.FOREVER_YIELD_MS (evn_forever above). Unset, the
+     *  standard editor's empty *forever* stays Blockly's `pass` (OQ 3620). */
+    const JUNIOR_FOREVER_YIELD_MS = 10;
     // CORE_NAMES / DEVICE_NAMES are exported for scripts/test_blocks.js, which compares them with the module's table.
-    Object.assign(api, { TOOLBOX, PALETTE, BLOCK_STYLES, CATEGORY_STYLES, workspaceToPython, CORE_NAMES, DEVICE_NAMES, SETUP_TYPES,
+    Object.assign(api, { JUNIOR_FOREVER_YIELD_MS, TOOLBOX, PALETTE, BLOCK_STYLES, CATEGORY_STYLES, workspaceToPython, CORE_NAMES, DEVICE_NAMES, SETUP_TYPES,
         CONNECTION_CHECKER, SETUP_HAT, PROGRAM_HAT, COMMENT, ZERO_BASED, DICT_CREATE, DICT_GET, DICT_CONTAINER, DICT_ITEM, applySections, repairSections, upgradeWorkspace, loadWorkspace, STANDARD_ROBOT_VERSION, setBoardConnected,
         SERIAL_TYPES, serialClash, SITE25_ROBOT, standardRobotOf, validStandardRobot, documentOf });
     /** The golden row's hook (scripts/test_blocks.js, ROBOT176 R1): DEFAULT_ROBOT as given (a valid robot), null back to

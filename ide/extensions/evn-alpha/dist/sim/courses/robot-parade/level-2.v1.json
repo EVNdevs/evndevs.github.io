@@ -1,0 +1,234 @@
+{
+ "format": "evn-course/1",
+ "id": "robot-parade-2",
+ "challenge": "robot-parade",
+ "level": 2,
+ "version": 1,
+ "module": "G1.4",
+ "title": "Robot parade \u00b7 Level 2: The square dance",
+ "brief": "Round the square twice, through the 4 corner flags in order each time (up 2 squares, right 2, down 2, left 2, then again), with a flash at each of the 8 corners you reach: the light comes on while the robot's middle is within 100 mm of the flag and stays on at least 0.9 s (one wait 1); the robot need not stop. A flash where you start counts for nothing. Turn the light off before the program ends. End back in the start box. No wheel may cross the red border. 120 s. 6.25 for each corner passed in order with its flash, up to 40 for speed when all 8 are passed and the robot ends in the start box, 10 for never crossing the border. Par: 45 s.",
+ "field": {
+  "arena": {
+   "size": [
+    1800,
+    1800
+   ],
+   "startBox": [
+    600,
+    300,
+    900,
+    600
+   ],
+   "goal": null,
+   "obstacles": [],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 100,
+   "areas": [
+    {
+     "name": "flag1",
+     "circle": [
+      750,
+      1050,
+      100
+     ],
+     "paint": null
+    },
+    {
+     "name": "flag2",
+     "circle": [
+      1350,
+      1050,
+      100
+     ],
+     "paint": null
+    },
+    {
+     "name": "flag3",
+     "circle": [
+      1350,
+      450,
+      100
+     ],
+     "paint": null
+    },
+    {
+     "name": "flag4",
+     "circle": [
+      750,
+      450,
+      100
+     ],
+     "paint": null
+    },
+    {
+     "name": "borderS",
+     "rect": [
+      0,
+      0,
+      1800,
+      300
+     ],
+     "paint": "red",
+     "noGo": true
+    },
+    {
+     "name": "borderN",
+     "rect": [
+      0,
+      1500,
+      1800,
+      1800
+     ],
+     "paint": "red",
+     "noGo": true
+    },
+    {
+     "name": "borderW",
+     "rect": [
+      0,
+      300,
+      300,
+      1500
+     ],
+     "paint": "red",
+     "noGo": true
+    },
+    {
+     "name": "borderE",
+     "rect": [
+      1500,
+      300,
+      1800,
+      1500
+     ],
+     "paint": "red",
+     "noGo": true
+    }
+   ]
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "base": "junior"
+ },
+ "start": {
+  "nominal": {
+   "x": 750,
+   "y": 450,
+   "heading": 90
+  },
+  "vary": {
+   "xy": 15,
+   "heading": 2
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 5
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 120,
+  "goal": "footprintInside",
+  "end": "afterProgram",
+  "still": {
+   "s": 0.5,
+   "dps": 5,
+   "mms": 3
+  },
+  "final": "runEnd",
+  "noGo": "wheels",
+  "visits": {
+   "targets": [
+    {
+     "area": "flag1",
+     "flash": {
+      "s": 0.9,
+      "onEdge": true
+     }
+    },
+    {
+     "area": "flag2",
+     "flash": {
+      "s": 0.9,
+      "onEdge": true
+     }
+    },
+    {
+     "area": "flag3",
+     "flash": {
+      "s": 0.9,
+      "onEdge": true
+     }
+    },
+    {
+     "area": "flag4",
+     "flash": {
+      "s": 0.9,
+      "onEdge": true
+     }
+    },
+    {
+     "area": "flag1",
+     "flash": {
+      "s": 0.9,
+      "onEdge": true
+     }
+    },
+    {
+     "area": "flag2",
+     "flash": {
+      "s": 0.9,
+      "onEdge": true
+     }
+    },
+    {
+     "area": "flag3",
+     "flash": {
+      "s": 0.9,
+      "onEdge": true
+     }
+    },
+    {
+     "area": "flag4",
+     "flash": {
+      "s": 0.9,
+      "onEdge": true
+     }
+    }
+   ]
+  }
+ },
+ "constants": {
+  "par": 45,
+  "sx0": 600,
+  "sx1": 900,
+  "sy0": 300,
+  "sy1": 600
+ },
+ "score": {
+  "run": "round(6.25 * visitedInOrder + if(visitedInOrder == 8 & endX >= sx0 & endX <= sx1 & endY >= sy0 & endY <= sy1, 40 * min(1, par / max(time, 0.001)), 0) + if(noGoEntries == 0, 10, 0), 1)",
+  "values": {
+   "finished": {
+    "value": "count(r in runs: r.visitedInOrder == 8 & r.endX >= sx0 & r.endX <= sx1 & r.endY >= sy0 & r.endY <= sy1)",
+    "unit": "runs"
+   }
+  },
+  "summary": "round(sum(r in runs: r.points) / n, 1)"
+ },
+ "pass": "score >= 60 & finished >= 0.8 * n",
+ "sources": [
+  {
+   "doc": "docs/curriculum/G01.md",
+   "where": "G1.4 Again and again, Challenge \u2014 Robot parade: the parade ground (its 4 x 4 squares from (300, 300); the start box B1; the corner flags at the square's corners, the middle within 100 mm), the level table (level 2: the square dance, round the square twice, a flash at each of the 8 corners; +-15 mm, +-2 deg; 120 s; par 45), the scoring paragraph (6.25 a corner pass in order, at level 2 with a flash that begins while the middle is within 100 mm, the robot need not stop); \"How a run is measured\""
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+   "where": "\u00a711.3 (visits in order: eight targets on the four flags), \u00a712.1 (the flash, here on-edge: judged as the light comes on, the robot need not stop; w13-cur-a), \u00a711.5 (noGo wheels: past the red border), \u00a711.8 (end afterProgram), \u00a713.1 (the fixed robot)"
+  }
+ ]
+}

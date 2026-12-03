@@ -7,7 +7,7 @@
    "id": "tag-navigator-1",
    "version": 1,
    "sha256": "1ab6327de3e87b6cf017672dbdb04102278a6a90a7e9fee9f1526bf5b990be99",
-   "current": true,
+   "current": false,
    "title": "Tag navigator · Level 1: Visit all four",
    "limit": 120,
    "runs": {
@@ -16,11 +16,25 @@
    }
   },
   {
+   "file": "tag-navigator/level-1.v2.json",
+   "id": "tag-navigator-1",
+   "version": 2,
+   "sha256": "0d239847565c38cac4dfb8aacb1e73c65f9ec5e7ed634086dd21b906bab891df",
+   "current": true,
+   "title": "Tag navigator · Level 1: Visit all four",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
    "file": "tag-navigator/level-2.v1.json",
    "id": "tag-navigator-2",
    "version": 1,
    "sha256": "948e62709d8cb356853aefc4779a8f4256b534d79d9281b36e0e9668a0f3bb24",
-   "current": true,
+   "current": false,
    "title": "Tag navigator · Level 2: The printed order",
    "limit": 120,
    "runs": {
@@ -29,17 +43,59 @@
    }
   },
   {
+   "file": "tag-navigator/level-2.v2.json",
+   "id": "tag-navigator-2",
+   "version": 2,
+   "sha256": "70b6347384030f77bb9d9d15a3750d66d6f0a5ab383f3393283f4db3bdd6f1b6",
+   "current": true,
+   "title": "Tag navigator · Level 2: The printed order",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
    "file": "tag-navigator/level-3.v1.json",
    "id": "tag-navigator-3",
    "version": 1,
    "sha256": "c77da7d4c3afdae0e7e6157f0b1cc19d6ad1661d63f6e8058e4fbf6ea51f2318",
-   "current": true,
+   "current": false,
    "title": "Tag navigator · Level 3: Hidden tags",
    "limit": 120,
    "runs": {
     "default": 5,
     "fixed": 10
    }
+  },
+  {
+   "file": "tag-navigator/level-3.v2.json",
+   "id": "tag-navigator-3",
+   "version": 2,
+   "sha256": "a5ed9ba395210c8e007d4ee9d0692d6b02bd91886cbae0d219faea8f5f6d3d73",
+   "current": false,
+   "title": "Tag navigator · Level 3: Hidden tags",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
+   "file": "tag-navigator/level-3.v3.json",
+   "id": "tag-navigator-3",
+   "version": 3,
+   "sha256": "1d72e51448bfb4976e7f52e0588139c7690f0b4801c6bd0badf14ec870f47304",
+   "current": true,
+   "title": "Tag navigator · Level 3: Hidden tags",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
   }
  ]
 }

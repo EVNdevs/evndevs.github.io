@@ -1,0 +1,184 @@
+{
+  "format": "evn-course/1",
+  "id": "digital-twin-3",
+  "challenge": "digital-twin",
+  "level": 3,
+  "version": 1,
+  "module": "G11.1",
+  "title": "Digital twin · Level 3: An unseen robot",
+  "brief": "Predict where an unseen robot goes, from its own log alone. The level drives a robot you are not shown: the class robot's frame (178 mm track, 600 g) on wheels of 52.4 to 72.4 mm and wheel motors of another strength, speed and dead zone (b0 x 0.75 to 1.25, its time constant x 0.80 to 1.25, its dead zone 9 to 14 % of full duty), a new robot each run, never told (_evnsim.hardware() gives the class robot: 62.4 mm wheels, EV3 Medium on ports 1 and 2), through a seeded script of 16 duty pairs, one each 250 ms for 4 s, then coasts; your program does not drive it. After the run, your program runs with no robot (every device call raises OSError ENODEV) on two files: /flash/script.json ({\"stepMs\": 250, \"duties\": [[left %, right %], ...]}, wheel-forward duties) and /flash/log01.csv (t_ms,wl_dps,wr_dps,x_mm,y_mm,th_deg at t = 0, 10, ..., 990 ms: the wheel speeds as speed() reads them, and the robot's true pose, its axle middle in the start frame, x ahead and y to the left in mm to 0.1, th_deg the turn since the start in degrees to 0.01, counter-clockwise +, continuous (not wrapped)). It writes /flash/twin.csv: t_ms,x_mm,y_mm, the robot's predicted axle middle in the start frame, rows from at or before 1000 ms to at or after 4000 ms, none more than 100 ms apart; a file left open is committed when your program ends. Use the given adapter: it reads both files, calls your twin(pairs, log01) and writes twin.csv. Identify everything from log01.csv: one script turns the log into the model (no datasheet number, no hand-tuning). eps = the RMS distance of your rows (each held until the next) from the true path every 1 ms over 1-4 s, over the true path length L (at least 300 mm); a run scores 100 x clamp((4 - eps %) / 3, 0, 1), 0 if twin.csv does not cover the window. Ten runs; pass: a mean of 60 or more and 8 runs covered. Par: eps 1 %. Run challenge runs it; the panel's Run does not (practise on the twin bench, lesson G11.1.8). Seed 0's script: [[25,40],[35,10],[25,65],[35,5],[60,25],[45,25],[60,45],[30,70],[30,60],[35,70],[45,75],[30,40],[35,15],[40,60],[60,20],[45,60]].",
+  "field": {
+    "random": [
+      {
+        "name": "duties",
+        "draw": "duties-v1",
+        "n": 16,
+        "step": 5,
+        "v": [
+          20,
+          60
+        ],
+        "w": [
+          -25,
+          25
+        ]
+      },
+      {
+        "name": "motorB",
+        "draw": "uniform-v1",
+        "min": 75,
+        "max": 125,
+        "step": 2
+      },
+      {
+        "name": "motorTau",
+        "draw": "uniform-v1",
+        "min": 80,
+        "max": 125,
+        "step": 3
+      },
+      {
+        "name": "motorC",
+        "draw": "uniform-v1",
+        "min": 90,
+        "max": 140,
+        "step": 5
+      }
+    ],
+    "arena": {
+      "size": [
+        7000,
+        7000
+      ],
+      "startBox": [
+        3400,
+        3400,
+        3600,
+        3600
+      ],
+      "goal": null,
+      "obstacles": [],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    }
+  },
+  "robot": {
+    "rule": "fixed",
+    "draw": {
+      "wheelDiameter": {
+        "d": 10
+      }
+    },
+    "drawPer": "run"
+  },
+  "dist": {
+    "plant": [
+      {
+        "port": "wheels",
+        "b": {
+          "$": "motorB / 100"
+        },
+        "tau": {
+          "$": "motorTau / 100"
+        },
+        "coulomb": {
+          "$": "motorC / 1000"
+        }
+      }
+    ]
+  },
+  "start": {
+    "nominal": {
+      "x": 3500,
+      "y": 3500,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 0,
+      "heading": 0
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 5,
+    "goal": "footprintInside",
+    "end": "script",
+    "final": "runEnd",
+    "drive": {
+      "duties": "duties",
+      "ports": [
+        1,
+        2
+      ],
+      "stepMs": 250,
+      "endMs": 4000,
+      "then": "coast",
+      "log": {
+        "file": "log01.csv",
+        "untilMs": 1000,
+        "everyMs": 10,
+        "pose": true
+      },
+      "script": "script.json"
+    },
+    "twin": "offline",
+    "report": {
+      "kind": "series",
+      "routes": [
+        "file"
+      ],
+      "file": "twin.csv",
+      "columns": [
+        "t_ms",
+        "x_mm",
+        "y_mm",
+        "th_deg?"
+      ],
+      "frame": "start",
+      "align": "hold",
+      "fromMs": 1000,
+      "to": 4000,
+      "cover": {
+        "gapMs": 100,
+        "ends": "within"
+      },
+      "rms": [
+        "xy"
+      ],
+      "path": true,
+      "maxRows": 2000
+    }
+  },
+  "constants": {
+    "par": 1
+  },
+  "score": {
+    "run": "if(repCovered, round(100 * clamp((4 - 100 * repRms_xy / max(repPath, 300)) / 3, 0, 1), 1), 0)",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.repCovered)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": "score >= 60 & finished >= 0.8 * n",
+  "sources": [
+    {
+      "doc": "docs/curriculum/G11.md",
+      "where": "G11.1 The challenge - Digital twin, level 3"
+    },
+    {
+      "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+      "where": "section 29.1"
+    }
+  ]
+}

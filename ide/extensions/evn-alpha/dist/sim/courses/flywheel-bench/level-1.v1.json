@@ -1,0 +1,120 @@
+{
+ "format": "evn-course/1",
+ "id": "flywheel-bench-1",
+ "challenge": "flywheel-bench",
+ "level": 1,
+ "version": 1,
+ "module": "G11.2",
+ "title": "Flywheel bench · Level 1: The bare disc",
+ "brief": "The lesson flywheel bench of G11.2 (a rig, not the class robot): an EV3 Medium on port 3 turning a 341.5 g disc of 50 mm radius (the shaft's inertia J, motor and disc, 0.000569 kg m^2; its encoder 360 counts a turn), no pulley. It is See the unseen level 1's bench (see-the-unseen-1), the same motor and disc. It is See the unseen's bench for a plain Run (lesson G11.2's practice): Motor(3) is yours to drive and read (dc(), angle(), speed(), every call), no script drives it and no file is scored; a load your program makes (a duty taken away) stays possible on top. The run is not scored.",
+ "field": {
+  "random": [],
+  "arena": {
+   "size": [
+    1000,
+    600
+   ],
+   "startBox": [
+    100,
+    200,
+    400,
+    400
+   ],
+   "goal": null,
+   "obstacles": [],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 150
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "rig": {
+   "format": "evn-rig/1",
+   "name": "flywheel-bench",
+   "version": 1,
+   "base": "bolted",
+   "motors": [
+    {
+     "port": 3,
+     "model": "EV3 Medium"
+    }
+   ],
+   "shaft": [
+    {
+     "port": 3,
+     "ratio": 1,
+     "zero": 0,
+     "min": null,
+     "max": null,
+     "parts": [
+      {
+       "kind": "disc",
+       "r": 50,
+       "massG": 341.5,
+       "name": "flywheel"
+      }
+     ]
+    }
+   ],
+   "bodies": [],
+   "joints": [],
+   "sensors": [
+    {
+     "kind": "encoder",
+     "port": 3
+    }
+   ]
+  }
+ },
+ "start": {
+  "nominal": {
+   "x": 250,
+   "y": 300,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 10
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 300,
+  "goal": "footprintInside",
+  "end": "afterProgram",
+  "still": {
+   "s": 1,
+   "dps": 5,
+   "mms": 3
+  },
+  "final": "runEnd"
+ },
+ "constants": {},
+ "score": {
+  "run": "0",
+  "summary": "0"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G11.md",
+   "where": "G11.2 Observers: the Robot paragraph (the flywheel bench, the lessons' bench for a plain Run; OQ 1780 (a))"
+  },
+  {
+   "doc": "vscode-evn-alpha/assets/courses/see-the-unseen/level-1.v1.json",
+   "where": "the challenge's flywheel bench this bench copies (EV3 Medium on port 3, the 341.5 g disc of 50 mm)"
+  },
+  {
+   "doc": "vscode-evn-alpha/src/sim/engine/hardware.ts",
+   "where": "RIGS['flywheel-bench'], the standard flywheel bench (its 200 g load)"
+  }
+ ]
+}

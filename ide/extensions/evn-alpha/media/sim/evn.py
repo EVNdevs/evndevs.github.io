@@ -23,6 +23,10 @@ _s_m_limit_at_cap = _s.m_limit_at_cap
 _s_m_run_angle, _s_m_run_target, _s_m_run_time = _s.m_run_angle, _s.m_run_target, _s.m_run_time
 _s_m_stall_tol, _s_m_stalled, _s_m_state, _s_m_stop = _s.m_stall_tol, _s.m_stalled, _s.m_state, _s.m_stop
 _s_m_count = _s.m_count
+# angle() reads the shaft through m_angle (m_state's angle, its charge), reset_angle() through m_count (the count without the
+# encoder's jitter, ARM_NOISE.md; the same charge); load() through m_load (0, free):
+# a level that lets a program read only angle() refuses m_state and m_load (design_drive.md section 5.2)
+_s_m_angle, _s_m_load = _s.m_angle, _s.m_load
 _s_m_tol, _s_m_track, _s_m_vcap, _s_m_volts, _s_m_wait = _s.m_tol, _s.m_track, _s.m_vcap, _s.m_volts, _s.m_wait
 _s_db_close, _s_db_closed, _s_db_curve, _s_db_done = _s.db_close, _s.db_closed, _s.db_curve, _s.db_done
 _s_db_drive, _s_db_new, _s_db_reset, _s_db_settings = _s.db_drive, _s.db_new, _s.db_reset, _s.db_settings
@@ -532,7 +536,7 @@ class Motor:
     # measuring
     def angle(self):
         self._live()
-        th = _s_m_state(self.port)[0]
+        th = _s_m_angle(self.port)
         return int(round(th * self._sign / self._ratio - self._off))
 
     def reset_angle(self, angle=None, /):
@@ -548,7 +552,7 @@ class Motor:
 
     def load(self, *, output=False):
         self._live()
-        return 0
+        return _s_m_load(self.port)
 
     def stalled(self):
         self._live()

@@ -7,7 +7,7 @@
    "id": "ball-chaser-1",
    "version": 1,
    "sha256": "8decb13d3e50692a0b267d7c0c698c6db049e0fcae965e766a873e28072dd2e0",
-   "current": true,
+   "current": false,
    "title": "Ball chaser · Level 1: Touch the ball",
    "limit": 45,
    "runs": {
@@ -16,17 +16,59 @@
    }
   },
   {
+   "file": "ball-chaser/level-1.v2.json",
+   "id": "ball-chaser-1",
+   "version": 2,
+   "sha256": "7e3c8cbd0b366fa83bdd86f1f43733d3338efb47dab4036aa8bf89e84df94f39",
+   "current": true,
+   "title": "Ball chaser · Level 1: Touch the ball",
+   "limit": 45,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
    "file": "ball-chaser/level-2.v1.json",
    "id": "ball-chaser-2",
    "version": 1,
    "sha256": "040902c1859a755f21c2a6ab6d28a3e0b588c8d4e7e9965c5ef8b3d631b0ed79",
-   "current": true,
+   "current": false,
    "title": "Ball chaser · Level 2: The right ball",
    "limit": 45,
    "runs": {
     "default": 5,
     "fixed": 10
    }
+  },
+  {
+   "file": "ball-chaser/level-2.v2.json",
+   "id": "ball-chaser-2",
+   "version": 2,
+   "sha256": "bcc18d1b06142bd63250c0be5a50bc44e62eaa06c8847383484558efb902da1b",
+   "current": true,
+   "title": "Ball chaser · Level 2: The right ball",
+   "limit": 45,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
+   "file": "ball-chaser/level-3.v1.json",
+   "id": "ball-chaser-3",
+   "version": 1,
+   "sha256": "7b0bf71b297bdf08e5c6992d8fc78f2c78b488ce035c117067f7d0ce18d34b37",
+   "current": true,
+   "title": "Ball chaser · Level 3: Changing light",
+   "limit": 45,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
   }
  ]
 }

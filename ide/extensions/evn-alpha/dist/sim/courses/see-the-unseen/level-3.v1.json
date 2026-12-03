@@ -1,0 +1,274 @@
+{
+  "format": "evn-course/1",
+  "id": "see-the-unseen-3",
+  "challenge": "see-the-unseen",
+  "level": 3,
+  "version": 1,
+  "module": "G11.2",
+  "title": "See the unseen · Level 3: The changing load",
+  "brief": "See the shaft's speed and its changing load through its angle alone. The level drives the flywheel bench (an EV3 Medium on port 3 turning a 341.5 g disc of 50 mm radius: the shaft's inertia J, motor and disc, 0.000569 kg m^2) with a weight of 100 to 220 g (on a 20 g grid) hung by a cord from a 9 mm pulley at the start (a load torque of m g r, 0.0088 to 0.0194 N m, + against a positive turn), and the load then changes three times, each change drawn each run and never told: a step up of 0.004 to 0.008 N m (on a 0.001 N m grid) at a time from 1.0 to 1.5 s (on a 0.1 s grid), a step down of 0.004 to 0.008 N m from 2.5 to 3.0 s, and a ramp up of 0.003 to 0.006 N m over 0.8 s from 3.7 s. The encoder is noisy: each angle() reading carries a random error of 0.5 counts (standard deviation; 360 counts a turn). The level drives a seeded script of 10 duties, one each 500 ms for 5 s, each 30 to 80 % on a 10 % grid, then coasts; the script is in /flash/script.json ({\"stepMs\": 500, \"duties\": [[duty %], ...]}: step j holds over [500 j, 500 (j + 1)) ms on the run's clock). Your program may read only angle() on Motor(3); speed(), load(), control.state(), dc() and every other device call raise OSError, and Motor(3) is yours to read, never to drive. Write /flash/est.csv: t_ms,w_dps,load_Nm, your estimates of the shaft's speed (deg/s) and of the load torque (N m, + against a positive turn: tau_L = -J d_hat pi / 180 from an observer's disturbance state d_hat in deg/s^2), t on the run's clock (time.ticks_ms() from your program's start); keep the rows in a list and write the file after 5100 ms (a write while the shaft is driven is refused). Each row is held until the next and compared with the truth every 1 ms from 200 to 5000 ms: e_w = RMS(speed estimate - true) / RMS(true speed), e_L the same for the load. A step's latency l is the time from the step until the load estimate's mean over the next 30 ms is first within 10 % of the step of the true load's mean over the same 30 ms (before the next step, or by 5000 ms; never: no latency score); the slower of the two steps counts, and the ramp is not timed. A run scores 40 x clamp(1 - e_w / 0.20, 0, 1) + 40 x clamp(1 - e_L / 0.20, 0, 1) + 20 x clamp(1 - l / 300 ms, 0, 1) (the last 0 if a step never settles), 0 if est.csv does not cover the window (a row within its first 100 ms, none more than 100 ms apart, the last within 100 ms of 5000). Ten runs; pass: a mean of 60 or more and 8 runs covered. Par: e 10 %, l 150 ms. Run challenge runs it; the panel's Run does not (practise on the bench, lesson G11.2.8). Seed 0's script: [[40],[60],[30],[40],[60],[80],[30],[40],[60],[40]].",
+  "field": {
+    "random": [
+      {
+        "name": "duties",
+        "draw": "duties-v1",
+        "n": 10,
+        "step": 10,
+        "d": [
+          30,
+          80
+        ]
+      },
+      {
+        "name": "loadW",
+        "draw": "int-v1",
+        "min": 5,
+        "max": 11
+      },
+      {
+        "name": "upAt",
+        "draw": "int-v1",
+        "min": 10,
+        "max": 15
+      },
+      {
+        "name": "upQ",
+        "draw": "int-v1",
+        "min": 4,
+        "max": 8
+      },
+      {
+        "name": "downAt",
+        "draw": "int-v1",
+        "min": 25,
+        "max": 30
+      },
+      {
+        "name": "downQ",
+        "draw": "int-v1",
+        "min": 4,
+        "max": 8
+      },
+      {
+        "name": "rampQ",
+        "draw": "int-v1",
+        "min": 3,
+        "max": 6
+      }
+    ],
+    "arena": {
+      "size": [
+        1000,
+        600
+      ],
+      "startBox": [
+        100,
+        200,
+        400,
+        400
+      ],
+      "goal": null,
+      "obstacles": [],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    }
+  },
+  "robot": {
+    "rule": "fixed",
+    "rig": {
+      "format": "evn-rig/1",
+      "name": "flywheel-bench",
+      "version": 1,
+      "base": "bolted",
+      "motors": [
+        {
+          "port": 3,
+          "model": "EV3 Medium"
+        }
+      ],
+      "shaft": [
+        {
+          "port": 3,
+          "ratio": 1,
+          "zero": 0,
+          "min": null,
+          "max": null,
+          "parts": [
+            {
+              "kind": "disc",
+              "r": 50,
+              "massG": 341.5,
+              "name": "flywheel"
+            },
+            {
+              "kind": "pulley",
+              "r": 9,
+              "massG": 0,
+              "name": "load"
+            }
+          ]
+        }
+      ],
+      "bodies": [],
+      "joints": [],
+      "sensors": [
+        {
+          "kind": "encoder",
+          "port": 3
+        }
+      ]
+    }
+  },
+  "start": {
+    "nominal": {
+      "x": 250,
+      "y": 300,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 0,
+      "heading": 0
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 8,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "drive": {
+      "duties": "duties",
+      "ports": [
+        3
+      ],
+      "stepMs": 500,
+      "endMs": 5000,
+      "then": "coast",
+      "script": "script.json"
+    },
+    "reads": {
+      "port": 3,
+      "allow": [
+        "angle"
+      ]
+    },
+    "report": {
+      "kind": "series",
+      "routes": [
+        "file"
+      ],
+      "file": "est.csv",
+      "columns": [
+        "t_ms",
+        "w_dps",
+        "load_Nm"
+      ],
+      "shaft": 3,
+      "frame": "start",
+      "align": "hold",
+      "fromMs": 200,
+      "to": 5000,
+      "cover": {
+        "gapMs": 100,
+        "ends": "gap"
+      },
+      "rms": [
+        "w",
+        "load"
+      ],
+      "trueRms": [
+        "w",
+        "load"
+      ],
+      "latency": {
+        "target": "load",
+        "meanMs": 30,
+        "bandPct": 10
+      }
+    }
+  },
+  "constants": {
+    "par": 10,
+    "parLatMs": 150
+  },
+  "dist": {
+    "sensors": [
+      {
+        "device": "encoder:3",
+        "countsPerRev": 360,
+        "jitter": 0.5
+      }
+    ],
+    "events": [
+      {
+        "at": 0,
+        "kind": "mass",
+        "target": "load",
+        "massG": {
+          "$": "20 * loadW"
+        }
+      },
+      {
+        "at": {
+          "$": "upAt / 10"
+        },
+        "kind": "torque",
+        "target": "load",
+        "Nm": {
+          "$": "upQ / 1000"
+        }
+      },
+      {
+        "at": {
+          "$": "downAt / 10"
+        },
+        "kind": "torque",
+        "target": "load",
+        "Nm": {
+          "$": "-downQ / 1000"
+        }
+      },
+      {
+        "at": 3.7,
+        "kind": "torque",
+        "target": "load",
+        "Nm": {
+          "$": "rampQ / 1000"
+        },
+        "rampS": 0.8
+      }
+    ]
+  },
+  "score": {
+    "run": "if(repCovered & repTrue_w > 0 & repTrue_load > 0, round(40 * clamp(1 - (repRms_w / repTrue_w) / 0.20, 0, 1) + 40 * clamp(1 - (repRms_load / repTrue_load) / 0.20, 0, 1) + if(repLatOk, 20 * clamp(1 - repLatMs / 300, 0, 1), 0), 1), 0)",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.repCovered)",
+        "unit": "runs"
+      },
+      "settled": {
+        "value": "count(r in runs: r.repCovered & r.repLatOk)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": "score >= 60 & finished >= 0.8 * n",
+  "sources": [
+    {
+      "doc": "docs/curriculum/G11.md",
+      "where": "G11.2 The challenge - See the unseen, level 3"
+    },
+    {
+      "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+      "where": "section 17.17 (the load steps' latency)"
+    }
+  ]
+}

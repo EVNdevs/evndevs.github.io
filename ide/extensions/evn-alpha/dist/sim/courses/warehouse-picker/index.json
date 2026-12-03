@@ -1,0 +1,45 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "warehouse-picker/level-1.v1.json",
+   "id": "warehouse-picker-1",
+   "version": 1,
+   "sha256": "adcdfe2c2484885be63aea9a996a331453b58f5f25d05044d670c12a5fe89792",
+   "current": true,
+   "title": "Warehouse picker · Level 1: Fetch the red crate",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "warehouse-picker/level-2.v1.json",
+   "id": "warehouse-picker-2",
+   "version": 1,
+   "sha256": "0b3ec27694a3c6b60625fa339f7546723fd8ab2837fe0a800a27480a4dc1b615",
+   "current": true,
+   "title": "Warehouse picker · Level 2: Fetch in the order on the slip",
+   "limit": 180,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "warehouse-picker/level-3.v1.json",
+   "id": "warehouse-picker-3",
+   "version": 1,
+   "sha256": "698c177098ee14f73712ce86dfc3121627692eb889e0aee9a8e532f252b74c37",
+   "current": true,
+   "title": "Warehouse picker · Level 3: Read the slip off the floor, one aisle blocked",
+   "limit": 240,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  }
+ ]
+}

@@ -27,6 +27,19 @@
     "default": 5,
     "fixed": 10
    }
+  },
+  {
+   "file": "line-grand-prix/level-3.v1.json",
+   "id": "line-grand-prix-3",
+   "version": 1,
+   "sha256": "a4c5fdddb64a0804145931ca2af8211c6c1aaa656238e3eb9dc27127cff3336b",
+   "current": true,
+   "title": "Line grand prix · Level 3: Unseen tracks",
+   "limit": 55.9,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
   }
  ]
 }

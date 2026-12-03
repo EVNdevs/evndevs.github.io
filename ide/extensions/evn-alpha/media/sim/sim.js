@@ -37,6 +37,7 @@
     let live = false;           // the worker hands its event loop turns mid-run (JS Promise Integration): the Button,
                                 // the Speed, the Course and Ctrl-C reach a running program as messages
     let stopWatch;              // Ctrl-C by message: the worker is ended if the program does not take it in
+    let jrStepLive = false;     // JR2b: the worker's live step is on (its ready's stepLive, JR_STEP_LIVE)
     const STOP_WAIT_MS = 3000;
     /** the cameras' last run id (camera.ts CameraRig): the host's at the panel's start (cfg.camRun), then each `run` the
      *  simulation worker posts; a new worker (a restart) counts on from it, so the host's stream never sees a run id go
@@ -144,9 +145,20 @@
     /** LB-4b (§2.1 A-S4): the worker's robot on a body rig course (its geom's `bodyRig`: world.hw and the joint motors), null
      *  on any other course - the 2D view draws the rig from it and the snapshot's footprint, never from the configurator */
     let bodyRig = null;
+    /** CFD §19.17.4 (OQ 1051 (a), lane eng-g91): the World's robot on a shaft-rig level's course (its geom's `ownRobot`: world.hw,
+     *  the bench), null elsewhere; every reader that draws or names the World's robot reads rhw(), the configurator's panel its
+     *  own `hw` (the learner's robot, back on another course) */
+    let ownHw = null;
+    const rhw = () => ownHw || hw;
+    /** Junior's sides (JR_DESIGN.md JD-2, JR4): media/junior/wristband.js sides()'s data, or null: none (every robot outside
+     *  Junior mode); set by the extension's `junior-sides` (setJuniorSides) */
+    let jrSides = null;
     /** LB-4b (SIMULATOR_LB4B_DS3B_DESIGN.md §2.2 "Jolt reaches a rig course"): a body rig course (cfg.bodyRigCourses, the
      *  levels whose robot is a body rig: simPanel.ts) by its id, any version or field key (course.ts bodyRigCourse) */
     const rigCourse = (id) => typeof id === 'string' && (cfg.bodyRigCourses || []).includes(id.replace(/(@v\d+)?(#.*)?$/, ''));
+    /** CFD §19.17.4 (OQ 1051 (a)): a shaft-rig level's course (cfg.ownRobotCourses: its robot the course's own, the bench) by
+     *  its id, any version or field key - the restart state carries none across a pick into or out of one, as a body rig's */
+    const ownRobotCourse = (id) => typeof id === 'string' && (cfg.ownRobotCourses || []).includes(id.replace(/(@v\d+)?(#.*)?$/, ''));
     const needsEngine = (id) => (cfg.rigidCourses || []).includes(id) || rigCourse(id);
     function loadJoltBytes() {
         if (!joltBytes) {
@@ -252,7 +264,7 @@
             // is the worker's own, one a program posts itself (`js.postMessage`) has none (SEALED_TYPES)
             const tk = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
             worker.onmessage = (ev) => onWorker(ev.data, me, typeof tk === 'string' && !!ev.data && ev.data.tk === tk);
-            worker.onerror = (ev) => { showNote(`The simulator stopped: ${ev.message || 'an error in the worker'}`, true); setStatus('err', 'stopped'); };
+            worker.onerror = (ev) => { showNote(`The simulator stopped: ${ev.message || 'an error in the worker'}`, true); setStatus('err', 'stopped'); if (me === worker) { workerStopped(ev.message || 'an error in the worker'); } };
             const p = a.pyodide;
             // ...wroFields: a loaded WRO mat's raster (a copy), so a restarted worker has the mat too (§3.2)
             // a restart state with a field (a WRO table): the referee settings too, applied before the restore, so the
@@ -276,13 +288,16 @@
      *  after it wait here, in order */
     const held = [];
     function post0(m, transfer) { if (worker) { worker.postMessage(m, transfer || []); } else { outbox.push(m); } }
-    function toWorker(m, transfer) { if (held.length) { held.push({ m, transfer, ready: true }); } else { post0(m, transfer); } }
+    function toWorker(m, transfer) { if (globalThis.evnJuniorStep && globalThis.evnJuniorStep.toWorker(m, transfer, juniorApi)) { return; } if (held.length) { held.push({ m, transfer, ready: true }); } else { post0(m, transfer); } }
     function flushHeld() { while (held.length && held[0].ready) { const e = held.shift(); post0(e.m, e.transfer); } }
     /** an exec's stamps as the extension set them (§2.6 B4: `setup` the console agent's names and `console` a command
      *  line's line, each the epoch simPanel last saw), forwarded whole at the relay and at restart()'s re-send. simfix's
      *  page-side run of the setup (setupSrc / own / onOwnRun) is withdrawn (§2.7 C3): every new worker posts `robot`
      *  (cause `start`) and the extension sends the setup for the new interpreter */
-    function stamps(m) { return { ...(m.setup !== undefined ? { setup: m.setup } : {}), ...(m.console !== undefined ? { console: m.console } : {}) }; }
+    function stamps(m) { return { ...(m.setup !== undefined ? { setup: m.setup } : {}), ...(m.console !== undefined ? { console: m.console } : {}), ...jrOf(m) }; }
+    /** a Junior Run's trace table (JR_DESIGN.md JD-6, JR2a: simPanel.ts ExecOpts.jr; the worker reads m.jr), carried with the
+     *  stamps: kept in `pending` and re-sent by restart() as they are */
+    function jrOf(m) { return m.jr && typeof m.jr === 'object' ? { jr: m.jr, ...(m.film === true ? { film: true } : {}) } : {}; }
 
     /** T1: the board worker's messages the page takes only with the worker's token (`sealed`: posted by the worker itself, not
      *  by a program through `js.postMessage`): the CC-8 practice path's, which the page shows as the practice line (the card's
@@ -291,10 +306,12 @@
     const SEALED_TYPES = new Set(['practice', 'practice-on', 'truth']);
     function onWorker(m, from, sealed) {
         if (!m || (SEALED_TYPES.has(m.type) && !sealed)) { return; }
+        // JR2b: the Junior page's trace and its film (media/junior/step.js): jr / jr-at / jr-end, and a film's messages
+        if (globalThis.evnJuniorStep && globalThis.evnJuniorStep.worker(m, juniorApi)) { return; }
         switch (m.type) {
             case 'ready':
                 ready = true;
-                live = !!m.live;
+                live = !!m.live; jrStepLive = !!m.stepLive;
                 link.invertedTx = [0, 0];   // a worker started (again): its tap's counts start at 0 (review link verify S-V3)
                 $('#loading').hidden = true;
                 setStatus('', 'idle');
@@ -315,7 +332,9 @@
             // §2.6 page item 1: the course's robot (its epoch, rig flag, motors and devices, the snapshot), to the
             // extension at once and whole (never throttled as `tele`)
             case 'robot': robotEpoch = m.epoch; vscode.postMessage(m); return;
-            case 'geom': geomPick = typeof m.pick === 'number' ? m.pick : undefined; bodyRig = m.bodyRig || null; courseNames = Array.isArray(m.names) ? m.names : null; namesUi(); $('#chTruth').hidden = true; geom = m.geom; trail.length = 0; toolsNewCourse(geom.id); if (!userView) { fit(); } if (v3) { v3.setGeom(geom); } camGeom(); draw(); return;
+            // Save truth… as the worker holds it (review distnext r1): an Apply that moves the start or a re-pick keeps the last
+            // practice run's truth (its own level's: the `truth` reply carries it); a geom without the field (an older worker) hides it
+            case 'geom': geomPick = typeof m.pick === 'number' ? m.pick : undefined; bodyRig = m.bodyRig || null; { const nh = (m.ownRobot && m.ownRobot.hw) || null; if (nh !== ownHw) { ownHw = nh; plotHw(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); } } courseNames = Array.isArray(m.names) ? m.names : null; namesUi(); $('#chTruth').hidden = !m.truth; geom = m.geom; trail.length = 0; toolsNewCourse(geom.id); if (!userView) { fit(); } if (v3) { v3.setGeom(geom); } camGeom(); draw(); return;
             case 'wro-schematic': if (wros) { wros.schematic(m.mat, m.rgb, canvas2d); } return;
             case 'cam': onCam(m); return;
             // LINK (linkTap.ts -> simPanel.ts / linkServer.ts): a bridged header's bytes, the peer's bytes taken
@@ -345,7 +364,7 @@
                 vscode.postMessage({ type: 'done', id: m.id, err: m.err || '' });
                 return;
             case 'snap': onSnap(m.snap); return;
-            case 'led': led = !!m.on; draw(); return;
+            case 'led': led = !!m.on; juniorRobot(); draw(); return;
             // CC-8: a practice Run's line (card.js practice: the one region, the card's line when it is open; a note when it
             // is not), and Save truth… offered once a practice run has a truth log; the log itself, asked for by Save truth…
             case 'practice': practiceLost = null; practiceSaid = m.line; if (!card.practice(m.line)) { showNote(m.line); } $('#chTruth').hidden = !m.truth; return;
@@ -374,6 +393,8 @@
     /** Ctrl-C: through shared memory, else as a message the running program takes in at its next turn (live), else -
      *  or when it takes no turn within STOP_WAIT_MS - end the worker (the program with it) and start again from here */
     function interrupt() {
+        // JR2b: while a Junior film is out its Stop is a restart from the frame shown (media/junior/step.js)
+        if (globalThis.evnJuniorStep && globalThis.evnJuniorStep.interrupt(juniorApi)) { return; }
         // on a course with game blocks the panel's Stop is the team's STOP (WRO 10.7.5): the referee told first, so the
         // run ends with Stop's reason once the robot stands still (W3a review r1 S2)
         if (gameCourse()) { toWorker({ type: 'referee', op: 'end', by: 'stop' }); }
@@ -397,6 +418,23 @@
         restart();
     }
 
+    /** the board worker reported an uncaught error (its onerror; simstall review r1 N1) while a program runs: that run ends
+     *  here - its caller answered once with the error, `running` cleared so onFrame's live gate lets the simulator go idle
+     *  instead of repainting every display frame - and the worker, in a state no one knows (an uncaught error does not stop
+     *  a worker: the program may still be driving), is ended and a new one started from the last snapshot (restart(): the
+     *  execs queued behind it go to the new one; review sim-panel r1 S1, N4). With no program running the worker goes on as
+     *  before: no restart, so a worker failing with nothing to run is never restarted in a loop */
+    function workerStopped(why) {
+        const id = running;
+        if (id === undefined) { return; }
+        running = undefined;
+        clearTimeout(stopWatch);
+        if (pending.get(id)?.run) { trailRunEnd(id); }
+        pending.delete(id);
+        vscode.postMessage({ type: 'done', id, err: `Traceback (most recent call last):\nRuntimeError: the simulator stopped: ${why}\n` });
+        restart();
+    }
+
     /** the last resort: end the worker and the program with it, and start a new one from the last snapshot */
     function restart() {
         const id = running;
@@ -404,7 +442,8 @@
         pending.delete(id);
         try { worker.terminate(); } catch { /* gone */ }
         worker = undefined;
-        vscode.postMessage({ type: 'done', id, err: 'Traceback (most recent call last):\n  File "<stdin>", in <module>\nKeyboardInterrupt: \n' });
+        // workerStopped's restart: its run already answered
+        if (id !== undefined) { vscode.postMessage({ type: 'done', id, err: 'Traceback (most recent call last):\n  File "<stdin>", in <module>\nKeyboardInterrupt: \n' }); }
         // a practice run on: no score, said as the worker says a run given up (card.js practice: the one region); the new
         // worker has no truth log to save
         if (practiceLost) { const line = practiceLost; practiceLost = null; if (!card.practice(line)) { showNote(line); } }
@@ -450,7 +489,8 @@
         // LB-4b (§2.2, R3-S2; OQ 369): a pick the stopped worker never took, into or out of a body rig course, carries no
         // state at all - no pose, angles, UARTs, clock or ticks of the old course: the new worker lays the new course afresh
         // (`rig` reads the page's rigCourse; ds1's row evaluates this function on its own, where there is none: no rig course)
-        const rig = (id) => typeof rigCourse === 'function' && rigCourse(id);
+        // (CFD §19.17.4: a shaft-rig level's course too - its own robot, the bench: cfg.ownRobotCourses, simPanel.ts)
+        const rig = (id) => (typeof rigCourse === 'function' && rigCourse(id)) || (typeof ownRobotCourse === 'function' && ownRobotCourse(id));
         // M2O-02: the course the panel has now is the worker's only when it took the panel's last pick (the numbers equal):
         // a pick it never took - another id, or the same id again (entered afresh, §2.2) - carries none of the old course's
         // clock, dist or field (`picks` absent where a row evaluates this function on its own: the id alone, as before)
@@ -468,6 +508,9 @@
         // G2.3 (inc 2a): a light course's light clock (World.snapshot's `lightsT0`), only for the course the panel has now: the
         // worker's restoreLights() keeps the lights' phase (t - t0) across the restart
         if (taken && typeof last.lightsT0 === 'number' && typeof last.t === 'number') { s.lights = { t0: last.lightsT0, t: last.t }; }
+        // sim-defects (s1130c): a crate a claw grips (World.snapshot's `grips`, only while one is held), only for the course
+        // the panel has now: the servos and the grips, so the restarted worker's claw still holds it (World.restoreGrips)
+        if (taken && Array.isArray(p.grips) && p.grips.length) { s.servos = (p.servos || []).map((v) => ({ port: v.port, angle: v.angle })); s.grips = p.grips; }
         const games = p.hazards && p.hazards.games;
         // only for the course the panel has now (review r1 N2: a course switch the stopped worker never took gives a
         // state without a field: the new course starts as before); the seed the frame's own referee names first (N1: a
@@ -486,6 +529,10 @@
     /* ---- the extension ------------------------------------------------------------------------------ */
     window.addEventListener('message', (ev) => {
         const m = ev.data;
+        // the Junior layout's messages (JR_DESIGN.md JD-1, JR2a): media/junior/page.js, through juniorApi; `junior-sides` is JR4's, below
+        if (m && typeof m.type === 'string' && m.type.startsWith('junior-') && m.type !== 'junior-sides') { if (window.evnJuniorPage) { window.evnJuniorPage.message(m, juniorApi); } return; }
+        // JR2b: while a Junior film is out the extension's messages for the worker wait for its end (media/junior/step.js)
+        if (globalThis.evnJuniorStep && globalThis.evnJuniorStep.fromHost(m)) { return; }
         switch (m.type) {
             case 'exec':
                 // a Run behind a course that has not landed starts in the plot at its `busy`, when the frames are the new course's
@@ -496,6 +543,8 @@
                 // the Run mark (§6: simPanel.ts marks the program's Run) goes to the worker as the extension gave it
                 // and the stamps `setup` (the console agent's own exec, LB-4b §2.3 "One exec is not a program": the worker
                 // runs it without programStart, so the Board view releases no held rig) and `console` (§2.6 B4)
+                // a Junior Run (JR2a) carries its trace table with the stamps (jrOf)
+                if (m.jr) { toWorker({ type: 'exec', id: m.id, source: m.source, ...(m.run ? { run: m.run } : {}), ...stamps(m) }); return; }
                 if (m.setup !== undefined || m.console !== undefined) { toWorker({ type: 'exec', id: m.id, source: m.source, ...(m.run ? { run: m.run } : {}), ...stamps(m) }); return; }
                 toWorker({ type: 'exec', id: m.id, source: m.source, ...(m.run ? { run: m.run } : {}) });
                 return;
@@ -513,14 +562,16 @@
                 for (const n of m.changed || []) { delete written[n]; }
                 toWorker({ type: 'files', files, changed: m.changed || [] });
                 return;
-            case 'hw': hw = m.hw; plotHw(); buildConfig(); clearErr(); cfgWarn(m.warnings); toWorker({ type: 'hardware', hw }); trail.length = 0; if (v3) { v3.setHw(hw, body3()); } camHw(); return;
+            case 'hw': hw = m.hw; plotHw(); buildConfig(); clearErr(); cfgWarn(m.warnings); toWorker({ type: 'hardware', hw }); trail.length = 0; if (v3) { v3.setHw(rhw(), body3()); } camHw(); return;
             case 'cam-server': onCamServer(m); return;
             // LINK: a client's bytes for a bridged header; the bridge's ports and counts for the status line
             // RECORD RC-2: while a linked challenge run runs, its worker takes them (chLink), the board's worker otherwise
             // (on the run's own port, with no token: review rc2 r1 B1); after the route goes back, a stamped byte is dropped until
             // the board's worker has its new epoch (the run's epoch's bytes, sent before the host resynced: review rc2 r1 S1)
             case 'link-rx':
-                if (chal.link) { chal.link.port.postMessage({ type: 'link-rx', port: m.port, bytes: m.bytes, epoch: m.epoch }); return; }
+                // PAD-1 (docs/design/LINK_TAG_NAVIGATOR.md §3.2): a padded job's stamp, its answer mark and the host's arrival
+                // wall ms go on to the challenge worker, each only when the host sent it (an unpadded link-rx as before)
+                if (chal.link) { chal.link.port.postMessage(padRx({ type: 'link-rx', port: m.port, bytes: m.bytes, epoch: m.epoch }, m)); return; }
                 if (m.epoch !== undefined && epochShifted < chal.drainUntil) { return; }
                 toWorker({ type: 'link-rx', port: m.port, bytes: m.bytes, epoch: m.epoch }); return;
             // the host's epoch after a worker's ready (linkServer.ts resync; review link verify S-V1)
@@ -552,11 +603,13 @@
             // CC-9: the folder the learner picked and the seed the host drew for it (never written there); report.json's text
             // with the folder's level, seed, runs and robot, to the worker that scores it
             // the asks go to a worker of their own that runs no Python (CC-10, design D6; frameFolderAsk), never the board's
-            case 'frame-folder-go': frameAsks.add(`f${m.id}`); void frameFolderAsk({ type: 'frame-jobs', id: m.id, level: (chLevel() || {}).id || null, hw, seed: m.seed }); return;
+            case 'frame-folder-go': frameAsks.add(`f${m.id}`); void frameFolderAsk({ type: 'frame-jobs', id: m.id, level: (chLevel() || {}).id || null, hw, seed: m.seed }); frameTags.set(m.id, m.tag); return;
             case 'report-text': frameAsks.add(`r${m.id}`); void frameFolderAsk({ type: 'report-score', id: m.id, level: m.level, version: m.version, seed: m.seed, runs: m.runs, hw: m.hw, text: m.text }); return;
             // a host's refusal while a job runs (a comparison's pass holds the button: COURSE_FORMAT_DESIGN.md §16.4.4 2) frees nothing
             case 'challenge-cancelled': if (!chal.busy) { chBusy(false); } return;
             case 'challenge-summary': chSummary(m); return;
+            // OQ 1642 (b): the host's answer to a camera run's camCheck
+            case 'challenge-cam-checked': { const k = `${m.id}/${m.run}`, r = camChecks.get(k); if (r) { camChecks.delete(k); r(m); } return; }
             // §16.4.7: the Run's comparison, shown on the card whose job it names (card.jobId), never matched with chal.id
             case 'challenge-compare': card.compare(m); return;
             // a lesson check (src/sim/checkHost.ts; CHK_DESIGN.md §6): the card's states, the job, the host's lines
@@ -565,6 +618,10 @@
             case 'check-verdict': ckCard.verdict(m); return;
             case 'check-cannot': ckCard.cannot(m.line, m.id); return;
             case 'place': place(undefined); return;
+            // Junior's sides (JR_DESIGN.md JD-2, JR4): the robot's right side red with the wristband's shape, its left blue,
+            // in the 2D and 3D views; `shape` a wristband.js SHAPES id (none: its default), `shape: null` or `on: false` off.
+            // The extension posts it when the Junior layout opens and closes (src/junior/juniorPage.ts, JR2a)
+            case 'junior-sides': setJuniorSides(m); return;
             case 'configure': setPane('config'); return;
             case 'connected': setConn(m.text); return;
             case 'licence': setLicence(m); return;
@@ -594,7 +651,80 @@
     const chCfg = cfg.challenge || { runs: 5, min: 1, max: 20, levels: [] };
     // busy from the job's arrival (its assets may still be loading) to its end: one job at a time, a challenge's or a check's
     // (review r1 D10; CHK_DESIGN.md §6); `presenter` the running job's (runJobLoop), `hang` a check case's stall (chRunOne)
-    const chal = { busy: false, worker: undefined, next: undefined, cancel: undefined, timer: undefined, deadline: undefined, id: 0, presenter: undefined, hang: undefined, unit: 'run', starts: [], link: undefined, drainUntil: 0, rc: undefined, coursePkg: undefined, from: 0 };
+    const chal = { busy: false, worker: undefined, next: undefined, cancel: undefined, timer: undefined, deadline: undefined, id: 0, presenter: undefined, hang: undefined, unit: 'run', starts: [], link: undefined, drainUntil: 0, rc: undefined, coursePkg: undefined, from: 0, cam: undefined };
+    /* ---- CAM-1 (docs/design/CHALLENGE_CAMERA.md §2.1-§2.2): the cameras of a linked camera job (the host's challenge-job
+     * `cam`, sent once its job override of the stream's cameras and bridge is in: simPanel.ts beginCamJob). From the job's
+     * start to its end (`chal.cam`, the job span):
+     *   - a job camera worker of its own (camWorker.ts, a second instance: the board's draws the panel's robot and course),
+     *     given each run's scene (its `cam-scene`: run i's robot, body and drawn field) and the page's models; made at the
+     *     job's start, ended at its end (its WebGL contexts count towards Chromium's 16 only then); one without WebGL ends the
+     *     job before run 1, saying why (review r3 F S3);
+     *   - each run's `go` carries camRun + 1 (ids handed out at go: a run message is posted while the run before still goes),
+     *     and camRun rises with every `cam` `run` forwarded, so the ids rise strictly over the board's, the job's and the
+     *     board's after it;
+     *   - the run's `cam` messages (with its token) are relayed as the board's are: a capture to the job camera worker, a
+     *     release and a run to the host; every `cam` message of the board's worker is dropped, and after the job those at or
+     *     below the job's last id (camJobLast: one still in flight), so the host's id never steps back (review r2 verify V8);
+     *   - at the job's end the board's worker gets `cam-seed {camRun}`: its next id is above every job id, its stream resumes
+     *     at once;
+     *   - `rendered`: the frames the job camera worker sent back, per (camera, run id), for the sealed `cam` counts (§2.5) */
+    let camJobLast = 0;
+    /** the job camera worker, started and probed: rejects, naming why, without WebGL */
+    function camJobStart(a) {
+        return (async () => {
+            if (!a.camWorker) {
+                const r = await fetch(cfg.camWorkerUrl);
+                if (!r.ok) { throw new Error(`camworker.js: ${r.status}`); }
+                a.camWorker = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' }));
+            }
+            const w = new Worker(a.camWorker, { name: 'EVN challenge cameras' });
+            // `lastReply`: when the job camera worker last spoke (OQ 1642 (b): a run's frames have settled once it is quiet)
+            const J = { worker: w, last: 0, rendered: new Map(), ready: undefined, lastReply: 0 };
+            J.ready = new Promise((resolve) => {
+                w.onmessage = (ev) => {
+                    const d = ev.data || {};
+                    if (d.op === 'ready') { resolve(d); return; }
+                    if (chal.cam !== J) { return; }
+                    J.lastReply = Date.now();
+                    if (d.op === 'error') { showNote(`Challenge camera ${d.cam}: ${d.message}`, true); return; }
+                    if (d.op !== 'frame') { return; }
+                    const key = `${d.cam}/${d.run}`;
+                    J.rendered.set(key, (J.rendered.get(key) || 0) + 1);
+                    vscode.postMessage({ type: 'cam-frame', cam: d.cam, run: d.run, k: d.k, tExpUs: d.tExpUs, eLenUs: d.eLenUs, tAvailUs: d.tAvailUs, mime: d.mime, bytes: new Uint8Array(d.bytes) });
+                };
+                w.onerror = (ev) => resolve({ kind: null, reason: ev && ev.message || 'the camera worker did not start' });
+            });
+            w.postMessage({ op: 'init' });
+            w.postMessage({ op: 'models', models: window.EVNModels || {} });
+            const ok = await J.ready;
+            if (!ok.kind) { w.terminate(); throw new Error(`this challenge's cameras need WebGL in a Web Worker, which this window does not have (${ok.reason || 'none here'})`); }
+            return J;
+        })();
+    }
+    /** a linked camera run's own camera messages (its token checked by chRunOne): relayed through the job's route */
+    function onChCam(d) {
+        const J = chal.cam;
+        if (!J) { return; }
+        if (d.type === 'cam-scene') {
+            // run i's scene to the job camera worker before any capture of the run (the worker posts it before its first tick)
+            J.worker.postMessage({ op: 'hw', hw: d.hw, body: d.body, seesaw: cfg.seesaw });
+            J.worker.postMessage({ op: 'geom', geom: d.geom });
+            return;
+        }
+        if (d.ev === 'capture') { const { token: _t, type: _y, ...f } = d; J.worker.postMessage({ ...f, op: 'frame' }); return; }
+        if (d.ev === 'release') { vscode.postMessage({ type: 'cam-release', cam: d.cam, run: d.run, k: d.k }); return; }
+        // `job`: the host takes only the job's runs while its override holds (camJob.ts CamJobGate; review cam1_r1 B1)
+        if (d.ev === 'run' && Number.isInteger(d.run)) { camRun = Math.max(camRun, d.run); J.last = Math.max(J.last, d.run); vscode.postMessage({ type: 'cam-run', run: d.run, job: true }); }
+    }
+    /** the job's camera span ends (chEnd): its worker ended, the board's ids raised above the job's */
+    function camJobEnd() {
+        const J = chal.cam;
+        if (!J) { return; }
+        chal.cam = undefined;
+        J.worker.terminate();
+        camJobLast = Math.max(camJobLast, J.last);
+        toWorker({ type: 'cam-seed', camRun });
+    }
     /** RECORD RC-2 (docs/design/RECORD.md §9): LINK's bridge routed to a linked run's worker `w` (its `link-ready`, at its
      *  program's start), or back to the board's worker (`w` undefined: the run ended, failed or was stopped). Each change asks
      *  the host to resync (`link-route`: linkRoute.ts linkRouteChanged), whose link-epoch goes to the worker named here. The
@@ -632,8 +762,12 @@
         box.title = l ? l.brief : '';
         // CC-9: Frame folder and Score report on a level scored from a report (challengeHost.ts challengeCfg `report`)
         for (const id of ['#chFrames', '#chReport']) { const b = $(id); if (b) { b.hidden = !(l && l.report); } }
+        // route A (CFD §23.11.2): a feed level's Frame folder… (its frames per fed object; no Score report: its Run reads decisions.json)
+        { const b = $('#chFrames'); if (b && l && l.feed) { b.hidden = false; } }
         // P0c-2r §5.12: Try a round, on a rounds level's box beside Run challenge
         const tr = $('#chTryRound'); if (tr) { tr.hidden = !(l && l.rounds); }
+        // CFD §13.7 (lane eng-g41cal): Calibrate, on a calibrate level's box beside Run challenge
+        const cb = $('#chCalibrate'); if (cb) { cb.hidden = !(l && l.calibrate); }
         card.header(l);
     }
     function chRuns() {
@@ -648,7 +782,16 @@
         const b = $('#chRun'); if (b) { b.disabled = lock; b.textContent = on ? 'Running…' : 'Run challenge'; }
         const k = $('#ckRun'); if (k) { k.disabled = lock; }
         const t = $('#chTryRound'); if (t) { t.disabled = lock; }
+        const cb = $('#chCalibrate'); if (cb) { cb.disabled = lock; }
         const c = $('#course'); if (c) { c.disabled = !!chLevelRun; }
+    }
+    /** CFD §13.7: the level's calibration run (the host's calibrateFromPanel: a new robot, unscored, never sealed; the next Run
+     *  challenge meets that robot) */
+    function chCalibrate() {
+        const l = chLevel();
+        if (!l || !l.calibrate || chal.busy || chLevelRun) { return; }
+        chBusy(true);
+        vscode.postMessage({ type: 'challenge-calibrate', level: l.id });
     }
     function chStart() {
         const l = chLevel();
@@ -662,6 +805,8 @@
         if (chal.worker) { chal.worker.terminate(); chal.worker = undefined; }
         if (chal.next) { chal.next.terminate(); chal.next = undefined; }
         chLink(undefined);
+        // CAM-1: the job's camera span ends with it
+        camJobEnd();
         // RC-2's link / record are the ended job's: a later chReady never inherits them (review rc2 r3b N1)
         chal.rc = undefined;
         chal.busy = false;
@@ -690,6 +835,10 @@
         const results = [], output = [];
         // RECORD RC-2: a linked run's sealed record entry and RTF; a replay's verdict (Verify)
         const records = [], rtf = [], replays = [];
+        // PAD-1 (§3.4): a padded run's counts (the worker's done `pad`), with its camera run id for the host's join
+        const pads = [];
+        // CAM-1 (§2.5): a linked camera run's captures per camera and its run id (the worker's done), rendered added at the end
+        const camRuns = [];
         // §16.4.7: a comparison's job (purpose 'compare') is shown on the card as it stands: no card.open, no rows - the
         // primary's rows and summary stay; its progress in #chProg in the role's words
         const vs = m.purpose === 'compare';
@@ -710,16 +859,20 @@
                 results.push(d.result);
                 output.push(typeof d.output === 'string' ? d.output : '');
                 if (typeof d.record === 'string') { records.push(d.record); rtf.push(typeof d.rtf === 'number' ? d.rtf : null); }
+                if (d.cam && typeof d.cam === 'object') { camRuns.push(d.cam); }
+                if (d.pad && typeof d.pad === 'object') { pads.push(Object.assign({}, d.pad, { run: d.cam && typeof d.cam === 'object' ? d.cam.run : d.pad.run })); }
                 if (d.replay) { replays.push(d.replay); }
                 if (!vs) { chRow(d.result); }
                 vscode.postMessage({ type: 'challenge-progress', id: m.id, done: i + 1, of: m.job.runs });
             },
-            done: () => {
+            done: (rendered) => {
+                // CAM-1: one entry a run, one object a camera, the job camera worker's rendered count per (camera, run id)
+                const cam = camRuns.length === records.length && camRuns.length ? camRuns.map((c) => ({ run: c.run, cams: (Array.isArray(c.cams) ? c.cams : []).map((x) => ({ cam: x.cam, frames: x.frames, rendered: rendered ? rendered.get(`${x.cam}/${c.run}`) || 0 : 0 })) })) : undefined;
                 // a comparison's summary is the host's challenge-compare on a student's card; a verification's or a re-test's
                 // gets none, so its line is cleared (r3 F-N3)
                 $('#chProg').textContent = vs ? (card.purpose === 'student' ? 'comparing…' : '') : 'scoring…';
                 vscode.postMessage({ type: 'challenge-done', id: m.id, results, output, engine: navigator.userAgent.match(/(Chrome|Firefox|Safari|Edg)\/[\d.]+/)?.[0] || '',
-                    ...(records.length ? { records, rtf } : {}), ...(replays.length ? { replays } : {}) });
+                    ...(records.length ? { records, rtf } : {}), ...(replays.length ? { replays } : {}), ...(cam ? { cam } : {}), ...(pads.length ? { pad: pads } : {}) });
             },
             failed: (id, msg, how) => {
                 $('#chProg').textContent = how;
@@ -786,6 +939,8 @@
             chal.rc = (i) => ({ link: m.link === true, record: Array.isArray(m.records) ? m.records[i] : undefined });
             // w10-slim (review d1 B1, r1 B5b): the job's level files, posted to every run's worker before its lockdown
             chal.coursePkg = await courseFiles(jobCourseKeys(m.job));
+            // CAM-1: a linked camera job's span starts before its first run message (the host's `cam`: its override is in)
+            if (m.cam === true && m.link === true) { chal.cam = await camJobStart(a); }
             let next = chReady(a, m.job, 0, jolt);
             for (let i = 0; i < P.runs; i++) {
                 if (P.gone && P.gone()) { if (next) { next.w.terminate(); } chEnd(); return; }
@@ -796,15 +951,30 @@
                 let d = await chRunOne(cur, i, P.limit(i), P.hangs);
                 // RC-2: a linked run outside the RTF band (0.9-1.1x: linkedRun.ts) is not counted and is run once more; a
                 // second miss ends the job (this computer could not run it in real time)
-                if (d.counted === false) {
-                    const was = d.rtf;
+                // PAD-1 (§3.4), OQ 1852 ruled (b): beside it the padding's seam, padCounted - a run with more than 5 % of its
+                // answers late is not counted and is run here once more, as the RTF's.
+                // OQ 1642 (b), ruled: a camera job's run whose camera published under 90 % of the frames its run released (the
+                // host's count, asked once the run's frames have settled: camCheck) is not counted either, and is run once more; a
+                // second miss of any of the three ends the job - a run has one re-run, whatever it missed for. The first miss is
+                // kept (review lcrerun_r1 S1; review link-build2 r1 S1): the same miss twice keeps its own words, the RTF and the
+                // padding's two orders their own words, and any other two name both, in order
+                let cc = d.counted === false ? undefined : await camCheck(d, i);
+                if (d.counted === false || !padCounted(d.pad) || !cc.counted) {
+                    const first = d.counted === false ? { kind: 'rtf', rtf: d.rtf } : !padCounted(d.pad) ? { kind: 'pad', pad: d.pad } : { kind: 'cam', cc };
                     d = await chRunOne(chReady(a, m.job, i, jolt), i, P.limit(i), P.hangs);
-                    if (d.counted === false) { throw new Error(`run ${i + 1} ran at ${was}x and then ${d.rtf}x real time, and a linked run counts only at 0.9x to 1.1x: close other programs and run the challenge again`); }
+                    if (d.counted === false && first.kind === 'rtf') { throw new Error(`run ${i + 1} ran at ${first.rtf}x and then ${d.rtf}x real time, and a linked run counts only at 0.9x to 1.1x: close other programs and run the challenge again`); }
+                    if (d.counted === false && first.kind === 'pad') { throw new Error(`run ${i + 1} had more than 5 % of its answers late under this level's LINK padding and then ran at ${d.rtf}x real time, and a linked run counts only at 0.9x to 1.1x: close other programs and run the challenge again`); }
+                    if (d.counted !== false && !padCounted(d.pad) && first.kind === 'pad') { throw new Error(`run ${i + 1} had more than 5 % of its answers late under this level's LINK padding twice (${d.pad.misses} of ${d.pad.answers} the second time): close other programs, check your PC program answers each frame within the level's time, and run the challenge again`); }
+                    if (d.counted !== false && !padCounted(d.pad) && first.kind === 'rtf') { throw new Error(`run ${i + 1} ran at ${first.rtf}x real time and then had more than 5 % of its answers late under this level's LINK padding (${d.pad.misses} of ${d.pad.answers}): close other programs, check your PC program answers each frame within the level's time, and run the challenge again`); }
+                    cc = d.counted === false || !padCounted(d.pad) ? undefined : await camCheck(d, i);
+                    if (cc && !cc.counted && first.kind === 'cam') { throw new Error(`run ${i + 1}'s camera could not keep up: ${camWords(first.cc)}, then ${camWords(cc)}, and a camera run counts only at 90 % of the frames its run released or over: close other programs and run the challenge again`); }
+                    if (!cc || !cc.counted) { throw new Error(`run ${i + 1} was not counted twice (${missWords(first)}; then ${missWords(d.counted === false ? { kind: 'rtf', rtf: d.rtf } : !padCounted(d.pad) ? { kind: 'pad', pad: d.pad } : { kind: 'cam', cc })}): close other programs and run the challenge again`); }
                 }
                 P.each(d, i);
             }
+            const rendered = chal.cam ? new Map(chal.cam.rendered) : undefined;
             chEnd();
-            P.done();
+            P.done(rendered);
         } catch (e) {
             if (e === CH_ABORT) { return; }
             chEnd();
@@ -812,6 +982,59 @@
             courseRefused(e && e.message);
             P.failed(m.id, String(e && e.message || e), 'did not run');
         }
+    }
+
+    /** OQ 1642 (b), ruled 2026-11-22 ("Re-run if under 90 %"; src/sim/camJob.ts CAM_STARVED_POLICY 'rerun'): is a camera
+     *  job's run `d` (its worker's done; `i` the job's run, 0-based) counted? The share is the host's (`published`, the count
+     *  the job's done seals), so the run's last frames - they come after its done - are let settle first: the job camera worker
+     *  quiet CAM_QUIET_MS, at most CAM_SETTLE_MS; then `challenge-cam-check` asks the host (ChallengeHost.camCheck, `index: i`
+     *  naming the run robot whose cameras' tails it allows), whose answer `{counted, cams}` comes back as challenge-cam-checked. A run with no camera, or a job that is not a camera job, is counted ({counted: true}). A
+     *  stop while it waits rejects with CH_ABORT (chal.cancel), as a run's does; the host's error ends the job */
+    const CAM_QUIET_MS = 300, CAM_SETTLE_MS = 5000;
+    /** the camCheck answers waited for, keyed `${job id}/${camera run id}` */
+    const camChecks = new Map();
+    function camCheck(d, i) {
+        const J = chal.cam;
+        if (!J || !d || !d.cam || typeof d.cam !== 'object') { return Promise.resolve({ counted: true }); }
+        const id = chal.id, run = d.cam.run, cams = (Array.isArray(d.cam.cams) ? d.cam.cams : []).map((x) => ({ cam: x && x.cam, frames: x && x.frames }));
+        return new Promise((resolve, reject) => {
+            const t0 = Date.now();
+            let timer;
+            chal.cancel = () => { clearTimeout(timer); camChecks.delete(`${id}/${run}`); reject(CH_ABORT); };
+            const ask = () => {
+                camChecks.set(`${id}/${run}`, (r) => { chal.cancel = undefined; if (r.error) { reject(new Error(String(r.error))); } else { resolve(r); } });
+                vscode.postMessage({ type: 'challenge-cam-check', id, run, index: i, cams });
+            };
+            const wait = () => { if (Date.now() - Math.max(J.lastReply, t0) >= CAM_QUIET_MS || Date.now() - t0 >= CAM_SETTLE_MS) { ask(); } else { timer = setTimeout(wait, 25); } };
+            wait();
+        });
+    }
+    /** a camCheck answer's cameras in words: "camera 1 published 80 of 100 frames" (camJob.ts camShareWords) */
+    function camWords(r) {
+        return (Array.isArray(r.cams) ? r.cams : []).map((x) => `camera ${x.cam} published ${x.published} of ${x.frames} frame${x.frames === 1 ? '' : 's'}`).join(', ');
+    }
+    /** review lcrerun_r1 S1: one attempt's miss in words, for a run not counted twice for two different reasons (the
+     *  re-test's own words, retestRunner.ts runJob): its RTF, its padding or its camera */
+    function missWords(x) {
+        return x.kind === 'rtf' ? `outside the real-time band, ${x.rtf}x` : x.kind === 'pad' ? `more than 5 % of its answers late under this level's LINK padding (${x.pad.misses} of ${x.pad.answers})` : `its camera under 90 %: ${camWords(x.cc)}`;
+    }
+
+    /** PAD-1 (docs/design/LINK_TAG_NAVIGATOR.md §3.4), OQ 1852 ruled (b): what a padded run's misses do. 'rerun' (b), built: a
+     *  run with more than 5 % of its answers late is not counted and is run once more, a second ending the job (as the RTF
+     *  rule); 'report' is (a), the seam's other side (src/sim/padCounts.ts padCounted is this function's model, line for line) */
+    const PAD_POLICY = 'rerun';
+    /** PAD-1: whether a padded run with these counts (the worker's done `pad`) counts: not when misses x 20 > answers */
+    function padCounted(pad) {
+        if (PAD_POLICY === 'report' || !pad || typeof pad !== 'object') { return true; }
+        return !(pad.misses > 0 && pad.misses * 20 > pad.answers);
+    }
+
+    /** PAD-1 (§3.2): a link-rx for the challenge worker with the host's `stamp`, `ans` and `hostMs`, each only when sent */
+    function padRx(out, m) {
+        if (m.stamp && typeof m.stamp === 'object') { out.stamp = { run: m.stamp.run, cam: m.stamp.cam, k: m.stamp.k }; }
+        if (m.ans === true) { out.ans = true; }
+        if (typeof m.hostMs === 'number') { out.hostMs = m.hostMs; }
+        return out;
     }
 
     /** A fresh worker for run `i` of `job`, readied: it loads its interpreter and waits for chRunOne's go */
@@ -867,6 +1090,8 @@
                 if (d.type === 'link-ready') { if (port) { chLink(w, port); } return; }
                 if (d.type === 'link-tx' || d.type === 'link-ack') { const { token: _t, ...out } = d; vscode.postMessage(out); return; }
                 if (d.type === 'link-note') { link.invertedTx[d.port - 1] = d.invertedTx; linkStatus(); return; }
+                // CAM-1: the run's cameras (its token checked above: a forged capture or scene a program posts has none, C1)
+                if (d.type === 'cam' || d.type === 'cam-scene') { onChCam(d); return; }
                 if (d.type === 'beat') {
                     // a run is over at its time limit, and its program ended GRACE_S (2 s) later (challengeRun.ts): one
                     // still beating past that has escaped the stop (review r2 N1); and no run gets more than
@@ -885,7 +1110,7 @@
                 }
             };
             w.onerror = (ev) => { if (chal.worker !== w) { return; } chal.cancel = undefined; chal.hang = undefined; reject(new Error(ev.message || 'the challenge worker stopped')); };
-            w.postMessage({ type: 'go', token });
+            w.postMessage({ type: 'go', token, ...(chal.cam ? { camRun: camRun + 1 } : {}) });
         });
     }
     /** the extension host's summary of the runs (challenge-done): shown, and Save submission ready */
@@ -934,7 +1159,8 @@
     function chRoundHead(r) { const w = roundValueWords(r); return w ? `Round ${r}: ${w}` : `Round ${r}`; }
     function chLevelOpen(m) {
         if (chLevelRun) { return; }
-        chLevelRun = { token: m.token, level: m.level, n: m.n, k: m.k, rehearsal: m.purpose === 'rehearse' };
+        // jr-rounds: `junior` a level the Junior page runs (its banner, disc and Ready are page.js', drawn from juniorRound())
+        chLevelRun = { token: m.token, level: m.level, n: m.n, k: m.k, rehearsal: m.purpose === 'rehearse', junior: m.junior === true };
         chSeen = { level: m.level, k: m.k, rounds: {}, show: undefined };
         card.open({ title: m.title, runs: m.runs, purpose: m.purpose, rounds: true });
         chBusy(true);
@@ -992,8 +1218,34 @@
         R.going = true;
         R.why = '';
         if (pending.size) { interrupt(); }
-        vscode.postMessage({ type: 'challenge-round-go', token: chLevelRun.token, level: chLevelRun.level, r: R.r, ...(R.called !== undefined ? { called: R.called } : {}) });
+        // jr-rounds (OQ 1712 (b)): a Junior level's round runs the Junior page's own program as it stands at the go (Ready, or
+        // the deadline): its text rides with the go; none (the page's program makes no text) and the host refuses the go
+        const src = chLevelRun.junior ? juniorRoundSource() : null;
+        vscode.postMessage({ type: 'challenge-round-go', token: chLevelRun.token, level: chLevelRun.level, r: R.r, ...(R.called !== undefined ? { called: R.called } : {}), ...(src ? { source: src } : {}) });
         roundUi();
+    }
+    /** jr-rounds: the Junior page's program text for a round's go (page.js roundSource), or null */
+    function juniorRoundSource() {
+        const J = window.evnJuniorPage;
+        try { const s = J && typeof J.roundSource === 'function' ? J.roundSource() : null; return typeof s === 'string' && s ? s : null; } catch (e) { return null; }
+    }
+    /** Next round (the round card's, or the Junior page's) once round r has run */
+    function chRoundNext() {
+        if (!(chLevelRun && chRound && chRound.ran && chRound.r < chRound.n) || chRound.next) { return; }
+        chRound.next = true;
+        vscode.postMessage({ type: 'challenge-round-next', token: chLevelRun.token, level: chLevelRun.level, r: chRound.r });
+        roundUi();
+    }
+    /** jr-rounds: the round as the Junior page draws it (page.js round(view)) - null with none; data only, every word is the
+     *  page's strings.js'. Sent at each change and with each tick of the clock, only while the Junior layout is open */
+    function juniorRound() {
+        const J = window.evnJuniorPage;
+        if (!J || typeof J.round !== 'function' || !document.body.classList.contains('junior')) { return; }
+        const R = chRound, L = chLevelRun;
+        if (!L || !L.junior || !R) { J.round(null); return; }
+        const left = Math.max(0, Math.ceil((R.deadline - Date.now()) / 1000));
+        J.round({ level: L.level, r: R.r, n: R.n, k: R.k, values: roundShowsNumber(R.show) ? { ...R.values } : null, editS: R.editS, left: R.ran || R.going ? 0 : left,
+            going: !!R.going, ran: !!R.ran, next: !!R.next, why: R.why || '' });
     }
     let chRoundTimer;
     /** the time left, from the deadline (not by counting ticks); said at 1 minute, 30 s and 10 s; the go once at 0 */
@@ -1006,6 +1258,7 @@
             if (left <= at && R.editS > at && !R.said[at]) { R.said[at] = true; if (left > at - 2) { card.say(`Round ${R.r}: ${words}.`); } }
         }
         roundClock(left);
+        juniorRound();
         if (left <= 0) { if (!R.auto) { R.auto = true; chRoundGo(); } return; }
         chRoundTimer = setTimeout(chRoundTick, 250);
     }
@@ -1031,7 +1284,7 @@
                 el('button', { class: 'btn', type: 'button', onclick: () => { $('#chCallAsk').hidden = true; } }, 'No')),
             el('div', { class: 'row' },
                 el('button', { class: 'btn primary', type: 'button', id: 'chReady', title: 'The program is ready: run this round now (the window ends early)', onclick: () => chRoundGo() }, 'Ready'),
-                el('button', { class: 'btn primary', type: 'button', id: 'chNext', hidden: '', title: 'Start the next round', onclick: () => { if (chLevelRun && chRound && chRound.ran) { const r = chRound.r; vscode.postMessage({ type: 'challenge-round-next', token: chLevelRun.token, level: chLevelRun.level, r }); $('#chNext').hidden = true; } } }, 'Next round'),
+                el('button', { class: 'btn primary', type: 'button', id: 'chNext', hidden: '', title: 'Start the next round', onclick: () => chRoundNext() }, 'Next round'),
                 el('button', { class: 'btn', type: 'button', id: 'chEndLevel', title: 'End this level: nothing is recorded or savable', onclick: () => { $('#chEndAsk').hidden = false; } }, 'End this level')),
             el('div', { class: 'row', id: 'chEndAsk', hidden: '' },
                 el('span', {}, 'End this level? Nothing is recorded.'),
@@ -1040,6 +1293,7 @@
     }
     /** the banner from the round's state */
     function roundUi() {
+        juniorRound();
         const box = $('#chRoundCard');
         if (!box) { return; }
         const R = chRound;
@@ -1052,7 +1306,7 @@
         $('#chRoundWhy').hidden = !R.why;
         $('#chReady').hidden = R.ran;
         $('#chReady').disabled = R.going;
-        $('#chNext').hidden = !(R.ran && R.r < R.n);
+        $('#chNext').hidden = !(R.ran && R.r < R.n) || !!R.next;
         $('#chClock').hidden = R.ran;
         // the teacher's call (§5.4): a button per value, each with its confirm, until the go
         const c = $('#chCall');
@@ -1198,7 +1452,14 @@
         if (!s) { return; }
         s.textContent = '';
         const opt = (id, label, title) => { const o = el('option', { value: id, title }, label); if (id === courseId) { o.selected = true; } return o; };
-        for (const c of cfg.courses) { s.append(opt(c.id, c.label, c.detail)); }
+        // TNAV-1a (LINK_TAG_NAVIGATOR.md §4.2): the browser IDE's linked levels (cfg.linkCourses, empty on the desktop) are listed
+        // greyed with the words why (cfg.linkDesktop); still pickable, to see the field - their Run challenge is refused (the host)
+        const linked = (id) => (cfg.linkCourses || []).includes(id);
+        for (const c of cfg.courses) {
+            const o = opt(c.id, linked(c.id) ? `${c.label} (VS Code desktop)` : c.label, linked(c.id) ? `${cfg.linkDesktop}. ${c.detail || ''}` : c.detail);
+            if (linked(c.id)) { o.className = 'linkDesktop'; }
+            s.append(o);
+        }
         // a course no list shows, reached by its id (evn.simulator.setCourse: a `tiles:<codes>` chain), while it is on
         if (!courseId.startsWith('map:') && !cfg.courses.some((c) => c.id === courseId)) { s.append(opt(courseId, courseId, 'A course reached by its id (not in the list)')); }
         if (maps.length) {
@@ -1233,6 +1494,7 @@
         if (plot.on) { plotSnap(s); }
         linkRtf(s);
         draw();
+        juniorRobot();
         const now = performance.now();
         if (now - lastTele > 100) { lastTele = now; vscode.postMessage({ type: 'tele', snap: s, led }); }
     }
@@ -1409,7 +1671,7 @@
         }
         barRows.set(bars, { sig, cells });
     }
-    const isWheel = (p) => p === hw.driveBase.leftPort || p === hw.driveBase.rightPort;
+    const isWheel = (p) => p === rhw().driveBase.leftPort || p === rhw().driveBase.rightPort;
 
     /* ---- drawing ----------------------------------------------------------------------------------------- */
     const canvas = el('canvas', { id: 'c', role: 'img', 'aria-label': 'The simulated robot on its course' });
@@ -1481,16 +1743,77 @@
     let mode3d = false;
     if (v3 && v3.ok) { v3.seesawDeg = (cfg.seesaw || {}).deg; v3.seesawT = (cfg.seesaw || {}).t; v3.onChange = draw; v3.onFollowOff = () => { follow = false; toggled($('#followBtn'), follow); }; }
     /** the body as the 3D view draws it (hardware.ts bodyOf) */
+    function setJuniorSides(m) {
+        const W = window.evnJuniorWristband;
+        if (!W) { return; }
+        try { jrSides = m.on === false || m.shape === null ? null : W.sides(m.shape); } catch (e) { jrSides = null; showNote(`Junior's sides: ${e && e.message || e}`, true); }
+        if (v3) { v3.setHw(rhw(), body3()); }
+        if (cams.worker) { camHw(); }
+        draw();
+    }
+    /** The Junior layout's view of the panel (JR_DESIGN.md JD-1, JD-6, JD-4's `show`; JR2a: media/junior/page.js): the
+     *  panel's own functions, nothing of the page's in here */
+    const juniorApi = {
+        post: (m) => vscode.postMessage(m),
+        place: (pose) => place(pose),
+        start: () => (geom && geom.start ? { x: geom.start.x, y: geom.start.y, heading: geom.start.heading } : null),
+        running: () => pending.size > 0,
+        set3d: (on) => set3d(on),
+        in3d: () => mode3d,
+        follow: (on) => { follow = !!on; toggled($('#followBtn'), follow); if (v3) { v3.follow = follow; } if (!follow) { userView = false; fit(); } draw(); },
+        following: () => follow,
+        // review pub-g2 r1 S4: the Tools pane's *Grid every* box and spacing follow the grid the Junior page sets (a lesson's
+        // show: [grid], and the panel's own grid put back at close), so the box never reads ticked with no lines drawn
+        // jr-ide5: `squares` (the Junior page's show: grid) puts the start in the middle of a square (gridOffset)
+        grid: (mm, squares) => { tools.grid = Number(mm) || 0; tools.gridSquares = !!squares && tools.grid > 0; gridBoxes(); draw(); },
+        gridMm: () => tools.grid || 0,
+        pen: (down) => { tools.pen = tools.penNow = !!down; toWorker({ type: 'trail', op: 'pen', down: !!down }); },
+        penDown: () => !!tools.pen,
+        sides: (m) => setJuniorSides(m),
+        // JR2b (media/junior/step.js): the trace's and the film's route through the panel's own functions
+        replay: (m) => onWorker(m, worker, true),
+        send: (m, transfer) => toWorker(m, transfer),
+        // a film's Stop: its exec out of every queue it may still wait in (held behind a course landing, the outbox of a
+        // starting worker: review jr2b_r1 S2), answered once; the worker started again from the frame shown (restart()). An
+        // exec still running before the film's own (S1) is the one restart() answers and stops, as the panel's Stop does
+        // (review jr2b_r2 S2): an exec found still queued with nothing running never reached a worker: it is answered here
+        // and no worker is started again (a start already under way would make a second)
+        filmStop: (id) => {
+            let queued = false;
+            for (const q of [held, outbox]) { for (let i = q.length - 1; i >= 0; i--) { const x = q[i] && q[i].m ? q[i].m : q[i]; if (x && x.type === 'exec' && x.id === id) { q.splice(i, 1); queued = true; } } }
+            const ki = 'Traceback (most recent call last):\n  File "<stdin>", in <module>\nKeyboardInterrupt: \n';
+            if (running === undefined && queued) { pending.delete(id); if (!pending.size) { setStatus('', 'idle'); } vscode.postMessage({ type: 'done', id, err: ki }); return; }
+            if (running === undefined) { running = id; } else if (running !== id) { pending.delete(id); vscode.postMessage({ type: 'done', id, err: ki }); }
+            restart();
+        },
+        ctl: () => ctl,
+        live: () => live,
+        stepLive: () => jrStepLive,
+        speed: () => speed,
+        // jr-rounds (OQ 1712 (b)): the Junior page's Ready and Next round on a Junior rounds level, the panel's own round loop
+        roundGo: () => { if (chLevelRun && chLevelRun.junior) { chRoundGo(); } },
+        roundNext: () => { if (chLevelRun && chLevelRun.junior) { chRoundNext(); } },
+    };
+    /** JR5 (JR_DESIGN.md JD-9; media/junior/voice.js): the robot's wheel speeds (deg/s) and LED to the Junior page, for
+     *  the motor hum and the tone with each flash; only while the Junior layout is open */
+    function juniorRobot() {
+        const J = window.evnJuniorPage;
+        if (!J || typeof J.robot !== 'function' || !document.body.classList.contains('junior')) { return; }
+        J.robot({ led, wheels: snap && snap.motors ? snap.motors.filter((m) => isWheel(m.port)).map((m) => m.speed) : [] });
+    }
     function body3() {
-        const sh = robotShape(), c = hw.chassis || {};
-        return { front: sh.front, rear: -sh.rear, width: 2 * sh.half, height: c.height ?? 100, clearance: c.clearance ?? 10, caster: sh.caster, tyre: TYRE_MM };
+        const sh = robotShape(), c = rhw().chassis || {};
+        const b = { front: sh.front, rear: -sh.rear, width: 2 * sh.half, height: c.height ?? 100, clearance: c.clearance ?? 10, caster: sh.caster, tyre: TYRE_MM };
+        // Junior's sides in 3D (JR4): wristband.js parts3d's panels and mark, drawn by render3d.js robot() (the cameras too)
+        if (jrSides && window.evnJuniorWristband) { b.sides = window.evnJuniorWristband.parts3d(b, jrSides, sh.db.wheelDiameter); }
+        return b;
     }
     function set3d(on) {
         if (on && !(v3 && v3.ok)) { showNote('The 3D view needs WebGL, which this window does not have.'); }
         mode3d = !!on && !!v3 && v3.ok;
         canvas.hidden = mode3d; canvas3d.hidden = !mode3d;
         toggled($('#view3dBtn'), mode3d);
-        if (mode3d) { v3.setHw(hw, body3()); if (geom) { v3.setGeom(geom, snap && snap.pose); } v3.follow = follow; }
+        if (mode3d) { v3.setHw(rhw(), body3()); if (geom) { v3.setGeom(geom, snap && snap.pose); } v3.follow = follow; }
         document.body.classList.toggle('in3d', mode3d);
         draw();
     }
@@ -1535,6 +1858,9 @@
      *  The camera worker's FrameSlot drops a request a newer one replaces, so each frame is asked only after the last came */
     /** the frame-jobs / report-score asks on their way to the worker (f<id>, r<id>): a reply is taken once, and only for these */
     const frameAsks = new Set();
+    // route A (CFD §23.11.2): each Frame folder ask's folder tag (the host's), for its feed level's job.json - set just after
+    // frameFolderAsk is called (its first await comes before the tag is read), so the frame-folder-go case's text is CC-10's
+    const frameTags = new Map();
     /** a frame not back in this long fails the folder (camWorker.ts drops a frame whose camera could not be made: r1 S2) */
     const FRAME_MS = 30000;
     /** a frame folder's worker answering nothing in this long fails its ask (it builds ten Worlds: well under a second) */
@@ -1548,6 +1874,7 @@
         const end = () => { clearTimeout(timer); if (w) { w.terminate(); w = undefined; } };
         const fail = (why) => {
             end();
+            frameTags.delete(ask.id);
             courseRefused(why);
             if (ask.type === 'frame-jobs') { if (frameAsks.delete(`f${ask.id}`)) { vscode.postMessage({ type: 'frame-folder-write', id: ask.id, error: why }); } }
             else if (frameAsks.delete(`r${ask.id}`)) { showNote(`PRACTICE: no score - ${why}`); }
@@ -1578,7 +1905,9 @@
             // w10-slim: the ask's level files (Frame folder: the current version; Score report: the report's and the current)
             const crs = await courseFiles(ask.type === 'report-score' ? jobCourseKeys({ level: ask.level, version: ask.version }) : courseKeys(`challenge:${ask.level}`));
             if (w !== me) { return; }
-            w.postMessage({ ...ask, token, ...crs });
+            const tag = ask.type === 'frame-jobs' ? frameTags.get(ask.id) : undefined;
+            frameTags.delete(ask.id);
+            w.postMessage({ ...ask, token, ...crs, ...(typeof tag === 'string' ? { tag } : {}) });
         } catch (e) { fail(String(e && e.message || e)); }
     }
     async function frameFolderRender(m) {
@@ -1607,20 +1936,21 @@
             fw.postMessage({ op: 'models', models: window.EVNModels || {} });
             const frames = [];
             for (const j of m.jobs) {
-                fw.postMessage({ op: 'hw', hw: j.hw, body: j.body, seesaw: cfg.seesaw });
-                fw.postMessage({ op: 'geom', geom: j.geom });
+                // route A (CFD §23.11.2): a feed folder's frames - without the robot's body, the run's geometry once, matched by k
+                fw.postMessage({ op: 'hw', hw: j.hw, body: j.body, seesaw: cfg.seesaw, bodyless: j.bodyless === true });
+                if (j.geom) { fw.postMessage({ op: 'geom', geom: j.geom }); }
                 fw.postMessage({ op: 'frame', ...j.frame });
-                const f = await next((d) => d.op === 'frame' && d.run === j.frame.run);
+                const f = await next((d) => d.op === 'frame' && d.run === j.frame.run && (m.objects === undefined || d.k === j.frame.k));
                 if (f.mime !== 'image/png') { throw new Error(`frame ${j.run} came as ${f.mime}, not PNG`); }
                 frames.push({ name: j.name, bytes: new Uint8Array(f.bytes) });
             }
-            vscode.postMessage({ type: 'frame-folder-write', id: m.id, level: m.level, version: m.version, runs: m.runs, hw: m.hw, job: m.job, frames });
+            vscode.postMessage({ type: 'frame-folder-write', id: m.id, level: m.level, version: m.version, runs: m.runs, ...(m.objects !== undefined ? { objects: m.objects } : {}), hw: m.hw, job: m.job, frames });
         } catch (e) { fail(String(e && e.message || e)); }
         finally { if (fw) { fw.terminate(); } }
     }
     /** the robot's cameras changed (or the board started): the camera worker started, told, or ended */
     function camHw() {
-        const on = (hw.cameras || []).length > 0;
+        const on = (rhw().cameras || []).length > 0;
         const b = $('#camBtn');
         if (b) { b.hidden = !on; }
         if (!on) { camStop(); return; }
@@ -1628,7 +1958,7 @@
             if (cams.starting) { return; }
             cams.starting = fetch(cfg.camWorkerUrl).then((r) => { if (!r.ok) { throw new Error(`camworker.js: ${r.status}`); } return r.text(); }).then((text) => {
                 cams.starting = null;
-                if (!(hw.cameras || []).length) { return; }
+                if (!(rhw().cameras || []).length) { return; }
                 cams.worker = new Worker(URL.createObjectURL(new Blob([text], { type: 'text/javascript' })), { name: 'EVN cameras' });
                 cams.worker.onmessage = (ev) => onCamWorker(ev.data);
                 cams.worker.postMessage({ op: 'init' });
@@ -1638,7 +1968,7 @@
             }).catch((e) => { cams.starting = null; showNote(`The cameras could not start: ${e && e.message || e}`, true); });
             return;
         }
-        cams.worker.postMessage({ op: 'hw', hw, body: body3(), seesaw: cfg.seesaw });
+        cams.worker.postMessage({ op: 'hw', hw: rhw(), body: body3(), seesaw: cfg.seesaw });
         camGeom();
     }
     function camStop() {
@@ -1770,6 +2100,9 @@
     /** the simulation worker's camera events (camera.ts CameraRig): a capture to render, a release and a new run to the
      *  extension */
     function onCam(m) {
+        // CAM-1 (§2.2): the board's cameras are held for a linked camera job's span, and one of its messages still in flight
+        // at the job's end (an id at or below the job's last) is dropped too
+        if (chal.cam || !(Number(m.run) > camJobLast)) { return; }
         if (m.ev === 'capture') { if (cams.worker) { cams.worker.postMessage({ ...m, op: 'frame' }); } return; }
         if (m.ev === 'release') { vscode.postMessage({ type: 'cam-release', cam: m.cam, run: m.run, k: m.k }); camPvRelease(m); return; }
         if (m.ev === 'run') { cams.pv.length = 0; cams.pvRel = null; camRun = Math.max(camRun, m.run); vscode.postMessage({ type: 'cam-run', run: m.run }); }
@@ -1782,6 +2115,8 @@
         }
         if (m.op === 'error') { showNote(`Camera ${m.cam}: ${m.message}`, true); return; }
         if (m.op !== 'frame') { return; }
+        // CAM-1: the board's camera worker's frames are held for a camera job's span (the host's gate drops them too)
+        if (chal.cam) { return; }
         const bytes = new Uint8Array(m.bytes);
         vscode.postMessage({ type: 'cam-frame', cam: m.cam, run: m.run, k: m.k, tExpUs: m.tExpUs, eLenUs: m.eLenUs, tAvailUs: m.tAvailUs, mime: m.mime, bytes });
         // per camera: frames in the last second of wall time, the drops, the render + encode time (smoothed)
@@ -1792,7 +2127,7 @@
         while (st.times.length && now - st.times[0] > 1000) { st.times.shift(); }
         st.ms = st.ms ? 0.9 * st.ms + 0.1 * m.ms : m.ms;
         st.dropped = m.dropped;
-        if (cams.preview && m.cam === ((hw.cameras || [])[0] || {}).id) {
+        if (cams.preview && m.cam === ((rhw().cameras || [])[0] || {}).id) {
             $('#camSt').textContent = `Camera ${m.cam}: ${st.times.length} fps, ${st.dropped} dropped, ${st.ms.toFixed(1)} ms a frame`;
             // released already (a render slower than readout + latency): shown now; else it waits for its release
             const r = cams.pvRel;
@@ -1801,7 +2136,7 @@
     }
     /** a release of the previewed camera: the newest of its run's frames it covers is shown, the older ones go */
     function camPvRelease(m) {
-        if (!cams.preview || m.cam !== ((hw.cameras || [])[0] || {}).id) { return; }
+        if (!cams.preview || m.cam !== ((rhw().cameras || [])[0] || {}).id) { return; }
         cams.pvRel = { run: m.run, k: m.k };
         let pick, n = 0;
         for (let i = 0; i < cams.pv.length; i++) { const f = cams.pv[i]; if (f.run !== m.run || f.k <= m.k) { n = i + 1; if (f.run === m.run) { pick = f; } } }
@@ -1819,7 +2154,7 @@
         }).catch(() => { /* a frame the page could not decode: the next one */ }).finally(() => { cams.pvBusy = false; });
     }
     function camPreviewToggle() {
-        cams.preview = !cams.preview && (hw.cameras || []).length > 0;
+        cams.preview = !cams.preview && (rhw().cameras || []).length > 0;
         cams.pv.length = 0; cams.pvRel = null;
         $('#camPv').hidden = !cams.preview;
         toggled($('#camBtn'), cams.preview);
@@ -1911,7 +2246,23 @@
             `with open(os.path.expanduser(${JSON.stringify(file)})) as f:`, '    ep = json.load(f)',
             `cap = cv2.VideoCapture(f"http://127.0.0.1:{ep['http']}/cam/${id}/stream.mjpg?token={ep['token']}", cv2.CAP_FFMPEG)`,
             'while True:', '    ok, frame = cap.read()', '    if not ok:', '        break',
-            `    cv2.imshow('EVN camera ${id}', frame)`, '    if cv2.waitKey(1) == 27:   # Esc', '        break', ''].join('\n');
+            `    cv2.imshow('EVN camera ${id}', frame)`, '    if cv2.waitKey(1) == 27:   # Esc', '        break', '',
+            // PAD-1 (docs/design/LINK_TAG_NAVIGATOR.md §3.1): a padded level refuses stream.mjpg (409), so the grab() form
+            // beside it (G10.md's loop: a frame newer than the one you have, from frame.jpg)
+            '# Or fetch each frame (a level that pads LINK answers stream.mjpg with 409: use this):',
+            'import urllib.request', 'import numpy as np', '',
+            `def grab(cam=${id}, after=None, run=None):`,
+            '    """A frame newer than frame `after` of run `run` (or the newest): (image, run, frame number), or None."""',
+            '    url = f"http://127.0.0.1:{ep[\'http\']}/cam/{cam}/frame.jpg"',
+            '    if after is not None:', '        url += f"?after={after}&wait=200"', '        if run is not None:', '            url += f"&run={run}"',
+            '    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + ep["token"]})',
+            '    with urllib.request.urlopen(req) as r:', '        if r.status == 204:', '            return None   # no newer frame yet: ask again',
+            '        img = cv2.imdecode(np.frombuffer(r.read(), np.uint8), cv2.IMREAD_COLOR)',
+            '        return img, int(r.headers["X-EVN-Run"]), int(r.headers["X-EVN-Frame"])', '',
+            // review link-build r1 N5: the first call long-polls too (after=-1: any frame of the current run), so the loop
+            // waits for run 1's first frame instead of spinning on 204s
+            'run, k = None, -1   # after=-1: wait for the first frame', 'while True:', '    g = grab(after=k, run=run)', '    if g is None:', '        continue',
+            '    frame, run, k = g', `    cv2.imshow('EVN camera ${id}', frame)`, '    if cv2.waitKey(1) == 27:   # Esc', '        break', ''].join('\n');
     }
 
     /* The floor that does not move, drawn once and its pixels copied in each frame after (performance ledger HT-61):
@@ -1995,6 +2346,8 @@
                 wroFloor2d();
                 layer(false);
                 for (const p of floor.loose) { paintOne(p); }
+                // OQ 2392 (b): the pictures printed on the floor's squares (media/junior/floor_pictures.js; a look, in the cache)
+                if (geom.pictures && self.evnFloorPictures) { self.evnFloorPictures.paintAll(ctx, geom.pictures); }
                 bumps3d();
             }
             // kept only once its key has held for a frame (B1 above), in a canvas read back from (willReadFrequently): one
@@ -2040,7 +2393,7 @@
     // A tile's height shows as its shading and a shadow on the floor (raised tiles), a ramp's as a gradient and chevrons
     // up it, a seesaw's tilt as its gradient (its low end darker) and its hinge; obstacles, pillars, speed bumps and
     // debris as what they are, each obstacle with its height. The snapshots say where the moving ones are now.
-    function chassisHeight() { return (hw.chassis && hw.chassis.height) || 100; }
+    function chassisHeight() { return (rhw().chassis && rhw().chassis.height) || 100; }
     const W3 = () => geom && geom.world3d;
     const ALONG = [[0, 1], [-1, 0], [0, -1], [1, 0]];
 
@@ -2380,8 +2733,8 @@
     /** every switch's feeler on the robot (peripherals.ts switchContacts) */
     function swContacts() {
         const out = [];
-        for (const t of hw.touchArrays || []) { for (const e of t.electrodes || []) { if (e.contact) { out.push(e.contact); } } }
-        for (const a of hw.adcs || []) { for (const i of a.inputs || []) { if (i.contact) { out.push(i.contact); } } }
+        for (const t of rhw().touchArrays || []) { for (const e of t.electrodes || []) { if (e.contact) { out.push(e.contact); } } }
+        for (const a of rhw().adcs || []) { for (const i of a.inputs || []) { if (i.contact) { out.push(i.contact); } } }
         return out;
     }
 
@@ -2410,11 +2763,11 @@
     /** the body as the configurator sets it (hardware.ts bodyOf: null members worked out from the drive base and the
      *  sensors); rear is negative here */
     function robotShape() {
-        const db = hw.driveBase, c = hw.chassis || {};
+        const db = rhw().driveBase, c = rhw().chassis || {};
         // a switch's feeler origin is on the body's outline, a set front / rear / width included (bodyOf, review r1 B1,
         // r2 S7)
         const sw = swContacts();
-        const front = Math.max(c.front ?? Math.max(40, ...hw.colorSensors.map((s) => s.forward + 12), ...(hw.distanceSensors || []).map((s) => s.forward + 10)), ...sw.map((s) => s.forward));
+        const front = Math.max(c.front ?? Math.max(40, ...rhw().colorSensors.map((s) => s.forward + 12), ...(rhw().distanceSensors || []).map((s) => s.forward + 10)), ...sw.map((s) => s.forward));
         const rear = -Math.max(c.rear ?? Math.max(50, db.wheelDiameter / 2 + 30), ...sw.map((s) => -s.forward));
         const half = Math.max(20, Math.max(c.width ?? Math.max(40, db.axleTrack - 28), ...sw.map((s) => 2 * Math.abs(s.left))) / 2);
         const caster = c.caster ?? Math.min(-30, rear + 18);
@@ -2434,13 +2787,16 @@
         ctx.beginPath();
         ctx.rect(rear, -half, front - rear, 2 * half);
         ctx.fill(); ctx.stroke();
+        // Junior's sides (JR_DESIGN.md JD-2, JR4): the right red with the wristband's shape, the left blue (jrSides: the
+        // extension's `junior-sides`; media/junior/wristband.js paint2d)
+        if (jrSides && window.evnJuniorWristband) { window.evnJuniorWristband.paint2d(ctx, { front, rear, half }, jrSides, typeof Path2D === 'function' ? Path2D : null); }
         // wheels
         ctx.fillStyle = 'rgba(17,21,24,0.85)';
         for (const side of [1, -1]) { ctx.fillRect(-db.wheelDiameter / 2, side * db.axleTrack / 2 - TYRE_MM / 2, db.wheelDiameter, TYRE_MM); }
         // caster
         ctx.beginPath(); ctx.arc(robotShape().caster, 0, 8, 0, 2 * Math.PI); ctx.stroke();
         // distance sensors: a box looking its way
-        for (const d of hw.distanceSensors || []) {
+        for (const d of rhw().distanceSensors || []) {
             ctx.save();
             ctx.translate(d.forward, d.left);
             ctx.rotate(d.angle * Math.PI / 180);
@@ -2455,7 +2811,7 @@
             ctx.strokeStyle = '#4a6fa5'; ctx.lineWidth = 1.5; ctx.strokeRect(-len / 2, -sy / 2, len, sy);
             ctx.restore();
         }
-        if (hw.imu) {
+        if (rhw().imu) {
             ctx.strokeStyle = '#5f9e88';
             ctx.lineWidth = 2;
             ctx.strokeRect(-12, -12, 24, 24);
@@ -2463,12 +2819,28 @@
         // heading
         ctx.strokeStyle = '#a8977b';
         ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(front - 6, 0); ctx.stroke();
+        // jr-ide5: in Junior mode (the layout open: body.junior, as juniorRound / juniorRobot read it) an arrowhead at the line's
+        // end - G1.1.3's "Find the arrow on the robot. The arrow shows its front.", PHY.MOT.forward-and-back - drawn as the
+        // micro pictures draw it (micro-pics-b's plans.js arrow(): length `ah`, half-width 0.45 ah). Junior mode only: the
+        // pages that name the arrow are Junior's, and every other grade's 2D frame stays the one test_simulator.js' G2.3 R14
+        // row pins call for call against 8605b2454's sim.js. jr-code6 (jr-ide5 r1 N1): the head's tip (front - 6) is the
+        // furthest painted point, so in Junior mode the 3 mm line stops inside the head, where its half-width (0.45 of the
+        // distance back from the tip) covers the line's 1.5: at least 1.5 / 0.45 mm back, half the head when that is more,
+        // never past its base; the line's butt end then shows nowhere past the head's sides (for a head of at least
+        // 1.5 / 0.45 mm: front - 6 >= 10 mm; a shorter head, no robot's, keeps only the tip first)
+        const jrArrow = document.body.classList.contains('junior');
+        const ah = jrArrow ? Math.min(18, (front - 6) / 3) : 0;
+        const lineEnd = jrArrow ? front - 6 - Math.min(ah, Math.max(ah / 2, 1.5 / 0.45)) : front - 6;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(lineEnd, 0); ctx.stroke();
+        if (jrArrow) {
+            ctx.fillStyle = '#a8977b';
+            ctx.beginPath(); ctx.moveTo(front - 6, 0); ctx.lineTo(front - 6 - ah, 0.45 * ah); ctx.lineTo(front - 6 - ah, -0.45 * ah); ctx.closePath(); ctx.fill();
+        }
         // the board's LED
         ctx.fillStyle = led ? '#5fd06b' : 'rgba(17,21,24,0.35)';
         ctx.beginPath(); ctx.arc(rear + 40, half - 12, 5, 0, 2 * Math.PI); ctx.fill();
         // sensors: their patch, coloured by what they read
-        for (const c of hw.colorSensors) {
+        for (const c of rhw().colorSensors) {
             const r = s && s.sensors.find((x) => x.port === c.port);
             const v = r ? Math.max(0, Math.min(100, r.value[0])) : 100;
             const g = Math.round(40 + v * 2.1);
@@ -2721,6 +3093,7 @@
      * goes to #trSay (role=status), outside the pane, so an arrow key's move is announced with the pane shut. */
     const tools = { selected: false, typed: false, pen: true, penNow: true, gap: false, reading: undefined, text: '', print: false, target: undefined,
         grid: 0,            // the grid overlay's spacing in mm, 0 off
+        gridSquares: false, // jr-ide5: the Junior page's grid (juniorApi.grid(mm, true)): its lines put the start mid-square
         ruler: undefined,   // [a, b], each [x, y]
         prot: undefined,    // [vertex, arm 1, arm 2]
         marks: [],          // the markers dropped: [x, y] each, in order
@@ -2881,8 +3254,15 @@
         if (!tools.pen) { toWorker({ type: 'trail', op: 'pen', down: false }); }
         if (tools.target) { toWorker({ type: 'trail', op: 'target', target: tools.target }); }
     }
+    /** the Tools pane's grid box and spacing as tools.grid stands (a spacing the list lacks is left as it is) */
+    function gridBoxes() {
+        const box = $('#trGrid'), mm = $('#trGridMm');
+        if (box) { box.checked = tools.grid > 0; }
+        if (mm && tools.grid > 0 && [...mm.options].some((o) => o.value === String(tools.grid))) { mm.value = String(tools.grid); }
+    }
     function setGrid() {
         tools.grid = $('#trGrid').checked ? Number($('#trGridMm').value) : 0;
+        tools.gridSquares = false;    // the Tools pane's grid: its lines through 0 (jr-ide5)
         say(tools.grid ? `Grid on: a line every ${tools.grid} mm, labelled in mm.` : 'Grid off.');
         draw();
     }
@@ -2985,20 +3365,35 @@
         ctx.fillText(text, 0, 0);
         ctx.restore();
     };
-    /** the grid overlay, under the trail: a line every tools.grid mm on the course's bounds, labelled on the x and y axes */
+    /** the grid overlay's offset on each axis (mm): 0, its lines through 0 (the Tools pane's *Grid every*), or, on the Junior
+     *  page's grid (tools.gridSquares, juniorApi.grid(mm, true)), the course's start in the middle of a square, as the pages
+     *  say ("square 0") and the floor's own squares lie: the empty floor's start (0, 0) gives 150 on a 300 mm grid, which
+     *  the faint tile grid (Course.grid, offset 150) draws too; a level's start box centred on its 300 mm squares (G1.2's
+     *  street at (150, 450), G2.2.3's room at (150, 150)) gives 0, the lines on its painted squares' edges (jr-ide5) */
+    function gridOffset(g) {
+        if (!tools.gridSquares || !geom || !geom.start) { return [0, 0]; }
+        // jr-code6 (jr-ide5 r1 N2): a user's map (map:, reachable on a show: grid lesson through the teacher's *The
+        // simulator's tools* course list) starts at a tile's side (e.g. (150, 60)), not mid-square: its squares are its
+        // tiles, Course.grid's offset (0 on the 300 mm tiles), as the floor's faint grid draws them
+        if (String(geom.id || '').startsWith('map:') && geom.grid && geom.grid.pitch === g) { const o = Number(geom.grid.offset) || 0; return [o, o]; }
+        const m = (v) => ((v + g / 2) % g + g) % g;
+        return [m(geom.start.x), m(geom.start.y)];
+    }
+    /** the grid overlay, under the trail: a line every tools.grid mm on the course's bounds (at gridOffset), labelled on
+     *  the x and y axes */
     function gridDraw() {
         if (!tools.grid || !geom || !geom.bounds) { return; }
-        const [x0, y0, x1, y1] = geom.bounds, g = tools.grid;
+        const [x0, y0, x1, y1] = geom.bounds, g = tools.grid, [ox, oy] = gridOffset(g);
         ctx.strokeStyle = 'rgba(42,120,214,0.3)';
         ctx.lineWidth = 1 / view.k / dpr;
         ctx.beginPath();
-        for (let x = Math.ceil(x0 / g) * g; x <= x1; x += g) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
-        for (let y = Math.ceil(y0 / g) * g; y <= y1; y += g) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
+        for (let x = Math.ceil((x0 - ox) / g) * g + ox; x <= x1; x += g) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+        for (let y = Math.ceil((y0 - oy) / g) * g + oy; y <= y1; y += g) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
         ctx.stroke();
         ctx.fillStyle = '#2a78d6';
         const label = Math.max(g, Math.ceil(60 / view.k / g) * g);    // never closer than 60 px
-        for (let x = Math.ceil(x0 / label) * label; x <= x1; x += label) { worldText(String(x), x, y0); }
-        for (let y = Math.ceil(y0 / label) * label; y <= y1; y += label) { worldText(String(y), x0, y); }
+        for (let x = Math.ceil((x0 - ox) / label) * label + ox; x <= x1; x += label) { worldText(String(x), x, y0); }
+        for (let y = Math.ceil((y0 - oy) / label) * label + oy; y <= y1; y += label) { worldText(String(y), x0, y); }
     }
     /** a tool's lines, over the course */
     function toolsDraw() {
@@ -3176,8 +3571,8 @@
      *  normalized(), to within a count; DistanceSensor.distance(); IMU.heading(); battery.voltage()). Two keep a zero of
      *  the program's, which the world does not: the angle and the heading, from the Run. The rest are the frame's own. */
     function plotDefs(s) {
-        const db = hw.driveBase, defs = [];
-        const mech = new Map((hw.mechanisms || []).filter((m) => m.motor).map((m) => [m.motor, `${m.type}${m.motor}`]));
+        const db = rhw().driveBase, defs = [];
+        const mech = new Map((rhw().mechanisms || []).filter((m) => m.motor).map((m) => [m.motor, `${m.type}${m.motor}`]));
         s.motors.forEach((m, i) => {
             const left = m.port === db.leftPort, right = m.port === db.rightPort;
             const name = left ? 'left' : right ? 'right' : mech.get(m.port) || `motor${m.port}`;     // G7's motor4 = Motor(4)
@@ -5436,10 +5831,12 @@
                     el('button', { class: 'btn primary', id: 'chRun', title: 'Run the program in the editor on this challenge, every run from its own start, and score it', onclick: () => chStart() }, 'Run challenge'),
                     // P0c-2r §5.12 (R14): one round of a rounds level, a rehearsal (never recorded or savable)
                     el('button', { class: 'btn', id: 'chTryRound', type: 'button', hidden: '', title: 'Try one round of this level: its value, its edit window and its runs, for practice (not recorded, not for sealing)', onclick: () => chTryRound() }, 'Try a round'),
+                    // CFD §13.7 (lane eng-g41cal): a calibrate level's calibration run (never scored or sealed)
+                    el('button', { class: 'btn', id: 'chCalibrate', type: 'button', hidden: '', title: 'Run the program in the editor once on a new robot for this level, to measure it: not scored, not for sealing. Your next Run challenge meets the same robot', onclick: () => chCalibrate() }, 'Calibrate'),
                     // CC-8: the last practice run's truth log (Run from the level's start), as a CSV
                     el('button', { class: 'btn', id: 'chTruth', type: 'button', hidden: '', title: 'Save what the robot truly did on your last practice run (from the level\'s start): its pose, speed and contacts every 10 ms, with the level\'s drawn values, as a CSV', onclick: () => { truthAsk = `truth-${++truthSeq}-${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')}`; toWorker({ type: 'truth', id: truthAsk, saved: new Date().toISOString() }); } }, 'Save truth…'),
                     // CC-9: a report level's frames for the team's PC program, and its report.json scored as practice
-                    el('button', { class: 'btn', id: 'chFrames', type: 'button', hidden: '', title: 'Write each run\'s camera frame (frame-1.png ...) and job.json into a folder you pick (in the browser IDE: one zip to download), for your PC program; a new folder draws new fields', onclick: () => vscode.postMessage({ type: 'frame-folder' }) }, 'Frame folder…'),
+                    el('button', { class: 'btn', id: 'chFrames', type: 'button', hidden: '', title: 'Write each run\'s camera frame (frame-1.png ...) and job.json into a folder you pick (in the browser IDE: one zip to download), for your PC program; a new folder draws new fields', onclick: () => vscode.postMessage({ type: 'frame-folder', level: (chLevel() || {}).id || null }) }, 'Frame folder…'),
                     el('button', { class: 'btn', id: 'chReport', type: 'button', hidden: '', title: 'Score the report.json your PC program wrote into the frame folder (in the browser IDE: uploaded, for the zip you choose) against its fields: practice, not for sealing', onclick: () => vscode.postMessage({ type: 'report-score' }) }, 'Score report…'),
                     el('button', { class: 'btn', id: 'namesBtn', type: 'button', hidden: '', 'aria-pressed': 'false', title: 'Show the name of each named item on the course (the 2D and 3D views)', onclick: () => { showNames = !showNames; namesUi(); draw(); } }, 'Show names')),
                 el('button', { class: 'btn', id: 'ckRun', type: 'button', title: 'Check the program in the editor against its lesson check (the line "# check: <name>" at its top names it): the field and the board are left alone', onclick: () => vscode.postMessage({ type: 'check-start' }) }, 'Check'),

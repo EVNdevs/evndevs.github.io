@@ -1,0 +1,179 @@
+{
+  "format": "evn-course/1",
+  "id": "see-the-unseen-1",
+  "challenge": "see-the-unseen",
+  "level": 1,
+  "version": 1,
+  "module": "G11.2",
+  "title": "See the unseen · Level 1: The speed from the angle",
+  "brief": "See the shaft's speed through its angle alone. The level drives the flywheel bench (an EV3 Medium on port 3 turning a 341.5 g disc of 50 mm radius) through a seeded script of 10 duties, one each 500 ms for 5 s, each -80 to 80 % on a 10 % grid, then coasts; the script is in /flash/script.json ({\"stepMs\": 500, \"duties\": [[duty %], ...]}: step j holds over [500 j, 500 (j + 1)) ms on the run's clock). Your program may read only angle() on Motor(3) (whole degrees: its encoder has 360 counts a turn); speed(), load(), control.state(), dc() and every other device call raise OSError, and Motor(3) is yours to read, never to drive. Write /flash/est.csv: t_ms,w_dps, your estimate of the shaft's speed (deg/s), t on the run's clock (time.ticks_ms() from your program's start); keep the rows in a list and write the file after 5100 ms (a write while the shaft is driven is refused). Each row is held until the next and compared with the true speed every 1 ms from 200 to 5000 ms: e = RMS(estimate - true) / RMS(true); a run scores 100 x clamp(1 - e / 0.10, 0, 1), 0 if est.csv does not cover the window (a row within its first 100 ms, none more than 100 ms apart, the last within 100 ms of 5000). Ten runs; pass: a mean of 60 or more and 8 runs covered. Par: e 5 %. Run challenge runs it; the panel's Run does not (practise on the flywheel bench, lesson G11.2.4). Seed 0's script: [[-40],[30],[-70],[-40],[20],[70],[-80],[-50],[20],[-60]]..",
+  "field": {
+    "random": [
+      {
+        "name": "duties",
+        "draw": "duties-v1",
+        "n": 10,
+        "step": 10,
+        "d": [
+          -80,
+          80
+        ]
+      }
+    ],
+    "arena": {
+      "size": [
+        1000,
+        600
+      ],
+      "startBox": [
+        100,
+        200,
+        400,
+        400
+      ],
+      "goal": null,
+      "obstacles": [],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    }
+  },
+  "robot": {
+    "rule": "fixed",
+    "rig": {
+      "format": "evn-rig/1",
+      "name": "flywheel-bench",
+      "version": 1,
+      "base": "bolted",
+      "motors": [
+        {
+          "port": 3,
+          "model": "EV3 Medium"
+        }
+      ],
+      "shaft": [
+        {
+          "port": 3,
+          "ratio": 1,
+          "zero": 0,
+          "min": null,
+          "max": null,
+          "parts": [
+            {
+              "kind": "disc",
+              "r": 50,
+              "massG": 341.5,
+              "name": "flywheel"
+            }
+          ]
+        }
+      ],
+      "bodies": [],
+      "joints": [],
+      "sensors": [
+        {
+          "kind": "encoder",
+          "port": 3
+        }
+      ]
+    }
+  },
+  "start": {
+    "nominal": {
+      "x": 250,
+      "y": 300,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 0,
+      "heading": 0
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 8,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "drive": {
+      "duties": "duties",
+      "ports": [
+        3
+      ],
+      "stepMs": 500,
+      "endMs": 5000,
+      "then": "coast",
+      "script": "script.json"
+    },
+    "reads": {
+      "port": 3,
+      "allow": [
+        "angle"
+      ]
+    },
+    "report": {
+      "kind": "series",
+      "routes": [
+        "file"
+      ],
+      "file": "est.csv",
+      "columns": [
+        "t_ms",
+        "w_dps"
+      ],
+      "shaft": 3,
+      "frame": "start",
+      "align": "hold",
+      "fromMs": 200,
+      "to": 5000,
+      "cover": {
+        "gapMs": 100,
+        "ends": "gap"
+      },
+      "rms": [
+        "w"
+      ],
+      "trueRms": [
+        "w"
+      ]
+    }
+  },
+  "constants": {
+    "par": 5
+  },
+  "dist": {
+    "sensors": [
+      {
+        "device": "encoder:3",
+        "countsPerRev": 360
+      }
+    ]
+  },
+  "score": {
+    "run": "if(repCovered & repTrue_w > 0, round(100 * clamp(1 - (repRms_w / repTrue_w) / 0.10, 0, 1), 1), 0)",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.repCovered)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": "score >= 60 & finished >= 0.8 * n",
+  "sources": [
+    {
+      "doc": "docs/curriculum/G11.md",
+      "where": "G11.2 The challenge - See the unseen, level 1"
+    },
+    {
+      "doc": "docs/session/2026-11-14_w12-g11/design_drive.md",
+      "where": "section 5"
+    }
+  ]
+}

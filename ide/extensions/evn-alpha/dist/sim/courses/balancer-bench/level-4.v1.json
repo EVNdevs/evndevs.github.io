@@ -1,0 +1,206 @@
+{
+ "format": "evn-course/1",
+ "id": "balancer-bench-4",
+ "challenge": "balancer-bench",
+ "level": 4,
+ "version": 1,
+ "module": "G9.4",
+ "title": "Balancer bench · Level 4: Held still at 10 deg",
+ "brief": "The balancing robot of G9.4 (a rig, not the class robot: EV3 Large motors on ports 1-2, left mirrored on 1, 56 mm wheels 150 mm apart, the body 0.7 kg with its centre of mass 120 mm above the axle, an IMU on I2C 8 lying flat on the body 150 mm above the axle, x forward, y left, z up) on the held bench: a hand holds the body still, leaning 10 deg forward, for the whole run; the wheels turn freely in the air. The run is not scored.",
+ "field": {
+  "random": [],
+  "arena": {
+   "size": [
+    2000,
+    2000
+   ],
+   "startBox": [
+    800,
+    800,
+    1200,
+    1200
+   ],
+   "goal": null,
+   "obstacles": [],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 60
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "rig": {
+   "format": "evn-rig/1",
+   "name": "balancer-held",
+   "version": 1,
+   "base": "held",
+   "bodies": [
+    {
+     "name": "body",
+     "shape": {
+      "box": [
+       80,
+       120,
+       200
+      ]
+     },
+     "massG": 700,
+     "com": [
+      0,
+      0,
+      120
+     ]
+    },
+    {
+     "name": "left",
+     "wheel": {
+      "d": 56,
+      "w": 20
+     },
+     "massG": 50,
+     "inertiaKgM2": [
+      1.15e-05,
+      2e-05,
+      1.15e-05
+     ],
+     "friction": 1,
+     "at": [
+      0,
+      75,
+      0
+     ]
+    },
+    {
+     "name": "right",
+     "wheel": {
+      "d": 56,
+      "w": 20
+     },
+     "massG": 50,
+     "inertiaKgM2": [
+      1.15e-05,
+      2e-05,
+      1.15e-05
+     ],
+     "friction": 1,
+     "at": [
+      0,
+      -75,
+      0
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "kind": "hinge",
+     "a": "body",
+     "b": "left",
+     "at": [
+      0,
+      75,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motor": {
+      "port": 1,
+      "model": "EV3 Large",
+      "gear": 1,
+      "mirrored": true
+     }
+    },
+    {
+     "kind": "hinge",
+     "a": "body",
+     "b": "right",
+     "at": [
+      0,
+      -75,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motor": {
+      "port": 2,
+      "model": "EV3 Large",
+      "gear": 1
+     }
+    }
+   ],
+   "sensors": [
+    {
+     "kind": "imu",
+     "port": 8,
+     "body": "body",
+     "at": [
+      0,
+      0,
+      150
+     ]
+    }
+   ],
+   "held": {
+    "pitch": [
+     [
+      0,
+      10
+     ]
+    ],
+    "shakeMm": 0,
+    "shakeHz": 0
+   }
+  }
+ },
+ "start": {
+  "nominal": {
+   "x": 1000,
+   "y": 1000,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 10
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 30,
+  "goal": "footprintInside",
+  "end": "afterProgram",
+  "still": {
+   "s": 1,
+   "dps": 5,
+   "mms": 3
+  },
+  "final": "runEnd"
+ },
+ "constants": {},
+ "score": {
+  "run": "0",
+  "summary": "0"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G09.md",
+   "where": "G9.4 Stand tall: the Robot line (the fall stand, G9.4.1-G9.4.2; the held bench, G9.4.3-G9.4.4)"
+  },
+  {
+   "doc": "vscode-evn-alpha/src/sim/engine/rig.ts",
+   "where": "BODY_RIGS balancer-stand / balancer-held: the stand's axle on two bearings standMm (100 mm) above the floor, the held bench's hand"
+  }
+ ]
+}

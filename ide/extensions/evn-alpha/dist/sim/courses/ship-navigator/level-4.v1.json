@@ -1,0 +1,127 @@
+{
+ "format": "evn-course/1",
+ "id": "ship-navigator-4",
+ "challenge": "ship-navigator",
+ "level": 4,
+ "version": 1,
+ "module": "G4.2",
+ "title": "Ship navigator \u00b7 Level 4: A gentle current (practice)",
+ "brief": "Practice: level 2 with a gentle current, as a teacher may set it - level 1's orders in moving water: a current flows from the west (it pushes the robot east at 30 mm/s and turns its nose downstream, toward the east, fastest when the robot faces north or south). The wheels do not feel it, the IMU does. The water flows for 61 s from the moment the course opens, and again from every Run. Square your back on the harbour wall and set the heading to 0 (north), then sail 800 mm toward 000 (north), 1000 mm toward 090 (east), then 700 mm toward 045 (north-east) to the buoy - aiming each leg upstream as far as the water needs. A buoy is reached when the middle of the robot's axle is inside its green circle. The run ends at the buoy, when the program ends, or at 60 s. 50 for reaching it, up to 40 for speed, 10 for touching no buoy and no wall but the harbour's. Par: 14 s. A practice level: it has no pass.",
+ "field": {
+  "arena": {
+   "size": [
+    3000,
+    2000
+   ],
+   "startBox": [
+    350,
+    0,
+    650,
+    300
+   ],
+   "goal": null,
+   "obstacles": [
+    {
+     "name": "buoy1",
+     "shape": "cylinder",
+     "x": 1995,
+     "y": 1356,
+     "w": 60,
+     "d": 60,
+     "h": 150
+    }
+   ],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 150,
+   "startPaint": false,
+   "areas": [
+    {
+     "name": "ring1",
+     "circle": [
+      1995,
+      1356,
+      150
+     ],
+     "paint": "green"
+    }
+   ]
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "base": "odometry-imu8"
+ },
+ "start": {
+  "nominal": {
+   "x": 500,
+   "y": 150,
+   "heading": 90
+  },
+  "vary": {
+   "xy": 20,
+   "heading": 5
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 5
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 60,
+  "goal": "footprintInside",
+  "final": "runEnd",
+  "visits": {
+   "targets": [
+    {
+     "area": "ring1"
+    }
+   ],
+   "endAtLast": true
+  }
+ },
+ "constants": {
+  "par": 14
+ },
+ "score": {
+  "run": "round(if(visitedInOrder == 1, 50 + 40 * min(1, par / max(time, 0.001)), 0) + if(touchesOf_buoy1 + touchesOf_wallW + touchesOf_wallE + touchesOf_wallN == 0, 10, 0), 1)",
+  "values": {
+   "finished": {
+    "value": "count(r in runs: r.visitedInOrder == 1)",
+    "unit": "runs"
+   }
+  },
+  "summary": "round(sum(r in runs: r.points) / n, 1)"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G04.md",
+   "where": "G4.2 The compass robot, Challenge: Ship navigator - the open water, the harbour against the south wall (here x 350-650, the start dot 500 mm from the west side as G4.2.9's real-floor set-up), the buoys (60 mm cylinders, 150 mm high, in 300 mm green circles), the level table (level 2: level 1's orders with a crosswind current from the west, par 14), the scoring paragraph; the buoy at the orders' end from the start dot (the axle after squaring, 61 mm off the wall)"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+   "where": "\u00a711.1 (circle areas, named cylinders; the floor left white: the blue sea is \u00a711.1's later `floor` field - a painted area under the rings made the colour sensors read blue inside them, review n1 B1), \u00a711.3 (visits on entry, in order, endAtLast), \u00a711.4 (touches by name: the south wall, the harbour's, is not counted), \u00a713.1 (the fixed robot: odometry-imu8, the class robot with the IMU on I2C 8)"
+  },
+  {
+   "doc": "docs/design/G42_SHIP_NAVIGATOR.md",
+   "where": "rev 2 \u00a75 (the world-frame current), \u00a77 SN2-1 (c) ('your teacher sets a stronger or a weaker current', G4.2.7's Deepen: 'two variant levels when level 2 is built', the design's 30 / 4 and 70 / 8); OQ 980 (a): practice levels 4 and 5, level 2's file with the current changed; w13-cur-a"
+  }
+ ],
+ "dist": {
+  "events": [
+   {
+    "at": 0,
+    "kind": "current",
+    "mms": 30,
+    "dir": 0,
+    "turnDps": 4,
+    "forS": 61
+   }
+  ]
+ }
+}

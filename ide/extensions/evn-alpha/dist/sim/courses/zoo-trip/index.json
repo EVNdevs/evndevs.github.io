@@ -7,6 +7,19 @@
    "id": "zoo-trip-1",
    "version": 1,
    "sha256": "1cb8ee310c2d1903a2d386fc81791606aa0b4d57bb24908f8f32e23782bb7165",
+   "current": false,
+   "title": "Zoo trip · Level 1: The lion",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "zoo-trip/level-1.v2.json",
+   "id": "zoo-trip-1",
+   "version": 2,
+   "sha256": "000e258f1601106ff65cbc3917d6d14e11b517cfb97cacaa6b0e6c4cb18d230a",
    "current": true,
    "title": "Zoo trip · Level 1: The lion",
    "limit": 60,
@@ -20,6 +33,19 @@
    "id": "zoo-trip-2",
    "version": 1,
    "sha256": "c90740862679fb6e4c7845f52406b2718dd30e2a1b55c41914b778ca9f9110ff",
+   "current": false,
+   "title": "Zoo trip · Level 2: The lion, then the giraffe",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "zoo-trip/level-2.v2.json",
+   "id": "zoo-trip-2",
+   "version": 2,
+   "sha256": "49d889e44a9a28c7984de5598c59ec3114dab42f9bf1dfc1c494816009091ea9",
    "current": true,
    "title": "Zoo trip · Level 2: The lion, then the giraffe",
    "limit": 60,
@@ -33,6 +59,19 @@
    "id": "zoo-trip-3",
    "version": 1,
    "sha256": "3fcf49a58a5e42026e68505345bce7fd5d18870d483de7a1d381d63c5544580f",
+   "current": false,
+   "title": "Zoo trip · Level 3: Every animal on the card",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "zoo-trip/level-3.v2.json",
+   "id": "zoo-trip-3",
+   "version": 2,
+   "sha256": "7cd12e6736d98a90e1c6404e230d60f41aa6e6b1c72dd1aaaa69d78c50164ae1",
    "current": true,
    "title": "Zoo trip · Level 3: Every animal on the card",
    "limit": 120,

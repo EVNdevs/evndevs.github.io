@@ -16,6 +16,19 @@
    }
   },
   {
+   "file": "cruise-control/level-2.v1.json",
+   "id": "cruise-control-2",
+   "version": 1,
+   "sha256": "134193b563adfcc5289dd4c419bba0d2b36405f34ce5c506dad6886b39877bf0",
+   "current": true,
+   "title": "Cruise control · Level 2: The bump and the ramp",
+   "limit": 10,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
    "file": "cruise-control/level-3.v1.json",
    "id": "cruise-control-3",
    "version": 1,

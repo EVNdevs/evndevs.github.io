@@ -1,0 +1,45 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "digital-twin/level-1.v1.json",
+   "id": "digital-twin-1",
+   "version": 1,
+   "sha256": "735d5dbf2fb77f7d1ce82d5023849905315b936a3492e0b46c39e7e817f68e62",
+   "current": true,
+   "title": "Digital twin · Level 1: Predict a scripted drive",
+   "limit": 5,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "digital-twin/level-2.v1.json",
+   "id": "digital-twin-2",
+   "version": 1,
+   "sha256": "d4b78898d1aacd8b20bcb9928453f3ff839122a1e83cfbd4e9bf31c2e84aaae2",
+   "current": true,
+   "title": "Digital twin · Level 2: A hidden payload",
+   "limit": 5,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "digital-twin/level-3.v1.json",
+   "id": "digital-twin-3",
+   "version": 1,
+   "sha256": "9bad1cb82fe872a414cc9a8b657da370498b241a2e8bc0f8ddd697e48fc051f8",
+   "current": true,
+   "title": "Digital twin · Level 3: An unseen robot",
+   "limit": 5,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  }
+ ]
+}

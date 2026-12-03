@@ -1,0 +1,168 @@
+{
+ "format": "evn-course/1",
+ "id": "maze-d",
+ "challenge": "scenes",
+ "level": 11,
+ "version": 1,
+ "module": "G8.3",
+ "title": "Scene · Maze D",
+ "brief": "G8.3's maze D on real walls: six by six 280 mm cells (1668 mm clear), 12 mm walls 100 high, a maze with loops, its goal the green centre 2 x 2 cells as on Maze mapper level 3. The robot starts in cell (0, 0), the south-west corner, facing north. Each run scores 100 if the robot never touches a wall and 0 if it does; the score is the mean of the runs.",
+ "field": {
+  "arena": {
+   "size": [
+    1668,
+    1668
+   ],
+   "startBox": [
+    0,
+    0,
+    268,
+    268
+   ],
+   "goal": null,
+   "obstacles": [
+    {
+     "x": 274,
+     "y": 420,
+     "w": 12,
+     "d": 840,
+     "color": "#ffffff"
+    },
+    {
+     "x": 554,
+     "y": 1114,
+     "w": 12,
+     "d": 572,
+     "color": "#ffffff"
+    },
+    {
+     "x": 834,
+     "y": 974,
+     "w": 12,
+     "d": 292,
+     "color": "#ffffff"
+    },
+    {
+     "x": 1114,
+     "y": 974,
+     "w": 12,
+     "d": 292,
+     "color": "#ffffff"
+    },
+    {
+     "x": 1394,
+     "y": 694,
+     "w": 12,
+     "d": 292,
+     "color": "#ffffff"
+    },
+    {
+     "x": 1394,
+     "y": 1254,
+     "w": 12,
+     "d": 292,
+     "color": "#ffffff"
+    },
+    {
+     "x": 834,
+     "y": 274,
+     "w": 1132,
+     "d": 12,
+     "color": "#ffffff"
+    },
+    {
+     "x": 834,
+     "y": 554,
+     "w": 572,
+     "d": 12,
+     "color": "#ffffff"
+    },
+    {
+     "x": 414,
+     "y": 834,
+     "w": 292,
+     "d": 12,
+     "color": "#ffffff"
+    },
+    {
+     "x": 140,
+     "y": 1114,
+     "w": 280,
+     "d": 12,
+     "color": "#ffffff"
+    },
+    {
+     "x": 974,
+     "y": 1114,
+     "w": 292,
+     "d": 12,
+     "color": "#ffffff"
+    },
+    {
+     "x": 694,
+     "y": 1394,
+     "w": 852,
+     "d": 12,
+     "color": "#ffffff"
+    }
+   ],
+   "areas": [
+    {
+     "name": "centre",
+     "rect": [
+      560,
+      560,
+      1108,
+      1108
+     ],
+     "paint": "green"
+    }
+   ],
+   "wallH": 100,
+   "wallT": 12,
+   "obstacleH": 100
+  }
+ },
+ "robot": {
+  "rule": "learner"
+ },
+ "start": {
+  "nominal": {
+   "x": 134,
+   "y": 134,
+   "heading": 90
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": null
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 300,
+  "goal": "footprintInside"
+ },
+ "constants": {},
+ "score": {
+  "run": "if(touches == 0, 100, 0)",
+  "summary": "round(sum(r in runs: r.points) / count(r in runs: true), 1)"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G08.md",
+   "where": "G8.3.6's maze D (loops, the centre goal), which lessons 6 and 8 drive"
+  },
+  {
+   "doc": "vscode-evn-alpha/assets/courses/scenes/level-2.v1.json",
+   "where": "maze-island's walls: 280 mm cells, 12 mm walls 100 high, the outer walls the arena's (docs/session/2026-11-21_s1121c/cur-g8283/maze_scene.py rebuilds its blocks from maze B)"
+  }
+ ]
+}

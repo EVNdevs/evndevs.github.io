@@ -33,6 +33,19 @@
    "id": "full-rescue-line-3",
    "version": 1,
    "sha256": "d736615a18626b92527cf09d4c2d75113c5ed243e6a59dbb67f00a2ff6f697f2",
+   "current": false,
+   "title": "Full rescue line · Level 3",
+   "limit": 480,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "full-rescue-line/level-3.v2.json",
+   "id": "full-rescue-line-3",
+   "version": 2,
+   "sha256": "faad7050673c4d718b592b42943d6ba2fa0052703813fdd125434295b6f7166b",
    "current": true,
    "title": "Full rescue line · Level 3",
    "limit": 480,

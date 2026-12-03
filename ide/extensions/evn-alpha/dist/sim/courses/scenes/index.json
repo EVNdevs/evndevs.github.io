@@ -39,6 +39,54 @@
    }
   },
   {
+   "file": "scenes/level-13.v1.json",
+   "id": "green-mark",
+   "version": 1,
+   "sha256": "c6858f6144c658301002c90d4ef6b8fa576cc314df60bce697c19b5713b403ac",
+   "current": true,
+   "title": "Scene · A thin green mark",
+   "limit": 120,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
+   "file": "scenes/level-10.v1.json",
+   "id": "maze-a",
+   "version": 1,
+   "sha256": "3f5f6becad0e1851a00f13e7c79623d16fd50af5c451c08feee602018a7f497a",
+   "current": true,
+   "title": "Scene · Maze A",
+   "limit": 300,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
+   "file": "scenes/level-12.v1.json",
+   "id": "maze-a-noisy",
+   "version": 1,
+   "sha256": "de3fd399aa70cc1c66f6ff73ab42e337275b65f4092e429f1bdadd72ba2e3a9b",
+   "current": true,
+   "title": "Scene · Maze A, noisy distance sensors",
+   "limit": 300,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
+   "file": "scenes/level-11.v1.json",
+   "id": "maze-d",
+   "version": 1,
+   "sha256": "59e8e40a78d224d895fcfda84a0b2ae0bf7de88afd63b75793a8bfb7f01a54b0",
+   "current": true,
+   "title": "Scene · Maze D",
+   "limit": 300,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
    "file": "scenes/level-2.v1.json",
    "id": "maze-island",
    "version": 1,
@@ -75,12 +123,72 @@
    }
   },
   {
+   "file": "scenes/level-8.v1.json",
+   "id": "slip-edge",
+   "version": 1,
+   "sha256": "b5c75183b946254f156a0832765852d5110132ceec02419e52524cdc44b7d1aa",
+   "current": true,
+   "title": "Scene · One wheel on a slippery strip",
+   "limit": 300,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
+   "file": "scenes/level-9.v1.json",
+   "id": "slip-edge-bias",
+   "version": 1,
+   "sha256": "30a34d940c68323acf35b2ca3c4c182b532aa67511f612915812ab0b563c17b5",
+   "current": true,
+   "title": "Scene · Slippery strip and a biased gyro",
+   "limit": 300,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
+   "file": "scenes/level-7.v1.json",
+   "id": "slip-patch",
+   "version": 1,
+   "sha256": "001b7b027f61cb29722be9e42a96f25a64804b754b897952a6fd42af40bc6479",
+   "current": true,
+   "title": "Scene · Slippery patch",
+   "limit": 300,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
    "file": "scenes/level-6.v1.json",
    "id": "tag-field",
    "version": 1,
    "sha256": "808fe326d4a313de8a9ed8fefeb3fb39acd058417997870cbd26b4e0545cd18b",
    "current": true,
    "title": "Scene · Tag navigator field",
+   "limit": 120,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
+   "file": "scenes/level-15.v1.json",
+   "id": "tag-field-april",
+   "version": 1,
+   "sha256": "0b3d3c686cd9fee7ac3af914048883af6f4f395447cc8526273af25393e269f5",
+   "current": true,
+   "title": "Scene · Tag navigator field, AprilTag prints",
+   "limit": 120,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
+   "file": "scenes/level-14.v1.json",
+   "id": "tag-range",
+   "version": 1,
+   "sha256": "38910ec58236508a1b450bd19b56254f5da7ba7f44a3a5a067c68cabf93ceb82",
+   "current": true,
+   "title": "Scene · Tag range",
    "limit": 120,
    "runs": {
     "default": 5

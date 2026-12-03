@@ -4,6 +4,20 @@ The main changes of each release, in a few lines. The [full changelog](../CHANGE
 the tools and the measurements behind each release. What is not tested yet is on
 [Known limitations and help us test](KNOWN_LIMITATIONS.md).
 
+## 0.2.79 (2026-11-25)
+
+- **Junior mode for G1 and G2 pairs.** A picture-block lesson in the offline lessons opens in a page of its own: the
+  pair's program, the robot, and big Run and Stop buttons, with everything else behind the teacher's gear and PIN.
+  Each pair taps its picture to get its own program, every block reads itself aloud on a tap, and captions are always
+  on.
+- **Ten new challenges in the Simulator:** *Ball rescue*, *Warehouse picker*, *Digital twin*, *See the unseen*,
+  *Keep track* and *Sort by sight*, with the lessons' arm, balancing-robot and flywheel benches to practise on. The
+  Balancer's levels are now scored, and many challenges gain a level ([Simulator](SIMULATOR.md#challenges)).
+- **Run challenge has the camera:** a camera level's scored runs see through the robot's virtual camera, and a run
+  starved of frames on a slow computer runs once more instead of counting.
+- **A USB replug with the pack on should reconnect** instead of showing "busy" until Stop (not yet tried on a
+  board), and the block colours are a little darker so their white words read at 4.5:1.
+
 ## 0.2.78 (2026-11-15)
 
 - **Thirty-one new challenges in the Simulator**, from *Robot says hello*, *Zoo trip* and *Robot vacuum* for the

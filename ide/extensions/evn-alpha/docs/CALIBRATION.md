@@ -37,6 +37,8 @@ On each line:
 
 The page follows the board as it reports, and **Read again** asks it at once.
 
+![The calibration page, "What is calibrated on this board": Calibrate what needs it (2) and Read again at the top, then a line for each part with its mark, its state and its buttons - motor ports 1 and 3 calibrated, 2 and 4 not calibrated (the model's defaults), each with Calibrate and Clear calibration...; the colour sensor on port 1, the IMU on port 3 and the compass on port 4 calibrated, each with Calibrate, Advanced... and Details](images/calibration-page.png)
+
 Every calibration has a **one-click** path, the **pulse** button on its row, and an **Advanced** path on the row's right-click menu:
 
 | Part | One click (pulse button) | Advanced (right-click) |
@@ -67,7 +69,7 @@ A calibration record carries the date it was made, from the board's clock. The b
 
 </details>
 
-![The Board view: motor ports 1-4 with their model and calibration date, and the I2C devices with the IMU on port 3 calibrated and the compass on port 4 not calibrated; the row buttons are shown on port 1, the IMU and the compass](images/calibration-board-view.png)
+![The Board view: motor ports 1-4 with their live angle, speed and model, a tick on the calibrated ones, and the I2C devices with the IMU on port 3 calibrated and the compass on port 4 not calibrated; the row buttons are shown on port 1, the IMU and the compass](images/calibration-board-view.png)
 
 ## Motors
 
@@ -88,7 +90,7 @@ A motor's calibration measures the motor on the port: how strongly and how quick
 
 **Calibrate all motors**: the pulse button on the *Motors* row (or right-click → **Calibrate all motors (one after the other)...**) lists the four ports, all ticked. Untick the ports with no motor on them and confirm once: the board calibrates them back to back (about 12 s each). Every shaft must be free to turn.
 
-![The dialog "Calibrate motor port 1 (EV3 Medium)? The motor turns by itself...", with Cancel and Calibrate. It says about twelve seconds, up to about a turn and a half each way: the shaft must be free to turn](images/calibration-motor-dialog.png)
+![The dialog "Calibrate motor port 1 (EV3 Medium)? Wheels off the ground: it turns by itself for about 12 s.", then "Up to about a turn and a half each way, so the shaft must be free to turn. A gear train may stay on: run it for a minute first so it is warm.", with Cancel and Calibrate](images/calibration-motor-dialog.png)
 
 **Set up drive base** (the rocket button on the *Motors* row) sets up a two-wheel robot in one go:
 
@@ -115,9 +117,9 @@ The board calibrates one motor at a time (**Calibrate all motors** runs them one
 
 The row's text ends in *encoder reversed* when the calibration found this motor's encoder counting against its drive and flipped it. That is a non-LEGO motor wired the other way round, such as the JGA25 or the Pololu 25D on the EVN cable. The motor simply works, and its tooltip says so. Read the warning at the top of this section before you put another motor on that port.
 
-The row's tooltip lists the measured numbers, and why the last calibration failed if it did.
+The row's tooltip says when it was calibrated and what its buttons do. If the last calibration failed, it says why in place of the buttons. Its **Details** link gives the measured numbers.
 
-![Motor port 1 reading "EV3 Medium · calibrated" with the date, and its tooltip listing the calibration: b0, tau, breakaway and friction voltages, no-load speed](images/calibration-motor-row.png)
+![Motor port 1, an EV3 Medium with the calibrated tick, and its tooltip: "Calibrated" with the date, what the gear, arrow, square and pulse buttons do (the pulse: calibrate, shaft free, about 12 s), m1 in the command line, and a Details link to the numbers](images/calibration-motor-row.png)
 
 ### From Python
 
@@ -306,9 +308,9 @@ A tip straight sideways or nose-up cannot be told apart from a nose-down one by 
 
 </details>
 
-The row then shows *calibrated \<date\>*, followed by *(gyro only, accelerometer not)* when the accelerometer part was left out or *(!)* when there is a warning (the tooltip says which). The tooltip lists the gyro bias, the accelerometer error and the axes.
+The row then shows *gyro and accelerometer · calibrated*, followed by *(gyro only, accelerometer not)* when the accelerometer part was left out or *(!)* when there is a warning (the tooltip says which). The tooltip gives the date, the gyro bias, the accelerometer error and the axes.
 
-![The IMU row on port 3 reading "calibrated" with the date, and its tooltip giving the gyro bias, the accelerometer error, the axes and the temperature](images/calibration-imu-row.png)
+![The IMU row on port 3 reading "gyro and accelerometer · calibrated", and its tooltip giving the calibration date, the gyro bias, the accelerometer error, the axes and the temperature](images/calibration-imu-row.png)
 
 ### From Python
 
@@ -364,7 +366,7 @@ Start the calibration, then run one wheel forward and the other backward at a lo
 
 </details>
 
-### From the Board view, with the map of directions
+### From the Board view (map)
 
 1. Press the **pulse** button on the compass's row (or right-click → **Calibrate this compass (planar: spin it on the floor, ~20 s)...**). That is the one-click calibration, **Planar**, for a robot that drives on the floor. For a robot that tilts or climbs, right-click → **Calibrate this compass (advanced: full or planar)...** and pick **Full** (*every orientation, about a minute*) or **Planar**.
 2. Press **Start**.
@@ -447,7 +449,7 @@ Hold the sensor where it will read the colours (the same height above the surfac
 1. Press the **pulse** button on the row of any colour sensor (the colour sensor, the gesture sensor, the TCS3430 or the HiTechnic colour sensor), or the **Calibrate colour sensors...** button in the Board view's title bar. A panel **Colour calibration** opens beside the editor with one compact row for every colour sensor on the board, in port order; the pulse button scrolls to its own row. The row reads *in the colour calibration panel* while the panel is open.
 2. **Step 1: the white.** Hold a white sheet under every sensor at the robot's height (the gesture sensor: a few cm in front, in the room light, without shading the module) and press **1. Take white** in the **Calibrate all** bar at the top. Each sensor sets its own gain for the sheet (auto exposure), takes the white and stores both for its port, and ticks off *✓ white*. The row says what it picked: *White stored with 4× · 2.4 ms as the port's default. White at 52 %, noise 0.6 %.*
 3. **Step 2: the black.** Put a black card under each sensor at the same height, or take the sheet away (the gesture sensor: cover it completely, a hand or a black card on it), and press **2. Take black**: the black is taken at the white's setting. Each row ticks off *✓ black*, and the bar says how many sensors are calibrated. **Calibrate again** starts over.
-4. The pill at the top of each row reads *calibrated* with the date, and every program uses it from now on. Before you leave, open the row's **Advanced** and check the numbers with the robot on its white (*height*, *ambient*, *noise*: see [the Advanced part](#advanced-reading-the-bars-auto-exposure-and-the-camera-controls)).
+4. The pill at the top of each row reads *calibrated* with the date, and every program uses it from now on. Before you leave, open the row's **Advanced** and check the numbers with the robot on its white (*height*, *ambient*, *noise*: see [the Advanced part](#advanced-bars-exposure-camera-controls)).
 
 ![The colour calibration panel after Calibrate all: "Calibrated: 4 of 4 selected sensors stored the white and the black", then the rows of port 1 (the colour sensor) and port 7 (the gesture sensor), each with its pill reading calibrated and the date, its live colour and bars, and "Black stored at the setting in force"](images/calibration-color-panel.png)
 
@@ -488,7 +490,7 @@ The row reads *calibration is for the gesture sensor - calibrate again* (on a ge
 
 *The pictures come from the browser IDE's simulated board, so the numbers in them are not a board's. Yours depend on the module, the sheet, the height and the light.*
 
-### Advanced: reading the bars, auto exposure and the camera controls
+### Advanced: bars, exposure, camera controls
 
 Each row's **Advanced** (and one at the top of the page) holds how the sensor sees and the controls a camera has; the panel remembers which ones you opened. You need none of it for the quick calibration above.
 
@@ -711,6 +713,8 @@ To **clear** a calibration:
 - in the Board view, right-click the row → **Clear calibration** (**Clear this motor port's calibration...**, **Clear this IMU's calibration...**, **Clear this compass's calibration...**, **Clear this colour sensor's calibration...**);
 - for a colour sensor, also its row's **Clear** (under **Advanced**) in the colour calibration panel, which forgets the stored exposure and gain steps too;
 - in Python, `evn.clear_calibration(port)` for a motor, `imu.clear_calibration()`, `c.clear_calibration()`, `cs.clear_calibration()` for a colour sensor, a gesture sensor, a TCS3430 or a HiTechnic colour sensor, and `tof.clear_calibration()` for a VL53L1X (the sensor's own offset and crosstalk back).
+
+![A calibrated motor row on port 1 and its right-click menu: jog, run and stop the motor, Calibrate this motor (shaft free, ~12 s)..., Clear this motor port's calibration... (highlighted) and Add to data logger](images/calibration-clear-menu.png)
 
 A motor goes back to its model's defaults, an IMU to its factory trim, a compass to the raw field, a colour sensor to its uncalibrated reading. Like storing, clearing is a flash write that waits for every motor to stop.
 

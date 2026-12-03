@@ -1,0 +1,260 @@
+{
+  "format": "evn-course/1",
+  "id": "neighbourhood-delivery-3",
+  "challenge": "neighbourhood-delivery",
+  "level": 3,
+  "version": 2,
+  "module": "G1.2",
+  "title": "Neighbourhood delivery · Level 3: The house the panel draws",
+  "brief": "Three rounds. In each round the panel draws a house, 2 to 8 (the teacher may call one instead); you have 2 minutes to change your program, then it runs 3 times from new starts. Deliver to that house: the robot's middle stopped inside the house's square with the light flashed there. 60 s a run. 50 for the delivery, and then up to 40 for speed (the run's time against par: 1 s per square + 2, so house n's par is n + 2 s); 10 for no wheel on the grass, paid on its own; a delivery to another house scores 0. The score is the mean over all 9 runs; pass: 60 or more and 8 of the 9 delivered. Past house 8 the street ends: the field runs on 1500 mm past it as grass, to a wall, so a number too big drives the robot off the end of the street. The level runs at the Junior speed, 200 mm/s and 90 deg/s (Junior mode's hidden set-up sets it; a Python program sets it with drive_base.settings(straight_speed=200, turn_rate=90)). For now a round's program comes from a Python file: the Junior and blocks editors cannot give a round's program yet.",
+  "field": {
+    "arena": {
+      "size": [
+        4200,
+        900
+      ],
+      "startBox": [
+        60,
+        360,
+        240,
+        540
+      ],
+      "goal": null,
+      "obstacles": [],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150,
+      "areas": [
+        {
+          "name": "post",
+          "rect": [
+            0,
+            300,
+            300,
+            600
+          ],
+          "paint": null
+        },
+        {
+          "name": "house1",
+          "rect": [
+            300,
+            300,
+            600,
+            600
+          ],
+          "paint": null,
+          "group": "houses"
+        },
+        {
+          "name": "house2",
+          "rect": [
+            600,
+            300,
+            900,
+            600
+          ],
+          "paint": null,
+          "group": "houses"
+        },
+        {
+          "name": "house3",
+          "rect": [
+            900,
+            300,
+            1200,
+            600
+          ],
+          "paint": null,
+          "group": "houses"
+        },
+        {
+          "name": "house4",
+          "rect": [
+            1200,
+            300,
+            1500,
+            600
+          ],
+          "paint": null,
+          "group": "houses"
+        },
+        {
+          "name": "house5",
+          "rect": [
+            1500,
+            300,
+            1800,
+            600
+          ],
+          "paint": null,
+          "group": "houses"
+        },
+        {
+          "name": "house6",
+          "rect": [
+            1800,
+            300,
+            2100,
+            600
+          ],
+          "paint": null,
+          "group": "houses"
+        },
+        {
+          "name": "house7",
+          "rect": [
+            2100,
+            300,
+            2400,
+            600
+          ],
+          "paint": null,
+          "group": "houses"
+        },
+        {
+          "name": "house8",
+          "rect": [
+            2400,
+            300,
+            2700,
+            600
+          ],
+          "paint": null,
+          "group": "houses"
+        },
+        {
+          "name": "grassN",
+          "rect": [
+            0,
+            0,
+            2700,
+            300
+          ],
+          "paint": "green",
+          "noGo": true
+        },
+        {
+          "name": "grassS",
+          "rect": [
+            0,
+            600,
+            2700,
+            900
+          ],
+          "paint": "green",
+          "noGo": true
+        },
+        {
+          "name": "grassE",
+          "rect": [
+            2700,
+            0,
+            4200,
+            900
+          ],
+          "paint": "green",
+          "noGo": true
+        }
+      ]
+    },
+    "random": [
+      {
+        "name": "house",
+        "draw": "int-v1",
+        "min": 2,
+        "max": 8
+      }
+    ]
+  },
+  "robot": {
+    "rule": "fixed",
+    "base": "junior"
+  },
+  "start": {
+    "nominal": {
+      "x": 150,
+      "y": 450,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 20,
+      "heading": 2
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 9
+  },
+  "rounds": {
+    "n": 3,
+    "runs": 3,
+    "values": [
+      "house"
+    ],
+    "show": {
+      "house": "number"
+    },
+    "editS": 120,
+    "call": true
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 60,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "noGo": "wheels",
+    "visits": {
+      "targets": [
+        {
+          "group": "houses",
+          "pick": "house",
+          "flash": {
+            "s": 0.9,
+            "mms": 5
+          }
+        },
+        {
+          "group": "houses",
+          "flash": {
+            "s": 0.9,
+            "mms": 5
+          }
+        }
+      ]
+    }
+  },
+  "constants": {},
+  "score": {
+    "run": "if(visited - if(visitTime_1 >= 0, 2, 0) > 0, 0, round(if(visitTime_1 >= 0, 50 + 40 * min(1, (house + 2) / max(time, 0.001)), 0) + if(noGoEntries == 0, 10, 0), 1))",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.points >= 50)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": "score >= 60 & finished >= 0.8 * n",
+  "sources": [
+    {
+      "doc": "docs/curriculum/G01.md",
+      "where": "G1.2 Go and stop, Challenge — Neighbourhood delivery, the level table (level 3: three rounds, a house drawn 2 to 8 or called, 2 minutes, 3 seeded runs; par 1 per square + 2; N = 9, mean >= 60 and at least 8 of 9 finish) and the scoring paragraph"
+    },
+    {
+      "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+      "where": "§14.2 (targets from groups: the picked house, then the whole street; the wrong deliveries are visited - 2 when the picked house is delivered, both targets carrying the same flash), §14.4 (house + 2 as the par), §12.1 (the flash), §11.5 (noGo wheels: the grass)"
+    },
+    {
+      "doc": "docs/session/2026-11-14_w12-heapprobes/g12/P0C2R_DESIGN.md",
+      "where": "§2 the rounds key (n 3, runs 3, house shown as a number, editS 120, call true), §13 the cut (a round program from a blocks editor is not built: challengeHost.ts refuses a blocks panel or a *.evnblocks.py as a round's source)"
+    },
+    {
+      "doc": "docs/OPEN_QUESTIONS.md",
+      "where": "OQ 1530 (a), ruled 2026-11-22: the street's far end opened past house 8 (version 2: the arena 4200 mm long, grassE a no-go grass area from house 8's far edge to the east wall; v1 kept)"
+    }
+  ]
+}

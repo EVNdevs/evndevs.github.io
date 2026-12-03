@@ -1,0 +1,94 @@
+{
+ "format": "evn-course/1",
+ "id": "slip-edge-bias",
+ "challenge": "scenes",
+ "level": 9,
+ "version": 1,
+ "module": "G8.2",
+ "title": "Scene · Slippery strip and a biased gyro",
+ "brief": "As Scene · One wheel on a slippery strip, and the IMU's gyro has a bias of 0.5 deg/s counter-clockwise: standing still, imu.heading() falls by 0.5 degrees each second (30 degrees a minute). Each run scores 100 if the robot touches no wall.",
+ "field": {
+  "arena": {
+   "size": [
+    2600,
+    2600
+   ],
+   "startBox": [
+    200,
+    200,
+    400,
+    400
+   ],
+   "goal": null,
+   "obstacles": [],
+   "areas": [
+    {
+     "name": "strip",
+     "rect": [
+      100,
+      300,
+      1100,
+      500
+     ],
+     "paint": null,
+     "mu": 0.3
+    }
+   ],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 150
+  }
+ },
+ "robot": {
+  "rule": "learner"
+ },
+ "start": {
+  "nominal": {
+   "x": 300,
+   "y": 300,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": null
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 300,
+  "goal": "footprintInside"
+ },
+ "constants": {},
+ "score": {
+  "run": "if(touches == 0, 100, 0)",
+  "summary": "round(sum(r in runs: r.points) / count(r in runs: true), 1)"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G08.md",
+   "where": "G8.2.4's Deepen (a biased gyro, 0.5 deg/s) and G8.2.5 Two headings, one estimate (a gyro with bias and wheels with slip): DIST's imu.bias and friction patch"
+  },
+  {
+   "doc": "vscode-evn-alpha/assets/courses/blind-navigator/level-3.v1.json",
+   "where": "the patches' friction, 0.3 of normal (G8.2's level table, level 3)"
+  },
+  {
+   "doc": "docs/COURSE_CONTENT_DESIGN.md",
+   "where": "§2: a scene is a small arena with pass null; §6: Save truth… on a practice run"
+  }
+ ],
+ "dist": {
+  "imu": {
+   "bias": 0.5,
+   "creep": 0
+  }
+ }
+}

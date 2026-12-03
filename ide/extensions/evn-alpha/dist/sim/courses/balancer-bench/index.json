@@ -1,0 +1,76 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "balancer-bench/level-1.v1.json",
+   "id": "balancer-bench-1",
+   "version": 1,
+   "sha256": "dba3a59e04f8e2e497f26fe6cc3ae75e8c8c2585f238e3e8f472e7d60748b384",
+   "current": true,
+   "title": "Balancer bench · Level 1: The fall stand, released at 3 deg",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "balancer-bench/level-2.v1.json",
+   "id": "balancer-bench-2",
+   "version": 1,
+   "sha256": "ea13b61257cec14cd2e339fb443c32fcaf5ab14332221ea661d363b9d7cd0afe",
+   "current": true,
+   "title": "Balancer bench · Level 2: The fall stand, released at 6 deg",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "balancer-bench/level-3.v1.json",
+   "id": "balancer-bench-3",
+   "version": 1,
+   "sha256": "c36fa0b9d05aac44f858b4b80edd5c02cdb766b7eed8b641e368c6a800a6f4c4",
+   "current": true,
+   "title": "Balancer bench · Level 3: The fall stand, released at 10 deg",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "balancer-bench/level-4.v1.json",
+   "id": "balancer-bench-4",
+   "version": 1,
+   "sha256": "5117b6ce65f02b0fb6c46f625705e12bfc5a8c8465122e3a0dfa6e61a16c77ae",
+   "current": true,
+   "title": "Balancer bench · Level 4: Held still at 10 deg",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "balancer-bench/level-5.v1.json",
+   "id": "balancer-bench-5",
+   "version": 1,
+   "sha256": "67761304a53b14c79ecc79dec80ee4c0b9659318f0bd0f9e00424255a666fe58",
+   "current": true,
+   "title": "Balancer bench · Level 5: Held, tilted and shaken",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  }
+ ]
+}

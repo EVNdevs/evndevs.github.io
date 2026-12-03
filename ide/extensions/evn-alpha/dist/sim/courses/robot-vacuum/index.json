@@ -14,6 +14,32 @@
     "default": 5,
     "fixed": 5
    }
+  },
+  {
+   "file": "robot-vacuum/level-2.v1.json",
+   "id": "robot-vacuum-2",
+   "version": 1,
+   "sha256": "085b729c45ec7e8c834d6f832e16e5636c3700d42e60c95ace36a616520a2142",
+   "current": true,
+   "title": "Robot vacuum · Level 2: The sofa",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "robot-vacuum/level-3.v1.json",
+   "id": "robot-vacuum-3",
+   "version": 1,
+   "sha256": "f15aa2ac31091856f95c6c1b751ee8ec160afcf912e21bb54915bd6867475067",
+   "current": true,
+   "title": "Robot vacuum · Level 3: The sofa and the chair",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
   }
  ]
 }

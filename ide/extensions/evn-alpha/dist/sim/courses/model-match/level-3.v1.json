@@ -1,0 +1,138 @@
+{
+  "format": "evn-course/1",
+  "id": "model-match-3",
+  "challenge": "model-match",
+  "level": 3,
+  "version": 1,
+  "module": "G9.1",
+  "title": "Model match · Level 3: The robot's drive",
+  "brief": "Predict the class robot driving: both wheels dc(d) together on the flat floor, from rest, carrying a payload. The course sets line 1 to `d = <duty>`, drawn 30 to 80 % per run, and writes the payload's mass in g (0 to 400, by 10, drawn per run, on the robot from the start) to the flash file payload.json. Before the step, write your model's 751 predictions of the wheels' mean speed, (left.speed() + right.speed()) / 2 with left = Motor(1, Direction.COUNTERCLOCKWISE) and right = Motor(2), in deg/s, for t = 0, 0.002, ..., 1.5 s, to the flash file predict.txt (numbers separated by blanks, commas or new lines), and one number, your predicted robot.distance() at 1.5 s in mm, to distance.txt; then call left.dc(d); right.dc(d) in one line, nothing between them, and hold both, the program still running (a wait past the window): the run ends 1.5 s after the step. The course reads that mean speed every 2 ms from the step (t = 0 is the reading before the duty acts) to 1.5 s, both included, and the distance a DriveBase(left, right, 62.4, 178) reset at the step reads at 1.5 s. Speed NRMSE = rms(prediction - reading) / y_ss, y_ss the mean of the last 50 ms, both ends (26 readings); the distance's error = |prediction - distance| / distance. A run scores the mean of 100 x clamp(1 - NRMSE / 0.15, 0, 1) and 100 x clamp(1 - error / 0.15, 0, 1) (the second 0 with no distance written), and 0 when the step is not dc(d) on both wheels held to the end, when a built-in move ran on ports 1-2, or when another motor (ports 3, 4) drew energy. Ten runs; pass: a mean of 60 or more and 8 runs with both predictions written. Practice until COURSE and DIST ship. Par: the reference model's mean score on seed 0, 99.3 (mean speed NRMSE 0.13 %, mean distance error 0.08 %).",
+  "field": {
+    "arena": {
+      "size": [
+        2400,
+        600
+      ],
+      "startBox": [
+        150,
+        200,
+        450,
+        400
+      ],
+      "goal": null,
+      "obstacles": [],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    },
+    "random": [
+      {
+        "name": "d",
+        "draw": "uniform-v1",
+        "min": 30,
+        "max": 80,
+        "step": 1
+      },
+      {
+        "name": "pl",
+        "draw": "uniform-v1",
+        "min": 0,
+        "max": 400,
+        "step": 10
+      }
+    ]
+  },
+  "robot": {
+    "rule": "fixed"
+  },
+  "start": {
+    "nominal": {
+      "x": 300,
+      "y": 300,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 0,
+      "heading": 0
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "dist": {
+    "events": [
+      {
+        "at": 0,
+        "kind": "mass",
+        "massG": {
+          "$": "pl"
+        }
+      }
+    ]
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 4,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "end": "window",
+    "step": {
+      "port": "drive",
+      "windowS": 1.5,
+      "everyMs": 2,
+      "predict": "predict.txt",
+      "ySs": {
+        "lastMs": 50
+      },
+      "distance": "distance.txt"
+    },
+    "program": {
+      "noMove": [
+        1,
+        2
+      ]
+    },
+    "energy": [
+      3,
+      4
+    ]
+  },
+  "reveal": {
+    "line": {
+      "value": "d",
+      "as": "d"
+    },
+    "file": {
+      "name": "payload.json",
+      "values": [
+        "pl"
+      ]
+    }
+  },
+  "constants": {},
+  "score": {
+    "run": "if(predicted & stepped & stepHeld & stepDuty == d & moveTicks == 0 & energy_3 == 0 & energy_4 == 0, (100 * clamp(1 - nrmse / 0.15, 0, 1) + if(distPredicted, 100 * clamp(1 - distErr / 0.15, 0, 1), 0)) / 2, 0)",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.predicted & r.distPredicted)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": null,
+  "sources": [
+    {
+      "doc": "docs/curriculum/G09.md",
+      "where": "G9.1 Challenge — Model match, the level table (level 3) and the NRMSE paragraph"
+    },
+    {
+      "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+      "where": "§19.17 (OQ 1050 (a): kernel.step's drive step, the payload a dist mass event of a drawn and told mass), §19.3, §19.13 (the step, its alignment) (practice only - `pass: null` until the parts its brief names ship, as levels 1-2)"
+    }
+  ]
+}

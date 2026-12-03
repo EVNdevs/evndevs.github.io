@@ -1,0 +1,143 @@
+{
+ "format": "evn-course/1",
+ "id": "arm-bench-3",
+ "challenge": "arm-bench",
+ "level": 3,
+ "version": 1,
+ "module": "G9.2",
+ "title": "Arm bench · Level 3: The bare arm, a noisy angle",
+ "brief": "The lesson arm bench of G9.2 (a rig, not the class robot): an EV3 Large on port 3 through 12:36 (arm = Motor(3, gears=[12, 36]): whole arm degrees; Motor(3) without gears reads the motor shaft, 3 motor degrees an arm degree), a 150 mm arm, 100 g at its tip, hanging at rest at the Run (call arm.reset_angle(-90): the arm's angle from horizontal, -90 hanging, +90 straight up). It is the Arm position shoot-out's bench for a plain Run: the same motor, gear, arm and tip, with no end stops (the shoot-out's bench stops the arm at -120 and +120 deg). Drive it with dc(); the run is not scored. The angle the program reads carries the encoder's jitter of the shoot-out's level 3 (one count, 720 per motor turn: 0.5 deg at the motor, about 0.17 deg at the arm).",
+ "field": {
+  "random": [],
+  "arena": {
+   "size": [
+    1000,
+    600
+   ],
+   "startBox": [
+    100,
+    200,
+    400,
+    400
+   ],
+   "goal": null,
+   "obstacles": [],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 150
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "rig": {
+   "format": "evn-rig/1",
+   "name": "arm-bench-body-100g",
+   "version": 1,
+   "base": "floor",
+   "bodies": [
+    {
+     "name": "payload",
+     "shape": {
+      "cylinder": {
+       "d": 20,
+       "w": 50
+      }
+     },
+     "massG": 100,
+     "at": [
+      0,
+      0,
+      200
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "kind": "hinge",
+     "a": "world",
+     "b": "payload",
+     "at": [
+      0,
+      0,
+      350
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motor": {
+      "port": 3,
+      "model": "EV3 Large",
+      "gear": 3
+     }
+    }
+   ],
+   "sensors": [
+    {
+     "kind": "encoder",
+     "port": 3
+    }
+   ]
+  }
+ },
+ "start": {
+  "nominal": {
+   "x": 250,
+   "y": 300,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 10
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 60,
+  "goal": "footprintInside",
+  "end": "afterProgram",
+  "still": {
+   "s": 1,
+   "dps": 5,
+   "mms": 3
+  },
+  "final": "runEnd"
+ },
+ "constants": {},
+ "score": {
+  "run": "0",
+  "summary": "0"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G09.md",
+   "where": "G9.2 PID, properly: the Robot line (the arm bench, the lesson bench for a plain Run), the lessons' Sim lines"
+  },
+  {
+   "doc": "vscode-evn-alpha/assets/courses/arm-shootout/level-1.v2.json",
+   "where": "the shoot-out's arm-bench shaft rig this bench copies (EV3 Large 12:36, 150 mm, 100 g tip; 300 g at level 2)"
+  },
+  {
+   "doc": "vscode-evn-alpha/src/sim/engine/rig.ts",
+   "where": "validateBodyRig: a hinge from the world with a motor on it (the pendulum's form), gear 3 = 36 / 12"
+  }
+ ],
+ "dist": {
+  "sensors": [
+   {
+    "device": "encoder:3",
+    "countsPerRev": 720,
+    "jitter": 1
+   }
+  ]
+ }
+}

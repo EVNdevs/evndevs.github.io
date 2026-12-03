@@ -1,0 +1,103 @@
+{
+  "format": "evn-course/1",
+  "id": "green-mark",
+  "challenge": "scenes",
+  "level": 13,
+  "version": 1,
+  "module": "G2.3",
+  "title": "Scene · A thin green mark",
+  "brief": "A white floor 1800 x 600 mm. The colour robot starts at a fixed place, its middle 300 mm from the west wall, facing east, its eye 40 mm ahead of its middle, 10 mm up. Ahead of it lie two thin marks across its way, each 25 mm wide and 300 mm long: a green one 410 mm ahead of the eye (x 750 to 775 mm) and a red one 1010 mm ahead (x 1350 to 1375 mm). Each run scores 100 if the robot touches no wall.",
+  "field": {
+    "arena": {
+      "size": [
+        1800,
+        600
+      ],
+      "startBox": [
+        150,
+        150,
+        450,
+        450
+      ],
+      "startPaint": false,
+      "goal": null,
+      "obstacles": [],
+      "areas": [
+        {
+          "name": "green",
+          "rect": [
+            750,
+            150,
+            775,
+            450
+          ],
+          "paint": "green"
+        },
+        {
+          "name": "red",
+          "rect": [
+            1350,
+            150,
+            1375,
+            450
+          ],
+          "paint": "red"
+        }
+      ],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    }
+  },
+  "robot": {
+    "rule": "fixed",
+    "base": "colour"
+  },
+  "start": {
+    "nominal": {
+      "x": 300,
+      "y": 300,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 0,
+      "heading": 0
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": null
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 120,
+    "goal": "footprintInside"
+  },
+  "constants": {},
+  "score": {
+    "run": "if(touches == 0, 100, 0)",
+    "summary": "round(sum(r in runs: r.points) / count(r in runs: true), 1)"
+  },
+  "pass": null,
+  "sources": [
+    {
+      "doc": "docs/curriculum/G02.md",
+      "where": "G2.3.3 A little circle, Core 30-40: drive slowly over the green marker (25 mm), then at a fast speed; bug hunt 1, sees red in place of sees green"
+    },
+    {
+      "doc": "docs/OPEN_QUESTIONS.md",
+      "where": "OQ 1582 (a), ruled 2026-11-22: a content map with a 25 mm green strip and a red one ahead of a fixed start on the colour robot's path"
+    },
+    {
+      "doc": "vscode-evn-alpha/assets/courses/robots/colour.json",
+      "where": "the colour robot: one colour sensor on I2C 1, 40 mm ahead of the axle on the centre line, 10 mm up"
+    },
+    {
+      "doc": "docs/COURSE_CONTENT_DESIGN.md",
+      "where": "§2: a scene is a small arena with pass null"
+    }
+  ]
+}

@@ -16,12 +16,64 @@
    }
   },
   {
+   "file": "ship-navigator/level-2.v1.json",
+   "id": "ship-navigator-2",
+   "version": 1,
+   "sha256": "cfe7396de7398e41a81604de84621f64cdf2a6a0614e17492efd36533426b5d6",
+   "current": true,
+   "title": "Ship navigator · Level 2: The crosswind current",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
    "file": "ship-navigator/level-3.v1.json",
    "id": "ship-navigator-3",
    "version": 1,
    "sha256": "aa86a32a1793f4613170d215d2dec5376915e8ee734be1dd9ffba9f36dac643c",
    "current": true,
    "title": "Ship navigator · Level 3: Five buoys",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "ship-navigator/level-4.v1.json",
+   "id": "ship-navigator-4",
+   "version": 1,
+   "sha256": "faa64d875ec0782b6930c684bc10ea65b8da4a1f0655af42590ecc5b3ec4d68a",
+   "current": true,
+   "title": "Ship navigator · Level 4: A gentle current (practice)",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "ship-navigator/level-5.v1.json",
+   "id": "ship-navigator-5",
+   "version": 1,
+   "sha256": "2cebfb13dbfd331a747ca7681b1bce537ccda7042e870d2479dc4e9dbc5d9502",
+   "current": true,
+   "title": "Ship navigator · Level 5: A strong current (practice)",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "ship-navigator/level-6.v1.json",
+   "id": "ship-navigator-6",
+   "version": 1,
+   "sha256": "6e1638ca76cabf954f742cdc73b28095629b58b22beebe245cbb89fed22a0135",
+   "current": true,
+   "title": "Ship navigator · Level 6: A creeping gyro (practice)",
    "limit": 60,
    "runs": {
     "default": 5,

@@ -40,6 +40,19 @@
     "default": 5,
     "fixed": 5
    }
+  },
+  {
+   "file": "mini-mission/level-4.v1.json",
+   "id": "mini-mission-4",
+   "version": 1,
+   "sha256": "4b8e0fa518b3e11881ece0af714b7aa72de7d52791f56ccc7931b8fe957878c1",
+   "current": true,
+   "title": "Mini mission · Level 4: Blue cube moved (level 1 practice)",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
   }
  ]
 }

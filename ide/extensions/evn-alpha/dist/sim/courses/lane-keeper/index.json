@@ -20,7 +20,7 @@
    "id": "lane-keeper-1",
    "version": 2,
    "sha256": "57ed90da2101b64b0e97619855068c525cdb4d1b56e7cc7044a0fae9caa5eb68",
-   "current": true,
+   "current": false,
    "title": "Lane keeper · Level 1: Two laps",
    "limit": 90,
    "runs": {
@@ -29,11 +29,25 @@
    }
   },
   {
+   "file": "lane-keeper/level-1.v3.json",
+   "id": "lane-keeper-1",
+   "version": 3,
+   "sha256": "5f5b3312225860cb72f855b05dbf5d44516e5cd8e9a89cb09dfa87be9849da2b",
+   "current": true,
+   "title": "Lane keeper · Level 1: Two laps",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
    "file": "lane-keeper/level-2.v1.json",
    "id": "lane-keeper-2",
    "version": 1,
    "sha256": "ef6151204988f02ba317606c3174a7991c67e9b33a1b73d785af305783b89226",
-   "current": true,
+   "current": false,
    "title": "Lane keeper · Level 2: Cones",
    "limit": 90,
    "runs": {
@@ -42,17 +56,45 @@
    }
   },
   {
+   "file": "lane-keeper/level-2.v2.json",
+   "id": "lane-keeper-2",
+   "version": 2,
+   "sha256": "c783d7ee827f31617289a0b035baad6e09758490711e8478931a8748b11c9428",
+   "current": true,
+   "title": "Lane keeper · Level 2: Cones",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
    "file": "lane-keeper/level-3.v1.json",
    "id": "lane-keeper-3",
    "version": 1,
    "sha256": "d8ae1e53e7d8ed854de2f0cf74d85ce70e75602e66cf077e66c4cc5fd4749682",
-   "current": true,
+   "current": false,
    "title": "Lane keeper · Level 3: An unseen track",
    "limit": 90,
    "runs": {
     "default": 5,
     "fixed": 10
    }
+  },
+  {
+   "file": "lane-keeper/level-3.v2.json",
+   "id": "lane-keeper-3",
+   "version": 2,
+   "sha256": "0dcc012ae33195422ed6bf7bd4fdf358c96cd5a29c9ab68399c814a30bcab48e",
+   "current": true,
+   "title": "Lane keeper · Level 3: An unseen track",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
   }
  ]
 }

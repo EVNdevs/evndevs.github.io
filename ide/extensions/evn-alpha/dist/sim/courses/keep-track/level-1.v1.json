@@ -1,0 +1,283 @@
+{
+  "format": "evn-course/1",
+  "id": "keep-track-1",
+  "challenge": "keep-track",
+  "level": 1,
+  "version": 1,
+  "module": "G11.3",
+  "title": "Keep track · Level 1: Odometry and gyro on a slippery patch",
+  "brief": "Keep track of the robot for 60 s while it drives a tour, and say how sure you are. Line 1 is legs = [(x, y), ...]: a scored run fills it in; a practice run does not, so write seed 0's there yourself: legs = [(1700, 600), (2000, 1200), (900, 1000), (1500, 1100), (300, 1300)]. The robot starts at (400, 900) facing +x (the class robot: EV3 Medium motors on ports 1 (left, mirrored) and 2, 62.4 mm wheels, axle track 178 mm, the IMU on I2C 8). The tour: the figure-of-eight through (800, 500), (1200, 900), (1600, 1300), (2000, 900), (1600, 500), (1200, 900), (800, 1300) and back to (400, 900), in that order, then each of the five legs, in any order; a point counts within 250 mm. A slippery 350 x 350 mm patch, not shown, lies across the eight near its crossing (1200, 900), a new place each run. Report the estimate x_mm, y_mm, th_rad (the arena's frame, counter-clockwise) and its covariance Pxx, Pxy, Pxth, Pyy, Pyth, Pthth (mm^2, mm^2, mm rad, mm^2, mm rad, rad^2): print each row as EST,x,y,th,Pxx,Pxy,Pxth,Pyy,Pyth,Pthth (its time is when it is printed), or write track.csv (t_ms first) after the motors stop; one route, not both; at most 20000 rows. The rows must cover the run from 1 s to 61 s, never more than 100 ms apart. A printed line ALARM,<word> is an alarm: at this level nothing fails, so a run with any alarm does not finish. A run ends when the program ends, or at 65 s. A run finishes with the whole tour driven, the window covered and every P positive definite; it scores (5 x accuracy + 2 x consistency) / 7, accuracy 100 x (1 - RMS / 120 mm) (at least 0), consistency the % of rows whose NEES (e^T P^-1 e, e the row's error in mm, mm and rad at its time) is in [0.216, 9.35]. Practice for now (OQ 798): no pass until the simulator gives the level a real robot's unavoidable errors; the record's pass is a mean of at least 60 over 10 runs, with 8 of 10 finished. Par: 60 mm.",
+  "field": {
+    "random": [
+      {
+        "name": "legs",
+        "draw": "points-v1",
+        "n": 5,
+        "box": [
+          300,
+          300,
+          2100,
+          1500
+        ],
+        "grid": 100,
+        "gap": 400,
+        "legs": "any",
+        "from": [
+          400,
+          900
+        ]
+      },
+      {
+        "name": "patch",
+        "draw": "points-v1",
+        "n": 1,
+        "box": [
+          1000,
+          700,
+          1400,
+          1100
+        ],
+        "grid": 100,
+        "gap": 100,
+        "legs": "any",
+        "from": [
+          400,
+          900
+        ]
+      }
+    ],
+    "arena": {
+      "size": [
+        2400,
+        1800
+      ],
+      "startBox": [
+        300,
+        800,
+        500,
+        1000
+      ],
+      "goal": null,
+      "obstacles": [],
+      "areas": [
+        {
+          "name": "e1",
+          "group": "eight",
+          "circle": [
+            800,
+            500,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e2",
+          "group": "eight",
+          "circle": [
+            1200,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e3",
+          "group": "eight",
+          "circle": [
+            1600,
+            1300,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e4",
+          "group": "eight",
+          "circle": [
+            2000,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e5",
+          "group": "eight",
+          "circle": [
+            1600,
+            500,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e6",
+          "group": "eight",
+          "circle": [
+            1200,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e7",
+          "group": "eight",
+          "circle": [
+            800,
+            1300,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e8",
+          "group": "eight",
+          "circle": [
+            400,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "group": "leg",
+          "from": "legs",
+          "circle": 250,
+          "paint": null
+        },
+        {
+          "group": "slick",
+          "from": "patch",
+          "rect": [
+            -175,
+            -175,
+            175,
+            175
+          ],
+          "paint": null,
+          "mu": 0.2
+        }
+      ],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    }
+  },
+  "robot": {
+    "rule": "fixed",
+    "base": "odometry-imu8"
+  },
+  "start": {
+    "nominal": {
+      "x": 400,
+      "y": 900,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 0,
+      "heading": 0
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 65,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "visits": {
+      "targets": [
+        {
+          "group": "eight"
+        },
+        {
+          "group": "leg"
+        }
+      ]
+    },
+    "report": {
+      "kind": "series",
+      "routes": [
+        "file",
+        "stream"
+      ],
+      "file": "track.csv",
+      "prefix": "EST",
+      "columns": [
+        "t_ms",
+        "x_mm",
+        "y_mm",
+        "th_rad",
+        "Pxx",
+        "Pxy",
+        "Pxth",
+        "Pyy",
+        "Pyth",
+        "Pthth"
+      ],
+      "frame": "arena",
+      "align": "hold",
+      "fromMs": 1000,
+      "to": 61000,
+      "cover": {
+        "gapMs": 100,
+        "ends": "gap"
+      },
+      "rms": [
+        "xy",
+        "th"
+      ],
+      "nees": {
+        "band": [
+          0.216,
+          9.35
+        ]
+      },
+      "alarms": {
+        "prefix": "ALARM",
+        "withinMs": 1000,
+        "failures": {
+          "gyro": {
+            "kind": "freeze",
+            "device": "imu:8/gyro"
+          }
+        }
+      },
+      "maxRows": 20000
+    }
+  },
+  "constants": {
+    "k": 13,
+    "eight": 8,
+    "par": 60
+  },
+  "reveal": {
+    "line": {
+      "value": "legs",
+      "as": "legs"
+    }
+  },
+  "score": {
+    "run": "if(repCovered & repPd & !alarmEarly & visitedInOrder >= eight & visited == k, round((5 * 100 * clamp(1 - repRms_xy / (2 * par), 0, 1) + 2 * repNees) / 7, 1), 0)",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.repCovered & r.repPd & !r.alarmEarly & r.visitedInOrder >= eight & r.visited == k)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": null,
+  "sources": [
+    {
+      "doc": "docs/curriculum/G11.md",
+      "where": "G11.3 The challenge - Keep track, level 1"
+    }
+  ]
+}

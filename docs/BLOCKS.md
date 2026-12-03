@@ -133,7 +133,7 @@ Here `then` is *hold* (default), *coast*, *brake*, *keep running* (`Stop.NONE`) 
 
 Unticked, `wait` adds `wait=False`: the move continues while the program goes on. Use it to move two motors together, then **wait until motor is done**.
 
-### Robot (a drive base: two wheel motors driven together)
+### Robot (a drive base)
 
 ![The Robot category: drive straight, turn robot, drive an arc, drive at speed, start moving with steering, stop the robot, robot speed and acceleration, reset, set up robot on the standard robot (left motor 4, right 3, 62.4 mm wheels 170 mm apart) with "set up motor 4 counterclockwise" under it, robot follows its gyro](images/blocks/blocks-robot.png)
 
@@ -317,7 +317,7 @@ Files live in the board's 11 MB flash file system and stay after a power cycle (
 
 `examples/21_files/` has a minimal and a complete program.
 
-### Sensors (the EVN Standard Peripherals you read)
+### Sensors (Standard Peripherals)
 
 Each sensor has its own sub-category under *Sensors*. Ports are the numbers printed on the board: **I2C 1 to 16**. The calibration blocks here (colour sensor, compass, IMU) and under *Advanced* (motor) store the same calibration as the Board view's buttons; [Calibrating your robot](CALIBRATION.md) says when and how to calibrate each part.
 
@@ -757,7 +757,7 @@ The same holds for a serial port a UART or Bluetooth block uses (`UART(1, 9600)`
 
 </details>
 
-### Helper functions at the top of the program
+### Helper functions
 
 Some blocks need a few lines Python does not have built in; the program gets them at its top when a block needs them:
 

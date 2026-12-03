@@ -2,7 +2,7 @@
 
 The *Board* view shows what the board is doing right now, and lets you drive every port without writing a program.
 
-![The Board and Console views, live: the console connected, firmware and battery, the four motor ports with their models and calibration, and a line typed into the command line with its answer](images/getting-started-board-live.png)
+![The Board and Console views, live on the EVN simulator (no board needed): the console connected, firmware and battery, the four motor ports with their models and calibration, and a line typed into the command line with its answer](images/getting-started-board-live.png)
 
 ## Where it is
 
@@ -149,6 +149,6 @@ This is not the board's REPL. The REPL is the **REPL** button and the terminal i
 
 While a device is read live (**Read this device live...**), a small chart of it appears above the prompt. It shows about the last minute, one line for each number the reading gives (up to four), the scale on the right and the latest value in the header: `port 5 · lux · 123.4`. It is a quick way to see whether a sensor is steady, drifting or noisy.
 
-![The Console view under the Board tree with the strip chart of a live read: "port 5 · distance" with the latest value, about a minute of readings and the scale at the right edge](images/console-chart.png)
+![The Console view under the Board tree, on the EVN simulator, with the strip chart of a live read: "port 5 · distance" with the latest value, a few seconds of readings and the scale at the right edge](images/console-chart.png)
 
 The chart goes when you stop the reading. If the sensor starts raising errors, the curve stands still and the header turns red. A reading that is not a number or a short list of them (`hsv`, which is a dict) has no chart. The charts cost the board nothing extra: they use the telemetry the rows already get.

@@ -1,0 +1,115 @@
+{
+ "format": "evn-course/1",
+ "id": "maze-a",
+ "challenge": "scenes",
+ "level": 10,
+ "version": 1,
+ "module": "G8.3",
+ "title": "Scene · Maze A",
+ "brief": "G8.3's maze A on real walls: four by four 280 mm cells (268 mm clear), 12 mm walls 100 high, a perfect maze (one way between any two cells), the exit (3, 3) in the north-east corner. The robot starts in cell (0, 0), the south-west corner, facing north. Each run scores 100 if the robot never touches a wall and 0 if it does; the score is the mean of the runs.",
+ "field": {
+  "arena": {
+   "size": [
+    1108,
+    1108
+   ],
+   "startBox": [
+    0,
+    0,
+    268,
+    268
+   ],
+   "goal": null,
+   "obstacles": [
+    {
+     "x": 274,
+     "y": 280,
+     "w": 12,
+     "d": 560,
+     "color": "#ffffff"
+    },
+    {
+     "x": 554,
+     "y": 554,
+     "w": 12,
+     "d": 572,
+     "color": "#ffffff"
+    },
+    {
+     "x": 834,
+     "y": 828,
+     "w": 12,
+     "d": 560,
+     "color": "#ffffff"
+    },
+    {
+     "x": 694,
+     "y": 274,
+     "w": 292,
+     "d": 12,
+     "color": "#ffffff"
+    },
+    {
+     "x": 414,
+     "y": 554,
+     "w": 292,
+     "d": 12,
+     "color": "#ffffff"
+    },
+    {
+     "x": 140,
+     "y": 834,
+     "w": 280,
+     "d": 12,
+     "color": "#ffffff"
+    }
+   ],
+   "areas": [],
+   "wallH": 100,
+   "wallT": 12,
+   "obstacleH": 100
+  }
+ },
+ "robot": {
+  "rule": "learner"
+ },
+ "start": {
+  "nominal": {
+   "x": 134,
+   "y": 134,
+   "heading": 90
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": null
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 300,
+  "goal": "footprintInside"
+ },
+ "constants": {},
+ "score": {
+  "run": "if(touches == 0, 100, 0)",
+  "summary": "round(sum(r in runs: r.points) / count(r in runs: true), 1)"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G08.md",
+   "where": "G8.3.1's maze A (perfect, the exit (3, 3)), which lessons 3, 4, 5 and 8 drive"
+  },
+  {
+   "doc": "vscode-evn-alpha/assets/courses/scenes/level-2.v1.json",
+   "where": "maze-island's walls: 280 mm cells, 12 mm walls 100 high, the outer walls the arena's (docs/session/2026-11-21_s1121c/cur-g8283/maze_scene.py rebuilds its blocks from maze B)"
+  }
+ ]
+}

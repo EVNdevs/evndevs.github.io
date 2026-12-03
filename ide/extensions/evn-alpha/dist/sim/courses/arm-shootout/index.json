@@ -13,7 +13,8 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "arm-shootout/level-1.v2.json",
@@ -26,7 +27,8 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "arm-shootout/level-2.v1.json",
@@ -39,7 +41,8 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "arm-shootout/level-2.v2.json",
@@ -52,7 +55,8 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "arm-shootout/level-3.v1.json",
@@ -65,7 +69,8 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   },
   {
    "file": "arm-shootout/level-3.v2.json",
@@ -78,7 +83,8 @@
    "runs": {
     "default": 5,
     "fixed": 10
-   }
+   },
+   "ownRobot": true
   }
  ]
 }

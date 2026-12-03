@@ -33,6 +33,19 @@
    "id": "shape-artist-3",
    "version": 1,
    "sha256": "1a0b5abd832f554104573f485130e52a6d7da4b671b708922c87484655233de4",
+   "current": false,
+   "title": "Shape artist · Level 3: A star on a mystery robot",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "shape-artist/level-3.v2.json",
+   "id": "shape-artist-3",
+   "version": 2,
+   "sha256": "0ae7b469c616b2557bdaa1afbddfb9f86dc5a761179013077ea4084f025befce",
    "current": true,
    "title": "Shape artist · Level 3: A star on a mystery robot",
    "limit": 60,

@@ -1,0 +1,106 @@
+{
+  "format": "evn-course/1",
+  "id": "shape-artist-3",
+  "challenge": "shape-artist",
+  "level": 3,
+  "version": 2,
+  "module": "G4.1",
+  "title": "Shape artist · Level 3: A star on a mystery robot",
+  "brief": "The class robot starts in the middle of an empty 2400 x 2400 mm floor facing +x (starts vary 20 mm and 5 degrees); the level fixes the robot: a mystery robot, the class robot with its axle track drawn between 172 and 186 mm and not shown (not necessarily the class robot's 178 mm; the wheels cannot count it). Calibrate first: it runs your program once on a new mystery robot and shows how far the robot really turned (a ten-turn test: turn robot 3600, then the track is your set-up's track x 3600 / the turn shown). It is not scored and not for sealing. Your next Run challenge meets that same robot, from new starts; after that Run, Calibrate again for the next attempt (a Run without a calibration meets a new robot). The pen is the middle of the axle. The run ends when the program ends, or at 60 s. Draw a five-point star of 500 mm lines (turns of 144 degrees). The closing error is the distance from where the pen starts to where it ends. 50 points for drawing every side without touching a wall (the pen travels 90 % of the perimeter and the trail encloses 80 % of the star's area, its inner pentagon counted twice), plus 40 for the close (all 40 at a closing error of 10 mm or less, 40 x 10 / error above), plus 10 for ending within 2 degrees of the start heading. A run that does not draw every side scores 0. Pass: mean 60 or more over 5 runs, 4 of them finishing (every side drawn, no wall touched), as level 1. Par error: 10 mm.",
+  "field": {
+    "arena": {
+      "size": [
+        2400,
+        2400
+      ],
+      "startBox": [
+        1050,
+        1050,
+        1350,
+        1350
+      ],
+      "goal": null,
+      "obstacles": [],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    }
+  },
+  "robot": {
+    "rule": "fixed",
+    "set": {
+      "axleTrack": 179
+    },
+    "draw": {
+      "axleTrack": {
+        "d": 7
+      }
+    },
+    "drawPer": "job"
+  },
+  "start": {
+    "nominal": {
+      "x": 1200,
+      "y": 1200,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 20,
+      "heading": 5
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 5
+  },
+  "calibrate": {
+    "runs": 1,
+    "show": [
+      "trailTurned"
+    ]
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 60,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "trail": {
+      "pieces": 1,
+      "turned": true
+    }
+  },
+  "constants": {
+    "perim": 2500,
+    "area1": 101537,
+    "parErr": 10,
+    "headDeg": 2
+  },
+  "score": {
+    "run": "if(trailLength >= 0.9 * perim & pieceArea_1 >= 0.8 * area1, let e = pieceClose_1 in round(if(touches == 0, 50, 0) + if(e <= parErr, 40, 40 * parErr / e) + if(abs(wrap180(endHeading - startHeading)) <= headDeg, 10, 0), 1), 0)",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.trailLength >= 0.9 * perim & r.pieceArea_1 >= 0.8 * area1 & r.touches == 0)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": "score >= 60 & finished >= 0.8 * n",
+  "sources": [
+    {
+      "doc": "docs/curriculum/G04.md",
+      "where": "G4.1 Shape artist, the challenge paragraph, the level table (level 3) and *The mystery robot (level 3)*"
+    },
+    {
+      "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+      "where": "§13.7 (calibrate: the calibration run, OQ 1220 (b)), §18 (kernel.trail, P0c-4; §18.7 trailTurned), §10 (runEnd), §13 (the fixed robot, its drawn axle track, one robot a job), §4.2 item 7"
+    },
+    {
+      "doc": "docs/session/2026-11-22_s1122d/eng-g41cal/DESIGN.md",
+      "where": "the calibration run and v2 (lane eng-g41cal)"
+    }
+  ]
+}

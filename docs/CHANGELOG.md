@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.2.79 (2026-11-25)
+
+### Junior mode
+- **Junior mode, a page for G1 and G2 pairs.** In the offline lessons, a picture-block lesson has **Open in Junior
+  mode**: the page fills the window with the pair's program of picture blocks, the robot, and two big buttons, Run and
+  Stop. VS Code's side bars and bottom panel close, and the keys that would open them are kept from the children.
+  *EVN: Open a lesson in Junior mode* opens a lesson already opened on this computer again.
+- **Everything a child must not change is behind the teacher's gear.** Hold the gear for three seconds and type a
+  four-digit PIN, chosen on each computer the first time; five wrong PINs lock the pad for a minute, and *EVN: Reset the
+  Junior teacher PIN* clears a forgotten one. The Teacher pane sets up the pairs: each pair is a picture (24 to choose
+  from) and the names the teacher types, so no child types a name. Each pair taps its picture and gets its own program,
+  kept at once on the computer; the lesson's own file is never changed.
+- **Captions are always on, and every block reads itself aloud on a tap.** A speaker sits at the front of each block in
+  the program, on the step card and on the caption. Speech uses only a voice installed on the computer; with none, the
+  speakers are crossed out and the captions stay. One-switch users can work the page by switch scan.
+- **A lesson's files are one-tap cards.** A lesson can open on the pair's own empty program, with its starter programs
+  as cards in the top bar (*Your own program*, *Program 1*, ...): a tap opens that file for the pair and leaves their own
+  program as it was. Save asks for a pair first, with an "Ask your teacher" note.
+- **Rounds on the Junior page.** Level 3 of *Neighbourhood delivery* and *Perfect parking* now runs on the Junior page
+  as three rounds of three runs, with two minutes to change the program between rounds.
+- **Lesson checks read picture-block programs**: how many of a kind of block the program has, how many times they ran,
+  and the light's flashes, where the robot stood for each. A Python program, or an empty one, fails such a check.
+- Grade 2 gets five more picture blocks, among them *set LED to* with a slot for a sensor's reading.
+
+### Course and challenges
+- **Ten new challenges in the Course list**, their levels scored with a pass rule unless named as practice below:
+  - *Ball rescue* (G3.4): bring one ball, then two, from the pick-up box to the home zone; faster scores more.
+  - *Warehouse picker* (G5.4): fetch the red crate to the home bay; then fetch crates in the order on a slip your
+    program is given; then read the slip off the floor's coloured squares, with one aisle blocked.
+  - *Digital twin* (G11.1): predict where the class robot goes on a scripted drive, then with a payload you are not
+    told, then for a robot you are not shown, from its own log alone.
+  - *See the unseen* (G11.2): find the flywheel's speed, a hidden weight and a changing load from the shaft's angle
+    alone.
+  - *Keep track* (G11.3, practice): keep track of the robot on a 60 s tour and say how sure you are: odometry and gyro
+    on a slippery patch, landmark fixes from the camera, then a sensor that fails. Level 1 has the small errors a real
+    robot cannot avoid, an uneven mat among them.
+  - *Sort by sight* (G12.2): push thirty cubes, cylinders and balls into the bin of their shape, under the training
+    light, a light no training frame showed, then objects you have not seen.
+  - *Arm bench* (G9.2), *Balancer bench* (G9.4) and *Flywheel bench* (G11.2): the lessons' rigs (an arm, a balancing
+    robot, a flywheel), to practise on; *Cruise control practice* (G7.3): a held start and a push.
+- **The Balancer's levels are scored**: they count the time upright and end the run when the robot falls (tips past
+  45 degrees or touches the floor).
+- **New levels** on challenges you know: *Weightlifter* 2 and *Cruise control* 2, *Drag race* 2-3, *Robot parade* 2-3,
+  *Robot vacuum* 2-3, *Neighbourhood delivery* 3, *Perfect parking* 3, *Ship navigator* 2 and 4-6, *Treasure map* 4,
+  *Mini mission* 4, *Colour sorter* 4, *Model match* 3 and *Line grand prix* 3.
+- **Run challenge has the camera.** A camera level's scored runs now see through the robot's virtual camera, as the
+  Simulator panel does (*Ball chaser*, *Lane keeper*, *Keep track* 2). A run whose camera delivered under 90 % of its
+  frames, as on a slow computer, is not counted and runs once more; a second miss ends the job and says why.
+
+### Board view and live console
+- **A USB replug with the pack on reconnects.** The automatic reconnect sat at "busy" until you pressed Stop, because
+  the board was still running the console's own helper from before the unplug. It now reattaches to it, and only to
+  this console's own helper: a program of your own, or a Bluetooth link, still shows "busy". Not yet tried on a board.
+
+### Blocks
+- **Block words are easier to read.** Twelve block colours (the nine categories, comments, Lists and colour) had white
+  words under 4.5:1 contrast; each is now a little darker, at 4.5:1, with its hue kept.
+
+### Notebook
+- A Stop pressed while your own `__str__` or `__repr__` runs no longer restarts the notebook's Python: the Stop ends the
+  cell and your variables stay.
+
 ## 0.2.78 (2026-11-15)
 
 ### Accessibility

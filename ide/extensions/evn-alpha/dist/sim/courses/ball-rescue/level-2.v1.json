@@ -1,0 +1,177 @@
+{
+ "format": "evn-course/1",
+ "id": "ball-rescue-2",
+ "challenge": "ball-rescue",
+ "level": 2,
+ "version": 1,
+ "module": "G3.4",
+ "title": "Ball rescue · Level 2: Two balls home",
+ "brief": "As level 1 with two balls 250 mm apart in the pick-up box, 1000 and 1250 mm ahead of the axle at the start. Bring both home. Starts vary 15 mm and 3 degrees. Per run: 25 for each ball home, plus up to 40 for speed when both are home (all 40 at 50 s or less, 40 x 50 / time above; the time is the moment the last ball lies at rest home), plus 10 for touching no wall and dropping no ball outside home. Pass: a mean of 60 or more over 5 runs, and at least 4 of them finish (at least one ball home).",
+ "field": {
+  "arena": {
+   "size": [
+    2000,
+    1200
+   ],
+   "startBox": [
+    100,
+    450,
+    400,
+    750
+   ],
+   "goal": null,
+   "obstacles": [],
+   "areas": [
+    {
+     "name": "home",
+     "rect": [
+      100,
+      100,
+      400,
+      400
+     ],
+     "paint": "green"
+    }
+   ],
+   "lines": [
+    {
+     "name": "pickupBox",
+     "path": [
+      [
+       "S",
+       560
+      ],
+      [
+       "A",
+       20,
+       90
+      ],
+      [
+       "S",
+       260
+      ],
+      [
+       "A",
+       20,
+       90
+      ],
+      [
+       "S",
+       560
+      ],
+      [
+       "A",
+       20,
+       90
+      ],
+      [
+       "S",
+       260
+      ],
+      [
+       "A",
+       20,
+       90
+      ]
+     ],
+     "at": [
+      1150,
+      450,
+      0
+     ],
+     "line": 20,
+     "paint": "red",
+     "startLine": 0
+    }
+   ],
+   "balls": [
+    {
+     "name": "b1",
+     "x": 1230,
+     "y": 600,
+     "d": 45,
+     "massG": 70,
+     "color": "#e74c3c"
+    },
+    {
+     "name": "b2",
+     "x": 1480,
+     "y": 600,
+     "d": 45,
+     "massG": 70,
+     "color": "#e74c3c"
+    }
+   ],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 150
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "base": "ball-rescue"
+ },
+ "start": {
+  "nominal": {
+   "x": 230,
+   "y": 600,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 15,
+   "heading": 3
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 5
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 90,
+  "goal": "footprintInside",
+  "end": "limit",
+  "final": "runEnd",
+  "home": {
+   "balls": [
+    "b1",
+    "b2"
+   ],
+   "asked": [
+    "b1",
+    "b2"
+   ],
+   "area": "home",
+   "restMm": 1.0,
+   "stillMmS": 5,
+   "restMs": 300
+  }
+ },
+ "constants": {
+  "par": 50
+ },
+ "score": {
+  "run": "round(25 * homeN + if(homeFinished, 40 * min(1, par / max(homeT, 0.001)), 0) + if(homeWalls == 0 & homeLost == 0, 10, 0), 1)",
+  "values": {
+   "finished": {
+    "value": "count(r in runs: r.homeN >= 1)",
+    "unit": "finished runs"
+   }
+  },
+  "summary": "round(sum(r in runs: r.points) / n, 1)"
+ },
+ "pass": "sum(r in runs: r.points) / n >= 60 & finished >= 0.8 * n",
+ "sources": [
+  {
+   "doc": "docs/curriculum/G03.md",
+   "where": "G3.4 Grab it: the robot (:751-756), the challenge paragraph and the level table (level 2, :765-773), the per-run score (:775-779); the ball 1000 mm ahead of the axle (G3.4.6 / G3.4.7, :889, :904), the second 250 mm further (G3.4.8, :919)"
+  },
+  {
+   "doc": "docs/design/BALL_RESCUE_COURSE.md",
+   "where": "§4 (kernel.home, BR-K; BR-E's wall contacts), §4.3 (the run expression), §4.7 (end \"limit\", BR-L), §5 (the field, the robot)"
+  }
+ ]
+}

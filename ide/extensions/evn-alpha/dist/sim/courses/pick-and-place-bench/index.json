@@ -3,6 +3,19 @@
  "generated": "node scripts/course_index.js --write; do not edit",
  "levels": [
   {
+   "file": "pick-and-place-bench/level-1.v1.json",
+   "id": "pick-and-place-bench-1",
+   "version": 1,
+   "sha256": "63c87deca4076578857d606b90898c733f016dc1a53dae4594d9161208b4fd3d",
+   "current": true,
+   "title": "Pick and place bench · Level 1: Balls of four masses",
+   "limit": 80.7,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
    "file": "pick-and-place-bench/level-2.v1.json",
    "id": "pick-and-place-bench-2",
    "version": 1,

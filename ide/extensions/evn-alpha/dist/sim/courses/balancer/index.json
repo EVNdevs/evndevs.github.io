@@ -7,6 +7,20 @@
    "id": "balancer-1",
    "version": 1,
    "sha256": "99727e0a808234e322e792be5e1edd6c1fe4c9367b30e5359de05a08d1387606",
+   "current": false,
+   "title": "Balancer · Level 1: Balance 30 s",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "balancer/level-1.v2.json",
+   "id": "balancer-1",
+   "version": 2,
+   "sha256": "4823d32bcd431ea049ea2424d25ed88b45f43b50c685bc3076c82cde8e239480",
    "current": true,
    "title": "Balancer · Level 1: Balance 30 s",
    "limit": 30,
@@ -21,9 +35,51 @@
    "id": "balancer-2",
    "version": 1,
    "sha256": "3f19445719be67f9afe3b2fa9ee8b51e4a454ba0a3ead1be3354f22ee7e9babf",
+   "current": false,
+   "title": "Balancer · Level 2: Hold your place under three pushes",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "balancer/level-2.v2.json",
+   "id": "balancer-2",
+   "version": 2,
+   "sha256": "1f7fad425c05fd2e7639a61d7abb6f57727a1320e53dff4c0aaa615be091faa7",
    "current": true,
    "title": "Balancer · Level 2: Hold your place under three pushes",
    "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "balancer/level-3.v1.json",
+   "id": "balancer-3",
+   "version": 1,
+   "sha256": "68acec597483dc53dffb6b8e2dc2fe8920f6f6c76f3742961e774a3d1094840f",
+   "current": false,
+   "title": "Balancer · Level 3: Drive the course, balancing",
+   "limit": 25,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "balancer/level-3.v2.json",
+   "id": "balancer-3",
+   "version": 2,
+   "sha256": "a101da2b5ace3850b22b18a2c26bb3f0d82f061a286493e9c5a1b6b4cd918460",
+   "current": true,
+   "title": "Balancer · Level 3: Drive the course, balancing",
+   "limit": 25,
    "runs": {
     "default": 5,
     "fixed": 10

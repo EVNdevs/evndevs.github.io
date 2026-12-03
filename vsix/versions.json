@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "version": "0.2.78",
+      "file": "evn-alpha-micropython-0.2.78.vsix",
+      "url": "https://github.com/EVNdevs/evndevs.github.io/releases/download/vsix-0.2.78/evn-alpha-micropython-0.2.78.vsix",
+      "sha256": "284a3376965e3a94b6574f72a07c99dbdf0e7b704d0655d15b8f1ba4637190bc",
+      "size": 17768583
+    },
+    {
       "version": "0.2.77",
       "file": "evn-alpha-micropython-0.2.77.vsix",
       "url": "https://github.com/EVNdevs/evndevs.github.io/releases/download/vsix-0.2.77/evn-alpha-micropython-0.2.77.vsix",

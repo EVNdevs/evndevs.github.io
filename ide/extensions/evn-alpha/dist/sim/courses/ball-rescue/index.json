@@ -1,0 +1,32 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "ball-rescue/level-1.v1.json",
+   "id": "ball-rescue-1",
+   "version": 1,
+   "sha256": "0c162bfcdbd08cef110f06ac0947ff781aaa1b3028f528ccbea85fb6994375ed",
+   "current": true,
+   "title": "Ball rescue · Level 1: One ball home",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "ball-rescue/level-2.v1.json",
+   "id": "ball-rescue-2",
+   "version": 1,
+   "sha256": "32efcd40b349b10925a58d7f982ea272f93ceba4f9828137b9578f16e637d7c5",
+   "current": true,
+   "title": "Ball rescue · Level 2: Two balls home",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  }
+ ]
+}

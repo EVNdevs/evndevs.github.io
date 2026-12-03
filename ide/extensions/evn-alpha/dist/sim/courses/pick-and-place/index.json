@@ -20,7 +20,7 @@
    "id": "pick-and-place-2",
    "version": 1,
    "sha256": "a5ddf26fe2c21b41592f42449a8b89248c654b7ab508d9bf082f78e4b4ae61b4",
-   "current": true,
+   "current": false,
    "title": "Pick and place · Level 2: Coloured spots",
    "limit": 105,
    "runs": {
@@ -29,17 +29,45 @@
    }
   },
   {
+   "file": "pick-and-place/level-2.v2.json",
+   "id": "pick-and-place-2",
+   "version": 2,
+   "sha256": "6ea4008da9685b3fbd942e9e23480a5678d01f82b9bd6147b45b76887356291a",
+   "current": true,
+   "title": "Pick and place · Level 2: Coloured spots",
+   "limit": 105,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
    "file": "pick-and-place/level-3.v1.json",
    "id": "pick-and-place-3",
    "version": 1,
    "sha256": "2698619f3d29d6a8550a25190fe1722ef4512e69573f119c4749cf24fd147451",
-   "current": true,
+   "current": false,
    "title": "Pick and place · Level 3: From the conveyor",
    "limit": 105,
    "runs": {
     "default": 5,
     "fixed": 10
    }
+  },
+  {
+   "file": "pick-and-place/level-3.v2.json",
+   "id": "pick-and-place-3",
+   "version": 2,
+   "sha256": "abad17d0d38b21b8969d2ae9e3e72b3127566cfdf9a8ea3266d3fbed149597b2",
+   "current": true,
+   "title": "Pick and place · Level 3: From the conveyor",
+   "limit": 105,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
   }
  ]
 }

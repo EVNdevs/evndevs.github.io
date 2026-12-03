@@ -1,0 +1,48 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "arm-bench/level-1.v1.json",
+   "id": "arm-bench-1",
+   "version": 1,
+   "sha256": "f05e8ea66c7b8f3c7b7f93200c62f40d3754574ca72145490e5cf4f04b38b2ab",
+   "current": true,
+   "title": "Arm bench · Level 1: The bare arm",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "arm-bench/level-2.v1.json",
+   "id": "arm-bench-2",
+   "version": 1,
+   "sha256": "ed561172ed7500aee4d11860751b42d85d19cf0d1107f3dd8f0aa61332325c3a",
+   "current": true,
+   "title": "Arm bench · Level 2: A 200 g payload",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "arm-bench/level-3.v1.json",
+   "id": "arm-bench-3",
+   "version": 1,
+   "sha256": "3c6e1774acc29f276d2d5e43945edc22830ff81fc60adce4956de6bc06fdd075",
+   "current": true,
+   "title": "Arm bench · Level 3: The bare arm, a noisy angle",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  }
+ ]
+}

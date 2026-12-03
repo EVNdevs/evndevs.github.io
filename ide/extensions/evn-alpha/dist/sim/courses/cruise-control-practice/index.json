@@ -1,0 +1,32 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "cruise-control-practice/level-1.v1.json",
+   "id": "cruise-control-practice-1",
+   "version": 1,
+   "sha256": "8f763709fbed589fa7f32beeb62715e8168d35d95b56f01a188332e0f4a2bc5f",
+   "current": true,
+   "title": "Cruise control practice · Level 1: The held start",
+   "limit": 10,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "cruise-control-practice/level-2.v1.json",
+   "id": "cruise-control-practice-2",
+   "version": 1,
+   "sha256": "67c80730da16294c5b1fe205a19201622ea2989afdf3344198a5c3af08c00a58",
+   "current": true,
+   "title": "Cruise control practice · Level 2: The push",
+   "limit": 6,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  }
+ ]
+}

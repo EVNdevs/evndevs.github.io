@@ -1,0 +1,190 @@
+{
+ "format": "evn-course/1",
+ "id": "warehouse-picker-1",
+ "challenge": "warehouse-picker",
+ "level": 1,
+ "version": 1,
+ "module": "G5.4",
+ "title": "Warehouse picker \u00b7 Level 1: Fetch the red crate",
+ "brief": "120 s. Fetch the red crate to the home bay and let go of it. Each crate stands at its own spot every run: red at the north end of aisle 1, blue at the north end of aisle 2, yellow at the south end of aisle 2. Five starts, \u00b120 mm and \u00b13\u00b0 in the home bay. A crate is delivered when it first lies wholly inside the home bay, released. Score: 50 for the crate, 40 \u00d7 min(1, 30 s \u00f7 time) if delivered, 10 if no shelf was touched (by the robot, its arm or claw) at any moment. Pass: mean 60 and at least 4 of 5 runs deliver it.",
+ "field": {
+  "arena": {
+   "size": [
+    2000,
+    1500
+   ],
+   "startBox": [
+    0,
+    0,
+    400,
+    300
+   ],
+   "startPaint": false,
+   "goal": null,
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 150,
+   "obstacles": [
+    {
+     "name": "shelf1",
+     "shape": "box",
+     "x": 600,
+     "y": 800,
+     "w": 200,
+     "d": 800,
+     "h": 150,
+     "color": "#8c8c8c"
+    },
+    {
+     "name": "shelf2",
+     "shape": "box",
+     "x": 1200,
+     "y": 800,
+     "w": 200,
+     "d": 800,
+     "h": 150,
+     "color": "#8c8c8c"
+    },
+    {
+     "name": "shelf3",
+     "shape": "box",
+     "x": 1800,
+     "y": 800,
+     "w": 200,
+     "d": 800,
+     "h": 150,
+     "color": "#8c8c8c"
+    },
+    {
+     "name": "red",
+     "shape": "box",
+     "x": 900,
+     "y": 1300,
+     "w": 50,
+     "d": 50,
+     "h": 50,
+     "massG": 40,
+     "color": "#d22828"
+    },
+    {
+     "name": "blue",
+     "shape": "box",
+     "x": 1500,
+     "y": 1300,
+     "w": 50,
+     "d": 50,
+     "h": 50,
+     "massG": 40,
+     "color": "#2850d2"
+    },
+    {
+     "name": "yellow",
+     "shape": "box",
+     "x": 1500,
+     "y": 300,
+     "w": 50,
+     "d": 50,
+     "h": 50,
+     "massG": 40,
+     "color": "#e6c800"
+    }
+   ],
+   "areas": [
+    {
+     "name": "home",
+     "rect": [
+      0,
+      0,
+      400,
+      300
+     ],
+     "paint": "green"
+    }
+   ]
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "base": "warehouse-picker"
+ },
+ "start": {
+  "nominal": {
+   "x": 200,
+   "y": 150,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 20,
+   "heading": 3
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 5
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 120,
+  "goal": "footprintInside",
+  "delivery": {
+   "area": "home",
+   "items": [
+    "red",
+    "blue",
+    "yellow"
+   ],
+   "keys": [
+    "red",
+    "blue",
+    "yellow"
+   ],
+   "order": [
+    "red"
+   ],
+   "shelves": [
+    "shelf1",
+    "shelf2",
+    "shelf3"
+   ]
+  }
+ },
+ "constants": {
+  "par": 30
+ },
+ "score": {
+  "run": "round(50 * placeInOrder / placeAsked + if(placeAllInOrder, 40 * min(1, par / placeT), 0) + if(shelfTouched, 0, 10), 1)",
+  "values": {
+   "delivered": {
+    "value": "count(r in runs: r.placeDelivered)",
+    "unit": "runs delivering every crate asked"
+   }
+  },
+  "summary": "round(sum(r in runs: r.points) / n, 1)"
+ },
+ "pass": "score >= 60 & delivered >= 4",
+ "sources": [
+  {
+   "doc": "docs/curriculum/G05.md",
+   "where": "G5.4 Warehouse picker: the challenge paragraph, the level table (level 1) and the scoring; the module's Robot line"
+  },
+  {
+   "doc": "docs/OPEN_QUESTIONS.md",
+   "where": "OQ 962 (SF (b), fixed spots: each colour's crate always at its own spot, the drafts' colour shuffle removed; the seed varies the start) and OQ 867 (the claw grips a crate, option A; T1 (a), T2 (b))"
+  },
+  {
+   "doc": "docs/OPEN_QUESTIONS.md",
+   "where": "OQ 781 (the drafts' layout adopted: shelf, aisle and spot positions)"
+  },
+  {
+   "doc": "docs/design/WAREHOUSE_DELIVERY.md",
+   "where": "kernel.delivery: the delivery words"
+  },
+  {
+   "doc": "docs/design/WAREHOUSE_PICKER_OPEN.md",
+   "where": "\u00a72 N3 A (the literal order [\"red\"]), \u00a73 T1 / T2 (the shelf word)"
+  }
+ ]
+}

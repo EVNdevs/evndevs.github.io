@@ -1,0 +1,154 @@
+{
+  "format": "evn-course/1",
+  "id": "cruise-control-practice-2",
+  "challenge": "cruise-control-practice",
+  "level": 2,
+  "version": 1,
+  "module": "G7.3",
+  "title": "Cruise control practice · Level 2: The push",
+  "brief": "Practice for Cruise control (G7.3.10's Deepen: hold a heading past a push), not scored for a pass. Cruise control Level 1's straight lane 3000 x 400 mm between two red no-go strips, and its start. The class robot with its IMU on I2C 8 (odometry-imu8), fixed; drive() and DriveBase are allowed here. Once per run, at a moment the course draws between 1.0 and 2.0 s after Run (a whole 0.1 s, not told to the program), a push of 250 mN s strikes the robot sideways 100 mm ahead of its axle, from the left or the right (drawn): it turns a robot driving straight at 200 mm/s about 21 deg, and nothing turns it back but the program. The run ends 6 s after Run or when the program ends. A run scores 0 if a wheel touches a red strip, if it ends less than 2 s after its push, or if the robot ends less than 800 mm along the lane from its start; otherwise 50, and 50 more if it ends with its heading within 5 deg of the lane's. Starts vary by +-30 mm and +-2 deg. Measured: a heading loop (PID(3, 0) on imu.heading(), robot.drive(200, turn)) scores 100 on every run; the same drive with no loop, drive(200, 0), leaves the lane and scores 0, a fast drive that ends before the push scores 0, and straight(1000) with no loop scores 45 (on the lane, never square).",
+  "field": {
+    "arena": {
+      "size": [
+        3000,
+        600
+      ],
+      "startBox": [
+        150,
+        120,
+        450,
+        480
+      ],
+      "goal": null,
+      "obstacles": [],
+      "areas": [
+        {
+          "name": "edgeS",
+          "rect": [
+            0,
+            0,
+            3000,
+            100
+          ],
+          "paint": "red",
+          "noGo": true
+        },
+        {
+          "name": "edgeN",
+          "rect": [
+            0,
+            500,
+            3000,
+            600
+          ],
+          "paint": "red",
+          "noGo": true
+        }
+      ],
+      "wallH": 100,
+      "wallT": 20,
+      "obstacleH": 150
+    },
+    "random": [
+      {
+        "name": "pushAt",
+        "draw": "uniform-v1",
+        "min": 1,
+        "max": 2,
+        "step": 0.1
+      },
+      {
+        "name": "pushDir",
+        "draw": "choice-v1",
+        "of": [
+          90,
+          -90
+        ]
+      }
+    ]
+  },
+  "robot": {
+    "rule": "fixed",
+    "base": "odometry-imu8"
+  },
+  "start": {
+    "nominal": {
+      "x": 300,
+      "y": 300,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 30,
+      "heading": 2
+    },
+    "draw": "lane-v1",
+    "lane": {
+      "x": [
+        270,
+        330
+      ]
+    }
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 6,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "noGo": "wheels"
+  },
+  "constants": {},
+  "score": {
+    "run": "if(noGoEntries == 0 & time >= pushAt + 2 & endX - startX >= 800, 50 + if(abs(wrap180(endHeading)) <= 5, 50, 0), 0)",
+    "values": {
+      "onLane": {
+        "value": "count(r in runs: r.noGoEntries == 0 & r.time >= r.pushAt + 2 & r.endX - r.startX >= 800)",
+        "unit": "runs"
+      },
+      "square": {
+        "value": "count(r in runs: r.noGoEntries == 0 & r.time >= r.pushAt + 2 & r.endX - r.startX >= 800 & abs(wrap180(r.endHeading)) <= 5)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": null,
+  "sources": [
+    {
+      "doc": "docs/OPEN_QUESTIONS.md",
+      "where": "OQ 1831 (a): a heading-push level, the class robot with its IMU on 8, a dist impulse that turns it about 20 deg at a drawn moment"
+    },
+    {
+      "doc": "vscode-evn-alpha/docs/SIMULATOR_LAB_DIST_DESIGN.md",
+      "where": "DS-3a's push (events kind impulse: mNs, dir, at_mm)"
+    },
+    {
+      "doc": "vscode-evn-alpha/assets/courses/cruise-control/level-1.v1.json",
+      "where": "the lane and the start"
+    },
+    {
+      "doc": "vscode-evn-alpha/assets/courses/evn-open/level-3.v1.json",
+      "where": "the drawn push (pushAt, pushDir)"
+    }
+  ],
+  "dist": {
+    "events": [
+      {
+        "at": {
+          "$": "pushAt"
+        },
+        "kind": "impulse",
+        "mNs": 250,
+        "dir": {
+          "$": "pushDir"
+        },
+        "at_mm": 100
+      }
+    ]
+  }
+}

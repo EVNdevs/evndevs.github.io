@@ -1,0 +1,100 @@
+{
+ "format": "evn-course/1",
+ "id": "tag-range",
+ "challenge": "scenes",
+ "level": 14,
+ "version": 1,
+ "module": "G10.4",
+ "title": "Scene · Tag range",
+ "brief": "One 100 mm ArUco tag (DICT_4X4_50, id 0) on an orange post at one end of a 5.6 x 4.4 m floor, its middle 150 mm up, as on the Tag navigator field: drive away from it, head-on or from the side, until the camera loses it. Each run scores 100 if the robot touches nothing.",
+ "field": {
+  "arena": {
+   "size": [
+    5600,
+    4400
+   ],
+   "startBox": [
+    5000,
+    200,
+    5400,
+    600
+   ],
+   "goal": null,
+   "obstacles": [
+    {
+     "name": "post0",
+     "x": 80,
+     "y": 400,
+     "w": 40,
+     "d": 160,
+     "h": 250,
+     "color": "#ff8c00"
+    }
+   ],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 250,
+   "startPaint": false,
+   "prints": [
+    {
+     "name": "tag0",
+     "pattern": "aruco-4x4-50:0",
+     "at": [
+      100,
+      400,
+      150
+     ],
+     "yaw": 0,
+     "pitch": 0,
+     "size": [
+      100,
+      100
+     ],
+     "quiet": 20
+    }
+   ]
+  }
+ },
+ "robot": {
+  "rule": "learner"
+ },
+ "start": {
+  "nominal": {
+   "x": 5200,
+   "y": 400,
+   "heading": 180
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": null
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 120,
+  "goal": "footprintInside"
+ },
+ "constants": {},
+ "score": {
+  "run": "if(touches == 0, 100, 0)",
+  "summary": "round(sum(r in runs: r.points) / count(r in runs: true), 1)"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G10.md",
+   "where": "G10.4.2 Core 45-55: detection range - drag the robot away until tag 0 is lost, and the same at 45 degrees; the tag as Tag navigator's (100 mm DICT_4X4_50 on a post, centre 150 mm up)"
+  },
+  {
+   "doc": "docs/COURSE_CONTENT_DESIGN.md",
+   "where": "§4 prints, §5.2 Scenes, §7 CC-7 (tag-field's post and print, one tag); lane cur-g104c (C-G10.4c, OQ 1855 (a))"
+  }
+ ]
+}

@@ -1,0 +1,262 @@
+{
+ "format": "evn-course/1",
+ "id": "balancer-3",
+ "challenge": "balancer",
+ "level": 3,
+ "version": 1,
+ "module": "G9.4",
+ "title": "Balancer · Level 3: Drive the course, balancing",
+ "brief": "The balancing robot (a rig, not the class robot: EV3 Large motors on ports 1-2, left mirrored on 1, 56 mm wheels 150 mm apart, an IMU on I2C 8) starts held upright within 3 deg at (500, 1600) facing +x and is released at the Run. Drive the course while balancing: 1.0 m forward, turn 90 deg right, 0.6 m, and stop in the 200 mm box centred at (1500, 1000), within 25 s. One push is drawn per run: 100 or 150 mN s, forward or backward, horizontal at the body's centre of mass, at a whole second from 2 to 10 s. The run ends when the robot has stood still for 1 s (the axle under 10 mm/s, each wheel under 20 deg/s, about 10 mm/s on the floor) or at 25 s. Practice: the fall end and the score (100 x min(1, T_par / T) - 0.2 x the final distance from the box centre, 0 on a fall) wait for the body truth (GT), as levels 1-2's do; the run is not scored yet.",
+ "field": {
+  "random": [
+   {
+    "name": "tilt",
+    "draw": "uniform-v1",
+    "min": -3,
+    "max": 3,
+    "step": 0.1
+   },
+   {
+    "name": "comOff",
+    "draw": "uniform-v1",
+    "min": -5,
+    "max": 5,
+    "step": 0.1
+   },
+   {
+    "name": "tp",
+    "draw": "uniform-v1",
+    "min": 2,
+    "max": 10,
+    "step": 1
+   },
+   {
+    "name": "jp",
+    "draw": "uniform-v1",
+    "min": 100,
+    "max": 150,
+    "step": 50
+   },
+   {
+    "name": "dp",
+    "draw": "choice-v1",
+    "of": [
+     0,
+     180
+    ]
+   }
+  ],
+  "arena": {
+   "size": [
+    2000,
+    2000
+   ],
+   "startBox": [
+    200,
+    1300,
+    600,
+    1700
+   ],
+   "goal": [
+    1400,
+    900,
+    1600,
+    1100
+   ],
+   "obstacles": [],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 60
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "rig": {
+   "format": "evn-rig/1",
+   "name": "balancer",
+   "version": 1,
+   "base": "floor",
+   "start": {
+    "pitch": {
+     "$": "tilt"
+    }
+   },
+   "bodies": [
+    {
+     "name": "body",
+     "shape": {
+      "box": [
+       80,
+       120,
+       200
+      ]
+     },
+     "massG": 700,
+     "com": [
+      {
+       "$": "comOff"
+      },
+      0,
+      120
+     ]
+    },
+    {
+     "name": "left",
+     "wheel": {
+      "d": 56,
+      "w": 20
+     },
+     "massG": 50,
+     "inertiaKgM2": [
+      1.15e-05,
+      2e-05,
+      1.15e-05
+     ],
+     "friction": 1,
+     "at": [
+      0,
+      75,
+      0
+     ]
+    },
+    {
+     "name": "right",
+     "wheel": {
+      "d": 56,
+      "w": 20
+     },
+     "massG": 50,
+     "inertiaKgM2": [
+      1.15e-05,
+      2e-05,
+      1.15e-05
+     ],
+     "friction": 1,
+     "at": [
+      0,
+      -75,
+      0
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "kind": "hinge",
+     "a": "body",
+     "b": "left",
+     "at": [
+      0,
+      75,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motor": {
+      "port": 1,
+      "model": "EV3 Large",
+      "gear": 1,
+      "mirrored": true
+     }
+    },
+    {
+     "kind": "hinge",
+     "a": "body",
+     "b": "right",
+     "at": [
+      0,
+      -75,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motor": {
+      "port": 2,
+      "model": "EV3 Large",
+      "gear": 1
+     }
+    }
+   ],
+   "sensors": [
+    {
+     "kind": "imu",
+     "port": 8,
+     "body": "body",
+     "at": [
+      0,
+      0,
+      150
+     ]
+    }
+   ]
+  }
+ },
+ "start": {
+  "nominal": {
+   "x": 500,
+   "y": 1600,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 10
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 25,
+  "goal": "footprintInside",
+  "end": "still",
+  "still": {
+   "s": 1,
+   "dps": 20,
+   "mms": 10
+  },
+  "final": "runEnd"
+ },
+ "dist": {
+  "events": [
+   {
+    "at": {
+     "$": "tp"
+    },
+    "kind": "impulse",
+    "target": "body",
+    "mNs": {
+     "$": "jp"
+    },
+    "dir": {
+     "$": "dp"
+    }
+   }
+  ]
+ },
+ "constants": {},
+ "score": {
+  "run": "0",
+  "summary": "0"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G09.md",
+   "where": "G9.4 Challenge - Balancer: the level table (level 3: 1.0 m forward, 90 deg right, 0.6 m, a 200 mm box, 25 s, one push of at most 0.2 N s during the drive), the scores paragraph (level 3's stop)"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/SIMULATOR_LB4B_DS3B_DESIGN.md",
+   "where": "§2.2 Pushes and masses on a body (BodyRig.bodyPush)"
+  }
+ ]
+}
