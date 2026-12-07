@@ -28,14 +28,23 @@
  *   running     "Part 1 of 2…" (one part: "Running…");
  *   verdict     the overall line, a line per clause when there are several, the hints, PREDICTED; Run check again, Close;
  *   could not run   the reason in words (or "not in your version"), never a FAIL.
- * The overall line, a could-not-run line and "not in your version" go through say(); the challenge card's say() is the same
+ * The overall line (on a FAIL of several parts with the failing clause's part: verdictSaid), a could-not-run line and "not in
+ * your version" go through say(); the challenge card's say() is the same
  * region, so the panel has one. Focus moves into the card as it opens, so Tab from there reaches its buttons.
  */
 (function (root) {
     'use strict';
 
+    /** OQ 3008 (b) (owner, 2026-12-02): the score as the card shows it, to 0.1 - the pass is the host's, on the unrounded
+     *  mean (engine/challenges.ts passes); a level that rounds its own score already shows 0.1, so only an unrounded one
+     *  (G6.4's) changes. Not a number: as given */
+    /** OQ 3003 (b): the sentence a practice line takes while Save submission still seals the student's runs */
+    function sealsText(score) { return ` Save submission still seals your challenge runs above (score ${score}), not this practice.`; }
+
+    function shownScore(x) { return typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 10) / 10 : x; }
+
     /** the run's end, in the card's words */
-    const ENDS = { goal: 'goal', time: 'out of time', ended: 'stopped short', error: 'error', still: 'stood still', touch: 'touched', visits: 'every target visited', fall: 'fell', stop: 'stopped in the box', reach: 'within reach', window: 'the window closed', lane: 'the lane judge', line: 'the line judge', tiles: 'the tile judge', cover: 'covered the count', route: 'end of the route', offRoad: 'off the road' };
+    const ENDS = { goal: 'goal', time: 'out of time', ended: 'stopped short', error: 'error', still: 'stood still', touch: 'touched', visits: 'every target visited', fall: 'fell', stop: 'stopped in the box', reach: 'within reach', window: 'the window closed', lane: 'the lane judge', line: 'the line judge', tiles: 'the tile judge', cover: 'covered the count', route: 'end of the route', offRoad: 'off the road', rcj: 'the referee\'s end' };
 
     /** a body-rig level's run that stood to its limit (kernel.balance with no stop - its keys `fell` false and `tUp`, no
      *  `boxStop` - ended `time`): on such a level the limit is the task done, not a miss (COURSE_FORMAT_DESIGN.md §30.9, OQ 1824
@@ -89,6 +98,10 @@
              *  have turned on had no comparison been pending */
             this.jobId = 0;
             this.held = null;
+            // OQ 3003 (b): the shown score of the student's runs Save submission can seal, null with none (open() clears it)
+            this.sealable = null;
+            // review r2 S7: a practice line shown while a pending comparison held Save off (compare() names the runs when Save goes on)
+            this.heldPractice = null;
             this.say = sayer(doc, raf || ((cb) => root.requestAnimationFrame(cb)));
         }
 
@@ -149,6 +162,8 @@
             // a new job's card shows no other job's comparison (r2 F-S3)
             this.jobId = 0;
             this.held = null;
+            this.sealable = null;
+            this.heldPractice = null;
             this.$('chCmp').textContent = '';
             this.$('chCmp').hidden = true;
             this.$('chCard').hidden = false;
@@ -210,6 +225,7 @@
                 this.$('chSum').textContent = text;
                 this.jobId = m.id;
                 this.held = { save: false, practice: false, runs: 0 };
+                this.sealable = null;
                 this.say(text);
                 return true;
             }
@@ -220,14 +236,16 @@
             const vals = s.values ? Object.entries(s.values).map(([k, v]) => ` · ${k} ${v ?? '-'}${v !== null && u[k] ? ' ' + u[k] : ''}`).join('') : '';
             // a goal: null level (the host's `noGoal`, its line word or ''; M2P-76): no goal words, which no run could earn there
             this.$('chSum').textContent = typeof m.noGoal === 'string'
-                ? `score ${s.score} · ${s.runs} run${s.runs === 1 ? '' : 's'}${vals}${!vals && m.noGoal ? ` · ${m.noGoal}` : ''}`
-                : `score ${s.score} · at the goal ${s.reached} of ${s.runs} · clean ${s.clean} · best ${s.best ?? '-'} s · median ${s.median ?? '-'} s${vals}`;
+                ? `score ${shownScore(s.score)} · ${s.runs} run${s.runs === 1 ? '' : 's'}${vals}${!vals && m.noGoal ? ` · ${m.noGoal}` : ''}`
+                : `score ${shownScore(s.score)} · at the goal ${s.reached} of ${s.runs} · clean ${s.clean} · best ${s.best ?? '-'} s · median ${s.median ?? '-'} s${vals}`;
             this.maps(m.maps);
             this.jobId = m.id;
             // §16.4.7: with a comparison pending, Save and Practice stay off until its challenge-compare
             const practiceLine = typeof m.line === 'string' && m.line.startsWith('PRACTICE');
             const save = this.purpose === 'student' && !practiceLine, practice = this.purpose === 'student' || this.purpose === 'rehearse';
             this.held = m.compare === 'pending' ? { save, practice, runs: s.runs } : { save: false, practice: false, runs: s.runs };
+            // a Junior pair's run (the host's `noSeal`) is handed in from the Junior page: the panel's Save refuses it (review r1 S3)
+            this.sealable = save && !m.noSeal ? shownScore(s.score) : null;
             if (m.compare !== 'pending') {
                 if (this.purpose === 'student') { this.$('chSave').disabled = false; }
                 if (practice) { this.$('chPractice').disabled = false; }
@@ -280,27 +298,43 @@
                 if (this.held.save) { this.$('chSave').disabled = false; }
                 if (this.held.practice) { this.$('chPractice').disabled = false; }
                 this.held = null;
+                // OQ 3003 (b), review r2 S7: Save goes on under a practice line shown while it was held: the line now names its runs
+                if (this.heldPractice !== null && this.sealable !== null && !this.$('chSave').disabled) {
+                    const said = `${this.heldPractice}${sealsText(this.sealable)}`;
+                    this.$('chLine').textContent = said;
+                    this.say(said);
+                }
+                this.heldPractice = null;
             }
             return true;
         }
 
         /** CC-8's practice line (the panel's own Run on a challenge level, workerCore.ts): said through the one region whether
-         *  the card is open or not (COURSE_CONTENT_DESIGN.md §8 item 10); on an open card it is the card's line, and Save
-         *  submission is off under it (a practice score never seals). True when the card showed it */
+         *  the card is open or not (COURSE_CONTENT_DESIGN.md §8 item 10); on an open card it is the card's line. A practice
+         *  score never seals: Save submission is off under it, unless the card holds a student's unsaved runs, which Save
+         *  still seals and the line names (OQ 3003 (b)). True when the card showed it */
         /** a rounds level's end on the page (P0c-2r, sim.js chLevelEnd): the card's progress word, then the line as practice()
          *  says it; the card writes #chProg, never sim.js outside its challenge presenter (CHK5b wiring) */
         levelEnded(failed, line) {
             this.$('chProg').textContent = failed ? 'did not run' : 'ended';
+            // a rounds level that ended has nothing of its own to seal: Save goes off under its line, as before OQ 3003
+            this.sealable = null;
             return this.practice(line);
         }
 
         practice(line) {
-            const text = String(line);
+            let text = String(line);
             const open = !this.$('chCard').hidden;
             if (open) {
+                // OQ 3003 (b) (owner, 2026-12-02): a panel Run never strands the student's unsaved runs. While the card holds
+                // runs Save submission can seal, Save stays as it was and the line says what it seals (not this practice), so
+                // a practice 90 is never taken for the 40 that Save seals; with none, Save goes off under the line as before
+                this.heldPractice = null;
+                if (this.sealable === null) { this.$('chSave').disabled = true; }
+                else if (!this.$('chSave').disabled) { text += sealsText(this.sealable); }
+                else { this.heldPractice = text; }
                 this.$('chLine').textContent = text;
                 this.$('chLine').hidden = false;
-                this.$('chSave').disabled = true;
             }
             this.say(text);
             return open;
@@ -323,6 +357,18 @@
         if (!NUMBER_RE.test(t)) { return undefined; }
         const n = Number(THOUSANDS_RE.test(t) ? t.replace(/,/g, '') : t.replace(',', '.'));
         return Number.isFinite(n) ? n : undefined;
+    }
+
+    /** what a check's verdict says (extide-d 1 (a), TODO 2629a; owner, 2026-12-04: "Add the part, no repeat"): the overall line,
+     *  then PREDICTED (CHK6). On a FAIL the overall line already holds the first failing clause's words (src/sim/check/line.ts
+     *  verdictLines: `FAIL 1 of 3 checks: <title>: <its words>`; with one clause it is that clause's line), so of that clause's
+     *  card line only its part is said, and only on a check of several parts, where line.ts writes `Part n: ` before each clause
+     *  line: `... (Part 2)`. A PASS, or a FAIL with one part, says the overall line alone */
+    function verdictSaid(m) {
+        const failed = m.ok ? undefined : (m.lines || []).find((l) => /^(Part \d+: )?FAIL /.test(l));
+        const part = failed && /^Part (\d+): /.exec(failed);
+        const said = part ? `${m.overall} (Part ${part[1]})` : m.overall;
+        return m.predicted ? `${said} ${m.predicted}` : said;
     }
 
     class CheckCard {
@@ -427,7 +473,7 @@
             this.lines([m.overall, ...clauses, ...(m.hints || []), ...(m.predicted ? [m.predicted] : [])], true);
             this.$('ckAgain').hidden = false;
             if (!this.closed) { this.focusIn(); }
-            this.say(m.predicted ? `${m.overall} ${m.predicted}` : m.overall);
+            this.say(verdictSaid(m));
         }
 
         /** the check could not run (check-cannot): the reason in words, said; never a FAIL. `id` the press's when it had one
@@ -606,11 +652,50 @@
         };
         return btn;
     }
+    /** The paid re-test's strip (LMS_DESIGN §8 L3; src/sim/outboxHost.ts RetestWiring.draw): drawn only from the host's
+     *  `retest-ui` message, which is never sent while features.retest is off, so the panel holds no strip and no button
+     *  then. `m`: {button: {label} | null, waiting: "1 waiting" | "", held: [{id, level, text}] (why a waiting item was not
+     *  sent), items: [{id, level, text, mark, sendAgain, openings}] (openings: its openings copies' state), buy: [{purpose,
+     *  label}]}. Every press posts `challenge-retest` with its act; every text is set with textContent. */
+    function retestStrip(doc, el, post, m) {
+        let box = doc.getElementById('rtStrip');
+        if (!m || typeof m !== 'object') { return box; }
+        if (!box) {
+            box = el('div', { class: 'card ref', id: 'rtStrip', role: 'region', 'aria-label': 'Re-test' });
+            const card = doc.getElementById('chCard');
+            if (card) { card.after(box); } else { doc.body.append(box); }
+        }
+        box.textContent = '';
+        const row = el('div', { class: 'row' });
+        if (m.button && typeof m.button.label === 'string') {
+            row.append(el('button', { class: 'btn', id: 'rtSend', type: 'button', title: 'Send your last challenge run to EVN for a re-test (a voucher or paid code is asked)', onclick: () => post({ type: 'challenge-retest', act: 'send' }) }, m.button.label));
+        }
+        for (const b of Array.isArray(m.buy) ? m.buy : []) {
+            if (b && typeof b.purpose === 'string' && typeof b.label === 'string') { row.append(el('button', { class: 'btn', type: 'button', 'data-buy': b.purpose, onclick: () => post({ type: 'challenge-retest', act: 'buy', purpose: b.purpose }) }, b.label)); }
+        }
+        box.append(row);
+        const waiting = el('div', { class: 'row', id: 'rtWaiting', role: 'status' });
+        waiting.textContent = typeof m.waiting === 'string' ? m.waiting : '';
+        waiting.hidden = !waiting.textContent;
+        box.append(waiting);
+        for (const h of Array.isArray(m.held) ? m.held : []) {
+            if (h && typeof h.id === 'string' && typeof h.text === 'string') { box.append(el('div', { class: 'row', 'data-held': h.id }, `${String(h.level || '')}: not sent yet: ${h.text}`)); }
+        }
+        for (const it of Array.isArray(m.items) ? m.items : []) {
+            if (!it || typeof it.id !== 'string') { continue; }
+            const line = el('div', { class: 'row', 'data-item': it.id });
+            line.append(el('span', {}, `${String(it.level || '')}: ${String(it.text || '')}${it.mark ? ` (${String(it.mark)})` : ''}`));
+            if (it.sendAgain === true) { line.append(el('button', { class: 'btn', type: 'button', onclick: () => post({ type: 'challenge-retest', act: 'again', id: it.id }) }, 'Send again')); }
+            box.append(line);
+            if (typeof it.openings === 'string' && it.openings) { box.append(el('div', { class: 'row', 'data-openings': it.id }, `Who opened it: ${it.openings}`)); }
+        }
+        return box;
+    }
     /** stops a card's reading (Close, a new job): only when it is that card's */
     function stopReading(doc, cardId) {
         const it = doc.defaultView.__evnCardReader;
         if (it && it.card === cardId) { cancel(it); }
     }
 
-    root.EVNCard = { ChallengeCard, CheckCard, ENDS, region, sayer, parseBox, poseText, poseSentence, wrap180, reportSentences, ballLine, readButton, stopReading, calibrationText, NO_VOICE, NO_VOICE_LINE };
+    root.EVNCard = { ChallengeCard, CheckCard, verdictSaid, ENDS, region, sayer, parseBox, poseText, poseSentence, wrap180, reportSentences, ballLine, readButton, stopReading, retestStrip, calibrationText, NO_VOICE, NO_VOICE_LINE };
 })(typeof self !== 'undefined' ? self : this);

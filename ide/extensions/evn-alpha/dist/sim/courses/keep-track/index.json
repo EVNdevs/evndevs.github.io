@@ -73,13 +73,27 @@
    "id": "keep-track-3",
    "version": 2,
    "sha256": "7f718acb05bc8790cf3aa495711663870a126f41deadbe170334b0b03818d288",
-   "current": true,
+   "current": false,
    "title": "Keep track · Level 3: A sensor fails",
    "limit": 65,
    "runs": {
     "default": 5,
     "fixed": 10
    }
+  },
+  {
+   "file": "keep-track/level-3.v3.json",
+   "id": "keep-track-3",
+   "version": 3,
+   "sha256": "c31ec8b754533f0f29e63e176f048c45e6754f75992cb8dabbe00e932a35d53a",
+   "current": true,
+   "title": "Keep track · Level 3: A sensor fails",
+   "limit": 65,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
   }
  ]
 }

@@ -29,7 +29,7 @@ Two things to know:
 
 The **firmware** row shows the firmware the board runs, next to the one this extension brings. When the board's is older, the row turns into a warning with a **Flash** button, and the extension offers the flash once.
 
-The **battery** row shows the pack voltage and both cell voltages (the pack is always two cells). It turns into a warning under `evn.battery.warnVolts` (7.0 V by default, 3.5 V a cell), and an error under 6.6 V. A low pack is worth checking when motors behave oddly. The status bar shows the same warning while the console is connected; set `evn.battery.warnVolts` to 0 to turn it off.
+The **battery** row shows the pack voltage and both cell voltages (the pack is always two cells). It turns into a warning under `evn.battery.warnVolts` (7.0 V by default, 3.5 V a cell), and an error under 6.6 V or with either cell under 3.3 V (the rule `evn.battery.low()` uses), until the pack is back at 6.75 V and both cells at 3.375 V. A low pack is worth checking when motors behave oddly. The status bar shows the same warning while the console is connected; set `evn.battery.warnVolts` to 0 to turn it off.
 
 A read is refused while a program runs, because the program holds the port. Stop the program, or close the *EVN ALPHA* terminal, first. Without `mpremote`, the view offers an **Install mpremote** button.
 
@@ -79,6 +79,7 @@ Choosing a different motor clears the port's calibration; right-click *Clear cal
 
 - The arrow, **Jog this motor 90° forward**, turns it 90° at 200 deg/s and lets it coast: the quickest check after wiring a motor. While the motor moves or holds, the arrow is **Stop this motor** instead.
 - Right-click for **Jog this motor 90° back**, **Run this motor at a speed...** (deg/s; negative runs backwards), **Run this motor to an angle...**, **Run this motor for a time...** and **Stop this motor**.
+- **Test this motor (speed, angle)...** (right-click) is one picker: type the speed and the angle as one entry, `200, 90` (a negative speed turns the other way, as `run_angle`), or pick a turn: ±90° or one revolution at 200 deg/s, ±30° at 100 deg/s, or the last turn you used on that port. Each turns from where the shaft is and lets it coast. The three runs above are its last entries too.
 
 The row keeps counting while the motor turns. While the port calibrates there is no jog.
 

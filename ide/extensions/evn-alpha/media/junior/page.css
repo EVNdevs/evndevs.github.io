@@ -56,7 +56,9 @@ body.jr-cards .jr-bottom { display: flex; }
 
 /* the slots: each shows only where the lesson names it (body.jr-show-<tool>, page.js plan) */
 .jr-only-timer, .jr-only-step, .jr-only-speed, .jr-only-nudge-pad { display: none; }
-body.jr-show-timer .jr-only-timer, body.jr-show-step .jr-only-step, body.jr-show-speed .jr-only-speed, body.jr-show-nudge-pad .jr-only-nudge-pad { display: block; }
+body.jr-show-timer .jr-only-timer, body.jr-show-step .jr-only-step, body.jr-show-speed .jr-only-speed { display: block; }
+/* jr-code7: the nudge pad (`show: nudge-pad`), its four pictures in a row beside Back to start and Turn the robot round */
+body.jr-show-nudge-pad .jr-only-nudge-pad { display: flex; gap: 6px; }
 .jr-slot:empty { min-width: 0; }
 
 /* the panel's readouts inside the robot view: only the sensors card, and only with a reading (JD-4) */
@@ -254,3 +256,7 @@ g.jr-cue-pulse { outline: none; filter: drop-shadow(0 0 6px #f3a712); }
 #jrFaces.jr-cue-sad { outline: 4px solid #6d4c41; outline-offset: 2px; }
 @keyframes jr-cue-pulse { from { outline-offset: 10px; } to { outline-offset: 2px; } }
 @media (prefers-reduced-motion: reduce) { .jr-cue-pulse { animation: none; } }
+
+/* jr-code7 (JR6's face): the face beside Check, the size of a control's picture */
+.jr-check-face { display: inline-block; width: 48px; height: 48px; }
+.jr-check-face svg { width: 100%; height: 100%; }

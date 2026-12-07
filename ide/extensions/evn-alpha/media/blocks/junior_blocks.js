@@ -62,7 +62,7 @@
         jr_wheel_turns: ['pic', 'wheels turn', 'TURNS', 'times'], jr_wheel_turns_back: ['pic', 'wheels turn back', 'TURNS', 'times'],
         jr_turn_part: ['pic', 'turn', 'DIR', 'a', 'PART'],
         jr_dice_turn: ['pic', 'turn a dice amount'], jr_steer_left: ['pic', 'steer left'], jr_steer_right: ['pic', 'steer right'],
-        jr_forever: ['pic', 'forever', 'DO'], jr_wait_until: ['pic', 'wait until', 'COND'],
+        jr_forever: ['pic', 'forever', 'DO'], jr_wait_until: ['pic', 'wait until', 'COND'], jr_wait_part: ['pic', 'wait a', 'BIT', 'of a second'],
         jr_bumper: ['pic', 'bumper pressed?'], jr_sees: ['pic', 'sees', 'COLOR', '?'], jr_colour: ['pic', 'colour'],
         jr_brightness: ['pic', 'brightness'], jr_robot_distance: ['pic', 'robot distance (cm)'],
         jr_set_led: ['pic', 'set LED to', 'ON'], jr_toggle_light: ['pic', 'toggle light'], jr_stalled: ['pic', 'robot is stalled?'],
@@ -74,6 +74,8 @@
     const DROPDOWNS = {
         DIR: [['right', 'right'], ['left', 'left']],
         PART: [['quarter', 'quarter'], ['half', 'half'], ['third', 'third']],
+        // OQ 614 (a): junior.js WAIT_PART_MS's keys, in its order
+        BIT: [['half', 'half'], ['quarter', 'quarter'], ['tenth', 'tenth'], ['twentieth', 'twentieth']],
         COLOR: Object.keys(junior.COLOUR_WORD).map((k) => [junior.COLOUR_WORD[k], k]),
     };
 
@@ -256,7 +258,8 @@
      * The picture is centred in that box; the row's other fields move down with it, so a number stays level with its
      * picture; an input on the row (an inline value slot and the block plugged into it) is not moved. A value block (an
      * output: the sensing blocks' round and hexagonal ends) is left as the renderer draws it.
-     * `info`: a zelos RenderInfo after its finalize_ (rows, elements, xPos, centerline set). Returns the faces it centred.
+     * `info`: a zelos, geras or thrasos RenderInfo after its finalize_ (rows, elements, xPos, centerline set). Returns the
+     * faces it centred.
      */
     function faceAlign(info) {
         const T = Blockly.blockRendering && Blockly.blockRendering.Types;
@@ -289,17 +292,22 @@
     }
 
     let faceInstalled = false;
-    /** faceAlign after zelos' own layout, for the Junior blocks only (both the Junior page and the blocks editor draw
-     * with zelos; a standard block is never touched) */
+    /** faceAlign after each renderer's own layout, for the Junior blocks only (a standard block is never touched). The
+     * Junior page draws with zelos; the blocks editor draws a Junior document with `evn.blocks.renderer`'s choice, zelos,
+     * geras or thrasos, and each of the three has its own finalize_, so each is patched (jricons r1 S3: zelos alone left
+     * the picture at the row's left and middle under geras and thrasos) */
     function installFaceAlign() {
-        const Info = Blockly.zelos && Blockly.zelos.RenderInfo;
-        if (faceInstalled || !Info || typeof Info.prototype.finalize_ !== 'function') { return; }
+        if (faceInstalled) { return; }
         faceInstalled = true;
-        const base = Info.prototype.finalize_;
-        Info.prototype.finalize_ = function () {
-            base.call(this);
-            faceAlign(this);
-        };
+        for (const r of ['zelos', 'geras', 'thrasos']) {
+            const Info = Blockly[r] && Blockly[r].RenderInfo;
+            if (!Info || typeof Info.prototype.finalize_ !== 'function') { continue; }
+            const base = Info.prototype.finalize_;
+            Info.prototype.finalize_ = function () {
+                base.call(this);
+                faceAlign(this);
+            };
+        }
     }
 
     let registered = false;

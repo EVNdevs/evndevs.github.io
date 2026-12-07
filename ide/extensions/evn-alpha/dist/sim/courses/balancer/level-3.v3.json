@@ -1,0 +1,296 @@
+{
+ "format": "evn-course/1",
+ "id": "balancer-3",
+ "challenge": "balancer",
+ "level": 3,
+ "version": 3,
+ "module": "G9.4",
+ "title": "Balancer · Level 3: Drive the course, balancing",
+ "brief": "The balancing robot (a rig, not the class robot: EV3 Large motors on ports 1-2, left mirrored on 1, 56 mm wheels 150 mm apart, an IMU on I2C 8) starts held upright within 3 deg at (500, 1600) facing +x and is released at the Run. Drive the course while balancing: 1.0 m forward, turn 90 deg right, 0.6 m, and stop in the 200 mm box centred at (1500, 1000), within 25 s. One push is drawn per run: 100 or 150 mN s, forward or backward, horizontal at the body's centre of mass, at a whole second from 2 to 10 s other than 8 s (the robot is ending its first leg then; OQ 2311 (b): the reference program recovers from every push the level can draw). The course reads the body's true tilt and the axle centre every 1 ms (not your sensors): the run ends \"fell\" the moment the body tilts past 45 deg either way or touches the floor. The stop: the axle centre stays inside the box and within 10 mm of where that second began (a 20 mm circle) for 1 s; the run ends there (\"stopped in the box\"), T the time from release to the start of that second. A hold outside the box is not a stop; with no stop the run ends at 25 s (\"out of time\"). Score per run: 100 x min(1, T_par / T) - 0.2 x the final distance from the box centre (mm, at the stop's end), at least 0; 0 on a fall or without a stop. Par: T_par = 18.25 s (the reference program's mean T over its centred stops, seeds 1-50: the later of its two clusters of T, 296 of its 500 stops; its 204 early stops, near the box's edge as it creeps in, left out). Beat the par: the card's beatPar is 10 x log2(T_par / your mean T over the runs that stop), shown when at least 8 runs stop, uncapped (0 at the par, +10 for half its time). Pass: a mean of at least 60 with at least 8 of the 10 runs stopped in the box without a fall.",
+ "field": {
+  "random": [
+   {
+    "name": "tilt",
+    "draw": "uniform-v1",
+    "min": -3,
+    "max": 3,
+    "step": 0.1
+   },
+   {
+    "name": "comOff",
+    "draw": "uniform-v1",
+    "min": -5,
+    "max": 5,
+    "step": 0.1
+   },
+   {
+    "name": "tp",
+    "draw": "choice-v1",
+    "of": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "jp",
+    "draw": "uniform-v1",
+    "min": 100,
+    "max": 150,
+    "step": 50
+   },
+   {
+    "name": "dp",
+    "draw": "choice-v1",
+    "of": [
+     0,
+     180
+    ]
+   }
+  ],
+  "arena": {
+   "size": [
+    2000,
+    2000
+   ],
+   "startBox": [
+    200,
+    1300,
+    600,
+    1700
+   ],
+   "goal": [
+    1400,
+    900,
+    1600,
+    1100
+   ],
+   "obstacles": [],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 60
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "rig": {
+   "format": "evn-rig/1",
+   "name": "balancer",
+   "version": 1,
+   "base": "floor",
+   "start": {
+    "pitch": {
+     "$": "tilt"
+    }
+   },
+   "bodies": [
+    {
+     "name": "body",
+     "shape": {
+      "box": [
+       80,
+       120,
+       200
+      ]
+     },
+     "massG": 700,
+     "com": [
+      {
+       "$": "comOff"
+      },
+      0,
+      120
+     ]
+    },
+    {
+     "name": "left",
+     "wheel": {
+      "d": 56,
+      "w": 20
+     },
+     "massG": 50,
+     "inertiaKgM2": [
+      1.15e-05,
+      2e-05,
+      1.15e-05
+     ],
+     "friction": 1,
+     "at": [
+      0,
+      75,
+      0
+     ]
+    },
+    {
+     "name": "right",
+     "wheel": {
+      "d": 56,
+      "w": 20
+     },
+     "massG": 50,
+     "inertiaKgM2": [
+      1.15e-05,
+      2e-05,
+      1.15e-05
+     ],
+     "friction": 1,
+     "at": [
+      0,
+      -75,
+      0
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "kind": "hinge",
+     "a": "body",
+     "b": "left",
+     "at": [
+      0,
+      75,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motor": {
+      "port": 1,
+      "model": "EV3 Large",
+      "gear": 1,
+      "mirrored": true
+     }
+    },
+    {
+     "kind": "hinge",
+     "a": "body",
+     "b": "right",
+     "at": [
+      0,
+      -75,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motor": {
+      "port": 2,
+      "model": "EV3 Large",
+      "gear": 1
+     }
+    }
+   ],
+   "sensors": [
+    {
+     "kind": "imu",
+     "port": 8,
+     "body": "body",
+     "at": [
+      0,
+      0,
+      150
+     ]
+    }
+   ]
+  }
+ },
+ "start": {
+  "nominal": {
+   "x": 500,
+   "y": 1600,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 10
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 25,
+  "goal": "footprintInside",
+  "end": "limit",
+  "final": "runEnd",
+  "balance": {
+   "stop": {
+    "s": 1,
+    "mm": 10
+   }
+  }
+ },
+ "dist": {
+  "events": [
+   {
+    "at": {
+     "$": "tp"
+    },
+    "kind": "impulse",
+    "target": "body",
+    "mNs": {
+     "$": "jp"
+    },
+    "dir": {
+     "$": "dp"
+    }
+   }
+  ]
+ },
+ "constants": {
+  "par": 18.25
+ },
+ "score": {
+  "run": "if(boxStop & !fell, max(0, 100 * min(1, par / stopAt) - 0.2 * stopDist), 0)",
+  "values": {
+   "finished": {
+    "value": "count(r in runs: r.boxStop & !r.fell)",
+    "unit": "runs"
+   },
+   "stopAt": {
+    "value": "if(finished > 0, sum(r in runs: if(r.boxStop & !r.fell, r.stopAt, 0)) / finished, 0)",
+    "unit": "s",
+    "undefinedWhen": "finished < 1"
+   },
+   "beatPar": {
+    "value": "if(finished >= 8, round(10 * log2(par / max(stopAt, 0.001)), 1), 0)",
+    "unit": "points",
+    "undefinedWhen": "finished < 8"
+   }
+  },
+  "summary": "round(sum(r in runs: r.points) / n, 1)"
+ },
+ "pass": "score >= 60 & finished >= 8",
+ "sources": [
+  {
+   "doc": "docs/curriculum/G09.md",
+   "where": "G9.4 Challenge - Balancer: the level table (level 3: 1.0 m forward, 90 deg right, 0.6 m, a 200 mm box, 25 s, one push of at most 0.2 N s during the drive), the scores paragraph (level 3's stop)"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/SIMULATOR_LB4B_DS3B_DESIGN.md",
+   "where": "§2.2 Pushes and masses on a body (BodyRig.bodyPush)"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+   "where": "§30 (kernel.balance: the fall, the record's stop on the axle centre in the box, the end \"stop\"), §30.3 level 3 v2 (the score, the pass, the par: the mean T of balancer3_ref.py's stopped runs by Run challenge on seeds 1-5 x 10, docs/session/2026-11-22_s1122c/eng-balancer/pars/); §30.9 (lane eng-balancer2: the pars on seeds 1-50 x 10, docs/session/2026-11-22_s1122f/eng-balancer2/pars/; the beat-the-par value, OQ 1824 (b)); §30.10 (lane bal-par: the par from the centred stops, OQ 2310 (b))"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+   "where": "§30.11 (lane b2-builds, OQ 2311 (b): v3 leaves out the push at 8 s, whose 150 mN s backward draw felled the reference on every run that drew it; the par re-measured on seeds 1-50 x 10: 500 stops, no fall, the centred stops' mean 18.25 s again)"
+  }
+ ]
+}

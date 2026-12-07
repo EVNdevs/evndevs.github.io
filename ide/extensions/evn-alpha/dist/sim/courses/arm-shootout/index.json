@@ -21,6 +21,20 @@
    "id": "arm-shootout-1",
    "version": 2,
    "sha256": "303133cc165666ae3ddb48fa433028e90f7d5186e0a73d547876272c2f2129cc",
+   "current": false,
+   "title": "Arm position shoot-out · Level 1: Five targets, bare arm",
+   "limit": 12.5,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "arm-shootout/level-1.v3.json",
+   "id": "arm-shootout-1",
+   "version": 3,
+   "sha256": "47c7c7432e19c11d1f260b329ff78c23ab6630d42292cad63bd0c984f1b16217",
    "current": true,
    "title": "Arm position shoot-out · Level 1: Five targets, bare arm",
    "limit": 12.5,
@@ -49,6 +63,20 @@
    "id": "arm-shootout-2",
    "version": 2,
    "sha256": "5d8273ad20bfc53da14e75926f78a31c6c99ed014ad39b9a57a3a272d4e028f7",
+   "current": false,
+   "title": "Arm position shoot-out · Level 2: Five targets, 200 g payload",
+   "limit": 12.5,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "arm-shootout/level-2.v3.json",
+   "id": "arm-shootout-2",
+   "version": 3,
+   "sha256": "b6bb3a0b8bcee6babf0850ca3bf38007c524e5d3cee853cf64f0fb74d799ae09",
    "current": true,
    "title": "Arm position shoot-out · Level 2: Five targets, 200 g payload",
    "limit": 12.5,
@@ -77,6 +105,20 @@
    "id": "arm-shootout-3",
    "version": 2,
    "sha256": "36c4dfba97632516b4196b81b7e86b2a4f771907549c7827a1936c7dd4f1bc95",
+   "current": false,
+   "title": "Arm position shoot-out · Level 3: Five targets, a payload on or off, a noisy angle",
+   "limit": 12.5,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "arm-shootout/level-3.v3.json",
+   "id": "arm-shootout-3",
+   "version": 3,
+   "sha256": "71b25b7e8882868ffcee2715089a570095096358871f7c7399211f175032b518",
    "current": true,
    "title": "Arm position shoot-out · Level 3: Five targets, a payload on or off, a noisy angle",
    "limit": 12.5,

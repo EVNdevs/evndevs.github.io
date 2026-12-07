@@ -302,7 +302,7 @@ A multi-part quantity is one channel of several values, written as `quantity.par
 
 | Method | Does |
 | :--- | :--- |
-| `save(path=None)` | write the recording and return the file's path: `/data/<name>[_<date>_<time>].<extension>`, or `path` (positional). A coast the program just issued is given up to 5 ms to land, so `motor.stop(); log.stop(); log.save()` works; **while a motor still drives it is refused**, with `OSError(EBUSY)` (errno 16) and nothing written: stop or coast the motors first. If a refusal comes in the middle of a save (a `calibrate(wait=False)` started, for example), `save()` raises `OSError(EBUSY)` and the file holds the rows written so far once the motors stop; save again after the stop. `RuntimeError` while recording (`stop()` first), `ValueError` before anything was recorded |
+| `save(path=None, /)` | write the recording and return the file's path: `/data/<name>[_<date>_<time>].<extension>`, or `path` (positional). A coast the program just issued is given up to 5 ms to land, so `motor.stop(); log.stop(); log.save()` works; **while a motor still drives it is refused**, with `OSError(EBUSY)` (errno 16) and nothing written: stop or coast the motors first. If a refusal comes in the middle of a save (a `calibrate(wait=False)` started, for example), `save()` raises `OSError(EBUSY)` and the file holds the rows written so far once the motors stop; save again after the stop. `RuntimeError` while recording (`stop()` first), `ValueError` before anything was recorded |
 | `close()` | stop and free the RAM, **without saving**. `with DataLog(...) as log:` stops, saves if `autosave` is on and nothing was saved yet, then closes on exit |
 
 The file is the extension's CSV:

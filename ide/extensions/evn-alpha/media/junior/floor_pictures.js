@@ -32,6 +32,31 @@
         WATER = '#8fd0ee', WAVE = '#2a6f97', PINK = '#f48fb1', ORANGE = '#f08a24', PURPLE = '#9575cd', WOOD = '#c8955a',
         CREAM = '#fff3d6', SAND = '#e0c49a', SLATE = '#78909c', PALE = '#ffe7a3';
 
+    /** lane jrleft2-1204p (grade-g1g2-1204p's Left; G01.md G1.1 "a star printed in the middle, a yellow smiley ring 60 mm
+     *  across round the star"): the visitor mat's star piece as the printables draw it (scripts/jr_printables_maps.js
+     *  starPiece: a 24 mm star, a ring whose outside is 60 mm across, a thin inner circle 46 mm across, 8 smileys 4.8 mm
+     *  across between them), at STAR_MM mm a box. Drawn in a rect of side STAR_MM / FILL (75 mm, robot-says-hello-3 v3), the
+     *  ring's outside is the 30 mm circle round the star inside which a visit earns all 40 closeness points. No fill but INK
+     *  and white: the mat's yellow shows through, as on paper */
+    const STAR_MM = 60;
+    function starRing() {
+        const u = 100 / STAR_MM, c = 50, r2 = (v) => Math.round(v * 100) / 100;
+        const star = [];
+        for (let i = 0; i < 10; i++) {
+            const a = -Math.PI / 2 + i * Math.PI / 5, rr = (i % 2 ? 12 * 0.42 : 12) * u;
+            star.push(`${i ? 'L' : 'M'}${r2(c + rr * Math.cos(a))} ${r2(c + rr * Math.sin(a))}`);
+        }
+        const out = [{ c: [c, c, r2((STAR_MM / 2 - 0.6) * u)], s: r2(1.2 * u) }, { c: [c, c, r2((STAR_MM / 2 - 7) * u)], s: r2(0.4 * u) }];
+        for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4 + Math.PI / 8, rr = (STAR_MM / 2 - 3.8) * u, x = c + rr * Math.cos(a), y = c + rr * Math.sin(a), r = 2.4 * u, k = r2(0.35 * u);
+            out.push({ c: [r2(x), r2(y), r2(r)], f: '#ffffff', s: k }, { c: [r2(x - r * 0.35), r2(y - r * 0.25), r2(r * 0.12)], f: INK, s: 0 },
+                { c: [r2(x + r * 0.35), r2(y - r * 0.25), r2(r * 0.12)], f: INK, s: 0 },
+                { p: `M${r2(x - r * 0.5)} ${r2(y + r * 0.15)}Q${r2(x)} ${r2(y + r * 0.75)} ${r2(x + r * 0.5)} ${r2(y + r * 0.15)}`, s: k });
+        }
+        out.push({ p: star.join('') + 'Z', f: INK, s: r2(0.4 * u) });
+        return out;
+    }
+
     const PICTURES = {
         tree: [{ r: [43, 55, 14, 37], f: TRUNK }, { c: [50, 38, 30], f: LEAF }, { c: [38, 32, 8], f: LEAF2, s: 0 }, { c: [60, 44, 7], f: LEAF2, s: 0 }],
         'palm-tree': [{ p: 'M48 92Q44 64 52 36L58 36Q52 64 56 92Z', f: TRUNK },
@@ -78,9 +103,11 @@
             { c: [66, 44, 2.5], f: INK, s: 0 }],
         penguin: [{ e: [50, 52, 24, 38], f: INK }, { e: [50, 58, 15, 28], f: '#ffffff', s: 0 }, { p: 'M45 30L55 30L50 37Z', f: ORANGE, s: 0 },
             { c: [44, 24, 2.5], f: '#ffffff', s: 0 }, { c: [56, 24, 2.5], f: '#ffffff', s: 0 }],
+        // jrleft2-1204p: the visitor mat's star in its smiley ring (robot-says-hello-3 v3's two mats), not a zoo square's
+        'star-ring': starRing(),
     };
     /** the word a picture's square is called by (the teacher's caption on paper) */
-    const WORDS = { 'palm-tree': 'palm tree', 'picnic-table': 'picnic table', 'ice-cream': 'ice cream', 'map-board': 'map board' };
+    const WORDS = { 'star-ring': 'star', 'palm-tree': 'palm tree', 'picnic-table': 'picnic table', 'ice-cream': 'ice cream', 'map-board': 'map board' };
     const word = (id) => WORDS[id] || id;
 
     const f2 = (v) => { const r = Math.round(v * 100) / 100; return String(Object.is(r, -0) ? 0 : r); };
@@ -143,5 +170,5 @@
         return [...out];
     }
 
-    return { INK, FILL, PICTURES, IDS: Object.keys(PICTURES), word, svg, paint, paintAll, colours };
+    return { INK, FILL, STAR_MM, PICTURES, IDS: Object.keys(PICTURES), word, svg, paint, paintAll, colours };
 }));

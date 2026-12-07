@@ -57,12 +57,32 @@ _TICKS_HALF = 1 << 29              # MICROPY_PY_TIME_TICKS_PERIOD / 2: the perio
 _ticks_add_js = _evnsim.ticks_add
 
 
+def _user_int(v):
+    """the board's mp_obj_get_int past an int (py/obj.c: mp_unary_op(MP_UNARY_OP_INT_MAYBE), which an instance answers
+    with its class's __int__ - py/objtype.c instance_unary_op): the __int__ of the program's own classes, None when none
+    has one. A built-in type's (float's, Pyodide's CPython ones) is not the board's: the walk stops at the first one.
+    An __int__ that gives anything but an exact int (a bool, an int subclass, a str) is a TypeError on the board
+    (objtype.c, a TypeError of its own words); refused here in the simulator's words for the value (rule-10 review S2)"""
+    for k in type(v).__mro__:
+        if k.__module__ == "builtins":
+            return None
+        f = k.__dict__.get("__int__")
+        if f is not None:
+            r = f(v)
+            return r if type(r) is int else None
+    return None
+
+
 def _ticks_add(ticks, delta, /):
     """ticks_add(ticks, delta) as the board's (extmod/modtime.c v1.26.1 l.178-196): delta is read by mp_obj_get_int -
-    an int or a bool, else TypeError; past the 32-bit word OverflowError - and refused at half the period or past it, so
-    that ticks_diff(ticks_add(T, delta), T) == delta; the sum wraps at 2**30 (runtime.ts timeModule)"""
+    an int or a bool, or an instance of a class with __int__ (its value; review sim-link2 r1 N2), else TypeError; past
+    the 32-bit word OverflowError - and refused at half the period or past it, so that ticks_diff(ticks_add(T, delta), T)
+    == delta; the sum wraps at 2**30 (runtime.ts timeModule)"""
     if not isinstance(delta, int):
-        raise TypeError("can't convert %s to int" % type(delta).__name__)
+        n = _user_int(delta)
+        if n is None:
+            raise TypeError("can't convert %s to int" % type(delta).__name__)
+        delta = n
     if not -(1 << 31) <= delta < (1 << 31):
         raise OverflowError("overflow converting long int to machine word")
     if not -_TICKS_HALF < delta < _TICKS_HALF:
@@ -799,7 +819,8 @@ def _trail_module():
             raise ValueError("simtrail.target() takes x and y together, then a heading if wanted; no arguments go back to the run's start")
         if not all(v is None or number(v) for v in (x, y, heading)):
             raise ValueError("simtrail.target() takes finite numbers: x and y in mm, a heading in degrees")
-        # floats, for an int past 2**53 reaches the reader as no number (a BigInt) and would drop the target
+        # floats, for an int past 2**53 reaches the reader as no number (a BigInt) and would drop the target (vm.ts now also
+        # registers _evntrail behind ffiNumbers; both kept, each with its mutant in test_simulator.js trailTools)
         x, y, heading = [None if v is None else float(v) for v in (x, y, heading)]
         t = tools()
         if t:

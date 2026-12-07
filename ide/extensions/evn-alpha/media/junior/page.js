@@ -110,11 +110,31 @@
         // the program cards (JD-4 `starters`; OQ 1531 (c), OQ 1560 (b)): the host's list (juniorPage.ts programCards), only
         // with two or more programs to switch between
         const programs = Array.isArray(open && open.programs) && open.programs.length >= 2
-            ? open.programs.filter((p) => p && typeof p.name === 'string').map((p) => ({ name: p.name, own: p.own === true })) : [];
+            ? open.programs.filter((p) => p && typeof p.name === 'string').map((p) => ({ name: p.name, own: p.own === true, carry: p.carry === true })) : [];
         if (pane) { classes.push('jr-pane'); }
         if (cards) { classes.push('jr-cards'); }
         if (programs.length >= 2) { classes.push('jr-programs'); }
-        return { show, classes, pane, cards, programs: programs.length >= 2 ? programs : [], list: Array.isArray(r.toolbox) ? r.toolbox.slice() : null, grade: open && open.grade };
+        // jr-code7 (JR6's face, JD-4 `check`): *Check* shows on a Junior lesson that names a check (the host judges its own id)
+        const check = typeof m.check === 'string' && m.check !== '' && !pane;
+        // lane jrleft2-1204p (review r4 G1.3-1): `follow: false` opens the view with the panel's Follow off, so a turn on the
+        // spot shows (a following 3D camera swings behind the robot after each turn); absent or true, Follow on as before
+        const follow = m.follow !== false;
+        return { show, classes, pane, cards, programs: programs.length >= 2 ? programs : [], list: Array.isArray(r.toolbox) ? r.toolbox.slice() : null, grade: open && open.grade, check, follow };
+    }
+
+    /** jr-code7 (OQ 4883 (a)): the picture of each colour the *colour* block names (its default palette, the snapshot's
+     *  `colour`), drawn as the brightness bar's colour beside the word */
+    const READING_SWATCH = { RED: '#d7262b', YELLOW: '#f4c20d', GREEN: '#1f9a3c', BLUE: '#1f5fd1', WHITE: '#ffffff', NONE: '#2b2b2b' };
+    /** jr-code7 (OQ 4883 (a)): a colour sensor's row on the Junior page's Sensors card (sim.js hud()) - the *colour* block's
+     *  word and the *brightness* block's number, both from the snapshot entry `sn` (world.ts chipReading: color()'s name and
+     *  hsv()); `text` the strings' text(). A name the page has no word for reads "no colour"; null with no hsv (the panel's
+     *  row then) */
+    function readingOf(sn, text) {
+        if (!sn || !Array.isArray(sn.hsv) || !Number.isFinite(sn.hsv[2])) { return null; }
+        const v = Math.max(0, Math.min(100, Math.round(sn.hsv[2])));
+        const known = typeof sn.colour === 'string' && Object.prototype.hasOwnProperty.call(READING_SWATCH, sn.colour);
+        const word = text(known ? 'word.COLOR.' + sn.colour : 'reading.colour.unknown');
+        return { word, v, swatch: known ? READING_SWATCH[sn.colour] : null, text: text('reading.colour', { WORD: word, V: v }) };
     }
 
     /**
@@ -145,17 +165,22 @@
      *  beside the categories. So: the largest scale from the workspace's down to FLYOUT_SCALE_MIN whose grid (more rows as
      *  the scale falls) fits `o.room - PROGRAM_MIN`; if none does (a window narrower than the four, drawer or not),
      *  the largest from the workspace's down to FLYOUT_SCALE_LEAST that fits `o.room`; if none does, FLYOUT_SCALE_LEAST. `level` says which: 0 the
-     *  program's room kept, 1 the window's, 2 neither */
+     *  program's room kept, 1 the window's, 2 neither. Each level tries the steps down from the workspace's scale and
+     *  FLYOUT_SCALE_MIN itself where it lies between them (jrflyout2 r2 S1: level 1's 0.01 steps went 1.34, 1.33 and
+     *  skipped 4/3, so a picture fell to 47.9 px where 4/3 keeps it 48) */
     function catPlan(sizes, o) {
         const grid = (s) => gridPlan(sizes, o.boxPx / s - 2 * o.margin, FLYOUT_GAP, MAX_COLS);
         const tries = [[FLYOUT_SCALE_MIN, o.room - PROGRAM_MIN], [FLYOUT_SCALE_LEAST, o.room]];
         for (let level = 0; level < tries.length; level++) {
             const [least, room] = tries[level];
             for (let k = 0; ; k++) {
-                const s = Math.max(least, o.zoom - k * FLYOUT_SCALE_STEP);
-                const g = grid(s);
-                if (g.fits && o.width(g, s) <= room) { return { scale: s, grid: g, level }; }
-                if (s <= least) { break; }
+                const step = o.zoom - k * FLYOUT_SCALE_STEP, prev = o.zoom - (k - 1) * FLYOUT_SCALE_STEP;
+                const pin = k > 0 && FLYOUT_SCALE_MIN > least && FLYOUT_SCALE_MIN > step && FLYOUT_SCALE_MIN < prev;
+                for (const s of pin ? [FLYOUT_SCALE_MIN, Math.max(least, step)] : [Math.max(least, step)]) {
+                    const g = grid(s);
+                    if (g.fits && o.width(g, s) <= room) { return { scale: s, grid: g, level }; }
+                }
+                if (step <= least) { break; }
             }
         }
         return { scale: FLYOUT_SCALE_LEAST, grid: grid(FLYOUT_SCALE_LEAST), level: 2 };
@@ -290,9 +315,25 @@
      * table only when the text is the document's own generation, J4c). A word-blocks file: evn_blocks.js'
      * workspaceToPython of `ws`, no table. Returns { source, jr, why } (why: no program, with the reason).
      */
+    /** jr-code-fold (fold-b C; review jr8 r2 S-a, r3 S-r3b; JR8_STANDALONE.md §4.1): the blocks that hold Python the
+     *  learner types (manifest.js TYPED_PYTHON, which a Junior toolbox never lists). The rule: no route runs learner-typed
+     *  Python on the Junior page until the program's worker is on an origin of its own (on the standalone page it is the
+     *  site's, with this browser's IndexedDB `evn-alpha-projects` and the `evn-profile` channel). So a program holding one
+     *  (a word-blocks file, `python_pane`, or a file put in the projects folder by hand) is not run: Run says it cannot */
+    const TYPED_PYTHON = ['evn_python', 'evn_python_value'];
+    /** the first typed-Python block type a program holds (its workspace's blocks, and the document's), else null */
+    function typedPython(doc, ws) {
+        const inWs = ws && typeof ws.getAllBlocks === 'function' ? ws.getAllBlocks(false).find((b) => TYPED_PYTHON.indexOf(b.type) >= 0) : null;
+        if (inWs) { return inWs.type; }
+        const m = /"type"\s*:\s*"(evn_python(?:_value)?)"/.exec(doc ? JSON.stringify(doc) : '');
+        return m ? m[1] : null;
+    }
+
     function runOf(B, doc, ctx, ws) {
         const deps = { Blockly: B.Blockly, generator: B.generator, evn: B.evn };
         try {
+            const typed = typedPython(doc, ws);
+            if (typed) { return { source: null, jr: null, why: 'the program holds ' + typed + ', typed Python, which the Junior page never runs (JR8_STANDALONE.md §4.1)' }; }
             if (!ctx.junior) { return { source: standardPython(B, ws), jr: null, why: null }; }
             if (!ctx.robot) { return { source: null, jr: null, why: ctx.why || 'no robot' }; }
             const opts = { robot: ctx.robot, speed: ctx.speed || undefined };
@@ -337,6 +378,8 @@
         python: '<rect x="4" y="3" width="16" height="18" rx="1.5" fill="#f4f5f6" stroke="#111518" stroke-width="1.3"/><path d="M7.5 9l3 2.5-3 2.5M12 15h4.5" fill="none" stroke="#111518" stroke-width="1.6"/>',
         // a program card (OQ 1531 (c)): a sheet of blocks; the pair's own empty program, a sheet with a plus
         sheet: '<path d="M5 3h10l4 4v14H5z" fill="#f4f5f6" stroke="#111518" stroke-width="1.3" stroke-linejoin="round"/><path d="M15 3v4h4" fill="none" stroke="#111518" stroke-width="1.1"/>',
+        // OQ 4881 (a): the pair's program from last time (`carry`), a sheet with an arrow bringing it in
+        carry: '<path d="M5 3h10l4 4v14H5z" fill="#e3f1ff" stroke="#111518" stroke-width="1.3" stroke-linejoin="round"/><path d="M15 3v4h4" fill="none" stroke="#111518" stroke-width="1.1"/><path d="M7.5 14h7M11.5 10.5l3.5 3.5-3.5 3.5" fill="none" stroke="#111518" stroke-width="2" stroke-linejoin="round"/>',
         own: '<path d="M5 3h10l4 4v14H5z" fill="#fff7d6" stroke="#111518" stroke-width="1.3" stroke-linejoin="round"/><path d="M15 3v4h4" fill="none" stroke="#111518" stroke-width="1.1"/><path d="M12 9.5v8M8 13.5h8" stroke="#111518" stroke-width="2.2"/>',
         bulb: '<path d="M12 3a6 6 0 0 0-3.6 10.8V17h7.2v-3.2A6 6 0 0 0 12 3z" fill="#f4f5f6" stroke="#111518" stroke-width="1.3"/><path d="M9.5 19.5h5M10.5 21.5h3" stroke="#111518" stroke-width="1.3"/>',
         prev: '<path d="M15 4l-8 8 8 8" fill="none" stroke="#111518" stroke-width="2.4" stroke-linejoin="round"/>',
@@ -359,6 +402,15 @@
         happy: '<circle cx="12" cy="12" r="10.5" fill="#ffd23f" stroke="#111518" stroke-width="1.3"/><circle cx="8.7" cy="10.5" r="1.3" fill="#111518"/><circle cx="15.3" cy="10.5" r="1.3" fill="#111518"/><path d="M7 14.5q5 5 10 0" fill="none" stroke="#111518" stroke-width="1.8" stroke-linecap="round"/>',
         sad: '<circle cx="12" cy="12" r="10.5" fill="#9db4c9" stroke="#111518" stroke-width="1.3"/><path d="M6.5 8.2l3.2 1.2M17.5 8.2l-3.2 1.2" stroke="#111518" stroke-width="1.4" stroke-linecap="round"/><circle cx="8.7" cy="10.5" r="1.3" fill="#111518"/><circle cx="15.3" cy="10.5" r="1.3" fill="#111518"/><path d="M7.5 17.5q4.5-4.5 9 0" fill="none" stroke="#111518" stroke-width="1.8" stroke-linecap="round"/>',
     };
+    // jr-code7: the nudge pad's four (`show: nudge-pad`: a little forward / back, a little left / right) and the round's clock
+    Object.assign(ICON, {
+        nudgeF: '<path d="M12 3.5l6 7h-4v9h-4v-9H6z" fill="#f4f5f6" stroke="#111518" stroke-width="1.4" stroke-linejoin="round"/>',
+        nudgeB: '<path d="M12 20.5l6-7h-4v-9h-4v9H6z" fill="#f4f5f6" stroke="#111518" stroke-width="1.4" stroke-linejoin="round"/>',
+        nudgeL: '<path d="M18.5 19V12a5 5 0 0 0-5-5H8" fill="none" stroke="#111518" stroke-width="2.2"/><path d="M10 3L5 7l5 4" fill="none" stroke="#111518" stroke-width="2.2" stroke-linejoin="round"/>',
+        nudgeR: '<path d="M5.5 19V12a5 5 0 0 1 5-5H16" fill="none" stroke="#d7263d" stroke-width="2.2"/><path d="M14 3l5 4-5 4" fill="none" stroke="#d7263d" stroke-width="2.2" stroke-linejoin="round"/>',
+        check: '<circle cx="10" cy="10" r="6.5" fill="#fff" stroke="#111518" stroke-width="1.8"/><path d="M14.8 14.8l5.4 5.4" stroke="#111518" stroke-width="2.6" stroke-linecap="round"/><path d="M7 10.2l2.2 2.2 4-4.4" fill="none" stroke="#1e9e4a" stroke-width="1.8" stroke-linejoin="round"/>',
+        clock: '<circle cx="12" cy="12" r="9.5" fill="#f4f5f6" stroke="#111518" stroke-width="1.4"/><path d="M12 6.5V12l3.8 2.4" fill="none" stroke="#111518" stroke-width="2" stroke-linecap="round"/>',
+    });
     const svg = (name) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[name] + '</svg>';
 
     /* ---- the page ------------------------------------------------------------------------------------------------- */
@@ -372,6 +424,11 @@
         loaded: new Set(), hooks: {}, cue: null, keep: null, freshAsk: null, teacherError: '', lastWhy: '',
         /** jr-rounds: the round sim.js' round loop shows (round(view)), null with none; the teacher's End asked */
         round: null, roundsEndAsk: false,
+        /** jr-code7 (JR6's face): a Check sent and not yet answered; the face shown (check.js face()), null with none */
+        checking: false, checkFace: null,
+        /** review r1 B1: each press's id (sent as `ask`, echoed with its answer; only grows) and what it sent: an answer draws a
+         *  face only for the last press, on the program shown then, which still makes the very code and trace judged */
+        checkAsk: 0, checkSent: null,
         /** jr-ide3 (review jr-ide2 r2 Nit A): each card's pick's id (sent as `ask`, echoed by the host's refusal of it) and
          *  the id of the pick owed; ids only grow, so a refusal of an older pick never ends a later one of the same card */
         pickAsk: 0, pickOwedAsk: 0,
@@ -426,6 +483,8 @@
             case 'junior-fresh-done': freshDone(m); return;
             case 'junior-saved': return;
             case 'junior-settings': emit('settings', m); return;
+            // jr-code7 (JR6's face): the lesson check's answer
+            case 'junior-check-verdict': case 'junior-check-cannot': checkAnswer(m); return;
             // OQ 2514 (1): a verification's binding check, answered from this page's Blockly (checked false: none here)
             case 'junior-bind': { const why = bindOf(S.B, m); api.post({ type: 'junior-bound', id: m.id, checked: why !== undefined, why: why === undefined ? null : why }); return; }
             // JR3: the challenge host's notes, start, progress, faces, hand-in and class key; the level chooser's answer
@@ -438,6 +497,7 @@
         S.open = m;
         S.plan = plan(m);
         S.junior = !S.plan.pane;
+        S.checking = false; S.checkFace = null; S.checkFor = null; S.checkSent = null;
         S.running = false; S.turned = false; S.held = null; S.teacher = false; S.tools = false; S.cardIx = 0; S.lastSource = null; S.picking = null; S.pickOwed = null;
         S.doc.body.classList.add('junior', 'jr-loading');
         S.loadError = null;
@@ -474,6 +534,8 @@
             P.programs.length ? el('div', { class: 'jr-programs', id: 'jrPrograms', role: 'group', 'aria-label': T('page.programs') }) : null,
             el('span', { class: 'jr-spacer' }),
             el('div', { class: 'jr-slot jr-only-step', id: 'jrStep', 'data-slot': 'step' }),
+            P.check ? picBtn('jrCheck', 'check', 'control.check', checkRun) : null,
+            P.check ? el('span', { class: 'jr-check-face', id: 'jrCheckFace', role: 'img', 'aria-label': T('check.face.none') }) : null,
             picBtn('jrRobotBtn', 'robot', 'control.robot', () => setRobot(!S.robotOpen), { class: 'jr-btn jr-robot-btn', 'aria-expanded': 'false', 'aria-controls': 'jrRobot' }),
             P.pane ? picBtn('jrPyBtn', 'python', 'control.show-python', togglePane, { 'aria-pressed': 'false', 'aria-controls': 'jrPy' }) : null,
             picBtn('jrRun', 'run', 'control.run', run, { class: 'jr-btn jr-big jr-run' }),
@@ -487,7 +549,11 @@
             el('div', { class: 'jr-robot-tools' },
                 picBtn('jrHome', 'house', 'control.back-to-start', backToStart),
                 picBtn('jrTurn', 'turn', 'control.turn-round', turnRound),
-                el('div', { class: 'jr-slot jr-only-nudge-pad', id: 'jrNudge', 'data-slot': 'nudge-pad' }),
+                el('div', { class: 'jr-slot jr-only-nudge-pad', id: 'jrNudge', 'data-slot': 'nudge-pad', role: 'group', 'aria-label': T('page.nudge-pad') },
+                    picBtn('jrNudgeF', 'nudgeF', 'control.nudge-forward', () => nudgeRobot(NUDGE_MM, 0)),
+                    picBtn('jrNudgeB', 'nudgeB', 'control.nudge-back', () => nudgeRobot(-NUDGE_MM, 0)),
+                    picBtn('jrNudgeL', 'nudgeL', 'control.nudge-left', () => nudgeRobot(0, NUDGE_DEG)),
+                    picBtn('jrNudgeR', 'nudgeR', 'control.nudge-right', () => nudgeRobot(0, -NUDGE_DEG))),
                 el('div', { class: 'jr-slot', id: 'jrRecord', 'data-slot': 'record' })),
             el('div', { class: 'jr-slot', id: 'jrChallenge', 'data-slot': 'challenge' }),
             el('div', { class: 'jr-slot', id: 'jrFaces', 'data-slot': 'faces' }),
@@ -519,7 +585,7 @@
         drawPrograms();
         if (api) {
             if (api.set3d) { api.set3d(!!P.show.wheels); }
-            if (api.follow) { api.follow(true); }
+            if (api.follow) { api.follow(P.follow !== false); }
             // jr-ide5: `true`, the lines on the floor's squares (the start in the middle of one: sim.js gridOffset)
             if (api.grid) { api.grid(P.show.grid ? (S.B && S.B.junior ? S.B.junior.SQUARE_MM : 300) : 0, true); }
             if (api.pen) { api.pen(!!P.show.path); }
@@ -565,7 +631,7 @@
     function blocks() {
         const w = S.win;
         if (!w.Blockly || !w.evnBlocks || !w.evnJunior || !w.evnJuniorBlocks || !w.python) { return null; }
-        return { Blockly: w.Blockly, generator: w.python.pythonGenerator, evn: w.evnBlocks, junior: w.evnJunior, jrb: w.evnJuniorBlocks, trace: w.evnJuniorTrace || null };
+        return { Blockly: w.Blockly, generator: w.python.pythonGenerator, evn: w.evnBlocks, junior: w.evnJunior, jrb: w.evnJuniorBlocks, trace: w.evnJuniorTrace || null, check: w.evnJuniorCheck || null };
     }
 
     let flyoutRegistered = false;
@@ -708,12 +774,27 @@
             const f = ws.getFlyout && ws.getFlyout(), h = $('#jrBlockly').getBoundingClientRect().height;
             if (f && f.jrBoxPx && Math.abs(f.jrBoxPx - h) > 0.5 && !ws.getToolbox()) { ws.updateToolbox(toolbox()); }
             // an open category's flyout is planned for its window (catPlan): a new width or height plans it again (jrflyout2)
-            if (f && ws.getToolbox() && f.isVisible() && (f.jrWinW !== S.win.innerWidth || Math.abs(f.jrBoxPx - h) > 0.5)) { ws.getToolbox().refreshSelection(); }
+            if (f && ws.getToolbox() && f.isVisible() && (f.jrWinW !== S.win.innerWidth || Math.abs(f.jrBoxPx - h) > 0.5)) { replan(ws, f); }
             fit();
             if (S.held) { layMarkers(); }
         }) : null;
         if (ro) { ro.observe($('#jrBlockly')); }
         fit();
+    }
+
+    /** An open category's flyout planned again for a new window (refreshSelection rebuilds its blocks). A keyboard focus on
+     *  one of its blocks stays on that block's place in the new flyout (fold-b C, jrflyout2 r1 note: it fell to the
+     *  flyout's workspace, so the child's next arrow key started from nothing) */
+    function replan(ws, f) {
+        const FM = S.B.Blockly.getFocusManager && S.B.Blockly.getFocusManager();
+        const had = FM && FM.getFocusedNode && FM.getFocusedNode();
+        const was = had ? f.getWorkspace().getTopBlocks(false).indexOf(had) : -1;
+        const type = was >= 0 ? had.type : null;
+        ws.getToolbox().refreshSelection();
+        if (was < 0) { return; }
+        const nf = ws.getFlyout && ws.getFlyout();
+        const now = nf && nf.isVisible() ? nf.getWorkspace().getTopBlocks(false)[was] : null;
+        if (now && now.type === type) { FM.focusNode(now); }
     }
 
     /** a block a category's flyout made where it lay (over the robot's side, outside the program's view) moves into the
@@ -745,9 +826,15 @@
         if (S.saveTimer) { clearTimeout(S.saveTimer); S.saveTimer = null; flushSave(); }
         S.program = m;
         S.picking = null;
+        // jr-code7: a face (or a Check in flight) was another program's
+        checkDraw(null);
         clearTimeout(S.pickTimer);
         // N5: the pick is answered by its own program (or the pair picker); another program landing leaves Run held
         if (m.pick || m.name === S.pickOwed) { S.pickOwed = null; }
+        // OQ 4881 (a): the host's cards again for this pair (a lesson with `carry`: its card only with a program to carry)
+        if (Array.isArray(m.programs) && S.plan && $('#jrPrograms')) {
+            S.plan.programs = m.programs.filter((p) => p && typeof p.name === 'string').map((p) => ({ name: p.name, own: p.own === true, carry: p.carry === true }));
+        }
         drawPrograms();
         showPairs(false);
         if (m.pick) { showPairs(true); return; }
@@ -796,15 +883,30 @@
 
     /** a Junior program opens centred, but a program taller than a short window (1280 x 720 at 125 %, the top bar's
      *  program cards above it) would put the start block above the view, and with it the first slot's marker (the
-     *  int11 gate's jrflyout2 r1 S3, s1123q): the view moves down just enough to show the start block's top */
+     *  int11 gate's jrflyout2 r1 S3, s1123q): the view moves down just enough to show the start block's top. And a
+     *  program wider than the view (J2's G2.2.7-bug-wait-until, G2.2.8-floor at 1280 x 720) would start under the
+     *  categories (jrflyout2's Left; jr-code-fold): the view moves right just enough that the program (the start
+     *  block's stack) starts at least `pad` right of them, its start block clear of a category's flyout (catPlan keeps PROGRAM_MIN);
+     *  a start block that scrollCenter left past the view's right edge (a loose stack far left) comes back to that margin */
     function keepStartInView() {
         try { // the view only: never stops a program's load (its refreshPane / emit after it)
             const B = S.B, ws = S.ws, start = startBlock();
             if (!start || !ws.getInjectionDiv) { return; }
             const xy = start.getRelativeToSurfaceXY(), pad = 16;
             const at = B.Blockly.utils.svgMath.wsToScreenCoordinates(ws, new B.Blockly.utils.Coordinate(xy.x, xy.y));
-            const top = ws.getInjectionDiv().getBoundingClientRect().top + pad;
-            if (at.y < top) { ws.scroll(ws.scrollX, ws.scrollY + (top - at.y)); }
+            const box = ws.getInjectionDiv().getBoundingClientRect();
+            const top = box.top + pad;
+            const tb = ws.getToolbox && ws.getToolbox();
+            const left = box.left + (tb ? tb.getWidth() : 0) + pad;
+            // the start block's own stack (review jr-code-fold r1 N2: a loose stack far left never moves the view)
+            const bb = start.getBoundingRectangle();
+            const from = B.Blockly.utils.svgMath.wsToScreenCoordinates(ws, new B.Blockly.utils.Coordinate(bb.left, bb.top));
+            // ... and a start block past the view's right edge (scrollCenter centres every stack, so a loose stack far left
+            // pushes the program out on the right: review jr-code-fold r2 N3's row) comes back to that same left margin
+            const pastRight = at.x + (start.width || 0) * ws.scale > box.right - pad;
+            const dx = tb && (from.x < left || pastRight) ? left - from.x : 0;
+            const dy = at.y < top ? top - at.y : 0;
+            if (dx || dy) { ws.scroll(ws.scrollX + dx, ws.scrollY + dy); }
         } catch (e) { S.keepStartErr = String(e && e.message || e); }
     }
 
@@ -838,6 +940,8 @@
     }
 
     function changed() {
+        // jr-code7: a face judged another program (the program changed since its Check)
+        if (S.checkFace) { checkDraw(null); }
         clearTimeout(S.saveTimer);
         S.saveTimer = setTimeout(() => { S.saveTimer = null; flushSave(); }, SAVE_MS);
         refreshPane();
@@ -962,10 +1066,68 @@
      *  a round shown, before its Ready (jr-rounds: the child tries the program on the round's board; Ready stops that run) */
     function chHolds() { return !!(S.ch && S.ch.busy) && !(S.round && !S.round.going && !S.round.ran); }
     function updateButtons() {
-        const r = $('#jrRun'), s = $('#jrStop');
+        const r = $('#jrRun'), s = $('#jrStop'), c = $('#jrCheck');
         // JR3: Run waits while a Run challenge runs (its runs are the panel's challenge worker's, not this robot's)
         if (r) { r.disabled = S.running || chHolds(); }
         if (s) { s.disabled = !S.running; }
+        // jr-code7: Check waits for a Run, a Run challenge and its own answer
+        if (c) { c.disabled = S.running || chHolds() || S.checking; }
+    }
+
+    /* ---- jr-code7 (JR6's face; JR_DESIGN.md JD-4 `check`, JD-16 "checks in Junior"): *Check* judges the program on the page
+     * against the lesson's check, with no typing (no `# check:` line, no box): the page makes the check's program and its
+     * trace (src/junior/check.js program(), the Run's generation), the host adds the lesson's own check id and judges it
+     * (checkHost.ts checkJunior), and the answer is a face (check.js face(): happy, sad, or none when it could not run, never
+     * a happy one) with its caption said; the check's own lines are the teacher's (behind the toggle, S.teacherError) ---- */
+    function checkRun() {
+        if (S.checking || !S.plan || !S.plan.check) { return; }
+        if (S.running || chHolds() || (S.api.running && S.api.running())) { note('no', 'page.note.running'); return; }
+        const C = S.B && S.B.check, doc = currentDoc(), o = S.open;
+        if (!C || !doc || !o) { S.teacherError = S.loadError || 'the check module is not loaded'; note('no', 'page.note.cannot-run'); return; }
+        const r = checkProgram(doc);
+        if (r.error) { S.teacherError = r.error; note('no', 'page.note.cannot-run'); return; }
+        S.checking = true;
+        S.checkFor = S.program;
+        S.checkSent = { ask: ++S.checkAsk, code: r.code, jr: JSON.stringify(r.jr) };
+        checkDraw(null);
+        updateButtons();
+        S.api.post({ type: 'junior-check', code: r.code, jr: r.jr, ask: S.checkSent.ask });
+    }
+    /** the check's program of `doc` as check.js program() makes it, for the lesson's robot and speed */
+    function checkProgram(doc) {
+        const C = S.B && S.B.check, o = S.open;
+        if (!C || !doc || !o) { return { error: 'no program' }; }
+        return C.program({ Blockly: S.B.Blockly, generator: S.B.generator, evn: S.B.evn }, doc, { robot: o.robot, speed: (o.resolved && o.resolved.speed) || undefined });
+    }
+    function checkAnswer(m) {
+        if (!S.mounted) { return; }
+        const C = S.B && S.B.check;
+        // review r1 B1: an answer to another press (an earlier lesson's, a refused one's) is not this page's: ignored
+        if (!S.checkSent || m.ask !== S.checkSent.ask) { return; }
+        const sent = S.checkSent;
+        S.checking = false;
+        S.checkSent = null;
+        // another program shown (a pair's, a card's) since this Check was sent: its answer is not this program's
+        if (S.checkFor !== S.program) { updateButtons(); return; }
+        // review r1 B1 / r2 S2: the program on the page still makes the very code and trace judged (an edit since the press: a
+        // block moved in or out, a number or a block's kind changed). One guard, made again from the page as it is now, so no
+        // edit event is needed (review r2: the edit generation it replaces had no row that could reach it)
+        const now = m.type === 'junior-check-verdict' ? checkProgram(currentDoc()) : null;
+        if (now && (now.error || now.code !== sent.code || JSON.stringify(now.jr) !== sent.jr)) { updateButtons(); return; }
+        const f = C ? C.face(m.type === 'junior-check-verdict' ? { ok: m.ok === true } : null) : { face: 'none', caption: 'check.none', label: 'check.face.none' };
+        S.teacherError = m.type === 'junior-check-verdict' ? [m.overall].concat(Array.isArray(m.lines) ? m.lines : []).join('\n') : String(m.why || '');
+        checkDraw(f.face === 'none' ? null : f);
+        updateButtons();
+        if (f.face === 'none') { note('no', typeof m.key === 'string' && m.key ? m.key : f.caption); } else { note(f.face === 'happy' ? 'happy' : 'sad', f.caption); }
+    }
+    /** the face beside Check: the last answer's, for the program it judged; none once the program changes */
+    function checkDraw(f) {
+        S.checkFace = f || null;
+        const box = $('#jrCheckFace');
+        if (!box) { return; }
+        box.innerHTML = f ? svg(f.face === 'happy' ? 'happy' : 'sad') : '';
+        box.setAttribute('aria-label', T(f ? f.label : 'check.face.none'));
+        box.setAttribute('data-face', f ? f.face : 'none');
     }
 
     /* ---- small windows (OQ 1343 round 2, the owner 2026-11-22: "Fit 125% small screens") ---- */
@@ -1005,6 +1167,14 @@
         if (S.running || (S.api.running && S.api.running())) { note('no', 'page.note.running'); return; }
         S.turned = false;
         S.api.place(undefined);
+    }
+    /** jr-code7 (`show: nudge-pad`, OQ 6481): the robot moved `mm` along its own heading or turned `deg` (+ left), from where it
+     *  is, by the panel's own put-down (sim.js juniorApi.nudge: TRAIL's nudges, its refusals); never while a program runs */
+    const NUDGE_MM = 10, NUDGE_DEG = 5;
+    function nudgeRobot(mm, deg) {
+        if (S.running || (S.api.running && S.api.running())) { note('no', 'page.note.running'); return; }
+        // review r1 N3: a put-down the panel refused (the course's edge) is said on the page
+        if (S.api.nudge && S.api.nudge(mm, deg) === false) { note('no', 'page.note.cannot-move'); }
     }
     function turnRound() {
         if (S.running || (S.api.running && S.api.running())) { note('no', 'page.note.running'); return; }
@@ -1057,12 +1227,13 @@
         if (!box || !S.plan) { return; }
         const shown = programShown();
         let n = 0;
+        box.hidden = !S.plan.programs.length;
         box.replaceChildren(...S.plan.programs.map((p) => {
-            const label = p.own ? T('page.program-own') : T('page.program-n', { N: ++n });
-            const b = el('button', { type: 'button', class: 'jr-btn jr-program' + (p.own ? ' jr-program-own' : ''), 'data-program': p.name,
-                'aria-label': label, title: label, 'aria-pressed': p.name === shown ? 'true' : 'false', html: svg(p.own ? 'own' : 'sheet'),
+            const label = p.own ? T('page.program-own') : p.carry ? T('page.program-carry') : T('page.program-n', { N: ++n });
+            const b = el('button', { type: 'button', class: 'jr-btn jr-program' + (p.own ? ' jr-program-own' : p.carry ? ' jr-program-carry' : ''), 'data-program': p.name,
+                'aria-label': label, title: label, 'aria-pressed': p.name === shown ? 'true' : 'false', html: svg(p.own ? 'own' : p.carry ? 'carry' : 'sheet'),
                 onclick: () => pickProgram(p.name) });
-            if (!p.own) { b.append(el('span', { class: 'jr-program-n', 'aria-hidden': 'true' }, String(n))); }
+            if (!p.own && !p.carry) { b.append(el('span', { class: 'jr-program-n', 'aria-hidden': 'true' }, String(n))); }
             return b;
         }));
     }
@@ -1540,11 +1711,22 @@
     }
     /** what of a round's view changes the banner (the clock's tick alone redraws the disc only) */
     const roundKey = (R) => (R ? [R.level, R.r, R.n, R.going, R.ran, R.next, JSON.stringify(R.values)].join('|') : '');
+    /** jr-code7 (jr-rounds' Left, review jr-rounds_r1 N3): the round's window says its time at 60, 30 and 10 s left, as the
+     *  standard card's `card.say` does, as a page note (its caption and voice.js' reading): once a mark, when the clock
+     *  crosses it from above in the same round's window (never a mark the window starts under, nor after Ready) */
+    const ROUND_MARKS = [60, 30, 10];
+    function roundWarn(was, now) {
+        if (!was || !now || was.r !== now.r || was.level !== now.level || now.going || now.ran) { return; }
+        if (!(Number(was.left) > Number(now.left))) { return; }
+        const crossed = ROUND_MARKS.filter((m) => was.left > m && now.left <= m && now.left > 0);
+        if (crossed.length) { note('clock', 'challenge.round.left', { S: Math.min.apply(null, crossed) }); }
+    }
     /** sim.js' round loop: the round shown now (null: none) */
     function round(view) {
         if (!S.mounted) { S.round = null; return; }
         const was = S.round;
         S.round = view && typeof view === 'object' ? view : null;
+        roundWarn(was, S.round);
         if (roundKey(was) === roundKey(S.round)) { roundClockSet($('#jrRoundClock'), S.round); return; }
         // a new round: the robot's drawer opens (its values are on the board) and its banner is said
         if (S.round && (!was || was.r !== S.round.r)) { setRobot(true); note('flag', 'challenge.round', { R: S.round.r, N: S.round.n }); }
@@ -1668,8 +1850,8 @@
     function robot(st) { if (S.mounted) { emit('robot', st); } }
 
     return {
-        ZOOM, PICTURE_SIZE, PICTURE_MIN, BLOCK_MIN, TARGET_MIN, MAX_COLS, FLYOUT_GAP, PROGRAM_MIN, ROBOT_MIN, FLYOUT_SCALE_MIN, FLYOUT_SCALE_LEAST, GEAR_MS, PIN_LENGTH, SAVE_MS, SHOW_TOOLS, PAIR_PICTURES,
-        plan, gridPlan, catPlan, Gear, PinEntry, kindOf, slotsOf, placeAt, docOf, runOf, bindOf, pairPicture, challengePlan, faceSvg,
+        ZOOM, PICTURE_SIZE, PICTURE_MIN, BLOCK_MIN, TARGET_MIN, MAX_COLS, FLYOUT_GAP, PROGRAM_MIN, ROBOT_MIN, FLYOUT_SCALE_MIN, FLYOUT_SCALE_LEAST, TYPED_PYTHON, GEAR_MS, PIN_LENGTH, SAVE_MS, SHOW_TOOLS, PAIR_PICTURES,
+        plan, gridPlan, catPlan, typedPython, Gear, PinEntry, kindOf, slotsOf, placeAt, docOf, runOf, bindOf, pairPicture, challengePlan, faceSvg,
         boot, message, slot, on, setCue, scanOrder, robot, cue,
         /** JR2b (media/junior/step.js): a Run with a Step's marks, the workspace, the panel's api, a note */
         runWith, workspace: () => S.ws, api: () => S.api, note, quietEnd: () => { S.stopped = true; },
@@ -1679,6 +1861,8 @@
         round, roundSource,
         /** JR7 (media/junior/record.js): the page's strings */
         text: T,
+        /** jr-code7 (OQ 4883 (a); media/sim/sim.js hud()): a colour sensor's Junior reading (readingOf), the swatches */
+        reading: (sn) => readingOf(sn, T), readingOf, READING_SWATCH,
         /** tests only: the page's state */
         _state: S,
     };

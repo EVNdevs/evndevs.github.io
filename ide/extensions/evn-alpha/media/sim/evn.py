@@ -20,6 +20,7 @@ _s_pack_mv, _s_stop_all, _s_version, _s_wait = _s.pack_mv, _s.stop_all, _s.versi
 _s_m_cal, _s_m_claim, _s_m_dc, _s_m_done, _s_m_full = _s.m_cal, _s.m_claim, _s.m_dc, _s.m_done, _s.m_full
 _s_m_gen, _s_m_lib, _s_m_limits, _s_m_model, _s_m_run = _s.m_gen, _s.m_lib, _s.m_limits, _s.m_model, _s.m_run
 _s_m_limit_at_cap = _s.m_limit_at_cap
+_s_m_thermal = _s.m_thermal
 _s_m_run_angle, _s_m_run_target, _s_m_run_time = _s.m_run_angle, _s.m_run_target, _s.m_run_time
 _s_m_stall_tol, _s_m_stalled, _s_m_state, _s_m_stop = _s.m_stall_tol, _s.m_stalled, _s.m_state, _s.m_stop
 _s_m_count = _s.m_count
@@ -74,13 +75,48 @@ def _num(v, what):
 # is a double's: the board parses a literal straight to float32 and a big int with mpz_as_float, so within about 1 ulp
 # of it the two may disagree (review w8-audit-a r1 N1)
 _F32_INF = 3.4028235677973366e38
+# ... and at the bottom: a value under float32's normal range (FLT_MIN, 2**-126) is +-0 there, so the board judges 1e-50
+# as 0 (run_time(100, -1e-50) runs, DriveBase.settings(straight_speed=1e-50) is refused), where a test on the double
+# judged its sign (verify w8-audit-a F3; lane w11fold-1203o). _num32 returns that 0 - every other value unchanged - and its
+# callers judge what it returns. FLT_MIN, not 2**-150: the RP2040 bootrom's float routines treat a denormal as zero
+# (RP2040 datasheet 2.8.3.2); 1e-50 is 0 on either reading, the band between them is not measured on a board
+_F32_MIN = 1.1754943508222875e-38
 
 
 def _num32(v, what):
-    """_num, then the board's float32 test: 'must be a finite number' past float32's range"""
+    """_num, then the board's float32 test: 'must be a finite number' past float32's range; under its normal range +-0"""
     if not -_F32_INF < _num(v, what) < _F32_INF:
         raise ValueError("%s must be a finite number" % what)
+    if v and -_F32_MIN < v < _F32_MIN:
+        return _math.copysign(0.0, v)
     return v
+
+
+def _float_of(v):
+    """mp_obj_get_float past an exact float, int or bool (py/obj.c: MP_UNARY_OP_FLOAT_MAYBE, which an instance answers with
+    its class's __float__ - py/objtype.c): the __float__ of the program's own classes, the MRO walk stopping at the first
+    built-in type (a float or int subclass without one is refused there too), as boot.py's _user_int; else TypeError. An
+    __float__ that gives no float is refused here (what the board makes of it is not pinned)"""
+    for k in type(v).__mro__:
+        if k.__module__ == "builtins":
+            break
+        f = k.__dict__.get("__float__")
+        if f is not None:
+            r = f(v)
+            if type(r) is float:
+                return r
+            break
+    raise TypeError("can't convert %s to float" % type(v).__name__)
+
+
+def _as_f32(v):
+    """v (finite, from _num32) as the board's float32; a product / quotient past float32's range is +-inf there"""
+    if not -_F32_INF < v < _F32_INF:
+        return _math.copysign(float("inf"), v)
+    try:
+        return _struct.unpack("f", _struct.pack("f", v))[0]
+    except OverflowError:   # CPython's struct between FLT_MAX and _F32_INF; Pyodide's rounds
+        return _math.copysign(3.4028234663852886e38, v)
 
 
 def _int(v):
@@ -236,17 +272,31 @@ _motors = [None, None, None, None, None]
 
 
 def _ratio(gears):
-    if gears is None:
+    """gears_scale (evn_motor.c:676-698): each train's last gear over its first, each read through evn_mp_finite_float
+    ("gear": a float is a tooth count too, 10**400 refused), the gears between them not read; the ratio judged at the
+    end as the board's float32 (finite and > 0, else "invalid gear ratio": a zero gear, one sign negative). It was ints
+    only, each > 0, under messages of its own (verify w8-audit-a F2; lane w11fold-1203o). The ratio returned is the
+    double the simulator always used"""
+    if gears is None or len(gears) == 0:
         return 1.0
-    trains = gears if gears and isinstance(gears[0], (list, tuple)) else [gears]
-    r = 1.0
+    if isinstance(gears[0], (list, tuple)):
+        trains = gears
+    elif len(gears) < 2:
+        raise ValueError("gears needs at least two gears")
+    else:
+        trains = [gears]
+    r = scale = 1.0
     for t in trains:
         if len(t) < 2:
-            raise ValueError("gears must be a list of at least two tooth counts, or a list of such lists")
-        for a in t:
-            if not isinstance(a, int) or a <= 0:
-                raise ValueError("gears must be positive integers")
+            raise ValueError("each gear train needs at least two gears")
+        last, first = _as_f32(_num32(t[-1], "gear")), _as_f32(_num32(t[0], "gear"))
+        if first == 0:   # C's x / 0: +-inf or NaN, and the scale after it inf or NaN
+            scale = float("nan")
+            continue
+        scale = _as_f32(scale * _as_f32(last / first))
         r *= t[-1] / t[0]
+    if not (scale > 0 and scale != float("inf")):
+        raise ValueError("invalid gear ratio")
     return r
 
 
@@ -280,27 +330,28 @@ class Control:
         # the tolerances in output deg/s, as the firmware keeps them (a SpeedUnit changes how they read, not them)
         self._tol = [50.0, 1.0]
         self._stall = [50.0, 50]
-        self._thermal = False   # every Motor(port) starts with the limit off (motor_make_new)
 
     @property
     def scale(self):
         return self._m._ratio
 
     def thermal(self, on=_UNSET, /):
-        """control_thermal. The switch and the figures are the board's; the simulator has no winding heat, so the state
-        read is the board's cold, undisturbed one: never derated, heat_ms 0 (docs/SIMULATOR.md)."""
+        """control_thermal. The switch, the figures and the state are the board's: on, a motor engaged and stalled at a cap
+        looser than the hold heats for limit_ms (x cool_ratio counts) and is then derated to hold_mv until it has cooled
+        (motion_engine.c thermal_step; the simulator's Axis.thermalStep, docs/SIMULATOR.md)."""
         m = self._m
         m._live()
         fig = _THERMAL_FIG.get(_s_m_model(m.port))
         if on is not _UNSET:
             if fig is not None:
-                self._thermal = bool(on)
+                _s_m_thermal(m.port, 1 if on else 0, fig[1], fig[0], fig[2])
             elif on:
                 raise ValueError("thermal(True): no thermal figures for this motor model")
             return None
         if fig is None:
             return (False, False, 0, 0, 0, 0)
-        return (self._thermal, False, 0, fig[0], fig[1], fig[2])
+        st = _s_m_thermal(m.port, -1)
+        return (bool(st[0]), bool(st[1]), int(st[2]), fig[0], fig[1], fig[2])
 
     def limits(self, speed=None, acceleration=None, torque=None):
         m = self._m
@@ -498,7 +549,7 @@ class Motor:
         return self._full_k * _s_m_full(self.port, self._vmax / 1000.0)
 
     def _in_speed(self, v):
-        _num32(v, "speed")
+        v = _num32(v, "speed")
         if self._unit == SpeedUnit.PERCENT:
             return v * self._full_shaft() / self._ratio / 100.0
         return v
@@ -586,11 +637,15 @@ class Motor:
 
     def run_time(self, speed, time, then=Stop.HOLD, wait=True):
         self._live()
+        # then, speed, time: the board's order (evn_motor.c:1329-1330, then 1335-1353), one message for a call with two bad
+        # arguments (verify w8-audit-a F1; lane w11fold-1203o)
+        then = self._then(then)
+        speed = self._in_speed(speed)
         # the board's two paths (evn_motor.c:1335-1356): an int judged exactly, a float through evn_mp_finite_float and
         # then as its float32 (2147483647.0 rounds up to 2147483648.0 there), each with the board's message
         _num(time, "time")
         if type(time) is float:
-            _num32(time, "time")
+            time = _num32(time, "time")
             if time < 0:
                 raise ValueError("time must not be negative")
             if _struct.unpack("f", _struct.pack("f", time))[0] >= 2147483648.0:
@@ -600,24 +655,30 @@ class Motor:
             raise ValueError("time must not be negative")
         elif time > 2147483647:
             raise ValueError("time must be at most 2147483647 ms (24.8 days)")
-        _chk(_s_m_run_time(self.port, self._in_speed(speed) * self._sign * self._ratio, time, self._then(then), _AIM_MAX * self._ratio))
+        _chk(_s_m_run_time(self.port, speed * self._sign * self._ratio, time, then, _AIM_MAX * self._ratio))
         if wait:
             self._wait()
 
     def run_angle(self, speed, rotation_angle, then=Stop.HOLD, wait=True):
         self._live()
-        _num32(rotation_angle, "rotation_angle")
+        # then, speed, rotation_angle: the board's order (evn_motor.c:1397-1399; verify w8-audit-a F1), the speed's sign
+        # its float32's (F3)
+        then = self._then(then)
+        speed = _num32(speed, "speed")
         v = self._mag(speed) * (-1 if speed < 0 else 1)
-        _chk(_s_m_run_angle(self.port, v * self._ratio, rotation_angle * self._ratio * self._sign, self._then(then), _AIM_MAX * self._ratio))
+        rotation_angle = _num32(rotation_angle, "rotation_angle")
+        _chk(_s_m_run_angle(self.port, v * self._ratio, rotation_angle * self._ratio * self._sign, then, _AIM_MAX * self._ratio))
         if wait:
             self._wait()
 
     def run_target(self, speed, target_angle, then=Stop.HOLD, wait=True):
         self._live()
-        _num32(target_angle, "target_angle")
-        shaft = (target_angle + self._off) * self._ratio * self._sign
+        # then, speed, target_angle: the board's order (evn_motor.c:1413-1415; verify w8-audit-a F1)
+        then = self._then(then)
         v = self._mag(speed)
-        _chk(_s_m_run_target(self.port, v * self._ratio, shaft, self._then(then)))
+        target_angle = _num32(target_angle, "target_angle")
+        shaft = (target_angle + self._off) * self._ratio * self._sign
+        _chk(_s_m_run_target(self.port, v * self._ratio, shaft, then))
         if wait:
             self._wait()
 
@@ -689,9 +750,12 @@ class Motor:
                 raise ValueError("stall_timeout must be 0 (wait forever) or 1..60000 ms")
             self._stall_timeout = int(ms + 0.5)
         if max_voltage is not None:
-            v = int(_num32(max_voltage, "max_voltage"))
-            if not 0 <= v <= 12000:
+            # judged as the board's float32 before any truncation (evn_motor.c:1775-1776): -0.5 and 12000.5 are refused,
+            # where int() first let them in (verify w8-audit-a F4; lane w11fold-1203o)
+            mv = _as_f32(_num32(max_voltage, "max_voltage"))
+            if not 0 <= mv <= 12000:
                 raise ValueError("max_voltage must be 0..12000 mV")
+            v = int(mv)
             self._vmax = max(v, 1)    # 0 mV is the smallest cap, not "uncapped" (evn_motor.c), and settings() reads it
             self._apply_cap()
             _s_m_limit_at_cap(self.port, self._full_shaft())
@@ -723,19 +787,25 @@ class DriveBase:
         # each wheel as evn_drivebase.c:917-918 takes it (evn_mp_motor_from_obj: an evn.Motor, then open), the left one
         # first, then the two told apart (:919); then both sizes, judged together on open ranges (:928-931)
         for m in (left_motor, right_motor):
-            if not isinstance(m, Motor):
+            # the board's mp_obj_is_type: an evn.Motor itself, never a Python subclass of it (review sim-motor2 r1 N3)
+            if type(m) is not Motor:
                 raise TypeError("expected an evn.Motor")
             m._live()
         if left_motor is right_motor:
             raise ValueError("left_motor and right_motor must be different motors")
         # as the board's float (evn_mp_finite_float: float32) before the test (review sim-motor2 r1 N3: 999.99999 rounds
         # to 1000 there and is refused; past float32's range it is inf there: "must be a finite number", verify V1)
+        # review sim-motor2 r1 N3's rest: mp_obj_get_float takes an exact float or int, or a bool, or an instance whose class
+        # has __float__ (_float_of; rule-10 review S1 of lane fold1113b-1203o), and says "can't convert <type> to float" for
+        # anything else (a str, a float or int subclass without one)
         def f32(v, what):
+            if type(v) not in (float, int, bool):
+                v = _float_of(v)
             try:
-                f = _struct.unpack("f", _struct.pack("f", _num(v, what)))[0]
+                f = _struct.unpack("f", _struct.pack("f", v))[0]
             except OverflowError:   # CPython's struct; Pyodide's gives inf
                 f = float("inf")
-            if f in (float("inf"), float("-inf")):
+            if f != f or f in (float("inf"), float("-inf")):
                 raise ValueError("%s must be a finite number" % what)
             return f
         wd, at = f32(wheel_diameter, "wheel_diameter"), f32(axle_track, "axle_track")

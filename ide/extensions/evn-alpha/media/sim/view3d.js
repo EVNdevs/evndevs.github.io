@@ -182,6 +182,7 @@
                 this.scene.setFloor(this.floor);
                 if (this.geom) { this.scene.setGeom(this.geom); }
                 if (this.snap) { this.scene.setSnap(this.snap); }
+                if (this.ws) { this.scene.setWorkspace(this.ws); }
                 this.lost = false;
                 if (this.onChange) { this.onChange(); }
             });
@@ -306,6 +307,9 @@
         setHw(hw, body) { this.hw = hw; this.body = body; if (this.scene) { this.scene.setHw(hw, body); } }
 
         setSnap(snap) { this.snap = snap; if (this.scene) { this.scene.setSnap(snap); } }
+
+        /** ARM-4: the workspace answer (sim.js onWorkspace) or null, kept for a scene rebuilt after a lost context */
+        setWorkspace(ws) { this.ws = ws || null; if (this.scene) { this.scene.setWorkspace(this.ws); } }
 
         render() {
             const gl = this.gl;

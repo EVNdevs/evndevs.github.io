@@ -20,6 +20,19 @@
    "id": "model-match-1",
    "version": 2,
    "sha256": "40fc6ccc9a2ec4bb66cd018e92367d88934bbdbeceb67e93d82f90d7c7d27291",
+   "current": false,
+   "title": "Model match · Level 1: The free motor's step",
+   "limit": 3,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "model-match/level-1.v3.json",
+   "id": "model-match-1",
+   "version": 3,
+   "sha256": "0ef8a33068558c7268109f0499db1379ad9d63ecc4dc582eb5a0061a7fae0c73",
    "current": true,
    "title": "Model match · Level 1: The free motor's step",
    "limit": 3,
@@ -47,6 +60,20 @@
    "id": "model-match-2",
    "version": 2,
    "sha256": "bb8c9d1f008bc73c7b9462e38dab61316a20dc3bf33a4d0ba026fc27a425cbc4",
+   "current": false,
+   "title": "Model match · Level 2: The arm's step",
+   "limit": 3,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "ownRobot": true
+  },
+  {
+   "file": "model-match/level-2.v3.json",
+   "id": "model-match-2",
+   "version": 3,
+   "sha256": "450ef7ad82f61728d72bf4f61b9d5c231ae034e2773db1844b22c0f5df71f79a",
    "current": true,
    "title": "Model match · Level 2: The arm's step",
    "limit": 3,
@@ -61,6 +88,19 @@
    "id": "model-match-3",
    "version": 1,
    "sha256": "f19186da160d0fded9aa54869977f3cb5ba4a1f1d5f21580caba23504b913343",
+   "current": false,
+   "title": "Model match · Level 3: The robot's drive",
+   "limit": 4,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "model-match/level-3.v2.json",
+   "id": "model-match-3",
+   "version": 2,
+   "sha256": "d67096cb153c3a62e4de7d5428bd538b6ae2cde03f6e67ca229dad0e1536f741",
    "current": true,
    "title": "Model match · Level 3: The robot's drive",
    "limit": 4,

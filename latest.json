@@ -1,12 +1,12 @@
 {
   "extension": {
-    "version": "0.2.79",
-    "vsix": "https://evn.coresg.tech/vsix/evn-alpha-micropython-0.2.79.vsix",
+    "version": "0.2.80",
+    "vsix": "https://evn.coresg.tech/vsix/evn-alpha-micropython-0.2.80.vsix",
     "notes": "https://evn.coresg.tech/#/changelog",
-    "sha256": "ac8b19ebfcdd8de35292dba6d388c377d3b43b44032e2779ac4cfadfd58a2df7"
+    "sha256": "5ed33fafe43ee1e3d805871513b28b6758ee246c1e3eba87c653839b263b5931"
   },
   "firmware": {
-    "version": "0.2.79",
+    "version": "0.2.80",
     "uf2": "https://evn.coresg.tech/firmware/EVN_ALPHA_MicroPython.uf2",
     "notes": "https://github.com/EVNdevs/evndevs.github.io/blob/main/firmware/BUILD.txt"
   }

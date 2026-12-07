@@ -1,5 +1,110 @@
 # Changelog
 
+## 0.2.80 (2026-12-07)
+
+### Firmware
+- **Printing a huge whole number no longer reboots the board.** Turning a big integer into text is about 8 times faster:
+  `print(3**100000)` (47 713 digits) takes about 13 s on a bench board, where it used to run past the 30 s a single
+  calculation may take. Printing more than roughly 60 000 digits raises `MemoryError` (an estimate), and so does
+  `str(3**100000)`, which needs a second copy of the text
+  ([details](docs/TROUBLESHOOTING.md#known-limitations-of-this-build)).
+- **`calibrate()` on a port whose encoder keeps counting says so.** When a port has a stored calibration and its encoder
+  counts with the motor coasted (a shaft still turning, or an empty port picking up noise), `calibrate()` used to answer
+  "stop the port and try again" for as long as the count went on. It now names the counting encoder, and after 5 s of it
+  measures afresh instead of waiting. A stored calibration is still applied once the shaft is at rest. On one bench
+  board, `calibrate()` measured two empty ports that kept counting and refused both: "shaft moving during noise profile".
+- **The motor loop takes a little less time.** The same control law, with the same results bit for bit, takes a
+  few microseconds less each millisecond (the longest loop with one motor running went from 99 to 95 us on one bench
+  board).
+- **The `select` module is in the firmware**, with the C half of `asyncio`. `import asyncio` itself does not work yet: its
+  Python files are not on the board.
+
+### Board view and console
+- **Test a motor in one step.** Right-click a motor: **Test this motor (speed, angle)...** takes a speed and an angle as
+  one entry (`200, 90`), or one of the ready-made turns, or the last turn you used on that port
+  ([Board view](docs/BOARD_VIEW.md)).
+- **The battery row turns red when one cell is low**, under 3.3 V, as `evn.battery.low()` does, and not only when the
+  whole pack is. It stays red until the pack is back at 6.75 V and both cells at 3.375 V.
+- **`evn.set_stop_button()` typed in the console lasts for its line**, as at the board's REPL: the next line starts with
+  the user button's stop on again.
+- **On Linux, a board whose serial port is refused now says why**: the message names the group your user has to be in.
+- In the browser IDE with the Getting started page open, the name box of *New Python program* and *New blocks program*
+  and the list of board ports closed by themselves. They now stay open.
+- In the browser IDE, opening a second tab no longer takes away the "leave this page?" warning of a tab that is running
+  a robot.
+
+### Blocks
+- **"change [variable] by" works on the board.** The Python it made imported a module the board does not have, so the
+  program ran in the simulator and stopped with an error on the board.
+- Adding or moving an item with the gear of *join*, *create list with* and the dictionary block keeps each slot's text
+  with its item. Before, a new first slot looked empty and the saved file held the old text there.
+- The *Advanced* blocks' grey is a little lighter, so they stand out from the dark block list.
+
+### Simulator
+- **A distance sensor can ride on a servo.** Give it a *pan servo* in the robot configurator and it turns with the horn,
+  so one sensor scans the field like a small lidar ([Simulator](docs/SIMULATOR.md)).
+- **A distance sensor can also ride on an arm or a turntable.** Choose the mechanism under *rides on* in the robot
+  configurator: the sensor sits at the arm's tip or on the turntable's top, moves with it, and can have a pan servo there
+  too. A claw, a scoop, a bin or a door does not carry one yet.
+- **A turntable for the arm**: a plate on a positional servo that carries an arm, a claw, a scoop or a bin, and a preset
+  with a two-link arm and claw on it.
+- **Workspace** in the Tools pane draws where the arm's hand can reach, in the 2D and the 3D view, and says it in words.
+- **The cone beam is closer to the real sensor.** A distance sensor set to *cone* now sees the robot's own body and
+  mechanisms, takes its reading over 23 ms as the real one does, and the panel draws the cone's rays. The *tilt up* setting
+  belongs to the cone beam only; a saved robot that had it on the plain beam opens without it (it did nothing there).
+- **`m.control.thermal(True)` works in the simulator as on the board.** On a CM22-2230 or a Pololu 25D, a motor driven
+  and stalled at its cap for 2 s is derated to the model's hold voltage, as the firmware does, and `thermal()` reads the
+  count and the derate; it cools back one count a millisecond, and `thermal(False)` gives the program's cap back. Before,
+  the switch was kept but nothing heated, so an arm that sags on the board did not sag in the simulator.
+- **Motor calls are checked as the board checks them**: the order of the checks, gear lists with decimal tooth counts,
+  very small numbers and `max_voltage`, so a call the board refuses is refused here, with the board's message.
+- **The Board view on the simulated board** lists a touch array and which of its electrodes are touched, and refuses an
+  upload or a delete while a motor it started still drives, as the board does. A file you delete there while a program
+  runs is no longer brought back.
+- **The simulated board's REPL edits lines as the board's does**: cursor keys, Ctrl-K and Ctrl-U, the last eight lines,
+  Ctrl-E paste mode and the automatic indent. Tab completion is not there yet.
+- **The readouts follow the window.** Docked beside the field from 1000 px wide and over it below, now also when the
+  window is resized, until you press Dock readouts; docked under the field on a narrow window, the field keeps at least
+  60 % of the height the two share.
+
+### Course and challenges
+- **When a program ends, its motors coast and its servos stop**, as on a board when `main.py` returns. In a challenge run
+  that goes on after the program, the robot now rolls to rest.
+- **A level's pass is judged on the exact score**, not on the rounded one the card shows, so a shown 60.0 that is really
+  59.96 no longer passes a level that asks for 60.
+- **Tag navigator's level 3, *Hidden tags*, now has a pass rule.** *Balancer* 3, *Perfect parking* 3, *Robot says
+  hello* 1-3, *Rescue line open* 1-3 and others have new versions, with corrected fields, pars or descriptions.
+- **Keep track's level 3, *A sensor fails* (practice), now needs a program on your PC**, as level 2 does: the robot has a
+  camera, the walls have eight tags, and the camera going dark is a third failure to name. It runs in desktop VS Code
+  only, and its par is 11 mm instead of 35 mm. A program written for the old version has to be changed.
+- **Honest runs no longer read NOT VERIFIED over a rounding difference.** A run made in the browser IDE and checked in VS
+  Code could differ in the last digits of a measured value, and about half of the run times exactly 2 ms apart, which is
+  allowed, were refused. The check is made on the teacher's side, so it is the teacher who needs this version.
+- **Save submission stays on after a practice Run.** Pressing Run on a challenge level used to turn it off, with your
+  challenge runs not yet saved. The results card now says that Save still seals those runs, and their score, not the practice.
+- **Rescue line open: a robot lost in the evacuation zone is called after 60 s** with no rescue and no progress, and put
+  back on the course. The referee card has a **seed** setting, for other victim places.
+- **A level run with a program on your PC keeps a copy of that program's folder** from the moment you press Run challenge,
+  and **Save submission** seals that copy, so a later edit never changes what you hand in.
+
+### Junior mode and offline lessons
+- **More for the youngest on the Junior page**: buttons that move or turn the robot a little by hand, a card with the
+  pair's own program from an earlier lesson, **Check my program** on a lesson that has a check, and the colour sensor's
+  reading shown as the colour's name with its number.
+- Grade 2 has a picture block to **wait a half, a quarter, a tenth or a twentieth of a second**.
+- **Print this lesson** in the offline lessons saves the page as one file to print from your browser. The viewer also
+  offers newer lessons when there are some.
+- **On a computer set up for a school lab, the simulator takes the lab's own key** when no other key on it is good.
+- **Lesson texts corrected** across the grades: measured figures, unclear steps and answer pages. *Tag navigator*'s module (G10.4) is open on the lessons site.
+
+### Notebook
+- On the desktop, a Stop pressed just as a cell starts, or while it loads NumPy or another package, no longer restarts the
+  notebook's Python: the cell does not run and your variables stay. A load that goes on for more than 3 s after the Stop
+  still restarts it, and in the browser IDE a Stop always does.
+
+### Reporting a problem
+- The public form now says it is for teachers and adults, as what is typed there is public. Learners: ask your teacher.
+
 ## 0.2.79 (2026-11-25)
 
 ### Junior mode
@@ -378,6 +483,11 @@
   it prints (the card and a submission keep its last 4,000 characters, as before).
 - **Fixes.** The Board view's motors (`m1` to `m4`) still work after a Stop that restarts the simulation (they raised
   `NameError`); a program started while a course was still loading no longer runs twice after a restart.
+- **A simulated `DriveBase` accelerates as the board's does** (written 2026-12-03: it shipped in this release unannounced).
+  Straights accelerate and brake at the motors' full limit, as the firmware has since 0.2.75 (the simulator's default
+  was still 75 %). `drive()` follows the board's own ramp plan: both wheels reach their speeds on the same tick, so an
+  arc's start eases in as on the board instead of each wheel ramping at its own rate (`drive(300, 90)` from rest takes
+  0.27 s to reach its speeds, not 0.18 s). `robot.settings(straight_acceleration=...)` sets a lower figure, as on the board.
 
 ### Course and challenges
 - **Maze runner, a new challenge.** Three levels from the G3.3 module in the **Course** list, each scored, sealed

@@ -65,6 +65,9 @@ const POSES = [
   { rx: 0.255, ry: -0.525, scene: 'simulator', board: false } // the simulator: the laptop alone
 ];
 const STACKED = '(max-width: 1100px)';
+/* the sticky chapters (site.css, the same query; OQ 3002 (3) (a)): each chapter's wrap holds under the header over the
+   chapter's stretch, and progress() holds the chapter's pose over the same stretch */
+const STICKY = 'screen and (min-width: 1101px) and (min-height: 576px)';
 const PHONE = '(max-width: 760px)';                                  // phones: models.json phone_scenes only
 
 /* the entrance, in seconds from its first frame: each step's start (t) and length (d); the screws and the cells one after
@@ -1613,6 +1616,13 @@ export async function start(stage, opts) {
   const twQ = new THREE.Vector3();                                // the motors scene's chalkboard (buildChalkboard), once that scene is in
 
   const stackedMq = window.matchMedia(STACKED);
+  const stickyMq = window.matchMedia(STICKY);
+  /* a sticky chapter's wrap (site.css STICKY), or null: it holds at the visual's top from the scroll where the chapter's
+     top reaches it to where the chapter's foot (the stretch, its ::after) lifts it off */
+  function heldWrap(c) {
+    const w = c && stickyMq.matches ? c.querySelector(':scope > .wrap') : null;
+    return w && getComputedStyle(w).position === 'sticky' ? w : null;
+  }
   const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
   let stacked = stackedMq.matches;
   function resize() {
@@ -1667,13 +1677,18 @@ export async function start(stage, opts) {
         return { qL: (k ? k.getBoundingClientRect().right - h.left : h.width / 2) + 48, qT: 48, qR: (lr ? lr.left - h.left : h.width) - 48, qB: h.height - 48 };
       }
       if (!im) { return stillBox(); }
-      /* where the figure sits when its chapter is centred on the visual: the pose's own place in the story (progress) */
-      return imgBox(im, (h.top + h.height / 2) - (c.getBoundingClientRect().top + c.offsetHeight / 2));
+      /* where the figure sits when its chapter is centred on the visual: the pose's own place in the story (progress); a
+         sticky chapter's wrap then holds at the visual's top, wherever the scroll has it now */
+      const w = heldWrap(c);
+      return imgBox(im, w ? h.top - w.getBoundingClientRect().top : (h.top + h.height / 2) - (c.getBoundingClientRect().top + c.offsetHeight / 2));
     });
   }
   /* the story's position: pose k exactly where chapter k sits centred on the visual (pose 0 at the stage's top), held
      there for HOLD of the way to each neighbour (a chapter being read shows its own scene alone, settled), linear between;
-     past the last chapter, the last pose */
+     past the last chapter, the last pose. A sticky chapter (site.css STICKY: wide, not short) holds its pose over its whole
+     stretch - the scroll over which its wrap holds centred under the header - and HOLD applies to the way between two
+     stretches (a stage height, as the way between two chapters' centres was before): the scene stands still while the
+     card does, and over 30 % of the card's way out and in either side */
   /* (owner, 2026-11-11: "dead zone with no animation should be longer. Equivalently, transitions in and out should be
      shorter (I believe this is also why the oled is only displaying the n logo very briefly)"): 0.3, was 0.15 - each
      scene stands still over 60 % of the way between two chapters' centres and changes over the middle 40 % (out over 20 %,
@@ -1684,10 +1699,12 @@ export async function start(stage, opts) {
     const r = stage.getBoundingClientRect(), h = host.getBoundingClientRect();
     const y = -r.top, mid = h.top + h.height / 2;
     const ch = stage.querySelectorAll('article.chapter');
-    const at = [0];
+    const at = [0], held = [0];                     // held[k]: half pose k's stretch (0: no stretch, a point)
     for (let k = 1; k < POSES.length; k++) {
-      const c = ch[k - 1];
-      at.push(c ? Math.max(at[k - 1] + 1, c.offsetTop + c.offsetHeight / 2 - mid) : at[k - 1] + window.innerHeight);
+      const c = ch[k - 1], w = heldWrap(c);
+      const half = w ? Math.max(0, (c.offsetHeight - w.offsetHeight) / 2) : 0;
+      held.push(half);
+      at.push(c ? Math.max(at[k - 1] + 1, w ? c.offsetTop - h.top + half : c.offsetTop + c.offsetHeight / 2 - mid) : at[k - 1] + window.innerHeight);
     }
     /* the first pose also holds while the first screen's own words scroll past (a phone, a landscape tablet: they run
        past the stage, and site.js followStill carries the board up with them) */
@@ -1695,11 +1712,14 @@ export async function start(stage, opts) {
     const over = hero ? Math.max(0, Math.min(hero.offsetHeight - h.height, at[1] * 0.6)) : 0;
     /* past the last chapter's centre there is no next pose: its scene moves up with its render, as far as the page has
        scrolled past (a last chapter shorter than the window left its scene behind, over its card's words) */
-    pastLast = Math.max(0, y - at[at.length - 1]);
+    pastLast = Math.max(0, y - at[at.length - 1] - held[held.length - 1]);
     if (y <= over) { return 0; }
     for (let k = 1; k < at.length; k++) {
-      const from = k === 1 ? over : at[k - 1];
-      if (y < at[k]) { return k - 1 + Math.min(1, Math.max(0, ((y - from) / (at[k] - from) - HOLD) / (1 - 2 * HOLD))); }
+      const from = k === 1 ? over : at[k - 1] + held[k - 1], to = at[k] - held[k];
+      if (y < at[k]) {
+        if (y >= to) { return k; }
+        return k - 1 + Math.min(1, Math.max(0, ((y - from) / Math.max(1, to - from) - HOLD) / (1 - 2 * HOLD)));
+      }
     }
     return POSES.length - 1;
   }

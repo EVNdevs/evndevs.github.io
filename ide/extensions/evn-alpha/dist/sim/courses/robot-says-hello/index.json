@@ -7,6 +7,19 @@
    "id": "robot-says-hello-1",
    "version": 1,
    "sha256": "ffed9ab11b6062d2fa4a57ccab185739cd5a04a6ef228847c91a71cda4054305",
+   "current": false,
+   "title": "Robot says hello · Level 1: One visitor",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "robot-says-hello/level-1.v2.json",
+   "id": "robot-says-hello-1",
+   "version": 2,
+   "sha256": "b9fa45ad03b1bc9be4c408c5f9edcd8272fb17c35406e89ca5acbfbcb6412457",
    "current": true,
    "title": "Robot says hello · Level 1: One visitor",
    "limit": 60,
@@ -20,6 +33,19 @@
    "id": "robot-says-hello-2",
    "version": 1,
    "sha256": "73e729b20efc7489df08f65791a0e3be619d38d2f444abda460810a656ae3045",
+   "current": false,
+   "title": "Robot says hello · Level 2: Two visitors",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "robot-says-hello/level-2.v2.json",
+   "id": "robot-says-hello-2",
+   "version": 2,
+   "sha256": "f0d0415ebfc06c373f6e56117af39df60ae594d685c6d5d562d3838666e3807e",
    "current": true,
    "title": "Robot says hello · Level 2: Two visitors",
    "limit": 60,
@@ -33,6 +59,32 @@
    "id": "robot-says-hello-3",
    "version": 1,
    "sha256": "0b86b09806e90b2df221f8fce36749937acda28b2001fb04408406a42403e3a5",
+   "current": false,
+   "title": "Robot says hello · Level 3: On the star",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "robot-says-hello/level-3.v2.json",
+   "id": "robot-says-hello-3",
+   "version": 2,
+   "sha256": "6ee66afc23eab21061569d55d703c40ae76388e8a817181a16e589bcdd6478e2",
+   "current": false,
+   "title": "Robot says hello · Level 3: On the star",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "robot-says-hello/level-3.v3.json",
+   "id": "robot-says-hello-3",
+   "version": 3,
+   "sha256": "1b56b18386c68b90685580f5a02a57b926a94b1c8984635a3e8d2e6c5eee835f",
    "current": true,
    "title": "Robot says hello · Level 3: On the star",
    "limit": 60,

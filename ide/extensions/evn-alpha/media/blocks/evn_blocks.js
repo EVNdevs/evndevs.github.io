@@ -23,14 +23,15 @@
         // colours"): the nine categories that failed (and the comment, Lists and colour styles) were deepened to a hex at
         // 4.5:1 found by a search along the colour's HSL line (lane blk-contrast's: the lightest within 0.5 degrees of hue
         // and 0.01 of saturation; other hexes meet the same bounds), darker. Both schemes draw these colours; every one is
-        // 3:1 or more on the dark workspace (the deepened ones about 4.05, graphite 3.03; on the dark flyout graphite is
-        // 2.74, OQ 2210). scripts/test_blocks_a11y.js "contrast" measures both schemes in the page. Was, before:
+        // 3:1 or more on the dark workspace and the dark flyout / toolbox (the deepened ones about 4.05 and 3.66; graphite,
+        // lightened, 3.42 and 3.09: OQ 2210 (a)). scripts/test_blocks_a11y.js "contrast" measures both schemes in the page;
+        // scripts/test_blocks.js "block colours" holds each hex to both dark surfaces. Was, before:
         evn_motor: '#857454',       // tan: the brand accent (was #9a8763, 3.49:1)
         evn_sense: '#348091',       // cyan (was #3f9fb4, 3.07)
         evn_output: '#8d5b8f',      // plum: displays, LEDs, servos, Bluetooth, and the Serial and I2C category (UART, I2C)
         evn_time: '#c05647',        // terracotta (was #c25e4f, 4.19)
         evn_board: '#4d806e',       // jade (was #5f9e88, 3.12)
-        evn_advanced: '#5f6368',    // graphite
+        evn_advanced: '#676b70',    // graphite (OQ 2210 (a), owner 2026-11-22: lightened, same hue, so the dark flyout is 3:1; was #5f6368, 2.74 there)
         evn_start: '#9f6d0a',       // amber: the two section hats, "set up" and "program" (Pybricks' yellow; was #b07a0c, 3.73)
         evn_comment: '#73777c',     // grey: the comment block (was #7a7f84, 4.04)
         logic: '#5476b4',           // slate blue (was #5f7fb8, 4.03)
@@ -45,8 +46,14 @@
     };
     const BLOCK_STYLES = {};
     const CATEGORY_STYLES = {};
+    // A shadow block's fill is its style's colourSecondary. Left unset, each renderer makes its own: zelos 15% toward
+    // black (plum #8d5b8f -> #784d7a), geras and thrasos 60% toward white (#d1bdd2), under which the RGB LEDs' colour
+    // shadow (evn_color in evn_rgb_fill / evn_rgb_set) wrote "colour" in white at 1.76:1 (review blk-contrast_r1 S3).
+    // Set here to zelos' own blend for every renderer: zelos draws what it drew, and white words on a shadow are at
+    // least their block's 4.5:1 under all three (test_blocks_a11y.js "contrast: renderer").
+    const darker = (hex) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.85).toString(16).padStart(2, '0')).join('');
     for (const key of Object.keys(PALETTE)) {
-        BLOCK_STYLES[key + '_blocks'] = { colourPrimary: PALETTE[key] };
+        BLOCK_STYLES[key + '_blocks'] = { colourPrimary: PALETTE[key], colourSecondary: darker(PALETTE[key]) };
         CATEGORY_STYLES[key + '_category'] = { colour: PALETTE[key] };
     }
     // The two section hats have a flat top (no 'cap' hat style): the cap's dome made them half as tall
@@ -2778,7 +2785,10 @@
     /** A comment-only body (an if / loop / function holding nothing but comment blocks) must still hold a statement:
      * Blockly's Python generator adds `pass` only to an EMPTY body, so the first comment that writes a line in such a
      * body writes `pass  # text` (review pidout r1 S1). True for that block. A top-level stack (under a hat) needs
-     * none. The removed law block writes `pass` itself, so a body holding one is never comment-only. */
+     * none. The removed law block writes `pass` itself, so a body holding one is never comment-only. A disabled block
+     * generates nothing, so a comment followed only by disabled blocks is still comment-only, and a disabled comment is
+     * never the body's first writer (review pidout r2 N2, toolsowed r1 S2; a set-up
+     * block, the other kind that generates nothing, never sits in a body: sectionOk / the load's repair keep it out). */
     function firstLineOfCommentOnlyBody(block) {
         if (!block.getSurroundParent()) { return false; }
         let first = block;
@@ -2786,6 +2796,7 @@
         const writes = (b) => String(b.getFieldValue('TEXT') || '').replace(/[\r\n]+/g, ' ').trim() !== '';
         let firstWriter = null;
         for (let b = first; b; b = b.getNextBlock()) {
+            if (!b.isEnabled()) { continue; }           // a disabled comment writes nothing either (toolsowed r1 S2)
             if (b.type !== COMMENT) { return false; }
             if (!firstWriter && writes(b)) { firstWriter = b; }
         }
@@ -2795,6 +2806,15 @@
         const text = String(block.getFieldValue('TEXT') || '').replace(/[\r\n]+/g, ' ').trim();
         if (!text) { return ''; }
         return (firstLineOfCommentOnlyBody(block) ? 'pass  # ' : '# ') + text + '\n';
+    };
+    // Blockly's "change [variable] by" (python math_change) writes `from numbers import Number`, a module the board's
+    // MicroPython does not have (docs/MICROPYTHON_API.md "Standard modules available"; no frozen modules,
+    // micropython/micropython_import.cmake): its import fails on the board, while Pyodide in the simulator has it (TODO g4b
+    // r1 S8). The same guard - a variable not yet a number counts from 0 - on the board's own number types.
+    generator.forBlock['math_change'] = function (block) {
+        const delta = generator.valueToCode(block, 'DELTA', Order.ADDITIVE) || '0';
+        const name = generator.getVariableName(block.getFieldValue('VAR'));
+        return name + ' = (' + name + ' if isinstance(' + name + ', (int, float)) else 0) + ' + delta + '\n';
     };
     generator.forBlock['evn_motor_setup'] = function (block) {
         motorRef(block);            // the definition is all the setup does
@@ -3841,6 +3861,77 @@ def ${generator.FUNCTION_NAME_PLACEHOLDER_}(name):
      * Python (G5.4.6 asks "What if the order has green?"): never a quiet None. */
     const DICT_CREATE = 'evn_dict_create';
     const DICT_GET = 'evn_dict_get';
+    /* The gear (the mutator bubble) with each slot's shadow carried by its item (review jr-j9 r2 S2-b; r1 B1 was the
+     * toolbox's half). Blockly's own compose moves only the block a slot holds: a shadow block is not moved (removeInput
+     * disposes it) and the slot keeps its old shadow state, so on a file whose slots hold shadows (the examples'
+     * text_join) "add at the top" showed an empty first slot while the file saved and reopened the old first text there.
+     * Invariant: after compose, slot k holds exactly what item k of the bubble carried - its real block, if any, and its
+     * shadow state, if any - and nothing else, so the pane and the file saved and reopened agree (test_blocks.js L5).
+     * slotsOf(i) names item i's inputs; setCount(n) sets the count and reshapes. */
+    /** what a slot holds now: its real block's connection (null for none or a shadow) and its shadow state (the shadow
+     * block's own state when one is in it, so a field edited in the pane is carried: getShadowState(true)) */
+    function gearSlotState(block, name) {
+        const input = block.getInput(name);
+        const c = input && input.connection;
+        const t = c && c.targetBlock();
+        return { conn: t && !t.isShadow() ? c.targetConnection : null, shadow: (c && c.getShadowState(true)) || null };
+    }
+    function gearSaveConnections(block, container, slotsOf) {
+        let i = 0;
+        for (let item = container.getInputTargetBlock('STACK'); item; item = item.getNextBlock()) {
+            if (item.isInsertionMarker()) { continue; }
+            item.evnSlots_ = slotsOf(i).map((name) => gearSlotState(block, name));
+            i++;
+        }
+    }
+    function gearCompose(block, container, count, slotsOf, setCount) {
+        const items = [];
+        for (let item = container.getInputTargetBlock('STACK'); item; item = item.getNextBlock()) {
+            if (!item.isInsertionMarker()) { items.push(item.evnSlots_ || []); }
+        }
+        // a slot that already holds what its new item carries is left alone (no events, no editor work: review r1 S3)
+        const same = (a, b) => a.conn === (b.conn || null) && JSON.stringify(a.shadow) === JSON.stringify(b.shadow || null);
+        const keep = items.map((slots, i) => i < count && slotsOf(i).every((name, k) => same(gearSlotState(block, name), slots[k] || {})));
+        // empty every other slot first: its shadow goes (respawned below from the state its item carries) and a real block
+        // comes loose (put back below if an item still carries it), so no shadow is left behind and no block is displaced
+        for (let i = 0; i < count; i++) {
+            if (keep[i]) { continue; }
+            for (const name of slotsOf(i)) {
+                const input = block.getInput(name);
+                const c = input && input.connection;
+                if (!c) { continue; }
+                c.setShadowState(null);
+                if (c.targetBlock()) { c.disconnect(); }
+            }
+        }
+        setCount(items.length);
+        items.forEach((slots, i) => {
+            if (keep[i]) { return; }
+            slotsOf(i).forEach((name, k) => {
+                const s = slots[k] || {};
+                const c = block.getInput(name).connection;
+                // a block the user has since plugged in elsewhere stays there (as Blockly's reconnect does)
+                if (s.conn && !s.conn.getSourceBlock().isDeadOrDying() && !s.conn.isConnected()) { c.connect(s.conn); }
+                c.setShadowState(s.shadow || null);
+            });
+        });
+    }
+    // Blockly's "join" and "create list with" (one slot ADDi per item): the instance's gear methods replaced after its
+    // own init has mixed in Blockly's mutator
+    for (const t of ['text_join', 'lists_create_with']) {
+        const init = Blockly.Blocks[t].init;
+        if (init.evnGear_) { continue; }
+        const slotsOf = (i) => ['ADD' + i];
+        Blockly.Blocks[t].init = function () {
+            init.call(this);
+            this.saveConnections = function (container) { gearSaveConnections(this, container, slotsOf); };
+            this.compose = function (container) {
+                gearCompose(this, container, this.itemCount_, slotsOf, (n) => { this.itemCount_ = n; this.updateShape_(); });
+            };
+        };
+        Blockly.Blocks[t].init.evnGear_ = true;
+    }
+
     const DICT_CONTAINER = 'evn_dict_create_container';      // the gear's bubble: only there, never in the toolbox
     const DICT_ITEM = 'evn_dict_create_item';
     Blockly.common.defineBlocksWithJsonArray([
@@ -3893,39 +3984,12 @@ def ${generator.FUNCTION_NAME_PLACEHOLDER_}(name):
             }
             return container;
         },
+        // what is no longer on any pair comes loose (a pair removed in the bubble) before the rest move up, as Blockly's
+        // own "create list with" does; each slot's shadow moves with its pair (gearCompose)
         compose: function (container) {
-            const pairs = [];
-            for (let item = container.getInputTargetBlock('STACK'); item; item = item.getNextBlock()) {
-                if (!item.isInsertionMarker()) { pairs.push([item.keyConnection_, item.valueConnection_]); }
-            }
-            // what is no longer on any pair comes loose (a pair removed in the bubble) before the rest move up, as Blockly's
-            // own "create list with" does: a rendered workspace would otherwise hand a displaced block to a moving one's
-            // empty input (Node's headless workspace re-attaches no orphan, so test_blocks.js cannot see this line)
-            const kept = pairs.flat();
-            for (let i = 0; i < this.itemCount_; i++) {
-                for (const name of ['KEY' + i, 'VALUE' + i]) {
-                    const target = this.getInput(name).connection.targetConnection;
-                    if (target && !kept.includes(target)) { target.disconnect(); }
-                }
-            }
-            this.itemCount_ = pairs.length;
-            this.updateShape_();
-            pairs.forEach((p, i) => {
-                if (p[0]) { p[0].reconnect(this, 'KEY' + i); }
-                if (p[1]) { p[1].reconnect(this, 'VALUE' + i); }
-            });
+            gearCompose(this, container, this.itemCount_, (i) => ['KEY' + i, 'VALUE' + i], (n) => { this.itemCount_ = n; this.updateShape_(); });
         },
-        saveConnections: function (container) {
-            let i = 0;
-            for (let item = container.getInputTargetBlock('STACK'); item; item = item.getNextBlock()) {
-                if (item.isInsertionMarker()) { continue; }
-                const key = this.getInput('KEY' + i);
-                const value = this.getInput('VALUE' + i);
-                item.keyConnection_ = key ? key.connection.targetConnection : undefined;
-                item.valueConnection_ = value ? value.connection.targetConnection : undefined;
-                i++;
-            }
-        },
+        saveConnections: function (container) { gearSaveConnections(this, container, (i) => ['KEY' + i, 'VALUE' + i]); },
         updateShape_: function () {
             if (this.itemCount_ && this.getInput('EMPTY')) { this.removeInput('EMPTY'); }
             else if (!this.itemCount_ && !this.getInput('EMPTY')) { this.appendDummyInput('EMPTY').appendField('create empty dictionary'); }

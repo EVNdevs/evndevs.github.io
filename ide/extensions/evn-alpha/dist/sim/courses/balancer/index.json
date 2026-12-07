@@ -77,6 +77,20 @@
    "id": "balancer-3",
    "version": 2,
    "sha256": "a101da2b5ace3850b22b18a2c26bb3f0d82f061a286493e9c5a1b6b4cd918460",
+   "current": false,
+   "title": "Balancer · Level 3: Drive the course, balancing",
+   "limit": 25,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "balancer/level-3.v3.json",
+   "id": "balancer-3",
+   "version": 3,
+   "sha256": "62e0f3f29632d779fb48790dd0900611e76df758e400dacb3ad0b045086f747c",
    "current": true,
    "title": "Balancer · Level 3: Drive the course, balancing",
    "limit": 25,

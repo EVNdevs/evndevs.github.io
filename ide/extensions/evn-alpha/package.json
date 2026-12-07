@@ -2,7 +2,7 @@
   "name": "evn-alpha-micropython",
   "displayName": "EVN ALPHA MicroPython",
   "description": "Early-access tooling for the EVN ALPHA robotics controller: flash the MicroPython firmware, run programs, open the REPL, autocomplete for the evn motor API, and a Blockly block editor that generates MicroPython.",
-  "version": "0.2.79",
+  "version": "0.2.80",
   "publisher": "evn-alpha",
   "license": "MIT",
   "preview": true,
@@ -443,6 +443,12 @@
         "command": "evn.motor.jogBack",
         "title": "Jog this motor 90° back",
         "icon": "$(arrow-left)"
+      },
+      {
+        "category": "EVN",
+        "command": "evn.motor.test",
+        "title": "Test this motor (speed, angle)...",
+        "icon": "$(beaker)"
       },
       {
         "category": "EVN",
@@ -1015,6 +1021,10 @@
           "when": "false"
         },
         {
+          "command": "evn.motor.test",
+          "when": "false"
+        },
+        {
           "command": "evn.servo.drive",
           "when": "false"
         },
@@ -1490,6 +1500,11 @@
           "command": "evn.motor.jogBack",
           "when": "view == evn.board && viewItem =~ /^evnBoardMotorPortSet(Driving)?$/ && evn.console.state == live",
           "group": "0_jog@2"
+        },
+        {
+          "command": "evn.motor.test",
+          "when": "view == evn.board && viewItem =~ /^evnBoardMotorPortSet(Driving)?$/ && evn.console.state == live",
+          "group": "0_jog@3"
         },
         {
           "command": "evn.motor.run",

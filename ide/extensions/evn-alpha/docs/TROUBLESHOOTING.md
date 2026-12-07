@@ -108,13 +108,17 @@ Run **EVN: Check Python setup** with the file open. It says what applies and off
 - A peripheral that is unplugged raises `OSError` from its next reading. It recovers by itself when plugged back into the **same** port; a different port is not followed.
 - `Compass.calibrate_stop()` refuses a calibration until the sensor has been through enough directions, and keeps collecting: turn it more and stop again, or `calibrate_cancel()`.
 - In the browser IDE, closing the tab does not stop a running motor. Press **Stop** first.
-- **A single huge integer calculation may take up to about 30 s; printing a huge number reboots the board; other single operations may take 3 s.** The 3 s hardware watchdog is fed between Python steps and in every wait (`time.sleep()`, a `wait=True` move, a file write), so those may take as long as they need. Print a part of a huge number instead (`x % 10**20`, or `len(str(...))` of a smaller one).
+- **A single huge integer calculation may take up to about 30 s; printing a number of more than roughly 60 000 digits raises `MemoryError`; other single operations may take 3 s.** The 3 s hardware watchdog is fed between Python steps and in every wait (`time.sleep()`, a `wait=True` move, a file write), so those may take as long as they need. Print a part of a huge number instead (`x % 10**20`, or `len(str(...))` of one well under about 40 000 digits: `str()` keeps a second copy of the text).
   <details>
   <summary>How the watchdog treats a long calculation</summary>
 
   A huge integer's power, product, division or conversion to or from text is fed while it runs, for at most 30 s from its start. (`3**100000` takes about 4 s, `3**32000` about 0.4 s.) One still running then is taken as a frozen board, and the watchdog reboots it about 3 s later.
 
-  Turning a huge number into text is far slower than computing it: the conversion goes over the whole number once for every digit it writes. So `print(3**100000)`, `str(3**100000)`, or `3**100000` typed at the REPL (which prints the result) runs past 30 s, and the board reboots about 33 s after the line began.
+  Turning a huge number into text is slower than computing it: the conversion goes over the number once for every four digits it writes (base 10), so its time grows with the square of the number's length. `print(3**100000)`, or `3**100000` typed at the REPL (which prints the result; 47 713 digits) finishes in about 13 s (measured on a board), inside the 30 s.
+
+  Printing a number of more than roughly 60 000 digits raises `MemoryError` instead: the number, the text being built and a working copy of the number (about 2 bytes a digit together) no longer fit in the board's memory. That limit is estimated from a freshly started board's free memory, not measured, and is lower when the program holds other large objects. It comes before the 30 s bound (a 60 000-digit print would take about 21 s), so printing a number does not reboot the board; the 30 s bound applies to the other calculations.
+
+  `str(3**100000)` raises `MemoryError` instead of finishing: a string keeps a second copy of the text, and the number, its text and the copy (about 120 KB) do not fit in the board's memory at once. Print the number, or keep it as a number.
 
   While such a calculation runs, the board does not answer the console. Ctrl-C, the extension's **Stop** and the end of the program take effect only when it ends, up to about 30 s later. A motor move already running goes on until then (a 2 s button hold counts from then too). The user button still coasts the motors at once.
 
@@ -126,7 +130,7 @@ Run **EVN: Check Python setup** with the file open. It says what applies and off
 
 ## Reporting problems
 
-Report a problem as an issue on the site's GitHub repository: **[Report a problem](https://github.com/EVNdevs/evndevs.github.io/issues/new?template=report-a-problem.yml)**. It opens a form with a field for each of these (you need a free GitHub account; the issue is public, so leave out passwords and personal data):
+Report a problem as an issue on the site's GitHub repository: **[Report a problem](https://github.com/EVNdevs/evndevs.github.io/issues/new?template=report-a-problem.yml)**. This form is for teachers and adults: what you type here is public, and GitHub's terms require its users to be 13 or older. Learners: ask your teacher to report the problem. It opens a form with a field for each of these (you need a free GitHub account; the issue is public, so leave out passwords and personal data):
 
 1. The output of **EVN: Collect board diagnostics** (it opens as a document). The command then offers **Report a problem**: it copies the diagnostics to the clipboard and opens the form, so you paste them into its first field.
 2. The program you ran, and what the motors did compared with what you expected.

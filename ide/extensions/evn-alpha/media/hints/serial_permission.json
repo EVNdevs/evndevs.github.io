@@ -1,0 +1,8 @@
+{
+    "v": 1,
+    "refused": "\\bEACCES\\b|\\[Errno 13\\]|Permission denied",
+    "portOpen": "could not open port|cannot open|open '",
+    "openFailed": "failed to access",
+    "section": "Linux: the board is found but cannot be opened",
+    "hint": "Linux refused the port: add yourself to the dialout group with sudo usermod -aG dialout $USER (uucp instead of dialout on Arch), then log out and in again - see Troubleshooting, \"Linux: the board is found but cannot be opened\"."
+}

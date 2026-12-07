@@ -1,0 +1,491 @@
+{
+  "format": "evn-course/1",
+  "id": "keep-track-3",
+  "challenge": "keep-track",
+  "level": 3,
+  "version": 3,
+  "link": true,
+  "module": "G11.3",
+  "title": "Keep track · Level 3: A sensor fails",
+  "brief": "Keep track of the robot for 60 s while it drives a tour, and say how sure you are. Line 1 is legs = [(x, y), ...]: a scored run fills it in; a practice run does not, so write seed 0's there yourself: legs = [(1700, 600), (2000, 1200), (900, 1000), (1500, 1100), (300, 1300)]. The robot starts at (400, 900) facing +x (the class robot: EV3 Medium motors on ports 1 (left, mirrored) and 2, 62.4 mm wheels, axle track 178 mm, the IMU on I2C 8). The tour: the figure-of-eight through (800, 500), (1200, 900), (1600, 1300), (2000, 900), (1600, 500), (1200, 900), (800, 1300) and back to (400, 900), in that order, then each of the five legs, in any order; a point counts within 250 mm. Then keep driving until 45 s at least, never standing still more than 0.5 s at a time between 1 s and 45 s: a wheel that does not turn shows no slip. A slippery 350 x 350 mm patch, not shown, lies across the eight near its crossing (1200, 900), a new place each run. Once in each run, at a time between 20 s and 40 s, one sensor fails: the gyro freezes (angular_velocity() repeats its last reading to the end of the run; it samples every 5 ms at its default 200 Hz), the left wheel slips hard for 3 s (it turns three times the distance it rolls), or camera 1 goes dark for 10 s (its frames are black, so no tag is found in them). heading() is not affected by any of them. A practice run's failure is the gyro's freeze at 40 s. Print ALARM,gyro, ALARM,wheel or ALARM,camera within 1 s of the failure; for the camera, within 1 s of the first fix it should have sent: the first moment in the dark that a tag is in camera 1's view (its middle inside 0.97 of half the 66 degrees across, at most 2500 mm from the camera, and the camera in front of the tag, within about 75 degrees of its face); if no tag comes into view in the 10 s, the alarm has no deadline but must still come first. A printed line ALARM,<word> is an alarm, timed when it is printed (the gyro's own reading is math.radians(angular_velocity()[2]), rad/s, counter-clockwise). Report the estimate x_mm, y_mm, th_rad (the arena's frame, counter-clockwise) and its covariance Pxx, Pxy, Pxth, Pyy, Pyth, Pthth (mm^2, mm^2, mm rad, mm^2, mm rad, rad^2): print each row as EST,x,y,th,Pxx,Pxy,Pxth,Pyy,Pyth,Pthth (its time is when it is printed), or write track.csv (t_ms first) after the motors stop; one route, not both; at most 20000 rows. The rows must cover the run from 1 s to 61 s, never more than 100 ms apart. A run ends when the program ends, or at 65 s. A run finishes with the whole tour driven, the window covered, every P positive definite, no standing still over 0.5 s between 1 s and 45 s, no alarm before the failure (for the camera, before it goes dark) and the first alarm at or after it naming the failed sensor in time (later alarms are not judged); it scores (5 x accuracy + 2 x consistency) / 7, accuracy 100 x (1 - RMS / 22 mm) (at least 0), consistency the % of rows whose NEES (e^T P^-1 e, e the row's error in mm, mm and rad at its time) is in [0.216, 9.35]. This level is practice: it has no pass. Par: 11 mm (the reference's RMS). At this level the robot also has a camera and the arena eight landmarks. Camera 1 (640 x 480, 66 degrees across, 10 frames a second, global shutter, each frame ready 20 ms after its exposure, JPEG) looks straight ahead, level, from 60 mm in front of the axle's middle and 150 mm up. Eight ArUco tags (DICT_4X4_50, 150 mm, their middles 150 mm up) are on the walls (the walls are 250 mm high): 0 at (0, 450) facing +x; 1 at (0, 1350) facing +x; 2 at (2400, 450) facing -x; 3 at (2400, 1350) facing -x; 4 at (600, 1800) facing -y; 5 at (1800, 1800) facing -y; 6 at (600, 0) facing +y; 7 at (1800, 0) facing +y. The run is linked: your PC program (camera.py) reads the camera's frames from the simulator (its ports and token in ~/.evn/sim-endpoints.json; frame.jpg?after=k; each frame's X-EVN-Exposure-Us is the board's time.ticks_us() when it was exposed), finds the tags and writes one line per tag seen to Serial 1: F,<exp_us>,<id>,<range_mm>,<bearing_rad> (the range and bearing from the robot's middle, bearing counter-clockwise from its heading). The board program reads Serial 1 and uses the fixes; the tags' positions are in the board program. A linked run runs at 1x and counts only at a real-time factor of 0.9 to 1.1; a run outside it is run again once.",
+  "field": {
+    "random": [
+      {
+        "name": "legs",
+        "draw": "points-v1",
+        "n": 5,
+        "box": [
+          300,
+          300,
+          2100,
+          1500
+        ],
+        "grid": 100,
+        "gap": 400,
+        "legs": "any",
+        "from": [
+          400,
+          900
+        ]
+      },
+      {
+        "name": "patch",
+        "draw": "points-v1",
+        "n": 1,
+        "box": [
+          1000,
+          700,
+          1400,
+          1100
+        ],
+        "grid": 100,
+        "gap": 100,
+        "legs": "any",
+        "from": [
+          400,
+          900
+        ]
+      },
+      {
+        "name": "fk",
+        "draw": "choice-v1",
+        "of": [
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "ft",
+        "draw": "uniform-v1",
+        "min": 20,
+        "max": 40,
+        "step": 0.5
+      }
+    ],
+    "arena": {
+      "size": [
+        2400,
+        1800
+      ],
+      "startBox": [
+        300,
+        800,
+        500,
+        1000
+      ],
+      "goal": null,
+      "obstacles": [],
+      "areas": [
+        {
+          "name": "e1",
+          "group": "eight",
+          "circle": [
+            800,
+            500,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e2",
+          "group": "eight",
+          "circle": [
+            1200,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e3",
+          "group": "eight",
+          "circle": [
+            1600,
+            1300,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e4",
+          "group": "eight",
+          "circle": [
+            2000,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e5",
+          "group": "eight",
+          "circle": [
+            1600,
+            500,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e6",
+          "group": "eight",
+          "circle": [
+            1200,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e7",
+          "group": "eight",
+          "circle": [
+            800,
+            1300,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "name": "e8",
+          "group": "eight",
+          "circle": [
+            400,
+            900,
+            250
+          ],
+          "paint": null
+        },
+        {
+          "group": "leg",
+          "from": "legs",
+          "circle": 250,
+          "paint": null
+        },
+        {
+          "group": "slick",
+          "from": "patch",
+          "rect": [
+            -175,
+            -175,
+            175,
+            175
+          ],
+          "paint": null,
+          "mu": 0.2
+        }
+      ],
+      "wallH": 250,
+      "wallT": 20,
+      "obstacleH": 150,
+      "prints": [
+        {
+          "name": "tag0",
+          "pattern": "aruco-4x4-50:0",
+          "at": [
+            0,
+            450,
+            150
+          ],
+          "yaw": 0,
+          "pitch": 0,
+          "size": [
+            150,
+            150
+          ],
+          "quiet": 20
+        },
+        {
+          "name": "tag1",
+          "pattern": "aruco-4x4-50:1",
+          "at": [
+            0,
+            1350,
+            150
+          ],
+          "yaw": 0,
+          "pitch": 0,
+          "size": [
+            150,
+            150
+          ],
+          "quiet": 20
+        },
+        {
+          "name": "tag2",
+          "pattern": "aruco-4x4-50:2",
+          "at": [
+            2400,
+            450,
+            150
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "size": [
+            150,
+            150
+          ],
+          "quiet": 20
+        },
+        {
+          "name": "tag3",
+          "pattern": "aruco-4x4-50:3",
+          "at": [
+            2400,
+            1350,
+            150
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "size": [
+            150,
+            150
+          ],
+          "quiet": 20
+        },
+        {
+          "name": "tag4",
+          "pattern": "aruco-4x4-50:4",
+          "at": [
+            600,
+            1800,
+            150
+          ],
+          "yaw": -90,
+          "pitch": 0,
+          "size": [
+            150,
+            150
+          ],
+          "quiet": 20
+        },
+        {
+          "name": "tag5",
+          "pattern": "aruco-4x4-50:5",
+          "at": [
+            1800,
+            1800,
+            150
+          ],
+          "yaw": -90,
+          "pitch": 0,
+          "size": [
+            150,
+            150
+          ],
+          "quiet": 20
+        },
+        {
+          "name": "tag6",
+          "pattern": "aruco-4x4-50:6",
+          "at": [
+            600,
+            0,
+            150
+          ],
+          "yaw": 90,
+          "pitch": 0,
+          "size": [
+            150,
+            150
+          ],
+          "quiet": 20
+        },
+        {
+          "name": "tag7",
+          "pattern": "aruco-4x4-50:7",
+          "at": [
+            1800,
+            0,
+            150
+          ],
+          "yaw": 90,
+          "pitch": 0,
+          "size": [
+            150,
+            150
+          ],
+          "quiet": 20
+        }
+      ]
+    }
+  },
+  "robot": {
+    "rule": "fixed",
+    "base": "keep-track-cam"
+  },
+  "start": {
+    "nominal": {
+      "x": 400,
+      "y": 900,
+      "heading": 0
+    },
+    "vary": {
+      "xy": 0,
+      "heading": 0
+    },
+    "draw": "uniform-square-v1"
+  },
+  "runs": {
+    "min": 1,
+    "max": 20,
+    "default": 5,
+    "fixed": 10
+  },
+  "kernel": {
+    "name": "pointToPoint",
+    "limitS": 65,
+    "goal": "footprintInside",
+    "final": "runEnd",
+    "visits": {
+      "targets": [
+        {
+          "group": "eight"
+        },
+        {
+          "group": "leg"
+        }
+      ]
+    },
+    "report": {
+      "kind": "series",
+      "routes": [
+        "file",
+        "stream"
+      ],
+      "file": "track.csv",
+      "prefix": "EST",
+      "columns": [
+        "t_ms",
+        "x_mm",
+        "y_mm",
+        "th_rad",
+        "Pxx",
+        "Pxy",
+        "Pxth",
+        "Pyy",
+        "Pyth",
+        "Pthth"
+      ],
+      "frame": "arena",
+      "align": "hold",
+      "fromMs": 1000,
+      "to": 61000,
+      "cover": {
+        "gapMs": 100,
+        "ends": "gap"
+      },
+      "rms": [
+        "xy",
+        "th"
+      ],
+      "nees": {
+        "band": [
+          0.216,
+          9.35
+        ]
+      },
+      "alarms": {
+        "prefix": "ALARM",
+        "withinMs": 1000,
+        "failures": {
+          "gyro": {
+            "kind": "freeze",
+            "device": "imu:8/gyro"
+          },
+          "wheel": {
+            "kind": "spin",
+            "wheel": "left"
+          },
+          "camera": {
+            "kind": "dark",
+            "device": "camera:1"
+          }
+        }
+      },
+      "maxRows": 20000
+    },
+    "events": [
+      "still"
+    ],
+    "stillWindow": {
+      "fromS": 1,
+      "toS": 45
+    }
+  },
+  "constants": {
+    "k": 13,
+    "eight": 8,
+    "par": 11,
+    "stillMax": 0.5
+  },
+  "reveal": {
+    "line": {
+      "value": "legs",
+      "as": "legs"
+    }
+  },
+  "score": {
+    "run": "if(repCovered & repPd & alarmOk & visitedInOrder >= eight & visited == k & stillMaxS <= stillMax, round((5 * 100 * clamp(1 - repRms_xy / (2 * par), 0, 1) + 2 * repNees) / 7, 1), 0)",
+    "values": {
+      "finished": {
+        "value": "count(r in runs: r.repCovered & r.repPd & r.alarmOk & r.visitedInOrder >= eight & r.visited == k & r.stillMaxS <= stillMax)",
+        "unit": "runs"
+      }
+    },
+    "summary": "round(sum(r in runs: r.points) / n, 1)"
+  },
+  "pass": null,
+  "sources": [
+    {
+      "doc": "docs/curriculum/G11.md",
+      "where": "G11.3 The challenge - Keep track, level 3"
+    },
+    {
+      "doc": "vscode-evn-alpha/learn/content/lessons/G11/G11.3/G11.3.8.md",
+      "where": "keeptrack.py, the practice field: level 3's failures (the gyro freeze at uniform(20, 40) s, to the run's end)"
+    },
+    {
+      "doc": "docs/session/2026-11-14_w11-g11/design_kt3.md",
+      "where": "section 2, the level; section 7, owner items W11G-1 and W11G-2"
+    },
+    {
+      "doc": "docs/session/2026-11-14_w11-g11/design_kt3v2.md",
+      "where": "section 2, version 2: the wheel kind (the left wheel's spin, ratio 3), the still rule; section 7, owner items W11G-1 and W11G-3 to W11G-6"
+    },
+    {
+      "doc": "docs/session/2026-11-30_s1130c/keep-track-v3/design.md",
+      "where": "section 4, version 3: the camera dark (fk 2), its due tick, the linked route of keep-track-2"
+    }
+  ],
+  "dist": {
+    "events": [
+      {
+        "at": {
+          "$": "if(fk == 0, ft, 600)"
+        },
+        "kind": "freeze",
+        "device": "imu:8/gyro",
+        "forS": 50
+      },
+      {
+        "at": {
+          "$": "if(fk == 1, ft, 600)"
+        },
+        "kind": "spin",
+        "wheel": "left",
+        "ratio": 3,
+        "forS": 3
+      },
+      {
+        "at": {
+          "$": "if(fk == 2, ft, 600)"
+        },
+        "kind": "dark",
+        "device": "camera:1",
+        "forS": 10
+      }
+    ]
+  }
+}

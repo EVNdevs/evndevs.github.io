@@ -88,6 +88,20 @@
    "id": "tag-navigator-3",
    "version": 3,
    "sha256": "1d72e51448bfb4976e7f52e0588139c7690f0b4801c6bd0badf14ec870f47304",
+   "current": false,
+   "title": "Tag navigator · Level 3: Hidden tags",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "link": true
+  },
+  {
+   "file": "tag-navigator/level-3.v4.json",
+   "id": "tag-navigator-3",
+   "version": 4,
+   "sha256": "cc74385b5e79748fd8b9e73ee32401373549697eed3e9d5a2eb10f3495f9901a",
    "current": true,
    "title": "Tag navigator · Level 3: Hidden tags",
    "limit": 120,

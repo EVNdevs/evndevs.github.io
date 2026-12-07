@@ -170,8 +170,9 @@ pre.code { background: var(--surface); border: 1px solid var(--border); border-r
   .hud { max-height: calc(100% - 20px); overflow-y: auto; }
   body:not(.docked) .hud .card.sens { display: none; }
   .hint { display: none; }
-  /* docked under the field on a narrow window */
-  body.docked .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  /* docked under the field on a narrow window; the field keeps 60 % of the stage (the HUD scrolls in the rest): with the
+   * HUD's 40vh alone a short window's field was 148-185 px of a 509 / 680 x 560 split editor's (simui-1204p) */
+  body.docked .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(60%, 1fr) auto; }
   body.docked .hud { grid-column: 1; grid-row: 2; width: auto; max-height: 40vh; border-left: 0; border-top: 1px solid var(--border); }
 }
 .bars:empty { display: none; }
@@ -201,7 +202,8 @@ body.builder .loading { display: none; }
 .hud .chal .chtab th { color: var(--muted); font-weight: 500; }
 .hud .chal .chtab tr.miss td { color: var(--muted); }
 .hud .chal .chtab tr.why td { max-width: 40em; white-space: normal; padding-bottom: 4px; }
-.hud .chal .chtab .btn { padding: 1px 8px; font-size: 11px; }
+/* a card row's button (a student's Try) a 24 x 24 px target (WCAG 2.5.8; a11y_chmap.js' student row; fold1113a-1203o, TODO "cc4map") */
+.hud .chal .chtab .btn { padding: 1px 8px; font-size: 11px; min-width: 24px; min-height: 24px; }
 /* P0c-2r §5.2: a round's time left, a disc that drains (--left: the share left, in degrees), never dots */
 .hud .chal .clock { display: inline-block; width: 28px; height: 28px; border-radius: 50%; margin-left: auto; background: conic-gradient(var(--accent, #3b78d8) var(--left, 360deg), transparent 0); border: 2px solid var(--accent, #3b78d8); }
 .hud .chal .chtab tr.round th { padding-top: 6px; font-weight: 600; color: inherit; }

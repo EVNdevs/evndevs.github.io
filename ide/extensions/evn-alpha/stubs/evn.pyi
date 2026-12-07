@@ -1612,7 +1612,7 @@ class TouchArray:
     the restart and its periods; 171 ms at the 64 ms period), and returns with the first sample
     under the new setting.
 
-    Raises: ``ValueError("port must be 1..16")``; ``OSError("no MPR121 on port %d (I2C 0x5A)")``;
+    Raises: ``ValueError("port must be 1..16")``; ``OSError("no MPR121 on port %d (I2C 0x5a)")``;
     ``OSError(EIO)`` when all 4 slots are taken, ``OSError(ETIMEDOUT)`` for no first sample;
     ``OSError("touch array on port %d not responding")`` while unplugged;
     ``ValueError("touch array is closed")`` after ``close()``;
@@ -2145,7 +2145,8 @@ class IMU:
         ``run(0)`` and ``DriveBase.drive(0, 0)`` used as a stop included - and ``dc()``, while a command
         has not been taken up yet, and in ``track_target()`` while its shaft moves 1 deg/s or more; one
         holding after a finished move, braked or coasting does not. So ``ready()`` needs about 2 s with the
-        robot still and no motor driving, and without a stored calibration a program whose motor drives from
+        robot still and no motor driving: about 2.5-3 s after the motors stop, as they spin down first
+        (2.45-3.19 s measured on the bench board), and without a stored calibration a program whose motor drives from
         start to end never reaches it in these modes (raw mode's ``heading()`` keeps its value meanwhile); ``calibrate_gyro(n)`` is the
         explicit way out. Its limit: a turn by hand or on a turntable that reads as still (a steady rate
         from before the average to after it, or speeding up very gently) becomes the bias - keep the robot
@@ -2540,8 +2541,8 @@ class Display:
     height: int
     """64 (pixels)."""
     def draw_pixel(self, x: int, y: int, color: Union[Color, bool] = True) -> None:
-        """EV3 screen names: ``Color.BLACK`` (the default ink) lights a pixel; ``Color.NONE`` (value 0)
-        and any grey with value >= 50 (``Color.WHITE``, ``Color.GRAY``) erase, as does ``False``.
+        """EV3 screen names: ``True`` (the default) or ``Color.BLACK`` (the EV3 ink) lights a pixel;
+        ``Color.NONE`` (value 0) and any grey with value >= 50 (``Color.WHITE``, ``Color.GRAY``) erase, as does ``False``.
         Coordinates off the screen are clipped, not refused; an off-screen point draws nothing and
         keeps the EVN mark the display opened with."""
     def draw_line(self, x1: int, y1: int, x2: int, y2: int, width: int = 1, color: Union[Color, bool] = True) -> None:
@@ -3583,7 +3584,8 @@ def set_stop_button(button: Union[Type[button], Tuple[Type[button], ...], List[T
     (``evn.button.pressed()``) - a program that waits for a press calls ``evn.set_stop_button(None)`` first.
     ``evn.button`` turns it on again (a press already held then counts once the button has been released);
     a tuple, list or set of buttons, as in Pybricks, is on (an empty one is off; anything else is a ``TypeError``). Every program starts with the stop on, and it is
-    on again when the program ends (at the REPL a call lasts for its line, or the block pasted with it).
+    on again when the program ends (at the REPL a call lasts for its line, or the block pasted with it, and so does a
+    line typed in the extension's console).
     Ctrl-C and ``evn.stop_all()`` still stop the motors. The stop off turns off the 2 s hold-to-reboot too: the
     button is the program's input, so Ctrl-C, the program's end or a power cycle with the button held (``main.py``
     skipped) are the ways back; with the stop on (the default, the idle REPL) a 2 s hold reboots the board.

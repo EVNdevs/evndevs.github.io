@@ -4,6 +4,18 @@ The main changes of each release, in a few lines. The [full changelog](../CHANGE
 the tools and the measurements behind each release. What is not tested yet is on
 [Known limitations and help us test](KNOWN_LIMITATIONS.md).
 
+## 0.2.80 (2026-12-07)
+
+- **An arm that turns, and a sensor that scans.** The Simulator's robots can have a turntable under the arm and a
+  distance sensor on a servo, an arm or the turntable, and **Workspace** draws where the arm's hand can reach
+  ([Simulator](SIMULATOR.md)).
+- **Fixed: the block "change [variable] by" works on the board.** It ran in the simulator only.
+- **Test a motor in one step:** right-click it in the Board view and type a speed and an angle. The battery row now turns
+  red when one cell is low, not only the pack ([Board view](BOARD_VIEW.md)).
+- **Printing a huge whole number no longer reboots the board:** `print(3**100000)` takes about 13 s.
+- **Challenges:** motors coast when the program ends, as on a board, and a level's pass is judged on the exact score, not
+  the rounded one.
+
 ## 0.2.79 (2026-11-25)
 
 - **Junior mode for G1 and G2 pairs.** A picture-block lesson in the offline lessons opens in a page of its own: the

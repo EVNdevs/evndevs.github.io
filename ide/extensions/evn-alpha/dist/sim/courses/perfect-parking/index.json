@@ -72,6 +72,19 @@
    "id": "perfect-parking-3",
    "version": 2,
    "sha256": "d5bea80de1868c031b9c2d05a2398737fa6b7e9abbf5e94b1a3d182afd88cf22",
+   "current": false,
+   "title": "Perfect parking · Level 3: The bay the panel draws",
+   "limit": 30,
+   "runs": {
+    "default": 5,
+    "fixed": 9
+   }
+  },
+  {
+   "file": "perfect-parking/level-3.v3.json",
+   "id": "perfect-parking-3",
+   "version": 3,
+   "sha256": "a93759cd89210eff5dee21fda19cccf1b899cf9be0d5e95841ba0d181b5922b1",
    "current": true,
    "title": "Perfect parking · Level 3: The bay the panel draws",
    "limit": 30,

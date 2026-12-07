@@ -480,6 +480,7 @@ void main() {
             this.seesawTex = new Map();
             this.hw = undefined;
             this.body = undefined;
+            this.ws = null;         // ARM-4's workspace overlay meshes (setWorkspace), none until the 3D view is given an answer
             this.geom = undefined;
             this.snap = undefined;
             // the WRO floor: { w, h, data: RGBA rows top-down } or null (setFloor)
@@ -973,6 +974,59 @@ void main() {
 
         setHw(hw, body) { this.hw = hw; this.body = body; }
 
+        /** ARM-4 (docs/design/ARM_FIXED_BASE.md §3 "Where it is drawn"): the workspace answer (the worker's
+         *  Mechanisms.workspace, sim.js onWorkspace) or null. Its meshes are built here, once per answer: the plane's cells at
+         *  or above the floor as quads standing in the arm's plane (s along x, z up), the claw-down cells as a second mesh,
+         *  and the sector (or, with no turntable, the ring the robot turns through) flat on the floor. robot() draws them
+         *  after the cameras' guard, so a camera's scene - which is never given an answer either - draws none */
+        setWorkspace(ws) {
+            const gl = this.gl;
+            if (this.ws && gl) { for (const m of [this.ws.plane, this.ws.down, this.ws.ring]) { if (m) { gl.deleteBuffer(m.buf); } } }
+            this.ws = null;
+            if (!ws || ws.why || !gl) { return; }
+            const cells = (rows) => {
+                const o = [], h = ws.cell / 2;
+                for (const row of rows || []) {
+                    if (row[0] < 0) { continue; }
+                    const z0 = Math.max(0, row[0] - h), z1 = row[0] + h;
+                    for (let p = 1; p < row.length; p += 2) { quad(o, [row[p] - h, 0, z0], [row[p + 1] + h, 0, z0], [row[p + 1] + h, 0, z1], [row[p] - h, 0, z1]); }
+                }
+                return o.length ? new Mesh(gl, o) : null;
+            };
+            // the top-down reach of the plane's cells at or above the floor (|s|: the cells behind the axis folded)
+            let near = Infinity, far = -Infinity;
+            for (const row of ws.plane) {
+                if (row[0] < 0) { continue; }
+                for (let p = 1; p < row.length; p += 2) { const a = row[p], b = row[p + 1]; near = Math.min(near, a <= 0 && b >= 0 ? 0 : Math.min(Math.abs(a), Math.abs(b))); far = Math.max(far, Math.abs(a), Math.abs(b)); }
+            }
+            const [lo, hi] = ws.sector ? ws.sector.bearings : [-180, 180], [r0, r1] = ws.sector ? ws.sector.reach : [near, far];
+            let ring = null;
+            if (Number.isFinite(r0) && r1 > r0) {
+                const o = [], N = 72, a0 = lo * D2R, da = (hi - lo) * D2R / N;
+                for (let i = 0; i < N; i++) {
+                    const a = a0 + i * da, b = a + da, P = (r, t) => [r * Math.cos(t), r * Math.sin(t), 0];
+                    quad(o, P(r0, a), P(r1, a), P(r1, b), P(r0, b));
+                }
+                ring = new Mesh(gl, o);
+            }
+            this.ws = { plane: cells(ws.plane), down: cells(ws.down), ring };
+        }
+
+        /** ARM-4: the overlay on the chassis `base` (robot(), after the cameras' guard): the plane turned to the turntable's
+         *  yaw now (the snapshot's turntable:plate box; none: straight ahead), at the axis; the sector 1 mm over the floor */
+        wsDraw(vp, base, s) {
+            const w = this.ws;
+            if (!w) { return; }
+            const m = s.mech, k = m && Array.isArray(m.kinds) ? m.kinds.indexOf('turntable:plate') : -1, b = k >= 0 ? m.boxes[k] : null;
+            const at = b ? M4.chain(base, M4.trans(b[0], b[1], 0)) : base, turned = M4.chain(at, M4.rz((b ? b[3] : 0) * D2R));
+            // translucent: no depth written, so the beams and frusta drawn after it still show behind it (review arm4 r1 N4)
+            this.gl.depthMask(false);
+            if (w.ring) { this.draw(vp, M4.chain(at, M4.trans(0, 0, 1)), hex('#7b3fa0'), { mesh: w.ring, alpha: 0.18 }); }
+            if (w.plane) { this.draw(vp, turned, hex('#7b3fa0'), { mesh: w.plane, alpha: 0.3 }); }
+            if (w.down) { this.draw(vp, M4.chain(turned, M4.trans(0, 0.5, 0)), hex('#00897b'), { mesh: w.down, alpha: 0.45 }); }
+            this.gl.depthMask(true);
+        }
+
         setSnap(snap) { this.snap = snap; }
 
         draw(mvp, model, color, opts = {}) {
@@ -1395,10 +1449,28 @@ void main() {
                 }
             }
             const vl = this.model('distance_sensor');
-            for (const d of hw.distanceSensors || []) {
+            for (const d0 of hw.distanceSensors || []) {
                 // its module (design M4, increment 2): turned to its angle, looking along it (the module's -z onto the
                 // heading), its origin - on the face under the VL53L0X, 5.35 mm off the mount's middle - at the sensor's place,
-                // where its beam starts (hardware.ts moduleBoxes places it the same way)
+                // where its beam starts (hardware.ts moduleBoxes places it the same way). LIDAR-2 (LIDAR_SCAN.md §3, §9; owner
+                // 2026-12-04: "Last sample's look"): a panned sensor drawn as a fixed one at the snapshot's `look` of its port -
+                // its last sample's look and moved origin, where its beam was measured from - else (none yet) at its start
+                // look, `arm` out along `angle` (moduleBoxes' place); a fixed sensor at its mount, as before. LIDAR-4b (§10.7): a
+                // sensor riding a mechanism (`on`) at its entry's 6-number `look` - its last whole sample's origin (chassis mm)
+                // turned yaw, pitch, roll (Rz(yaw) Ry(-pitch) Rx(roll)); before its first sample not drawn (never its tip
+                // offsets on the chassis)
+                const r6 = (s.distance || []).find((x) => x.port === d0.port), l6 = r6 && Array.isArray(r6.look) && r6.look.length === 6 ? r6.look : null;
+                if (l6) {
+                    const turn = [M4.rz(l6[0] * Math.PI / 180), M4.ry(-l6[4] * Math.PI / 180), M4.rx(l6[5] * Math.PI / 180)];
+                    if (vl) { this.drawModel(vp, M4.chain(base, M4.trans(l6[1], l6[2], l6[3]), ...turn, M4.ry(-Math.PI / 2)), vl); } else { part(l6[1], l6[2], l6[3], 10, 20, 12, '#eb6834', undefined, turn); }
+                    continue;
+                }
+                if (d0.on !== undefined && d0.on !== null) { continue; }
+                let d = d0;
+                if (d0.pan) {
+                    const r = (s.distance || []).find((x) => x.port === d0.port), arm = d0.pan.arm || 0, a0 = d0.angle * Math.PI / 180;
+                    d = r && Array.isArray(r.look) && r.look.length === 3 ? { ...d0, angle: r.look[0], forward: r.look[1], left: r.look[2] } : { ...d0, forward: d0.forward + arm * Math.cos(a0), left: d0.left + arm * Math.sin(a0) };
+                }
                 if (vl) { this.drawModel(vp, M4.chain(base, M4.trans(d.forward, d.left, d.height), M4.rz(d.angle * Math.PI / 180), M4.ry(-Math.PI / 2)), vl); } else { part(d.forward, d.left, d.height, 10, 20, 12, '#eb6834', undefined, [M4.rz(d.angle * Math.PI / 180)]); }
             }
             // the IMU: on the body's top; with the board's model, on the board's top at its middle (design M4: the battery box
@@ -1424,9 +1496,18 @@ void main() {
             const mounts = (hw.cameras || []).map((c) => [c, M4.chain(base, M4.trans(c.forward, c.left, c.height), M4.rz(c.yaw * D2R), M4.ry(c.tilt * D2R), M4.rx(c.roll * D2R))]);
             for (const [, mt] of mounts) { this.draw(vp, M4.chain(mt, M4.trans(-6, 0, 0), M4.scale(10, 25, 24)), hex('#1f6f43')); }
             if (!this.showCams) { return; }   // a camera sees neither the beams nor the frusta
-            // the distance sensors' beams
+            this.wsDraw(vp, base, s);   // ARM-4: the workspace overlay, after the guard (V-3b): no camera frame holds it
+            // the distance sensors' beams; a cone sensor's rays first (TC-3: the snapshot's `rays`, each a thin box from the
+            // mount to where it met something, the lit ones stronger)
             for (const d of s.distance || []) {
                 if (!d.from || !d.to) { continue; }
+                const r = d.rays || [];
+                for (let i = 0; i + 3 < r.length; i += 4) {
+                    const ex = r[i] - d.from[0], ey = r[i + 1] - d.from[1], ez = r[i + 2] - d.from[2], el = Math.hypot(ex, ey, ez);
+                    if (el < 1) { continue; }
+                    const rm = M4.chain(M4.trans((d.from[0] + r[i]) / 2, (d.from[1] + r[i + 1]) / 2, (d.from[2] + r[i + 2]) / 2), M4.rz(Math.atan2(ey, ex)), M4.ry(-Math.asin(ez / el)), M4.scale(el, 0.6, 0.6));
+                    this.draw(vp, rm, hex('#eb6834'), { alpha: r[i + 3] > 0 ? 0.45 : 0.12 });
+                }
                 const dx = d.to[0] - d.from[0], dy = d.to[1] - d.from[1], dz = d.to[2] - d.from[2];
                 const l = Math.hypot(dx, dy, dz);
                 if (l < 1) { continue; }

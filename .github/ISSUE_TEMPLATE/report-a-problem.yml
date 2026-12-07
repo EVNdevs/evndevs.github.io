@@ -4,7 +4,9 @@
 # scripts/publish_public.py: edit it there, not in the site repository. The site's "Report a problem" links, the
 # Troubleshooting page and the extension's "EVN: Collect board diagnostics" open
 # https://github.com/EVNdevs/evndevs.github.io/issues/new?template=report-a-problem.yml (the extension copies the
-# diagnostics to the clipboard first). scripts/test_site.js checks the ids the links use.
+# diagnostics to the clipboard first). scripts/test_site.js checks the ids the links use. Its audience (OQ 773 (a), ruled
+# 2026-12-02 by the owner, OQ walk batch 3: "All others as recommended"): teachers and adults; learners ask their teacher
+# (tools/host_tests/test_report_audience.py checks the sentence here and in the documents that link the form).
 name: Report a problem
 description: Something on the EVN ALPHA board, the VS Code extension, the browser IDE or this site did not work.
 title: "Problem: "
@@ -13,6 +15,9 @@ body:
   - type: markdown
     attributes:
       value: |
+        **This form is for teachers and adults:** what you type here is public, and GitHub's terms require its
+        users to be 13 or older. Learners: ask your teacher to report the problem.
+
         Thank you for testing EVN ALPHA. A report with these parts can usually be reproduced on our bench.
         Please do not paste passwords or personal data: this issue is public.
   - type: textarea

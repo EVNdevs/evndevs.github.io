@@ -14,6 +14,9 @@
     'use strict';
     const vscode = acquireVsCodeApi();
     const cfg = JSON.parse(document.getElementById('cfg').textContent);
+    /** ARM-1's panel mutants (ARM_FIXED_BASE.md §1.3; the engine's ARM_TURNTABLE_MUTANT, all false in the product - the panel
+     *  host fills them from it; test_simulator.js mechPresetPanel sets them) */
+    const AM = cfg.armMutant || {};
     // the page's script nonce: pdf.js (the WRO mat, media/sim/wroMat.js) is loaded with it when a mat is
     const nonce = (document.currentScript && document.currentScript.nonce) || '';
     const $ = (s, el = document) => el.querySelector(s);
@@ -322,6 +325,7 @@
                 }
                 toWorker({ type: 'referee', op: 'settings', settings: refSet });
                 trailResync();
+                wsResync();
                 // the worker that sent it (review sim-link2 r1 N1 (b): never undefined, which would let any link-epoch through);
                 // the host answers this ready with one link-epoch (linkRoute.ts linkWorkerReady)
                 epochFor.push(from || worker);
@@ -334,14 +338,14 @@
             case 'robot': robotEpoch = m.epoch; vscode.postMessage(m); return;
             // Save truth… as the worker holds it (review distnext r1): an Apply that moves the start or a re-pick keeps the last
             // practice run's truth (its own level's: the `truth` reply carries it); a geom without the field (an older worker) hides it
-            case 'geom': geomPick = typeof m.pick === 'number' ? m.pick : undefined; bodyRig = m.bodyRig || null; { const nh = (m.ownRobot && m.ownRobot.hw) || null; if (nh !== ownHw) { ownHw = nh; plotHw(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); } } courseNames = Array.isArray(m.names) ? m.names : null; namesUi(); $('#chTruth').hidden = !m.truth; geom = m.geom; trail.length = 0; toolsNewCourse(geom.id); if (!userView) { fit(); } if (v3) { v3.setGeom(geom); } camGeom(); draw(); return;
+            case 'geom': geomPick = typeof m.pick === 'number' ? m.pick : undefined; { const br = m.bodyRig || null, was = bodyRig; bodyRig = br; if ((was && was.hw) !== (br && br.hw) && JSON.stringify(was && was.hw) !== JSON.stringify(br && br.hw)) { wsRobotChanged(); } } { const nh = (m.ownRobot && m.ownRobot.hw) || null; if (nh !== ownHw) { ownHw = nh; plotHw(); wsRobotChanged(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); } } courseNames = Array.isArray(m.names) ? m.names : null; namesUi(); $('#chTruth').hidden = !m.truth; geom = m.geom; trail.length = 0; toolsNewCourse(geom.id); if (!userView) { fit(); } if (v3) { v3.setGeom(geom); } camGeom(); draw(); return;
             case 'wro-schematic': if (wros) { wros.schematic(m.mat, m.rgb, canvas2d); } return;
             case 'cam': onCam(m); return;
             // LINK (linkTap.ts -> simPanel.ts / linkServer.ts): a bridged header's bytes, the peer's bytes taken
             case 'link-tx': case 'link-ack': vscode.postMessage(m); return;
             case 'link-note': link.invertedTx[m.port - 1] = m.invertedTx; linkStatus(); return;
             // (lane cc8, review r1 V1): an earlier run's line posted before this Run's start is not this Run's
-            case 'busy': running = m.id; if (pending.get(m.id)?.run) { practiceSaid = null; } if (pending.get(m.id)?.behind) { plotRun(); } setStatus('run', 'running a program'); return;
+            case 'busy': running = m.id; boltSaid = false; if (pending.get(m.id)?.run) { practiceSaid = null; } if (pending.get(m.id)?.behind) { plotRun(); } setStatus('run', 'running a program'); return;
             case 'out': if (plot.on) { plotOut(m.text); } vscode.postMessage({ type: 'out', id: m.id, text: m.text }); return;
             case 'interrupting': clearTimeout(stopWatch); return;
             case 'written':
@@ -350,6 +354,7 @@
                 vscode.postMessage({ type: 'written', files: m.files || {} });
                 return;
             case 'trail': onTrail(m); return;
+            case 'workspace': onWorkspace(m.ws, m.seq); return;
             case 'done':
                 // §2.6 page item 5: a line the worker answered `stale` (stamped with an older epoch: no busy, not run) goes
                 // to the extension marked, which posts it again behind the new setup; nothing here changes but `pending`
@@ -511,6 +516,11 @@
         // sim-defects (s1130c): a crate a claw grips (World.snapshot's `grips`, only while one is held), only for the course
         // the panel has now: the servos and the grips, so the restarted worker's claw still holds it (World.restoreGrips)
         if (taken && Array.isArray(p.grips) && p.grips.length) { s.servos = (p.servos || []).map((v) => ({ port: v.port, angle: v.angle })); s.grips = p.grips; }
+        // LIDAR-1 (LIDAR_SCAN.md §2.2 "A worker restart"): the servos too when the robot the panel runs has a panned distance
+        // sensor, so the restarted worker's sensor looks where the horn was (World.restoreServos, before place()); LIDAR-4b
+        // (§10.8, C-B3): also when a distance sensor rides a mechanism (`on`), so its turntable's servo is where it was and the
+        // worker's restore() re-poses the carrier from it before place()
+        if (taken && !s.servos && typeof rhw === 'function' && (rhw().distanceSensors || []).some((d) => d.pan || (d.on !== undefined && d.on !== null))) { s.servos = (p.servos || []).map((v) => ({ port: v.port, angle: v.angle })); }
         const games = p.hazards && p.hazards.games;
         // only for the course the panel has now (review r1 N2: a course switch the stopped worker never took gives a
         // state without a field: the new course starts as before); the seed the frame's own referee names first (N1: a
@@ -562,7 +572,7 @@
                 for (const n of m.changed || []) { delete written[n]; }
                 toWorker({ type: 'files', files, changed: m.changed || [] });
                 return;
-            case 'hw': hw = m.hw; plotHw(); buildConfig(); clearErr(); cfgWarn(m.warnings); toWorker({ type: 'hardware', hw }); trail.length = 0; if (v3) { v3.setHw(rhw(), body3()); } camHw(); return;
+            case 'hw': hw = m.hw; plotHw(); buildConfig(); clearErr(); cfgWarn(m.warnings); toWorker({ type: 'hardware', hw }); wsRobotChanged(); trail.length = 0; if (v3) { v3.setHw(rhw(), body3()); } camHw(); return;
             case 'cam-server': onCamServer(m); return;
             // LINK: a client's bytes for a bridged header; the bridge's ports and counts for the status line
             // RECORD RC-2: while a linked challenge run runs, its worker takes them (chLink), the board's worker otherwise
@@ -612,6 +622,8 @@
             case 'challenge-cam-checked': { const k = `${m.id}/${m.run}`, r = camChecks.get(k); if (r) { camChecks.delete(k); r(m); } return; }
             // §16.4.7: the Run's comparison, shown on the card whose job it names (card.jobId), never matched with chal.id
             case 'challenge-compare': card.compare(m); return;
+            // LMS_DESIGN §8 L3: the paid re-test's strip (card.js retestStrip); the host sends it only while features.retest is on
+            case 'retest-ui': EVNCard.retestStrip(document, el, (x) => vscode.postMessage(x), m); return;
             // a lesson check (src/sim/checkHost.ts; CHK_DESIGN.md §6): the card's states, the job, the host's lines
             case 'check-open': ckCard.open(m); return;
             case 'check-job': void runJobLoop(m, checkPresenter(m)); return;
@@ -898,13 +910,14 @@
             hangs: true,
             // the header's two job buttons off; Run challenge keeps its words (no challenge runs)
             open: () => { for (const id of ['#chRun', '#ckRun']) { const b = $(id); if (b) { b.disabled = true; } } },
-            progress: (i) => { ckCard.running(i, parts); },
+            // jr-code7 (review r1 S1): a Junior check's job (`m.junior`) leaves the panel's card alone: its answer is the page's
+            progress: (i) => { if (!m.junior) { ckCard.running(i, parts); } },
             each: (d, i) => {
                 facts.push(d.hung ? { hung: true } : d.facts);
                 vscode.postMessage({ type: 'check-progress', id: m.id, done: i + 1, of: parts });
             },
-            done: () => { $('#ckProg').textContent = 'judging…'; vscode.postMessage({ type: 'check-done', id: m.id, facts }); },
-            failed: (id, msg, how) => { $('#ckProg').textContent = how; vscode.postMessage({ type: 'check-error', id, message: msg }); },
+            done: () => { if (!m.junior) { $('#ckProg').textContent = 'judging…'; } vscode.postMessage({ type: 'check-done', id: m.id, facts }); },
+            failed: (id, msg, how) => { if (!m.junior) { $('#ckProg').textContent = how; } vscode.postMessage({ type: 'check-error', id, message: msg }); },
         };
     }
     /** A job's runs (a challenge's) or cases (a check's), each in a worker of its own, through presenter `P` (CHK_DESIGN.md §6:
@@ -1479,8 +1492,21 @@
 
     /* ---- snapshots --------------------------------------------------------------------------------------- */
     let lastTele = 0;
+    /** ARM-1 (ARM_FIXED_BASE.md §5.2): a bolted robot without shafts whose wheels turn during a Run - said once a Run, on the
+     *  note line only (never the program's output, a snapshot or a record); joined after a note already up (a Run's start
+     *  warning, round 3 N3-1) */
+    let boltSaid = false;
+    function boltNote(s) {
+        if (boltSaid || running === undefined || running === null || !hw.rig || !(AM.noteAnyRig || !(hw.rig.shaft && hw.rig.shaft.length))) { return; }
+        const d = hw.driveBase, turn = (s.motors || []).some((m) => (m.port === d.leftPort || m.port === d.rightPort) && m.speed !== 0);
+        if (!turn) { return; }
+        boltSaid = true;
+        const text = 'Bolted down: the chassis stays put; DriveBase turns its wheels in the air', n = $('#note');
+        showNote(!AM.noteReplace && n && !n.hidden && n.textContent ? `${n.textContent} · ${text}` : text);
+    }
     function onSnap(s) {
         posted = s;
+        boltNote(s);
         if (s.hazards && s.hazards.engine) { postedBytes = s; }
         if (moved(snap, s)) { liveUntil = performance.now() + LIVE_MS; }
         snap = s;
@@ -1496,7 +1522,14 @@
         draw();
         juniorRobot();
         const now = performance.now();
-        if (now - lastTele > 100) { lastTele = now; vscode.postMessage({ type: 'tele', snap: s, led }); }
+        if (now - lastTele > 100) { lastTele = now; vscode.postMessage({ type: 'tele', snap: teleSnap(s), led }); }
+    }
+    /** TC-3 (engine-e3 verifier v1 F5): the host's 10 Hz telemetry without a cone sensor's panel `rays` (61 ends and shares,
+     *  ~4 KB a sensor; simPanel.ts reads a distance sensor's range and status only), as workerCore.ts filmMessage does */
+    function teleSnap(s) {
+        const D = s.distance;
+        if (!D || !D.some((d) => d.rays)) { return s; }
+        return { ...s, distance: D.map(({ rays, ...e }) => { void rays; return e; }) };
     }
 
     function fmt(v, d = 0) { return Number.isFinite(v) ? v.toFixed(d) : '-'; }
@@ -1507,7 +1540,8 @@
         const pct = pr.total ? Math.max(0, Math.min(100, pr.s / pr.total * 100)) : 0;
         setText($('#hT'), fmt(pr.clock, 1) + ' s');
         setText($('#hBat'), (snap.packMv / 1000).toFixed(2) + ' V');
-        setText($('#hLine'), pr.total ? fmt(pr.d, 0) + ' mm' : '-');
+        // a challenge level's judged line (kernel.line: progress.line, lane engine-e7-1204p) has no length on the HUD, only a distance
+        setText($('#hLine'), pr.total || pr.line ? fmt(pr.d, 0) + ' mm' : '-');
         setText($('#hProg'), pr.total ? (geom && geom.loop ? `lap ${pr.lap + 1}, ${fmt(pct, 0)} %` : `${fmt(pct, 0)} %`) : '-');
         setText($('#hFin'), pr.finished !== null && pr.finished !== undefined ? `finished in ${fmt(pr.finished, 2)} s` : '');
         const p = snap.pose;
@@ -1521,7 +1555,15 @@
         }
         // the bars: a row per sensor, range, IMU and moving motor - [label, bar width (or null: the IMU's heading), value]
         const rows = [];
+        // jr-code7 (OQ 4883 (a)): on the Junior page a colour sensor's row is what the blocks read - the *colour* block's word
+        // and the *brightness* block's number (the snapshot's colour / hsv, world.ts chipReading; page.js reading()), its bar
+        // the brightness in the word's colour; the panel's row (the clear channel) everywhere else
+        const JP = window.evnJuniorPage;
+        // review jr-code7 r1 N4: with the teacher's tools open (body.jr-tools) the panel's own row, as the panel's tools show it
+        const jrRead = document.body.classList.contains('junior') && !document.body.classList.contains('jr-tools') && JP && typeof JP.reading === 'function' ? JP.reading : null;
         for (const sn of snap.sensors) {
+            const jr = jrRead && jrRead(sn);
+            if (jr) { rows.push([`I2C ${sn.port}`, `width:${jr.v}%` + (jr.swatch ? `;background:${jr.swatch};box-shadow:inset 0 0 0 1px #111518` : ''), jr.text]); continue; }
             const v = sn.value[0];
             rows.push([`I2C ${sn.port}`, `width:${Math.max(0, Math.min(100, v))}%`, fmt(v, 0)]);
         }
@@ -1546,9 +1588,22 @@
     /* the RCJ Rescue Line referee (referee.ts): the score, the game clock, the lacks of progress, its last events */
     let refSet = { on: true }, refKey = '';
     function refSettings() {
-        // merged, not replaced: the seed Randomise drew (refSet.wroSeed) goes with every settings message (§6)
+        // merged, not replaced: the seed Randomise drew (refSet.wroSeed) and a run seed typed in #rSeed (refSet.seed) go
+        // with every settings message (§6)
         refSet = { ...refSet, on: $('#rOn').checked, ramp: $('#rRamp').value, afterThree: $('#rSkip').value, press: $('#rPress').checked, lopStart: $('#rLopStart').value, calibration: Number($('#rCal').value) || 0 };
         toWorker({ type: 'referee', op: 'settings', settings: refSet });
+    }
+    /** #rSeed's change - the run's seed (referee.ts `seed`, rules 5.5.6): where victims carried out of the zone are put back
+     *  at a lack of progress, the same seed, the same places. A whole number 0..4294967295 (refereeSettings' own bound)
+     *  goes into refSet, so with every settings message from then on; anything else keeps the seed in use (1 until one is
+     *  given) and the field shows it again (TODO RCJ P0 referee: "the panel has no run-seed control"). Until a seed is
+     *  typed no `seed` is sent and the worker keeps REFEREE_DEFAULTS.seed (1): the settings messages of a panel nobody
+     *  typed a seed in are bit for bit those before the field (rcjWorkerPin's pins, wroW3a P2) */
+    function refSeedChange() {
+        const f = $('#rSeed'), was = typeof refSet.seed === 'number' ? refSet.seed : 1;
+        const t = String(f.value).trim(), v = Number(t);
+        if (t !== '' && /^[0-9]+$/.test(t) && Number.isInteger(v) && v >= 0 && v <= 0xffffffff) { refSet = { ...refSet, seed: v }; } else { f.value = String(was); }
+        refSettings();
     }
     function refHud(rf) {
         const card = $('#refCard');
@@ -1756,6 +1811,13 @@
     const juniorApi = {
         post: (m) => vscode.postMessage(m),
         place: (pose) => place(pose),
+        // jr-code7 (`show: nudge-pad`, OQ 6481): `mm` along the robot's own heading (+ forward), `deg` of heading (+ to the
+        // left), from where the robot is: putRobot's path (a running program refused, the course's bounds), as TRAIL's nudges
+        nudge: (mm, deg) => {
+            if (!snap) { return false; }
+            const p = snap.pose, h = p.heading * Math.PI / 180;
+            return putRobot({ x: p.x + mm * Math.cos(h), y: p.y + mm * Math.sin(h), heading: p.heading + deg }, true);
+        },
         start: () => (geom && geom.start ? { x: geom.start.x, y: geom.start.y, heading: geom.start.heading } : null),
         running: () => pending.size > 0,
         set3d: (on) => set3d(on),
@@ -1767,6 +1829,9 @@
         // jr-ide5: `squares` (the Junior page's show: grid) puts the start in the middle of a square (gridOffset)
         grid: (mm, squares) => { tools.grid = Number(mm) || 0; tools.gridSquares = !!squares && tools.grid > 0; gridBoxes(); draw(); },
         gridMm: () => tools.grid || 0,
+        // ARM-4 (ARM_FIXED_BASE.md §3 "When it shows"): the Tools pane's *Workspace* box, ticked or not, as a click on it
+        workspace: (on) => { if (!AM.apiOff) { setWs(!!on); } },
+        workspaceOn: () => tools.ws.on,
         pen: (down) => { tools.pen = tools.penNow = !!down; toWorker({ type: 'trail', op: 'pen', down: !!down }); },
         penDown: () => !!tools.pen,
         sides: (m) => setJuniorSides(m),
@@ -2062,6 +2127,14 @@
         if (st) {
             chip.textContent = st.note ? `Mat: ${wro.cfg.short} (not the traced file)` : `Mat: ${wro.cfg.short}`;
             chip.title = st.note || 'The WRO mat you loaded is on the floor: the sensors read its print.';
+        }
+        // review lazy r2 verify SF2 (b): a WRO course (cfg.wroPackages lists it) with no mat entry - cfg.wroMats empty, the
+        // install's mat file unreadable - says so on the page, not only in the host's log: the chip, its title the store's
+        // words (cfg.wroMatsError, naming the file) and what the course lacks
+        if (!on && (cfg.wroPackages || {})[courseId]) {
+            chip.hidden = false;
+            chip.textContent = 'No WRO mat: this install\'s mat file could not be read';
+            chip.title = `${cfg.wroMatsError ? `${cfg.wroMatsError}. ` : ''}The course runs with no mat print on the floor and no Load WRO mat; reinstalling EVN ALPHA puts the file back.`;
         }
         // the stored mat, rendered again the first time the panel shows this course (§3.2)
         if (on) { load.title = `Load WRO's printing file of the ${wro.cfg.name.replace(/^WRO /, '')} mat (the PDF you downloaded from wro-association.org): the sensors then read its print. It stays on this computer, kept for the next time.`; }
@@ -2688,10 +2761,12 @@
 
     function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); }
 
-    /** the distance sensors' beams: to where the range was measured, or as far as they reach */
+    /** the distance sensors' beams: to where the range was measured, or as far as they reach; a cone sensor's rays first
+     *  (TC-3: the snapshot's `rays`, each to where it met something, the lit ones stronger) */
     function beams(s) {
         for (const d of s.distance || []) {
             if (!d.from || !d.to) { continue; }
+            if (d.rays) { coneRays(d); }
             ctx.strokeStyle = d.range === null ? 'rgba(235,104,52,0.25)' : 'rgba(235,104,52,0.85)';
             ctx.lineWidth = Math.max(1.5, 2 / view.k / dpr);
             ctx.setLineDash([8, 6]);
@@ -2701,6 +2776,21 @@
                 ctx.fillStyle = '#eb6834';
                 ctx.beginPath(); ctx.arc(d.to[0], d.to[1], Math.max(3, 4 / view.k / dpr), 0, 2 * Math.PI); ctx.fill();
             }
+        }
+    }
+
+    /** TC-3: a cone sensor's rays from its mount, in two strokes: those that brought light back, then the rest fainter */
+    function coneRays(d) {
+        const r = d.rays;
+        ctx.lineWidth = Math.max(0.5, 0.8 / view.k / dpr);
+        for (const lit of [true, false]) {
+            ctx.strokeStyle = lit ? 'rgba(235,104,52,0.45)' : 'rgba(235,104,52,0.12)';
+            ctx.beginPath();
+            for (let i = 0; i + 3 < r.length; i += 4) {
+                if ((r[i + 3] > 0) !== lit) { continue; }
+                ctx.moveTo(d.from[0], d.from[1]); ctx.lineTo(r[i], r[i + 1]);
+            }
+            ctx.stroke();
         }
     }
 
@@ -2767,11 +2857,34 @@
         // a switch's feeler origin is on the body's outline, a set front / rear / width included (bodyOf, review r1 B1,
         // r2 S7)
         const sw = swContacts();
-        const front = Math.max(c.front ?? Math.max(40, ...rhw().colorSensors.map((s) => s.forward + 12), ...(rhw().distanceSensors || []).map((s) => s.forward + 10)), ...sw.map((s) => s.forward));
-        const rear = -Math.max(c.rear ?? Math.max(50, db.wheelDiameter / 2 + 30), ...sw.map((s) => -s.forward));
-        const half = Math.max(20, Math.max(c.width ?? Math.max(40, db.axleTrack - 28), ...sw.map((s) => 2 * Math.abs(s.left))) / 2);
+        // LIDAR-4b (hardware.ts bodyOf, LIDAR_SCAN.md §10.4, OQ 7632): a sensor riding a mechanism (`on`) never grows the
+        // body - its forward / left are in its carrier's frame - so only the chassis' distance sensors count below
+        const fixedDs = (rhw().distanceSensors || []).filter((s) => s.on === undefined || s.on === null);
+        // LIDAR-1 (hardware.ts bodyOf, LIDAR_SCAN.md §2.1 "The body"): a panned sensor's reach (its arm + 10 mm about its axis)
+        const pans = fixedDs.filter((s) => s.pan), reach = (s) => ((s.pan && s.pan.arm) || 0) + 10;
+        const front = Math.max(c.front ?? Math.max(40, ...rhw().colorSensors.map((s) => s.forward + 12), ...fixedDs.map((s) => s.forward + 10)), ...sw.map((s) => s.forward), ...pans.map((s) => s.forward + reach(s)));
+        const rear = -Math.max(c.rear ?? Math.max(50, db.wheelDiameter / 2 + 30), ...sw.map((s) => -s.forward), ...pans.map((s) => -(s.forward - reach(s))));
+        const half = Math.max(20, Math.max(c.width ?? Math.max(40, db.axleTrack - 28), ...sw.map((s) => 2 * Math.abs(s.left)), ...pans.map((s) => 2 * (Math.abs(s.left) + reach(s)))) / 2);
         const caster = c.caster ?? Math.min(-30, rear + 18);
         return { front, rear, half, db, caster };
+    }
+
+    /** LIDAR-2 (docs/design/LIDAR_SCAN.md §3; owner 2026-12-04: "Last sample's look"): where a distance sensor's box is drawn
+     *  - [look (deg left of ahead), forward, left (mm)]. A fixed sensor: its mount. A panned one: the snapshot's `look` of the
+     *  sensor on its port (World.snapshot: its last look, the one its beam was measured from), else (no snapshot yet, or one
+     *  of a robot without the pan) its start look, the arm along `angle` (hardware.ts moduleBoxes' place). LIDAR-4b
+     *  (§10.7): the guard reads the entry's `look` - 3 numbers for a panned chassis sensor, 6 ([yaw, forward, left, up, pitch,
+     *  roll], its last whole sample's origin and frame in the chassis) for one riding a mechanism - not the config's `pan`; a
+     *  riding sensor before its first sample (or a preview with no snapshot): null, not drawn (as the mechanisms' boxes),
+     *  never its tip offsets on the chassis */
+    function sensorLook(d, s) {
+        const r = s && Array.isArray(s.distance) ? s.distance.find((x) => x.port === d.port) : null;
+        if (r && Array.isArray(r.look) && r.look.length === 6) { return [r.look[0], r.look[1], r.look[2]]; }
+        if (d.on !== undefined && d.on !== null) { return null; }
+        if (!d.pan) { return [d.angle, d.forward, d.left]; }
+        if (r && Array.isArray(r.look) && r.look.length === 3) { return r.look; }
+        const arm = d.pan.arm || 0, a = d.angle * Math.PI / 180;
+        return [d.angle, d.forward + arm * Math.cos(a), d.left + arm * Math.sin(a)];
     }
 
     function robot(pose, s) {
@@ -2795,11 +2908,13 @@
         for (const side of [1, -1]) { ctx.fillRect(-db.wheelDiameter / 2, side * db.axleTrack / 2 - TYRE_MM / 2, db.wheelDiameter, TYRE_MM); }
         // caster
         ctx.beginPath(); ctx.arc(robotShape().caster, 0, 8, 0, 2 * Math.PI); ctx.stroke();
-        // distance sensors: a box looking its way
+        // distance sensors: a box looking its way; a panned one (LIDAR-2) at its look (sensorLook)
         for (const d of rhw().distanceSensors || []) {
+            const lk = sensorLook(d, s);
+            if (!lk) { continue; }
             ctx.save();
-            ctx.translate(d.forward, d.left);
-            ctx.rotate(d.angle * Math.PI / 180);
+            ctx.translate(lk[1], lk[2]);
+            ctx.rotate(lk[0] * Math.PI / 180);
             ctx.fillStyle = '#eb6834';
             ctx.fillRect(-6, -9, 10, 18);
             ctx.restore();
@@ -2811,6 +2926,7 @@
             ctx.strokeStyle = '#4a6fa5'; ctx.lineWidth = 1.5; ctx.strokeRect(-len / 2, -sy / 2, len, sy);
             ctx.restore();
         }
+        wsDraw2d(s);
         if (rhw().imu) {
             ctx.strokeStyle = '#5f9e88';
             ctx.lineWidth = 2;
@@ -3097,6 +3213,7 @@
         ruler: undefined,   // [a, b], each [x, y]
         prot: undefined,    // [vertex, arm 1, arm 2]
         marks: [],          // the markers dropped: [x, y] each, in order
+        ws: { on: false, ans: null, why: null, seq: 0, took: 0 },   // ARM-4's workspace overlay: the box, the worker's answer, a refusal's reason, the last request's number, the last number answered
         pick: undefined };  // the tool taking clicks on the floor: { tool, i }, the point `i` of it next
     /** the measuring tools: their points' labels and ids, and each tool's line of text */
     const TOOLS = {
@@ -3153,9 +3270,12 @@
     }
     /** the robot put down at `pose` by the typed fields, a nudge or an arrow key: place()'s path, as a drag's (so a run on
      *  a WRO table ends the same way), the refusals said. True when it moved */
-    function putRobot(pose) {
-        const refuse = (why) => { say(why); return false; };
+    function putRobot(pose, quiet) {
+        // review jr-code7 r2 S3: `quiet` (the Junior page's nudge pad): nothing said or noted here - the page says its own words
+        const refuse = (why) => { if (!quiet) { say(why); } return false; };
         if (!snap) { return refuse('The simulator is still starting.'); }
+        // a quiet put (the Junior pad) refuses a running program without a word; the page has said it (review jr-code7 r2 S3)
+        if (quiet && pending.size) { return false; }
         if (pending.size) { const why = 'The robot can be moved when no program is running.'; showNote(why); return refuse(why); }
         if (!Number.isFinite(pose.x) || !Number.isFinite(pose.y) || !Number.isFinite(pose.heading)) { return refuse('Type a number in each of x, y and heading.'); }
         const off = offCourse(pose.x, pose.y);
@@ -3165,7 +3285,7 @@
         snap = { ...snap, pose: p };
         place(p);
         tools.typed = false;
-        say(`Robot at ${poseText(p)}.`);
+        if (!quiet) { say(`Robot at ${poseText(p)}.`); }
         toolsShow();
         draw();
         return true;
@@ -3266,6 +3386,175 @@
         say(tools.grid ? `Grid on: a line every ${tools.grid} mm, labelled in mm.` : 'Grid off.');
         draw();
     }
+    /* ---- ARM-4: the workspace overlay (docs/design/ARM_FIXED_BASE.md §3, §4 ARM-4; docs/SIMULATOR.md "The tools pane") ----
+     * The places the arm's hand reaches, from the worker's answer (Mechanisms.workspace on copies of the configured
+     * mechanisms: a view only). Asked when the box is ticked and again after a configure while ticked - never per tick.
+     * Drawn top-down on the 2D view (the turntable's sector, the arm's plane now, the claw-down extent) and standing in
+     * the arm's plane in the 3D view (render3d.js, after the cameras' guard: no camera frame holds it); said as text. */
+    /** the reason the box is off, or '' (a robot with no arm, or the worker's `why`) */
+    /** the robot the worker's world runs: a body rig course's (LB-4b: geom's bodyRig.hw), else the panel's (review arm4 r1 S3) */
+    function wsHw() { return bodyRig && bodyRig.hw ? bodyRig.hw : rhw(); }
+    function wsOffWhy() {
+        if (!(wsHw().mechanisms || []).some((m) => m.type === 'arm')) { return 'the robot has no arm'; }
+        return tools.ws.why || '';
+    }
+    /** the box as tools.ws stands: ticked, or off with its reason as its title and its text */
+    function wsBox() {
+        const box = $('#trWs'), lab = $('#trWsLabel'), out = $('#trWsOut');
+        if (!box) { return; }
+        const why = wsOffWhy();
+        if (why) { tools.ws.on = false; tools.ws.ans = null; }
+        box.disabled = !!why;
+        box.checked = tools.ws.on;
+        const title = why ? `Workspace: ${why}` : 'Where the arm\'s hand reaches over its joints\' limits: top-down on the 2D view, in the arm\'s plane in 3D';
+        box.title = title;
+        if (lab) { lab.title = title; }
+        if (why) { setText(out, `Workspace: ${why}.`); } else if (!tools.ws.on) { setText(out, ''); }
+    }
+    /** the box ticked (or not): one request to the worker, answered by onWorkspace */
+    function setWs(on) {
+        if (on && wsOffWhy()) { wsBox(); say(`Workspace: ${wsOffWhy()}.`); return; }
+        tools.ws.on = !!on;
+        tools.ws.ans = null;
+        if (v3) { v3.setWorkspace(null); }
+        wsBox();
+        if (on) { setText($('#trWsOut'), 'Workspace: working it out.'); wsAsk(); } else { say('Workspace off.'); }
+        if (tools.marks.length && $('#trMarks')) { marksText(); }
+        draw();
+    }
+    /** a configure (Apply, Defaults, a course's own robot): the answer is the old robot's - asked again while ticked */
+    function wsRobotChanged() {
+        tools.ws.why = null;
+        if (tools.ws.on && !AM.staleDraw) { tools.ws.ans = null; if (v3) { v3.setWorkspace(null); } }
+        wsBox();
+        if (tools.ws.on) { wsAsk(); }
+        if (tools.marks.length && $('#trMarks')) { marksText(); }
+        draw();
+    }
+    /** one request, numbered: only the last request's answer is taken (review arm4 r1 S1: an answer for the robot before a
+     *  configure, asked while the worker could not answer at once, comes after the new request) */
+    function wsAsk() { toWorker({ type: 'workspace', seq: ++tools.ws.seq }); }
+    /** a worker started again (Stop) lost a request it had not answered (review arm4 r1 S2): the last one asked again */
+    function wsResync() { if (tools.ws.on && !tools.ws.ans) { toWorker({ type: 'workspace', seq: tools.ws.seq }); } }
+    /** the worker's answer: drawn, shown and said; a `why` turns the box off with its reason */
+    function onWorkspace(ans, seq) {
+        if (!tools.ws.on || !ans) { return; }
+        // ticked before the worker's first `ready`: the request and its ready re-ask both answered under one number - the
+        // second dropped, not drawn and said again (review arm4 r2 N1)
+        if ((seq !== tools.ws.seq || seq === tools.ws.took) && !AM.staleSeq) { return; }
+        tools.ws.took = seq;
+        if (ans.why) {
+            tools.ws.why = String(ans.why);
+            wsBox();
+            say(`Workspace: ${tools.ws.why}.`);
+            draw();
+            return;
+        }
+        tools.ws.ans = ans;
+        const text = wsText(ans);
+        setText($('#trWsOut'), text);
+        say(text);
+        if (v3) { v3.setWorkspace(ans); }
+        if (tools.marks.length && $('#trMarks')) { marksText(); }
+        draw();
+    }
+    /** what it says (§3 "What it says"): every number the answer's, to the mm / degree */
+    function wsText(ws) {
+        const r = ws.reach, n = Math.round, tt = !!ws.sector;
+        const mechs = wsHw().mechanisms || [], claw = mechs.some((m) => m.type === 'claw');
+        const lo = AM.annulusText ? r.rFold : r.rMin;
+        let inner;
+        if (AM.causeFixed) { inner = `nearer than ${n(r.rMin)} mm a joint limit stops it`; }
+        else if (r.inner.by === 'limit') {
+            const k = ws.joints.findIndex((j) => j.index === r.inner.joint), name = k === 0 ? 'shoulder' : k === 1 ? 'elbow' : `mechanism ${r.inner.joint + 1}`;
+            inner = `nearer than ${n(r.rMin)} mm the ${name}'s ${n(r.inner.deg)} degree limit stops it`;
+        } else {
+            inner = r.links.length === 1 ? `nearer than ${n(r.rMin)} mm the one link (${n(r.links[0])} mm long) cannot reach`
+                : `nearer than ${n(r.rMin)} mm the links cannot fold closer (${r.links.map((l) => n(l)).join(' and ')} mm long)`;
+        }
+        const where = `${n(r.pivot[0])} mm ahead of ${tt ? 'the turntable\'s axis' : 'the axle\'s middle'}, ${n(r.pivot[1])} mm up`;
+        const turn = tt ? `The turntable turns ${n(ws.sector.bearings[0])} to ${n(ws.sector.bearings[1])} degrees.` : 'The robot turns in place to aim.';
+        return `Workspace on, with the joint limits: the hand reaches ${n(lo)} to ${n(r.rMax)} mm from the shoulder (${where}); ${inner}, and not every direction is reached at every distance. ${turn} `
+            + `The ${claw ? 'claw' : 'arm\'s tip'} points within 10 degrees of straight down in the second colour. Top-down view: heights are not shown; each marker's line says the heights the hand reaches above it.`;
+    }
+    /** the plane's top-down reach over cells at or above the floor: [near, far] (|s| folded), and the signed [min, max] */
+    function wsTop(rows) {
+        let near = Infinity, far = -Infinity, lo = Infinity, hi = -Infinity;
+        for (const row of rows || []) {
+            if (row[0] < 0) { continue; }
+            for (let p = 1; p < row.length; p += 2) {
+                const a = row[p], b = row[p + 1];
+                near = Math.min(near, a <= 0 && b >= 0 ? 0 : Math.min(Math.abs(a), Math.abs(b)));
+                far = Math.max(far, Math.abs(a), Math.abs(b));
+                lo = Math.min(lo, a); hi = Math.max(hi, b);
+            }
+        }
+        return Number.isFinite(near) ? { near, far, lo, hi } : null;
+    }
+    /** the turntable's axis and its yaw now (deg) on the chassis, from the snapshot's turntable:plate box; [0, 0, 0] without */
+    function wsAxis(s) {
+        const m = s && s.mech, k = m && Array.isArray(m.kinds) ? m.kinds.indexOf('turntable:plate') : -1;
+        return k >= 0 ? [m.boxes[k][0], m.boxes[k][1], m.boxes[k][3]] : [0, 0, 0];
+    }
+    /** a marker's column (§3; armWorkspace.ts workspaceColumn, the engine's rule, checked against it in V-1): the z-runs of
+     *  plane cells at the marker's distance from the axis, at or above the floor, where its bearing is in the sector or
+     *  its opposite (the folded side); both sides without a turntable */
+    function wsColumn(ws, d, bearing) {
+        const inArc = (b, lo, hi) => { const x = b - lo; const w = x - 360 * Math.floor(x / 360); return w <= hi - lo + 1e-9; };
+        const sides = [];
+        if (!ws.sector) { sides.push(d, -d); } else {
+            const [lo, hi] = ws.sector.bearings;
+            if (hi - lo >= 360 - 1e-9 || inArc(bearing, lo, hi)) { sides.push(d); }
+            if (hi - lo >= 360 - 1e-9 || inArc(bearing + 180, lo, hi)) { sides.push(-d); }
+        }
+        const zs = new Set();
+        for (const sd of sides) {
+            const ps = ws.reach.pivot[0], sc = ps + Math.round((sd - ps) / ws.cell) * ws.cell;
+            for (const row of ws.plane) {
+                if (row[0] < 0) { continue; }
+                for (let p = 1; p < row.length; p += 2) { if (row[p] <= sc + 1e-9 && sc <= row[p + 1] + 1e-9) { zs.add(row[0]); break; } }
+            }
+        }
+        const out = [];
+        for (const v of [...zs].sort((a, b) => a - b)) { const r = out[out.length - 1]; if (r && Math.abs(v - r[1] - ws.cell) < 1e-6) { r[1] = v; } else { out.push([v, v]); } }
+        return out;
+    }
+    /** a marker's words: the heights the hand reaches above it ('' with no answer drawn) */
+    function wsMarkText(x, y) {
+        const ws = tools.ws.on && tools.ws.ans;
+        if (!ws || !snap) { return ''; }
+        const p = snap.pose, h = p.heading * Math.PI / 180, dx = x - p.x, dy = y - p.y, [ax, ay] = wsAxis(snap);
+        const f = dx * Math.cos(h) + dy * Math.sin(h) - ax, l = -dx * Math.sin(h) + dy * Math.cos(h) - ay;
+        const col = wsColumn(ws, Math.hypot(f, l), Math.atan2(l, f) * 180 / Math.PI);
+        return col.length ? `the hand reaches above it from ${col.map(([a, b]) => `${Math.round(a)} to ${Math.round(b)}`).join(' and ')} mm up` : 'the hand cannot reach above it';
+    }
+    /** the overlay on the 2D view, in the robot's frame (robot()): the sector (or the ring, turning the robot) as a
+     *  translucent band with its edges, the claw-down extent in the second colour, the arm's plane now as a line, the caption */
+    function wsDraw2d(s) {
+        const ws = tools.ws.on && tools.ws.ans;
+        if (!ws || ws.why) { return; }
+        const top = wsTop(ws.plane), dn = wsTop(ws.down);
+        if (!top) { return; }
+        const D = Math.PI / 180, [ax, ay, yaw] = wsAxis(s);
+        const [lo, hi] = ws.sector ? ws.sector.bearings : [-180, 180];
+        const [r0, r1] = ws.sector ? ws.sector.reach : [top.near, top.far];
+        // the band from bearing lo to hi (a whole turn: its two ends meet behind), its outer edge out and its inner back
+        const band = (a, b, fill, stroke) => {
+            ctx.beginPath();
+            ctx.arc(ax, ay, b, lo * D, hi * D, false); ctx.arc(ax, ay, a, hi * D, lo * D, true); ctx.closePath();
+            ctx.fillStyle = fill; ctx.fill();
+            ctx.strokeStyle = stroke; ctx.lineWidth = Math.max(1, 1.5 / view.k / dpr); ctx.stroke();
+        };
+        band(r0, r1, 'rgba(123,63,160,0.12)', 'rgba(123,63,160,0.8)');
+        if (dn) { band(dn.near, dn.far, 'rgba(0,137,123,0.22)', 'rgba(0,137,123,0.8)'); }
+        // the arm's plane now: the turntable's yaw (none: straight ahead), from its nearest signed reach to its farthest
+        const c = Math.cos(yaw * D), sn = Math.sin(yaw * D);
+        ctx.strokeStyle = 'rgba(123,63,160,0.9)';
+        ctx.beginPath(); ctx.moveTo(ax + top.lo * c, ay + top.lo * sn); ctx.lineTo(ax + top.hi * c, ay + top.hi * sn); ctx.stroke();
+        ctx.fillStyle = '#6a2f8f';
+        const mid = hi - lo >= 360 - 1e-9 ? 0 : (lo + hi) / 2 * D;
+        worldText(ws.sector ? 'top-down: heights not shown' : 'top-down, by turning the robot: heights not shown', ax + r1 * Math.cos(mid), ay + r1 * Math.sin(mid));
+    }
     /** a tool's typed points, or the reason they cannot be used */
     function toolPoints(name) {
         const t = TOOLS[name];
@@ -3303,7 +3592,8 @@
     /** a marker as text: where it is, how far from the one before it, and from the robot */
     function markText(i) {
         const [x, y] = tools.marks[i], before = tools.marks[i - 1], p = snap && snap.pose;
-        return `x ${fmt(x, 0)} mm, y ${fmt(y, 0)} mm` + (before ? `; ${fmt(Math.hypot(x - before[0], y - before[1]), 1)} mm from marker ${i}` : '') + (p ? `; ${fmt(Math.hypot(x - p.x, y - p.y), 1)} mm from the robot` : '');
+        const col = wsMarkText(x, y);
+        return `x ${fmt(x, 0)} mm, y ${fmt(y, 0)} mm` + (before ? `; ${fmt(Math.hypot(x - before[0], y - before[1]), 1)} mm from marker ${i}` : '') + (p ? `; ${fmt(Math.hypot(x - p.x, y - p.y), 1)} mm from the robot` : '') + (col ? `; ${col}` : '');
     }
     /** the list, built at a change; marksText keeps its words up as the robot moves, its buttons untouched: a snapshot
      *  must not take the focus off a Remove */
@@ -3458,6 +3748,9 @@
             el('div', { class: 'actions' },
                 el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trGrid', onchange: setGrid }), 'Grid every'),
                 el('select', { id: 'trGridMm', 'aria-label': 'Grid spacing', onchange: setGrid }, ...[50, 100, 300, 500].map((v) => { const o = el('option', { value: String(v) }, `${v} mm`); if (v === 100) { o.selected = true; } return o; }))),
+            el('div', { class: 'actions' },
+                el('label', { class: 'inline', id: 'trWsLabel' }, el('input', { type: 'checkbox', id: 'trWs', 'aria-describedby': 'trWsOut', onchange: (e) => setWs(e.target.checked) }), 'Workspace')),
+            el('p', { class: 'sub', id: 'trWsOut' }),
             ...['ruler', 'prot'].map((name) => {
                 const t = TOOLS[name], word = name === 'prot' ? 'Protractor' : 'Ruler';
                 const enter = (e) => { if (e.key === 'Enter') { e.preventDefault(); measure(name); } };
@@ -4168,6 +4461,8 @@
         f.append(
             el('h2', {}, 'Chassis'),
             el('p', { class: 'sub' }, 'What the robot weighs and how big it is, from the middle of the axle: what a ramp pulls on, what scrapes over a speed bump, what an obstacle stops. Empty: worked out from the wheels and the sensors.'),
+            // ARM-1: a robot with a rig (an LB-3 bench, a fixed base) says it is bolted; the rig is kept through Apply (readForm)
+            ...(hw.rig && !AM.noBoltLine ? [el('p', { class: 'sub', id: 'boltLine' }, 'Bolted down (the robot file\'s rig): the chassis stays put and its wheels turn in the air')] : []),
             el('div', { class: 'grid' },
                 el('label', { for: 'fMass' }, 'Mass'), el('div', {}, numIn(ch.mass ?? 600, { id: 'fMass', min: 50, max: 10000 }), ' g'),
                 el('label', { for: 'fFront' }, 'Front'), el('div', {}, auto('fFront', ch.front, { min: 0, max: 600 }), ' mm ahead of the axle'),
@@ -4252,7 +4547,7 @@
      * mount, its joint (joint = ratio x (shaft - zero), the limits), its sizes; a claw's gripper contacts and a
      * claw / scoop / bin's "ball held" switch wired to a touch-array electrode or an ADC input (I2C port / channel) */
     // the same as mechanisms.ts MECH_PRESETS (a test compares them); I2C port 0: the lowest free one
-    const MECH_PRESETS = [{"name":"Arm + claw on servos 1 / 2","servos":[{"port":1,"type":"geekservo_270"},{"port":2,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"arm","servo":1,"forward":30,"up":70,"level":true},{"type":"claw","servo":2,"on":0,"contacts":{"port":0,"channel":0},"held":{"port":0,"channel":1}}]},{"name":"Scoop on motor 3 + door on servo 1","servos":[{"port":1,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"scoop","motor":3,"forward":45,"up":0,"held":{"port":0,"channel":0}},{"type":"door","servo":1,"on":0}]}];
+    const MECH_PRESETS = [{"name":"Arm + claw on servos 1 / 2","servos":[{"port":1,"type":"geekservo_270"},{"port":2,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"arm","servo":1,"forward":30,"up":70,"level":true},{"type":"claw","servo":2,"on":0,"contacts":{"port":0,"channel":0},"held":{"port":0,"channel":1}}]},{"name":"Scoop on motor 3 + door on servo 1","servos":[{"port":1,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"scoop","motor":3,"forward":45,"up":0,"held":{"port":0,"channel":0}},{"type":"door","servo":1,"on":0}]},{"name":"Turntable + two-link arm + claw","servos":[{"port":1,"type":"geekservo_360"},{"port":2,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"turntable","servo":1,"up":60},{"type":"arm","motor":3,"on":0,"forward":30,"up":0,"zero":0,"ratio":1,"min":-30,"max":120,"length":110,"mass":15,"level":false},{"type":"arm","motor":4,"on":1,"zero":0,"ratio":1,"min":-150,"max":150,"length":90,"mass":15,"level":false},{"type":"claw","servo":2,"on":2,"mass":20,"contacts":{"port":0,"channel":0},"held":{"port":0,"channel":1}}]}];
     const MECH_KEYS = ['servo', 'motor', 'on', 'forward', 'left', 'up', 'yaw', 'zero', 'ratio', 'min', 'max', 'length', 'width', 'height', 'thick', 'mass'];
     function mechConfig(f) {
         hw.mechanisms = hw.mechanisms || [];
@@ -4266,39 +4561,87 @@
         };
         // the configurator fits at most 2 touch arrays ("+ Add a touch array"): a preset that would add a third is off
         const presetFull = (p) => !reuseFor(p) && p.touchArrays.length > 0 && hw.touchArrays.length + p.touchArrays.length > 2;
+        // LIDAR-4b (LIDAR_SCAN.md §10.6, OQ 7636: "Disable presets while a sensor rides"): a preset replaces the whole list, so
+        // while any distance sensor rides a mechanism (`on`) every preset is off - none re-attaches a sensor to whatever lands
+        // at its index (the engine's withPreset refuses the same, check/world.ts)
+        const rideIx = (hw.distanceSensors || []).findIndex((d) => d.on !== undefined && d.on !== null);
+        const rideBlock = rideIx >= 0 ? `distance sensor ${rideIx + 1} rides mechanism ${Number(hw.distanceSensors[rideIx].on) + 1}: set its "rides on" to chassis first` : '';
         const preset = (p) => () => {
-            if (presetFull(p)) { return; }
+            if (presetFull(p) || rideBlock) { return; }
             const reuse = reuseFor(p);
             const port = reuse ? reuse.port : freePort(), fill = (o) => JSON.parse(JSON.stringify(o).replace(/"port":0/g, `"port":${port}`));
             hw.servos = [...hw.servos.filter((s) => !p.servos.some((q) => q.port === s.port)), ...p.servos];
             if (!reuse) { hw.touchArrays = [...hw.touchArrays, ...fill(p.touchArrays)]; }
             hw.mechanisms = fill(p.mechanisms);
         };
-        const go = (label, on, full = false) => {
+        const go = (label, on, full = false, ride = '') => {
             const b = el('button', { class: 'btn', type: 'button', onclick: () => { readForm(); on(); buildConfig(); } }, label);
             if (full) { b.disabled = true; b.title = 'Two touch arrays are fitted and neither has these electrodes free: remove one first'; }
+            if (ride) { b.disabled = true; b.title = ride; b.setAttribute('aria-describedby', 'mPresetWhy'); }
             return b;
         };
         f.append(el('h2', {}, 'Mechanisms'),
-            el('p', { class: 'sub' }, 'A claw, a lift arm, a scoop, a storage bin or a release door, on a servo port or a motor port the wheels do not use. Its joint follows the shaft: joint = ratio x (shaft angle - zero), held at min / max (a claw\'s joint is its jaw gap in mm; an arm\'s its pitch, a scoop\'s or bin\'s its tilt, a door\'s its opening, in degrees). "on" puts it on an earlier arm / scoop / bin\'s tip. A claw\'s contacts close on a conductive (live) victim; a ball-held switch closes while a ball is in it.'),
-            box, el('div', { class: 'actions' }, go('+ Add a mechanism', () => hw.mechanisms.push({ type: 'claw' })), ...MECH_PRESETS.map((p) => go(p.name, preset(p), presetFull(p)))));
+            el('p', { class: 'sub' }, 'A claw, a lift arm, a scoop, a storage bin, a release door or a turntable, on a servo port or a motor port the wheels do not use (a turntable: a positional servo, on the chassis, its zero and limits from that servo\'s travel). Its joint follows the shaft: joint = ratio x (shaft angle - zero), held at min / max (a claw\'s joint is its jaw gap in mm; an arm\'s its pitch, a scoop\'s or bin\'s its tilt, a door\'s its opening, in degrees; a turntable\'s its turn, + left). "on" puts it on an earlier arm / scoop / bin\'s tip or a turntable\'s top. A claw\'s contacts close on a conductive (live) victim; a ball-held switch closes while a ball is in it.'),
+            box, el('div', { class: 'actions' }, go('+ Add a mechanism', () => hw.mechanisms.push({ type: 'claw' })), ...MECH_PRESETS.map((p) => go(p.name, preset(p), presetFull(p), rideBlock))),
+            // LIDAR-4b (review r1 S2): why the presets are off, in words under them (the buttons described by it)
+            ...(rideBlock ? [el('p', { class: 'sub', id: 'mPresetWhy' }, `The presets are off: ${rideBlock}.`)] : []));
+    }
+    /** the engine's MECH_TYPES (test_simulator.js mechPresetPanel P-2 reads this line) */
+    const MECH_TYPE_LIST = ['arm', 'claw', 'scoop', 'bin', 'door', 'turntable'];
+    /** ARM-1: a servo profile's travel (peripherals.ts SERVO_TYPES' range) and a turntable's zero / limits from it, as the
+     *  engine's turntableTravel() - shown read-only on its card, never posted */
+    const SERVO_RANGE = { geekservo_270: 270, geekservo_360: 360, geekservo_cr: 0, generic: 180 };
+    const TT_SIX = ['length', 'thick', 'level', 'zero', 'min', 'max'];
+    function turntableShown(m) {
+        const sv = (hw.servos || []).find((x) => x.port === Number(m.servo)), range = SERVO_RANGE[(sv && sv.type) || 'geekservo_270'] || 0;
+        const r = m.ratio === undefined || m.ratio === null || m.ratio === '' ? 1 : Number(m.ratio), zero = range / 2, a = r * (0 - zero), b = r * (range - zero);
+        return { zero, min: Math.max(-180, Math.min(a, b)), max: Math.min(180, Math.max(a, b)) };
     }
     function mechCard(m, i) {
-        const type = el('select', { class: 'mType' }, ...['arm', 'claw', 'scoop', 'bin', 'door'].map((t) => { const o = el('option', { value: t }, t); if (t === m.type) { o.selected = true; } return o; }));
+        const tt = m.type === 'turntable', par = m.on === undefined || m.on === null || m.on === '' ? null : hw.mechanisms[Number(m.on)];
+        const onTT = !!par && par.type === 'turntable', der = tt ? turntableShown(m) : null;
+        const type = el('select', { class: 'mType' }, ...MECH_TYPE_LIST.filter((t) => !(AM.noOption && t === 'turntable')).map((t) => { const o = el('option', { value: t }, t); if (t === m.type) { o.selected = true; } return o; }));
         const lvl = el('input', { type: 'checkbox', class: 'mLevel' }); lvl.checked = m.level !== false;
         const wire = (k) => el('label', {}, k + ' port / ch', numIn(m[k] ? m[k].port : '', { class: `m_${k}P` }), numIn(m[k] ? m[k].channel : '', { class: `m_${k}C` }));
-        return el('div', { class: 'sensor pdev', 'data-kind': 'mech' }, pdevHead(`Mechanism ${i + 1}`, 'mechanisms', i, (gone) => {
+        const head = pdevHead(`Mechanism ${i + 1}`, 'mechanisms', i, (gone) => {
             // what rode on it rides on what it rode on (or the chassis); later indices move down one (review r1)
             const was = gone.on ?? null;
             for (const q of hw.mechanisms) { if (q.on === undefined || q.on === null) { continue; } if (q.on === i) { q.on = was; } else if (q.on > i) { q.on--; } }
-        }),
-            el('label', {}, 'type', type), ...MECH_KEYS.map((k) => el('label', {}, k, numIn(m[k] ?? '', { class: 'm_' + k, placeholder: k === 'on' ? 'chassis' : 'auto' }))),
-            el('label', {}, 'level (arm)', lvl), wire('contacts'), wire('held'));
+            // LIDAR-4b (§10.6): a distance sensor riding a later mechanism follows it down one (its carrier's own × is off)
+            for (const d of hw.distanceSensors || []) { if (d.on !== undefined && d.on !== null && d.on > i) { d.on--; } }
+        });
+        // LIDAR-4b (LIDAR_SCAN.md §10.6, OQ 7634: "Refuse the delete, in words"): the × of a mechanism a distance sensor rides is
+        // off, its title saying what to do - on the ×, where the learner clicked (B-S2)
+        const carried = (hw.distanceSensors || []).findIndex((d) => d.on !== undefined && d.on !== null && Number(d.on) === i);
+        const gone = head.querySelector('button.x');
+        if (carried >= 0 && gone) { gone.disabled = true; gone.title = `mechanism ${i + 1} carries distance sensor ${carried + 1}: set its "rides on" to chassis, or remove it, first`; }
+        // the reason in words on the card too, the x described by it (a disabled button's title reaches neither the keyboard
+        // nor touch: review lidar4b r1 S2, A11Y_DESIGN.md's visible-reason rule)
+        const carryWhy = carried >= 0 && gone ? el('p', { class: 'sub', id: `mCarry${i}`, style: 'grid-column:1/-1' }, `Carries distance sensor ${carried + 1}: set its "rides on" to chassis, or remove it, before removing this mechanism.`) : null;
+        if (carryWhy) { gone.setAttribute('aria-describedby', carryWhy.id); }
+        return el('div', { class: 'sensor pdev', 'data-kind': 'mech' }, head, ...(carryWhy ? [carryWhy] : []),
+            // a turntable's card hides what it ignores (length, thick, level) and shows its zero / min / max read-only (from its
+            // servo's travel); a rider on a turntable mounts on its top (ARM-1, §4)
+            el('label', {}, 'type', type), ...MECH_KEYS.filter((k) => !(tt && TT_SIX.includes(k) && !['zero', 'min', 'max'].includes(k))).map((k) => {
+                if (tt && (k === 'zero' || k === 'min' || k === 'max')) {
+                    const inp = numIn(der[k], { class: 'm_' + k }), why = `from servo ${m.servo ?? '?'}'s travel`;
+                    inp.readOnly = true; inp.title = why;
+                    return el('label', { title: why }, k, inp);
+                }
+                return el('label', {}, k === 'up' && onTT && !AM.plainUp ? 'up (from the turntable\'s top)' : k, numIn(m[k] ?? '', { class: 'm_' + k, placeholder: k === 'on' ? 'chassis' : 'auto' }));
+            }),
+            ...(tt ? [] : [el('label', {}, 'level (arm)', lvl)]), wire('contacts'), wire('held'));
     }
     function readMech() {
         return [...document.querySelectorAll('.sensor.pdev[data-kind="mech"]')].map((c) => {
-            const m = { type: $('.mType', c).value, level: $('.mLevel', c).checked };
-            for (const k of MECH_KEYS) { const v = $('.m_' + k, c).value.trim(); if (v !== '') { m[k] = Number(v); } }
+            // a turntable posts none of TT_SIX: its zero / limits are its servo's (a stale one never survives a servo change)
+            const type = $('.mType', c).value, tt = type === 'turntable', lv = $('.mLevel', c);
+            const m = tt ? { type } : { type, level: lv ? lv.checked : true };
+            for (const k of MECH_KEYS) {
+                if (tt && TT_SIX.includes(k) && !(AM.staleZero && ['zero', 'min', 'max'].includes(k))) { continue; }
+                const e = $('.m_' + k, c), v = e ? e.value.trim() : '';
+                if (v !== '') { m[k] = Number(v); }
+            }
             for (const k of ['contacts', 'held']) { const v = $(`.m_${k}P`, c).value.trim(); if (v !== '') { m[k] = { port: Number(v), channel: Number($(`.m_${k}C`, c).value || 0) }; } }
             return m;
         });
@@ -4369,18 +4712,72 @@
     }
 
     function distCard(s, i) {
+        // LIDAR-4b (LIDAR_SCAN.md §10.6): on a mechanism (`on`) the offsets are from its tip, in its frame, and the height
+        // -100..100 (the chassis' 5..400 without it)
+        const rides = s.on !== undefined && s.on !== null;
         return el('div', { class: 'sensor dist', 'data-i': String(i) },
             el('div', { class: 't' }, `Distance sensor ${i + 1}`, el('button', { class: 'x', type: 'button', title: 'Remove this sensor', onclick: () => { readForm(); hw.distanceSensors.splice(i, 1); buildConfig(); } }, '×')),
             el('label', {}, 'I2C port', numIn(s.port, { class: 'dPort', min: 1, max: 16, step: 1 })),
-            el('label', {}, 'forward', numIn(s.forward, { class: 'dFwd', min: -300, max: 300 })),
-            el('label', {}, 'left', numIn(s.left, { class: 'dLeft', min: -300, max: 300 })),
-            el('label', {}, 'height', numIn(s.height, { class: 'dH', min: 5, max: 400 })),
+            el('label', { title: 'On the chassis, or riding an arm\'s tip or a turntable\'s top: it moves with that mechanism' }, 'rides on', onSelect(s, i)),
+            el('label', {}, rides ? 'forward from its tip (mm)' : 'forward', numIn(s.forward, { class: 'dFwd', min: -300, max: 300 })),
+            el('label', {}, rides ? 'left from its tip (mm)' : 'left', numIn(s.left, { class: 'dLeft', min: -300, max: 300 })),
+            el('label', {}, rides ? 'up from its tip (mm)' : 'height', numIn(s.height, { class: 'dH', min: rides ? -100 : 5, max: rides ? 100 : 400 })),
             el('label', {}, 'angle', numIn(s.angle, { class: 'dA', min: -180, max: 180 })),
             // TC-1 (SIMULATOR_LAB_DIST_DESIGN.md §6 "The distance sensor's cone"): the mount's tilt, and the beam
-            el('label', {}, 'tilt up', numIn(s.tilt ?? 0, { class: 'dTilt', min: -45, max: 45 })),
-            el('label', {}, 'beam', el('select', { class: 'dBeam' }, ...[['rays', 'three rays'], ['cone', '25° cone']].map(([v, t]) => {
+            // (M2P-90, review r3 NS-1: the three level rays do not tilt, so the field is off unless the beam is the cone)
+            el('label', {}, 'tilt up', numIn(s.tilt ?? 0, { class: 'dTilt', min: -45, max: 45, ...((s.beam ?? 'rays') === 'cone' ? {} : { disabled: '' }) })),
+            el('label', {}, 'beam', el('select', { class: 'dBeam', onchange: (e) => { const t = e.target.closest('.sensor').querySelector('.dTilt'); if (t) { t.disabled = e.target.value !== 'cone'; } } },
+                ...[['rays', 'three rays'], ['cone', '25° cone']].map(([v, t]) => {
                 const o = el('option', { value: v }, t); if ((s.beam ?? 'rays') === v) { o.selected = true; } return o; }))),
+            // LIDAR-1 (docs/design/LIDAR_SCAN.md §2.3): on a servo's horn - forward / left / height are then the servo's axis
+            el('label', { title: 'The sensor turns with this servo: forward / left / height are the servo axis, angle the look at its start' }, 'pan servo', panSelect(s)),
+            el('label', { title: 'mm from the servo axis to the sensor, along its look' }, 'arm', numIn(s.pan?.arm ?? 0, { class: 'dPanArm', min: 0, max: 100 })),
+            el('label', { title: 'The horn turns right (seen from above) as the servo angle grows' }, 'reverse', el('input', { type: 'checkbox', class: 'dPanRev', ...(s.pan?.reverse ? { checked: true } : {}) })),
         );
+    }
+
+    /** LIDAR-4b (LIDAR_SCAN.md §10.6): a mechanism as the rides-on select names it, 1-based - "mechanism 2 - arm on motor 3" */
+    function mechName(m, j) {
+        const has = (k) => m[k] !== undefined && m[k] !== null && m[k] !== '';
+        return `mechanism ${j + 1} - ${m.type} on ${has('servo') ? `servo ${m.servo}` : has('motor') ? `motor ${m.motor}` : 'no port'}`;
+    }
+    /** LIDAR-4b (§10.6): a distance card's rides-on select - chassis (no key), each arm and turntable the robot has; a carrier
+     *  that is no longer one (re-typed: "now a claw"; or gone: "not fitted") kept as a marked option, so readForm() keeps `on`
+     *  and Apply's refusal names it, never a silent drop (LIDAR-1's stale-servo rule). Choosing one rebuilds the card (B-N3):
+     *  its offsets' labels and the height's range follow */
+    function onSelect(s, i) {
+        const cur = s.on === undefined || s.on === null ? null : Number(s.on), ms = hw.mechanisms || [];
+        const fit = ms.map((m, j) => j).filter((j) => ms[j].type === 'arm' || ms[j].type === 'turntable');
+        const opts = [['', 'chassis'], ...fit.map((j) => [String(j), mechName(ms[j], j)])];
+        if (cur !== null && !fit.includes(cur)) { opts.push([String(cur), ms[cur] ? `mechanism ${cur + 1} - now a ${ms[cur].type}` : `mechanism ${cur + 1} - not fitted`]); }
+        // the rebuild clears the form: focus goes back to this card's new select, so a keyboard user stays where they were
+        // (review lidar4b r1 S1, WCAG 2.4.3 / 2.1.1)
+        const change = () => { readForm(); buildConfig(); const back = document.querySelector(`.sensor.dist[data-i="${i}"] .dOn`); if (back) { back.focus(); } };
+        return el('select', { class: 'dOn', onchange: change }, ...opts.map(([v, t]) => { const o = el('option', { value: v }, t); if (String(cur ?? '') === v) { o.selected = true; } return o; }));
+    }
+    /** LIDAR-4b: a distance card's `on` - the select's mechanism index (chassis: no key) */
+    function onOf(c) {
+        const sel = c.querySelector('.dOn');
+        return sel && sel.value !== '' ? { on: Number(sel.value) } : {};
+    }
+
+    /** LIDAR-1: a distance card's pan - the select's servo (none: no key), the arm (only off 0), reverse (only when on) */
+    function panOf(c) {
+        const sel = c.querySelector('.dPan');
+        if (!sel || sel.value === '') { return {}; }
+        const arm = Number($('.dPanArm', c).value);
+        return { pan: { servo: Number(sel.value), ...(arm !== 0 ? { arm } : {}), ...(c.querySelector('.dPanRev')?.checked ? { reverse: true } : {}) } };
+    }
+
+    /** LIDAR-1: the pan servo select - none, each positional servo the robot has, and a pan servo it no longer has (or no
+     *  longer positional: marked "continuous", build review r1 B-N5) kept as a marked option, so readForm() keeps it and
+     *  Apply's refusal names it (round 2 N3) */
+    function panSelect(s) {
+        const cur = s.pan ? s.pan.servo : null;
+        const fit = (hw.servos || []).filter((v) => v.type !== 'geekservo_cr').map((v) => v.port);
+        const opts = [['', 'none'], ...fit.map((p) => [String(p), `servo ${p}`])];
+        if (cur !== null && !fit.includes(cur)) { opts.push([String(cur), `servo ${cur} - ${(hw.servos || []).some((v) => v.port === cur) ? 'continuous' : 'not fitted'}`]); }
+        return el('select', { class: 'dPan' }, ...opts.map(([v, t]) => { const o = el('option', { value: v }, t); if (String(cur ?? '') === v) { o.selected = true; } return o; }));
     }
 
     function sensorCard(s, i) {
@@ -4487,8 +4884,12 @@
                 ...($('.sCal', c).value.trim() !== '' ? { cal: n('.sCal', c) } : {}) })),
             distanceSensors: [...document.querySelectorAll('.sensor.dist')].map((c) => ({ port: n('.dPort', c), forward: n('.dFwd', c), left: n('.dLeft', c), height: n('.dH', c), angle: n('.dA', c),
                 // TC-1's keys only off their defaults (a stored or standard robot compares as it did)
-                ...(c.querySelector('.dTilt') && n('.dTilt', c) !== 0 ? { tilt: n('.dTilt', c) } : {}),
-                ...(c.querySelector('.dBeam')?.value === 'cone' ? { beam: 'cone' } : {}) })),
+                ...(c.querySelector('.dTilt') && c.querySelector('.dBeam')?.value === 'cone' && n('.dTilt', c) !== 0 ? { tilt: n('.dTilt', c) } : {}),
+                ...(c.querySelector('.dBeam')?.value === 'cone' ? { beam: 'cone' } : {}),
+                // LIDAR-4b (§10.6): the mechanism it rides (chassis: no key)
+                ...onOf(c),
+                // LIDAR-1 (docs/design/LIDAR_SCAN.md §2.3): the pan servo, its arm and reverse (none: no key)
+                ...panOf(c) })),
             imu: $('#fImu').checked ? { port: n('#fImuPort') } : null,
             ...readPeriph(),
             mechanisms: readMech(),
@@ -4496,6 +4897,8 @@
         };
         const sbc = readLink();
         if (sbc) { next.sbcLink = sbc; }
+        // the robot file's rig (an LB-3 bench, a fixed base) kept through Apply (ARM-1; it was dropped)
+        if (hw.rig && !AM.rigDrop) { next.rig = hw.rig; }
         hw = next;
         plotHw();
         return next;
@@ -4912,7 +5315,12 @@
             if (z0 === undefined) { delete t.z; } else { t.z = z0; }
             const slab = cfg.slab || 10, min = cfg.bridgeMin || 225, so = spanOf(hit), st = spanOf(t);
             const mm = (v) => `${Math.round(v * 100) / 100} mm`;
-            const need = so[0] >= st[0] ? `this tile's top at most ${mm(so[0] - slab - min)} up` : `this tile at least ${mm(so[1] + slab + min)} up`;
+            // review rcjnotes r1 N3: every bound that can hold is named, the old side's first - under the other tile
+            // (it flat, this tile's top at most its floor - slab - clearance, its own floor not below 0) and over it
+            // (this tile flat, its floor at least the other's top + slab + clearance, within the field's 1000 mm)
+            const under = flatOf(hit) && so[0] - slab - min >= st[1] - st[0] ? `this tile's top at most ${mm(so[0] - slab - min)} up` : '';
+            const over = flatOf(t) && so[1] + slab + min <= 1000 ? `this tile at least ${mm(so[1] + slab + min)} up` : '';
+            const need = (so[0] >= st[0] ? [under, over] : [over, under]).filter(Boolean).join(' or ') || 'it cannot lie under or over that tile';
             $('#mapErr').textContent = `#${defOf(hit).id} is on that cell at ${mm(so[0])}: ${min} mm clear under a ${slab} mm slab is the least for a bridge (${need}). To replace that tile, put this one on the cell.`;
             mapPane(); draw();
             return;
@@ -5435,6 +5843,11 @@
         }
     }
     function setDock(on) { layout.dock = !!on; keepLayout(); layoutUi(); }
+    /* the default follows the window until the learner chooses (simui-1204p): read once at load, a panel opened 1100 px
+     * wide and narrowed to a split editor's 680 px kept the HUD docked under a field squeezed to a third of the panel */
+    window.addEventListener('resize', () => {
+        if (typeof layout.dock !== 'boolean' && document.body.classList.contains('docked') !== docked()) { layoutUi(); }
+    });
     function setFold(id) {
         const f = FOLDS.find((x) => x[0] === id);
         layout.fold = { ...(layout.fold || {}), [id]: !foldOpen(id, f[2]) };
@@ -5892,7 +6305,8 @@
                                 el('select', { id: 'rSkip', title: 'After three failed attempts at a checkpoint (rules 5.5.5)', onchange: refSettings }, el('option', { value: 'skip' }, 'skip after 3'), el('option', { value: 'retry' }, 'retry after 3')),
                                 el('label', { title: 'After a lack of progress the start button is pressed for the robot (rules 4.2.8)' }, el('input', { type: 'checkbox', id: 'rPress', checked: '', onchange: refSettings }), ' press'),
                                 el('select', { id: 'rLopStart', title: 'At a lack of progress, the declared procedure (rules 4.2.8): the start button only (the program runs on), or the program restarted as at a power cycle (main.py from the start; press then holds the button as it starts)', onchange: refSettings }, el('option', { value: 'press' }, 'LoP: button'), el('option', { value: 'restart' }, 'LoP: restart')),
-                                el('label', { title: 'Seconds of calibration counted before the run (rules 5.3.1)' }, 'calib ', el('input', { type: 'number', id: 'rCal', min: '0', max: '480', value: '0', style: 'width:4em', onchange: refSettings }), ' s')),
+                                el('label', { title: 'Seconds of calibration counted before the run (rules 5.3.1)' }, 'calib ', el('input', { type: 'number', id: 'rCal', min: '0', max: '480', value: '0', style: 'width:4em', onchange: refSettings }), ' s'),
+                                el('label', { title: 'The run\'s seed (a whole number, 0 to 4294967295): where victims carried out of the evacuation zone are put back at random at a lack of progress (rules 5.5.6) - the same seed, the same places' }, 'seed ', el('input', { type: 'number', id: 'rSeed', min: '0', max: '4294967295', step: '1', value: '1', style: 'width:7em', onchange: refSeedChange }))),
                             el('div', { class: 'log', id: 'rLog' }))),
                         roundCard(),
                         card.element(),
@@ -5943,6 +6357,7 @@
         challengeHeader();
         mapList();
         buildConfig();
+        wsBox();
         cfgWarn(cfg.hwWarnings);
         setLicence(cfg.licence);
         if (cfg.configure) { setPane('config'); }

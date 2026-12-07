@@ -72,6 +72,19 @@
    "id": "colour-sorter-3",
    "version": 2,
    "sha256": "9d2a874935d87e0789655e36b1a9db5b9db85eb7b4ce04fc83ee665acf16e74c",
+   "current": false,
+   "title": "Colour sorter · Level 3: Under a dimmer light",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-3.v3.json",
+   "id": "colour-sorter-3",
+   "version": 3,
+   "sha256": "574ea70ba2bba581e4fe405503367ccc138ca1d0ac772656be58ed1c45943906",
    "current": true,
    "title": "Colour sorter · Level 3: Under a dimmer light",
    "limit": 90,

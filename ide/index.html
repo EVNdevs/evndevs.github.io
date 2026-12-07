@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
 
     <!-- this build's version (scripts/ide_offline.js stamps it): the service worker serves a page its own version's files -->
-    <meta name="evn-ide-version" content="0.2.79+43b4ad32ef7b">
+    <meta name="evn-ide-version" content="0.2.80+f0b39633d3b0">
 
     <!-- filled in by the script below, from wherever this page is served -->
     <meta id="vscode-workbench-web-configuration" data-settings="{}">
@@ -55,7 +55,13 @@
                 chatParticipantRegistry: "",
                 extensionEnabledApiProposals: null,
                 documentationUrl: 'https://evn.coresg.tech',
-                reportIssueUrl: 'https://evn.coresg.tech',
+                /* Help > Report Issue (SITE-28 item 5, #102): the report-a-problem form of src/report.ts
+                   REPORT_FORM_URL and the site's footer. The pinned workbench's web reporter appends its own query
+                   (getIssueUriFromStaticContent: reportIssueUrl + '?body=...&labels=web'), so the URL ends in an empty
+                   from= that takes that text, and template stays report-a-problem.yml (review sitedocs-1203o_r1 B1;
+                   scripts/test_site.js builds the link the workbench's way and reads its template). No backtick in
+                   this comment: it sits inside the page's template literal */
+                reportIssueUrl: 'https://github.com/EVNdevs/evndevs.github.io/issues/new?template=report-a-problem.yml&from=',
                 licenseUrl: 'https://evn.coresg.tech',
                 /* This one must be cleared, not merely left out: the workbench bundle carries
                    Microsoft's own default (https://{{uuid}}.vscode-cdn.net/{{quality}}/{{commit}}),

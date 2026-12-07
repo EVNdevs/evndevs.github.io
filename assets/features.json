@@ -17,9 +17,12 @@
     "  `release` and repeats both edits with its version.",
     "Done for 0.2.76 (2026-11-11, px13g76): released set, its release items made available citing ## 0.2.76.",
     "Done for 0.2.77 (2026-11-13, test-hyg2): released set (0.2.77 published 2026-11-12); it had no release items.",
+    "Done for 0.2.78 (2026-12-04, agentitems-1204p, late): released set (0.2.78 published 2026-11-15); it had no release items.",
+    "Done for 0.2.79 (2026-12-04, agentitems-1204p): released set (0.2.79 published 2026-12-03); it had no release items.",
+    "Done for 0.2.80 (2026-12-07, s1207p): released set with the release; it had no release items.",
     "A 'Coming soon' item the owner strikes (docs/session/2026-11-10_site76/owner_items.md) is deleted here."
   ],
-  "released": "0.2.77",
+  "released": "0.2.80",
   "audiences": [
     { "id": "students", "title": "Students",
       "line": "Learn to program a robot, in blocks or in Python.",
@@ -169,10 +172,10 @@
       "source": "vscode-evn-alpha/CHANGELOG.md ## 0.2.76, Accessibility (Say the robot's position; Read aloud)" },
     { "id": "school-pack", "audience": "school-leaders", "status": "planned",
       "title": "Price sheet and school pack",
-      "text": "The price sheet, a one-page data-protection note and an accessibility statement for schools.",
+      "text": "The price sheet and a one-page data-protection note for schools.",
       "image": { "src": "assets/images/card-school-pack.svg", "width": 1280, "height": 720,
-                 "alt": "A drawing of three planned papers outlined in dashes: a price tag, a shield for data protection and the accessibility figure." },
-      "source": "docs/session/2026-10-31_ccr-od-review/PLAN_2027.md §2 S4 (the school pack); drafts in docs/school/ (done/schoolpack.md, s1102b)" },
+                 "alt": "A drawing of two planned papers outlined in dashes: a price tag and a shield for data protection." },
+      "source": "docs/session/2026-10-31_ccr-od-review/PLAN_2027.md §2 S4 (the school pack); drafts in docs/school/ (done/schoolpack.md, s1102b). The accessibility statement ships with the extension (vscode-evn-alpha/docs/ACCESSIBILITY.md; the site has no page of it): not on this planned card (w8-tools site_flip review, lane fold1113b-1203o)" },
 
     { "id": "wro", "audience": "competition", "status": "available",
       "title": "WRO RoboMission tables",

@@ -143,7 +143,7 @@ main:focus { outline: none; }
 @supports (backdrop-filter: blur(4px)) {
   .site-header { background: color-mix(in srgb, var(--page) 90%, transparent); backdrop-filter: saturate(160%) blur(10px); }
 }
-.site-header .wrap { display: flex; align-items: center; gap: 16px; min-height: var(--header-h); }
+.site-header .wrap { display: flex; align-items: center; gap: 16px; min-height: calc(var(--header-h) - 1px); }   /* + the 1 px border = --header-h (review r1 N4; a11y_site.js measures it) */
 .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--heading); flex: 0 0 auto; }
 .brand:hover { text-decoration: none; color: var(--heading); }
 .brand .mark {
@@ -439,6 +439,25 @@ a.shot:hover { text-decoration: none; border-color: var(--accent); }
 .stage-cue::after { content: ""; display: block; width: 1px; height: 42px; margin-top: 12px; background: linear-gradient(var(--st-accent), transparent); }
 .chapter { position: relative; z-index: 1; min-height: var(--st-h); display: flex; align-items: center; padding: 10vh 0; }
 .chapter:last-of-type { min-height: calc(var(--st-h) * .8); }
+/* sticky chapters (OQ 3002 (3) (a), the owner's ruling 2026-12-02; owner, 2026-11-11: "when scrolling with a mouse, the
+   page progresses in discrete increments and results in poor alignment of the chapter to the screen"; site76's
+   owner_items.md section N: a 100 px wheel notch left a chapter up to about 44 px off the window's centre, and CSS
+   scroll-snap pulled every notch back). Wide and not short (hero3d.js STICKY is the same query): each chapter's wrap
+   (its card and render) is the stage's height, its content centred, and holds under the header (position: sticky)
+   while the chapter's extra half a stage height (its ::after) scrolls past, so wherever a notch lands in that stretch the chapter
+   reads centred; hero3d.js progress() holds the chapter's scene over the same stretch. The story's scroll grows by
+   half. A jump to a chapter (an LED, #/for/chapter-...) lands mid-stretch: the root's scroll-padding (header + 16 px)
+   undone and a quarter stage height further. The wraps measure 391-509 px from 1101 px wide up
+   (docs/session/2026-11-30_s1130c/site-items/wheel_align.js), so from 576 px tall (a stage of 510 px) every wrap fits
+   and holds exactly centred; shorter (where the simulator's would not fit), the flow layout above. The renders are drawn
+   1.12 x (below), so at the shortest a held render's own feathered margin (56 px of the file, about 30 px drawn) may
+   pass under the header or the window's edge, as it did at its centred notch before (review site-items_r1 N1) */
+@media screen and (min-width: 1101px) and (min-height: 576px) {
+  .stage .chapter { display: block; min-height: 0; padding: 0; scroll-margin-top: calc(-16px - var(--st-h) * .25); }
+  .stage .chapter::after { content: ""; display: block; height: calc(var(--st-h) * .5); }   /* the stretch: in the flow, as a sticky box holds only inside its parent's content box (padding is no room) */
+  .stage .chapter > .wrap { position: sticky; top: var(--header-h); min-height: var(--st-h); display: flex; flex-direction: column; justify-content: center; }
+  .stage .chapter.has-fig > .wrap { display: grid; }
+}
 /* the stage ends in a fade to the page, not a hard edge */
 /* the stage ends on its own edge: the 120 px fade from its dark to the page's surface read as a block over the Students
    heading (owner, 2026-11-11: "there is still a weird gradient block above the student header") */

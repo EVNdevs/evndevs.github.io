@@ -120,7 +120,7 @@ Plug the sensor into an I2C port through an NXT cable adapter, level and away fr
 | Call | Notes |
 | :--- | :--- |
 | `hc.heading()` | 0..359 degrees clockwise (float, whole degrees), relative to `north()` |
-| `hc.north(heading=0)` | from now the direction the sensor points at reads `heading`; kept while the object is open |
+| `hc.north(heading=0, /)` | from now the direction the sensor points at reads `heading`; kept while the object is open |
 | `hc.calibrate()` | start the sensor's own hard-iron calibration. Then turn the robot slowly and level through a little more than one full turn, in at least 20 s. Until `calibrate_stop()`, `heading()` and `north()` raise `ValueError("HiTechnicCompass is calibrating: call calibrate_stop() first")`. `age()` still answers: the sensor gives no heading while it calibrates, so the age of the last reading grows, as every sensor's `age()` does |
 | `hc.calibrate_stop()` | end it: `True` when the sensor accepted the calibration, `False` when it rejected it; `ValueError("not calibrating: call calibrate() first")` outside one. The sensor keeps the result itself; nothing is stored on the board |
 | `hc.calibrating()` | `True` between `calibrate()` and `calibrate_stop()` |
@@ -167,7 +167,7 @@ Plug the camera into an I2C port (its 4-pin cable: SDA, SCL, power, ground) and 
 | `cam.count()` | how many objects the camera saw in the latest frame (`blocks()` and `arrows()` hold at most 16) |
 | `cam.learned()` | how many IDs the current algorithm has learned |
 | `cam.frame()` | the camera's frame number of the latest result (wraps at 65536) |
-| `cam.learn(id=1)` | learn what the camera frames now as `id` (1..65535) |
+| `cam.learn(id=1, /)` | learn what the camera frames now as `id` (1..65535) |
 | `cam.forget()` | forget everything learned in the current algorithm |
 | `cam.age()` | ms since the latest result was received |
 | `cam.close()` | frees the port; the camera keeps its algorithm and what it learned |
@@ -365,8 +365,8 @@ Its address, 0x39, is also the standard [`GestureSensor`](API_SENSORS.md#gesture
 | `tcs.gain([n])` | the analog gain: 1, 4, 16, 64 (the default) or 128 (else `ValueError`); without an argument returns it. The typical ratios are 1 : 4 : 16 : 66 : 137. For this program only: `TCS3430(port)` starts at the port's stored exposure, else 64 |
 | `tcs.integration_time([ms])` | the integration time, 2.78..711.7 ms in 2.78 ms steps (else `ValueError`): the nearest step is set and **returned** (a float); without an argument returns it. Full scale is 1023 counts at one step and 65535 from 178 ms up |
 | `tcs.wait_time([ms])` | a pause after each cycle, 0 (off, the default) .. 8540 ms: 2.78 ms steps up to 711.68 ms, then the chip's long wait in 33.36 ms steps (never shorter than 711.68 ms there). A reading comes every integration + wait. The setter returns the wait set (the int `0` when off); `ValueError` outside the range |
-| `tcs.autozero([nth, mode=0])` | the chip's auto-zero (its search for the ADC's dark offset): `nth` 127 = only at the first cycle after a start (the default), 1..126 = every nth cycle, 0 = never; `mode` 0 = each search starts at zero, 1 = at the last offset (faster on average, slower in the worst case). Without arguments returns `(nth, mode)`; out of range `ValueError` |
-| `tcs.thresholds([low, high, persistence=1])` | a window on the **Z** channel (the channel the chip's own ALS thresholds watch): Z below `low` or above `high` (0..65535) for `persistence` consecutive cycles (0 = every cycle, 1, 2, 3, 5, 10, 15 .. 60) latches `interrupt()` until `clear_interrupt()`. The firmware applies the chip's rule to every cycle it reads (setting it on the chip would take away the flag that marks a new reading, and the module's INT pin is not wired). Setting it clears the flag. `thresholds()` → `(low, high, persistence)`, `(0, 0, 0)` on a fresh sensor; `thresholds(low)` alone raises `TypeError` |
+| `tcs.autozero([nth, mode=0, /])` | the chip's auto-zero (its search for the ADC's dark offset): `nth` 127 = only at the first cycle after a start (the default), 1..126 = every nth cycle, 0 = never; `mode` 0 = each search starts at zero, 1 = at the last offset (faster on average, slower in the worst case). Without arguments returns `(nth, mode)`; out of range `ValueError` |
+| `tcs.thresholds([low, high, persistence=1, /])` | a window on the **Z** channel (the channel the chip's own ALS thresholds watch): Z below `low` or above `high` (0..65535) for `persistence` consecutive cycles (0 = every cycle, 1, 2, 3, 5, 10, 15 .. 60) latches `interrupt()` until `clear_interrupt()`. The firmware applies the chip's rule to every cycle it reads (setting it on the chip would take away the flag that marks a new reading, and the module's INT pin is not wired). Setting it clears the flag. `thresholds()` → `(low, high, persistence)`, `(0, 0, 0)` on a fresh sensor; `thresholds(low)` alone raises `TypeError` |
 | `tcs.interrupt()`, `tcs.clear_interrupt()` | the window's latched flag, and clearing it. At persistence 0 ("every cycle", the default) it is set on every cycle whatever the window is, as the chip's: use 1 or more for a flag that means "Z left the window" |
 | `tcs.age()` | ms since the cached reading was taken |
 | `tcs.close()` | powers the chip down and frees the slot |

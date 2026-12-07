@@ -71,7 +71,10 @@ Everything you do with a board works on the simulated one:
   `evn.reset(start=True)`. Files uploaded to the board can be imported by your programs.
 - **The REPL** (the REPL button in the status bar) is the simulated board's prompt.
 - **The Board view** shows the simulated robot live: the motors' angles and speeds, the battery, the colour sensors,
-  the distance sensors and the IMU under *I2C devices*. Its buttons drive the motors (a jog turns a wheel, and the robot moves), and *Read this
+  the distance sensors, the IMU and the touch arrays under *I2C devices*. A touch array is listed as the board lists an
+  MPR121 (by address), its row `TouchArray(<port>)`; read live, it shows `touched` as a fresh `TouchArray` reads it at the
+  chip's defaults: a bit per electrode whose switch is closed (`touched 1`: electrode 0's feeler pressed; OQ 4480 (a)), so
+  dragging the robot onto a wall shows it. Its buttons drive the motors (a jog turns a wheel, and the robot moves), and *Read this
   device live* reads a colour sensor over the course. The command line runs Python on the simulated board, with
   `m1`..`m4` and `d<port>` for each colour sensor.
 
@@ -157,6 +160,21 @@ also said through a live region, so a screen reader announces it (the panel's ro
   worker to stop a program, measuring starts again from where the robot stands.
 
 - **The grid** draws a line every 50, 100, 300 or 500 mm over the course, labelled in mm.
+- **Workspace** (off by default; greyed out, with the reason as its tip and its text, on a robot with no arm) shows where
+  the arm's hand reaches - the middle of a closed claw, or the last arm's tip without a claw - over the joints' limits and
+  the servos' travel, worked out once for the robot as configured (again after an Apply while it is ticked; never each
+  tick, and nothing a program reads). The 2D view draws it top-down: the turntable's sector (without a turntable, the ring the robot
+  turns in place through), the arm's plane where the turntable points now as a line, and in a second colour how far out
+  the claw can point within 10° of straight down, captioned "top-down: heights not shown". The 3D view stands the reach
+  in the arm's own plane, turned with the turntable; a camera never sees it. What it says, every number the answer's:
+  `Workspace on, with the joint limits: the hand reaches 58 to 225 mm from the shoulder (30 mm ahead of the turntable's
+  axis, 70 mm up); nearer than 58 mm the elbow's 150 degree limit stops it, and not every direction is reached at every
+  distance. The turntable turns -180 to 180 degrees. ...` (on the turntable preset; with both limits opened, "5 to 225 mm"
+  and "the links cannot fold closer (110 and 115 mm long)"). With it on, each marker's line adds the heights the hand
+  reaches above that marker (on the preset, 150 mm from the turntable's axis: "the hand reaches above it from 0 to 260 mm
+  up"; out of reach: "the hand cannot reach above it"). A
+  chain the overlay cannot draw (an arm that leaves its plane, more than two arm joints, an arm riding on a scoop) turns
+  the box off and says why. A page can tick it too (`workspace(true)` beside `grid()`).
 - **The ruler** and **the protractor** take typed coordinates: the ruler two points, the protractor a vertex and two
   arms. **Measure** (or Enter in a field) draws them on the 2D view and states the value:
   `Ruler: 500.0 mm from (0, 0) to (300, 400), bearing 53.1°.`,
@@ -695,7 +713,9 @@ scored and the robot is never put back) and on again (a new game from where the 
   the course are not against the rules. For unattended runs the engine's `autoCaptain`
   setting (off) calls the team captain's 5.5.1a, logged as the captain's, when the robot's centre is over `offTiles`
   (300 mm) off the tiles, over `lostOff` (400 mm) from the line, or after `autoCaptainS` (30 s) without 10 mm of
-  progress along the course. Reaching the next tile is 5.4.6's, the same test: more than half of the robot on it
+  progress along the course; and, on an RCJ course level's run (OQ 839, ruled 2026-12-02), after 60 s in the
+  evacuation zone or on the step before it without reaching the next step or a rescue (`zoneCaptainS`; the panel's
+  settings leave it off). Reaching the next tile is 5.4.6's, the same test: more than half of the robot on it
   while its body is over its part of the line, or its exit crossed over the line as above. The robot is put
   on the last checkpoint, on its line facing on (the start: where the course starts), with its program still running;
   the seesaws ahead are tipped down toward it (5.5.7); with **press** on (the default) the start button is held 200
@@ -732,8 +752,9 @@ scored and the robot is never put back) and on again (a new game from where the 
   under it where that is clear (the robot is put back on the checkpoint at the same moment, so it is not in the way),
   inside the walls, 10 mm clear of the other balls and the obstacles, never onto an evacuation point (held over one:
   the nearest spot outside it - only the robot's placing scores, 5.6.7); one outside the zone (carried out), or held as
-  the robot leaves the zone, is put back at random on the zone's floor, from the referee's `seed` setting (default 1;
-  the same run, the same places). The evacuation points are never moved (3.9.10's "may" is not done).
+  the robot leaves the zone, is put back at random on the zone's floor, from the referee's `seed` setting (**seed** in the
+  card's settings, a whole number 0 to 4294967295, default 1; the same run, the same places, so another seed gives
+  other places; anything else keeps the seed in use). The evacuation points are never moved (3.9.10's "may" is not done).
 - **The exit bonus** (5.6.11): 60 - 5 x the lacks of progress (not below 0), when the robot has stood still on the Goal
   for more than 5 s; then the game ends. **Field score** = (line tracing + exit bonus) x multiplier (5.6.12).
 - Putting the robot down by hand (dragging it, **Back to start**, another course, **Apply** in Configure robot) starts
@@ -775,7 +796,7 @@ the command it is also a notification. A FAIL shows what your program did, and w
 that motion. **Run check again** checks the program as it is now. A program that never stops fails at the check's time
 limit, and the card says so. When the check cannot run at all, the card says why in words: *This check is not in your
 version of the extension. Update the extension, or ask your teacher.* when your version has no check of that name. A check
-is practice: only the prediction is recorded yet, and nothing it says is a mark. Checks ship for some lessons (G5.2's, O2's sessions 1 to 12 and G6.1's); more come with later versions.
+is practice: only the prediction is recorded yet, and nothing it says is a mark. Checks ship for some lessons (some of G1's, G5.1's and G5.2's, G6.1's, and O2's sessions 2, 5 and 6, which use G5.1's); more come with later versions.
 
 ## Challenges
 
@@ -799,17 +820,17 @@ Ctrl+F5 and watch it, as often as you like.
 ### Every challenge
 
 The **Course** list holds these challenges; the table gives the module each comes from. A level marked practice has no
-pass rule: its runs are never PASS or FAIL. A *bench* challenge is the same task set up for a lesson page's stand-in
-camera, and is practice. Each level's description in the Course list says what it asks; a few levels with a pass rule
+pass rule: its runs are never PASS or FAIL. A *bench* challenge is a task set up for a lesson page's bench (a stand-in
+camera, an arm, a fall stand, a flywheel), and is practice. Each level's description in the Course list says what it asks; a few levels with a pass rule
 say there that they are practice until a later version; today their runs are graded PASS or FAIL like any other level's.
 
 | Challenge | Module | Levels |
 | :--- | :--- | :--- |
 | *Robot says hello* | G1.1 | 1 *One visitor*, 2 *Two visitors*, 3 *On the star* |
-| *Neighbourhood delivery* | G1.2 | 1 *House 3*, 2 *Bakery, then house 7* |
+| *Neighbourhood delivery* | G1.2 | 1 *House 3*, 2 *Bakery, then house 7*, 3 *The house the panel draws* |
 | *Zoo trip* | G1.3 | 1 *The lion*, 2 *The lion, then the giraffe*, 3 *Every animal on the card* |
-| *Robot parade* | G1.4 | 1 *The square*, 2 *The square dance* |
-| *Perfect parking* | G2.1 | 1 *The bay at 54 cm*, 2 *Turn back, then park* |
+| *Robot parade* | G1.4 | 1 *The square*, 2 *The square dance*, 3 *The star* |
+| *Perfect parking* | G2.1 | 1 *The bay at 54 cm*, 2 *Turn back, then park*, 3 *The bay the panel draws* |
 | *Robot vacuum* | G2.2 | 1 *An empty room*, 2 *The sofa*, 3 *The sofa and the chair* |
 | *Traffic-light town* | G2.3 | 1 *Main Street*, 2 *Turn at the sign*, 3 *Across town* |
 | *Bus route* | G2.4 | 1 *The Oval*, 2 *The yellow square*, 3 *The sharp bend* |
@@ -817,50 +838,57 @@ say there that they are practice until a later version; today their runs are gra
 | *Line time-trial* | G3.2 | 1 *The Oval*, 2 *S-bends and zigzags*, 3 *Corners and gaps* |
 | *Maze runner* | G3.3 | 1 *One corridor*, 2 *A dead end*, 3 *The island* |
 | *Ball rescue* | G3.4 | 1 *One ball home*, 2 *Two balls home* |
-| *Shape artist* | G4.1 | 1 *A square that closes*, 2 *Triangle, then hexagon*, 3 *A star on a mystery robot* (practice) |
-| *Ship navigator* | G4.2 | 1 *Sailing orders*, 2 *The crosswind current*, 3 *Five buoys*, 4 *A gentle current* (practice), 5 *A strong current* (practice) |
-| *Mini mission* | G4.3 | 1 *Two cubes home*, 2 *Cubes home, then park*, 3 *Four tasks in the round* |
-| *Colour sorter* | G4.4 | 1 *Red and blue*, 2 *Three colours*, 3 *Under a dimmer light* |
+| *Shape artist* | G4.1 | 1 *A square that closes*, 2 *Triangle, then hexagon*, 3 *A star on a mystery robot* |
+| *Ship navigator* | G4.2 | 1 *Sailing orders*, 2 *The crosswind current*, 3 *Five buoys*, 4 *A gentle current* (practice), 5 *A strong current* (practice), 6 *A creeping gyro* (practice) |
+| *Mini mission* | G4.3 | 1 *Two cubes home*, 2 *Cubes home, then park*, 3 *Four tasks in the round*, 4 *Blue cube moved (level 1 practice)* (practice) |
+| *Colour sorter* | G4.4 | 1 *Red and blue*, 2 *Three colours*, 3 *Under a dimmer light*, 4 *A slightly dimmer light* (practice) |
 | *Translate and beat* | G5.1 | 1 *A square that closes*, 2 *Triangle, hexagon, star*, 3 *A rosette* |
 | *Obstacle course* | G5.2 | 1 *Around the block*, 2 *Slalom*, 3 *The gauntlet* |
 | *Rescue line lite* | G5.3 | 1 *Smooth line*, 2 *Gaps and markers*, 3 *Ramp and debris* |
 | *Warehouse picker* | G5.4 | 1 *Fetch the red crate*, 2 *Fetch in the order on the slip*, 3 *Read the slip off the floor, one aisle blocked* |
-| *Treasure map* | G6.1 | 1 *Four treasures, square legs*, 2 *Four treasures, any angle*, 3 *Five treasures, your order* |
+| *Treasure map* | G6.1 | 1 *Four treasures, square legs*, 2 *Four treasures, any angle*, 3 *Five treasures, your order*, 4 *Slippery patches* (practice) |
 | *Hill climb and push* | G6.2 | 1 *Up the ramp*, 2 *Up the ramp with a load*, 3 *Push the box* |
 | *Full rescue line* | G6.3 | 1, 2, 3 |
 | *Shared-space service robot* | G6.4 | 1 *Clear one table*, 2 *Clear a table while people cross*, 3 *A full service loop* |
 | *Precision stop* | G7.1 | 1 *Stop at 100 mm*, 2 *A moving start*, 3 *A moving start, a wider angle* |
 | *Weightlifter* | G7.2 | 1 *Lift 50 g*, 2 *The heaviest payload*, 3 *Lift 150 g fastest, energy counted* |
 | *Cruise control* | G7.3 | 1 *The flat lane*, 2 *The bump and the ramp*, 3 *The payload* |
+| *Cruise control practice* | G7.3 | 1 *The held start*, 2 *The push*: all practice |
 | *EVN Cup mission* | G7.4 | 1 *Rover, beacon, park*, 2 *All six missions*, 3 *All six, shuffled* |
 | *Slalom gates* | G8.1 | 1 *Through the gates*, 2 *Faster*, 3 *Random gates* |
 | *Blind navigator* | G8.2 | 1 *A square*, 2 *Five waypoints*, 3 *Slippery patches and a gyro bias* |
 | *Maze mapper* | G8.3 | 1 *Find the exit*, 2 *Map it, come home*, 3 *The centre, a map, home* |
 | *Rescue line open* | G8.4 | 1 *Field #01, no victims*, 2 *An unseen field, no victims*, 3 *An unseen field with victims* |
-| *Model match* | G9.1 | 1 *The free motor's step* (practice), 2 *The arm's step* (practice) |
-| *Arm position shoot-out* | G9.2 | 1 *Five targets, bare arm* (practice), 2 *Five targets, 200 g payload* (practice), 3 *Five targets, a payload on or off, a noisy angle* (practice) |
-| *Line grand prix* | G9.3 | 1 *Flowing loop*, 2 *Hairpins* |
-| *Balancer* | G9.4 | 1 *Balance 30 s*, 2 *Hold your place under three pushes*: all practice |
-| *Ball chaser* | G10.1 | 1 *Touch the ball*, 2 *The right ball* |
+| *Model match* | G9.1 | 1 *The free motor's step*, 2 *The arm's step*, 3 *The robot's drive*: all practice |
+| *Arm position shoot-out* | G9.2 | 1 *Five targets, bare arm*, 2 *Five targets, 200 g payload*, 3 *Five targets, a payload on or off, a noisy angle*: all practice |
+| *Arm bench* | G9.2 | 1 *The bare arm*, 2 *A 200 g payload*, 3 *The bare arm, a noisy angle*: all practice |
+| *Line grand prix* | G9.3 | 1 *Flowing loop*, 2 *Hairpins*, 3 *Unseen tracks* |
+| *Balancer* | G9.4 | 1 *Balance 30 s*, 2 *Hold your place under three pushes*, 3 *Drive the course, balancing* |
+| *Balancer bench* | G9.4 | 1 *The fall stand, released at 3 deg*, 2 *The fall stand, released at 6 deg*, 3 *The fall stand, released at 10 deg*, 4 *Held still at 10 deg*, 5 *Held, tilted and shaken*: all practice |
+| *Ball chaser* | G10.1 | 1 *Touch the ball*, 2 *The right ball*, 3 *Changing light* (practice) |
 | *Ball chaser bench* | G10.1 | 1 *Touch the ball*, 2 *The right ball*: all practice |
 | *Measure with a camera* | G10.2 | 1, 2 |
 | *Lane keeper* | G10.3 | 1 *Two laps*, 2 *Cones*, 3 *An unseen track* |
 | *Lane keeper bench* | G10.3 | 1 *Two laps*, 2 *Cones*, 3 *An unseen track*: all practice |
-| *Tag navigator* | G10.4 | 1 *Visit all four*, 2 *The printed order*, 3 *Hidden tags* (practice) |
+| *Tag navigator* | G10.4 | 1 *Visit all four*, 2 *The printed order*, 3 *Hidden tags* |
 | *Tag navigator bench* | G10.4 | 1 *Visit all four*, 2 *The printed order*, 3 *Hidden tags*: all practice |
-| *Digital twin* | G11.1 | 1 *Predict a scripted drive* |
-| *See the unseen* | G11.2 | 1 *The speed from the angle* |
-| *Keep track* | G11.3 | 1 *Odometry and gyro on a slippery patch* (practice), 3 *The gyro freezes* (practice) |
+| *Digital twin* | G11.1 | 1 *Predict a scripted drive*, 2 *A hidden payload*, 3 *An unseen robot* |
+| *See the unseen* | G11.2 | 1 *The speed from the angle*, 2 *The hidden weight*, 3 *The changing load* |
+| *Flywheel bench* | G11.2 | 1 *The bare disc*, 2 *A 200 g weight on the pulley*: all practice |
+| *Keep track* | G11.3 | 1 *Odometry and gyro on a slippery patch*, 2 *Landmark fixes from the camera* (practice), 3 *A sensor fails* (practice) |
 | *Disturbance gauntlet* | G11.4 | 1 *Hold 300 deg/s*, 2 *Hold the arm level*, 3 *Twenty plants, one tuning* (practice) |
 | *Autonomous courier* | G12.1 | 1 *The known map*, 2 *Boxes not on the map*, 3 *Drops and a person* |
+| *Sort by sight* | G12.2 | 1 *The training light*, 2 *The hidden light*, 3 *Objects you have not seen* |
 | *Pick and place* | G12.3 | 1 *four balls to spots whose coordinates are given*, 2 *Coloured spots*, 3 *From the conveyor* |
-| *Pick and place bench* | G12.3 | 2 *Coloured spots* (practice), 3 *From the conveyor* (practice) |
+| *Pick and place bench* | G12.3 | 1 *Balls of four masses*, 2 *Coloured spots*, 3 *From the conveyor*: all practice |
 | *EVN Open practice* | G12.4 | 1 *Four requirements, five runs*, 2 *Twenty unseen starts, the Wilson bound*, 3 *A shifted start and a push* |
 | *EVN Open car practice* | G12.4 | 1 *One lap, a crossing, a sign, a cone*, 2 *Twenty unseen starts, the Wilson bound*, 3 *A shifted start and a push* |
 
-The list also holds six scenes to practise on, with no pass rule: each run scores 100 if the robot touches nothing and 0
-if it does. They are *Ten-cell corridor*, *Island maze*, *Wall board*, *Checkerboard on a stand*, *Measure with a
-camera, level 1's field* and *Tag navigator field*.
+The list also holds scenes to practise on, with no pass rule: each run scores 100 if the robot touches nothing and 0 if
+it does. They are *Checkerboard on a stand*, *Ten-cell corridor*, *A thin green mark*, *Maze A*, *Maze A, noisy distance
+sensors*, *Maze D*, *Island maze*, *Measure with a camera, level 1's field*, *One wheel on a slippery strip*, *Slippery
+strip and a biased gyro*, *Slippery patch*, *Tag navigator field*, *Tag navigator field, AprilTag prints*, *Tag range*
+and *Wall board*.
 
 ### Running a challenge
 
@@ -887,7 +915,9 @@ camera, level 1's field* and *Tag navigator field*.
    a practice run is never saved as a submission and never recorded. A FAIL or a NOT YET records nothing.
 
 A run ends as soon as the whole robot is inside the goal (your program is stopped there with a `KeyboardInterrupt`),
-when the program ends, at the level's time limit (60 s; Level 3, 90 s), or with an error. A program that catches the
+when the program ends, at the level's time limit (60 s; Level 3, 90 s), or with an error. When a program ends, every
+motor coasts and every servo stops, as on a board when main.py returns; on a level whose run goes on after the program
+(until the robot stands still, or to the limit), the robot coasts to rest there. A program that catches the
 `KeyboardInterrupt` (a bare `except:`) has 2 s of simulated time for its `finally:` and is then ended for good; the
 run's result was settled when it ended (what the robot touches after it does not count). One that still goes on past
 the time limit + 3 s stops the challenge, and it does not count. A program in a loop that never waits (no `wait()`, no board call) stops the
@@ -916,6 +946,19 @@ open in the editor: a blocks file cannot be a level's source yet. Two settings b
 this computer and are never sealed: `evn.challenge.roundTimeFactor` (1, 1.5 or 2 times the window) and
 `evn.challenge.teacherCalls` (on a level that allows it, a button per value to call the round's value; the report
 says "called (not drawn)").
+
+**Levels run with your PC.** Some levels close their loop through a program on your PC, as a robot's Raspberry Pi
+would. The robot's camera stream and serial bridge (*Cameras* and *The serial bridge*, below) carry its frames and
+messages. Start your PC program, then press **Run challenge** (desktop VS Code only). Each run is paced at 1x on your
+computer's clock. A run whose real-time factor is outside 0.9-1.1x is not counted and is run again once; a second miss
+ends the challenge.
+
+On such a level, **Run challenge** first asks for your PC program's folder: the last one you used, another folder, or
+*no PC folder* (that run cannot be handed in). It keeps a copy of the folder as it is then, before the job starts.
+**Save submission…** seals that copy, never the folder as it is when you press Save, so a change you make while the
+job runs, or after it, never reaches the file. It seals it with a record of the bytes your PC sent in each run. Your teacher can replay every run exactly. A replay shows what your board program did with
+those bytes, not where they came from, so such a level is credited from a re-test that runs your sealed PC program
+again.
 
 ### Handing it in
 
@@ -1394,6 +1437,71 @@ team, an area's boundary line part of it, an object held by the claw scoring not
   high to read an object's top (up to 80 mm) sets **cal** near the object's distance (empty: its height).
 - **Distance sensors**: up to four VL53L0X time-of-flight sensors, each on an I2C port: where it sits (forward, left,
   its height over the floor) and the way it looks (degrees from straight ahead, to the left).
+  - **On a servo's horn** (*pan servo*, *arm*, *reverse*; `"pan": { "servo": 1, "arm": 15 }` in the robot file): the
+    sensor turns with a positional servo the robot has, so one sensor scans like a small lidar. Forward, left and height
+    are then the **servo axis'** place, *angle* the look when the shaft is at its start (half its range: 135 on a
+    `geekservo_270`, where a fresh `Servo(n, profile)` holds it and where you press the horn on), and *arm* the mm from
+    the axis to the sensor along its look. The look is *angle* + (shaft - range / 2), to the left as the shaft angle grows
+    (*reverse*: to the right; which way your own servo turns is yours to check on the bench). The sensor reads exactly
+    what a fixed sensor at that place and look would. A pan servo drives no mechanism and can't be a `geekservo_cr`;
+    two sensors on one servo (a front and a back look) are fine. The body grows to hold the sensor at every pan (front
+    at least forward + arm + 10, rear and width likewise), so a robot nosed against a wall reads `min range fail`
+    rather than through it; a pan behind the axle moves the automatic caster back with the rear. The 2D and 3D views
+    draw the sensor on the horn, *arm* out from the axis and turned with the pan: at the look of its last sample, the
+    one its drawn beam was measured from, so the box and the beam always agree (while the horn sweeps, the box trails
+    it by up to one sample period - 33 ms at the sensor's default timing budget - and a tick; a cone's faint rays are
+    cast over the sample's last 23 ms at that budget, so mid-sweep they trail the box's look a little). Before a run they draw it at its start, looking along *angle*. Its sweep is not
+    checked against other modules.
+
+    The scan recipe: `servo.move(a)` (it waits), `wait(SETTLE)`, then `d = sensor.read()` - `read()` waits for a sample
+    taken after the call, while `distance()` straight after a move returns the previous step's. In the simulator the
+    horn stops exactly where it is sent, so SETTLE 0 works; on a board give it at least the horn's start latency and its
+    settling (about 150 ms for a 10-degree step on a Geekservo; not yet measured with a sensor on the horn). Each sample
+    is taken at one instant with the horn where the last tick left it; a real VL53L0X ranges over its 33 ms budget while
+    the horn turns, so a continuous sweep reads crisper here than on a board, and a move-settle-read scan reads the
+    same. In the `Pose` frame (x East, y North, the heading clockwise from north) a reading's bearing is
+    `b = heading - (angle + s (shaft - range / 2))`, s = 1 (-1 with *reverse*), and the hit is at
+    `(X + r sin b, Y + r cos b)`: r the range plus *arm*, (X, Y) the servo axis,
+    `X = x + forward sin h - left cos h`, `Y = y + forward cos h + left sin h` (h the heading; in a program b and h go
+    through `math.radians` first). The three rays give a
+    sharper map than a board would: `beam: "cone"` is the real sensor's 25-degree field. Scan in one direction (a real
+    servo's 7-13 degrees of hysteresis), and find a real horn's zero by pointing it at a square wall and taking the shaft
+    angle of the shortest reading. When the panel has to end the simulated board and start a new one (a program
+    that would not stop), the horn stays where it was.
+  - **Riding a mechanism** (`"on": 0` in the robot file: the mechanism's index, 0-based as a mechanism's own `on`; the
+    panel and its messages call it mechanism 1; in Configure robot the distance card's *rides on*: "chassis", or each arm
+    and turntable the robot has, "mechanism 2 - arm on motor 3"; choosing one rebuilds the card, its offsets then "from
+    its tip"; a carrier changed to another type stays chosen, marked "now a claw", and Apply's refusal names it): the sensor sits on an arm's tip
+    or on a turntable's top and moves with it - a claw, a scoop, a bin or a door does not carry one yet. Forward, left
+    and height are then mm in that mechanism's own frame from its tip (forward along the arm, left across it, height up
+    from it, -100 to 100: a sensor can hang under a tip), and *angle* turns the look about the mechanism's up. On an arm
+    with a parallel linkage (`level`, the arm's default) the sensor rides level, as anything on its tip does; on an arm
+    without one it tips with the arm. A pan (above) can sit on the mechanism too: the servo's axis at the mount, turning
+    the sensor about the mechanism's up. The sensor reads what a fixed sensor at that place and look would, with the
+    mechanism where it is this tick (a cone over its 23 ms as the mechanism moves), and its rays meet the robot's own
+    wheels and mechanisms (an arm riding the same turntable is in a turntable sensor's look whenever it rises into it).
+    Where it can sit on the course robots: on `arm-fixed-two-link` / the turntable preset the top is 70 mm up and the
+    arm rides it too, so a turntable sensor low on the top (85 mm) looking ahead looks along the arm - it reads the arm
+    whenever any part of it rises into its look (the shoulder at +10 reads it at about 66 mm, past about +40 `None`),
+    and sees past it only while the whole arm in its look stays below 85 mm (shoulder -30, elbow +30); pan it or set
+    *angle* to look off the arm's line. A sensor whose origin is inside something solid - under the floor, in a block,
+    a ball, a game object, a wheel or a mechanism's part (its own carrier's included) - reads `min range fail`
+    (`distance()` and `read()` return `None`; `status()` tells `phase fail`, no target, from `min range fail`, too
+    near); the chassis outline is not solid to it. Mount it looking away from the part it sits on: on a part's face it
+    may read past that part or `None`, by the rounding. The robot's body does not grow for it (its mass is in the
+    chassis' `mass` - add its grams to the carrier's `mass` when they matter), it has no module box (no overlap
+    warning), and its cable must survive the carrier's travel (a full turn on a `geekservo_360` turntable). The setup
+    code names the carrier on the sensor's line. A turntable scan: LIDAR-1's recipe with the turntable's servo
+    (`move(zero + d)`, `zero` from its travel: 180 on a `geekservo_360`); the bearing in the `Pose` frame is
+    `b = heading - (yaw + ratio (shaft - zero) + angle + pan)` (yaw the turntable's own, pan the sensor's pan if any)
+    and the hit is at `(X + r sin b, Y + r cos b)`, r the range (plus *arm* when it pans), (X, Y) the sensor's mount:
+    LIDAR-1's formula with (forward, left) the turntable axis' place plus the mount's (forward, left) turned by the
+    turntable's yaw. While a sensor rides a mechanism, that mechanism's × is off (its title: set the sensor's *rides on*
+    to chassis, or remove the sensor, first) and every mechanism preset is off (a preset replaces the whole list, and would
+    put whatever lands at that index under the sensor); removing another mechanism moves the sensors on later ones down
+    with it. The 2D and 3D views draw a riding sensor where its last reading was taken (its place and turn on the
+    mechanism then), and not at all before its first reading. A robot file with `on` needs this release or later: an older one drops `on` and reads the offsets
+    as the chassis' (a height under 5 then refuses the robot and the default robot is loaded instead).
 - **Cameras**: up to two cameras whose pictures your own program on this computer reads (below, "Cameras").
 - **IMU**: an MPU-6500 lying flat on the robot, on an I2C port.
 - **Servos, touch arrays and ADCs**: up to four servos on servo ports S1-S4 (the type fitted - `geekservo_270`,
@@ -1549,6 +1657,66 @@ raw frames (`frame.raw`); cameras in the browser IDE (a web page cannot open a p
 a camera draws whether or not anything reads it. A camera whose WebGL context the browser loses (a GPU reset) publishes
 no frame from it, says so in the panel, and starts again on a new context.
 
+## Lidar (LD06) on the PC side
+
+A 2D scanning lidar on a team's robot is an LD06-class device (LDROBOT LD06: 360 degrees, 4500 points a second, about
+10 turns a second, so about 450 points a turn) on the robot's SBC, read by a program of yours on this computer or the
+SBC - like the cameras, not by the EVN program (docs/design/LIDAR_SCAN.md §8; OQ 7614, ruled 2026-12-04). The
+simulator serves its lidar's turns from the camera stream's server, and the PC helper `evnsim.py` (in the extension,
+`assets/sbc/evnsim.py`: one file, standard library only, pyserial for a real device) reads either the simulator or a
+real LD06 on a serial port, so one program runs on both:
+
+```python
+import evnsim
+
+lidar = evnsim.lidar(1, port="/dev/ttyUSB0")   # COM3 on Windows: the simulator's lidar 1 while it runs, else this LD06
+while True:
+    scan = lidar.scan()                         # the next whole turn (waits for it; scan(timeout=2) raises TimeoutError past 2 s)
+    for angle, distance, intensity in scan.valid():
+        pass                                    # degrees clockwise from the device's 0 mark, mm (0 = no return: left out by valid())
+```
+
+`evnsim.lidar(id=1, port=None, sim=None)`: with `sim=None` the simulator's lidar `id` when a running panel lists it - its
+`~/.evn/sim-endpoints.json` names the lidar and its server answers (a file a closed or crashed VS Code left behind does
+not count) - else the LD06 on `port`; two windows' panels that both list it are refused, naming their files: choose one
+with `panel=2` or `EVN_SIM_PANEL=2`. `sim=True` the simulator only, `sim=False` the device only. Both give `scan()` (the
+next turn after the last one it returned; it waits through a Stop, a pause or a slow Speed, or up to `timeout` seconds
+if you give one; after a VS Code reload it carries on with the new runs) and `latest()` (the newest turn now, or `None`). A `Scan` has `points` (`(angle, distance, intensity)` in the order ranged, angles 0 <= a < 360
+growing as the head turns), `valid()`, `turn` (1 = the first whole turn), `speed` (deg/s; `hz` = speed / 360), `gaps`
+(lost packets inside the turn), `t_start_us` / `t_end_us` (its first and last points: simulated µs since the run's start
+in the simulator, this computer's monotonic clock in µs on a device), `source` (`"sim"` / `"device"`) and `raw` (the
+LD06 packets' bytes that carried it).
+
+Both sources give the device's own data: the simulator writes real LD06 packets (47 bytes: speed, start and end angle in
+0.01 degree, 12 points of distance mm and intensity, a timestamp, a CRC-8) and reads them back with the same parser and
+turn assembly the helper uses on a serial port, which follow LDROBOT's own reference driver (ldlidar_stl_sdk): a point's
+angle is interpolated between its packet's start and end angle (up to 0.1 degree from where it was ranged, as on the
+device), a turn ends where the angle wraps past 360, and the first, partial turn is dropped. A packet with a bad CRC is
+skipped (`lidar.parser.crc_errors` on a device) and shows as a gap in its turn. No filter is applied: on a real LD06
+you see its stray points; the simulator has none.
+
+**The endpoint** (the stream's server, its token and Host rules): `GET http://127.0.0.1:47800/lidar/<id>/scan.json` - the
+newest whole turn; `?after=<k>&run=<r>&wait=<ms>` waits for one newer than turn *k* of run *r*, as `frame.jpg` does
+(204 when none came). The body is `{"lidar", "model": "LD06", "run", "turn", "speed", "t_start_us", "t_end_us", "gaps",
+"points": [[angle, distance, intensity], ...], "packets": "<base64 of the LD06 packets>"}`, with `X-EVN-Run`,
+`X-EVN-Turn`, `X-EVN-Start-Us`, `X-EVN-End-Us`, `X-EVN-Dropped` (turns you did not get) and `X-EVN-Boot` (the server's
+id, new each time VS Code starts it, when run numbers start again from 1: send it back as `&boot=<id>` and a wait from a
+client of an earlier server is answered at once). The endpoints file lists the
+lidars (`"lidars": [{"id": 1, "model": "LD06"}]`), and so does `/meta`.
+
+**The robot's lidar, once the engine's hook lands** (`"lidars"` in the robot's JSON, up to four; the simulator ignores the
+key today): `id` 1-4, `forward` / `left` / `height` (the device's centre, mm; 0 / 0 / 100), `yaw` (where its 0 mark looks,
+degrees left of ahead; 0) and `hz` (5-13; 10). Point *n* is ranged at *n* / 4500 s of simulated time as the head turns
+(it sees the world of the first 1 ms tick at or after that instant), the head at its 0 mark when the run starts, and its
+packet is sent once its 12th point is ranged and on the wire (230400 baud); a range under 20 mm or over 12 m, or nothing
+hit, is a 0 / 0 point; a hit's intensity is 200 (the simulator does not model the surface).
+
+Not yet: the simulated lidar's points are made in the simulation worker by an engine hook that is queued (the panel does
+not offer a lidar yet; LIDAR_SCAN.md §8.5): today the endpoint, the helper, the device path and the simulated device's
+packets are built and tested. The LD06 manual's own figures (which way the angle grows - clockwise, as assumed here -,
+the range limits, the accuracy, the timestamp's wrap) were not readable when this was built and are to be checked
+against it (LIDAR_SCAN.md §8.6).
+
 ## What the simulated board has
 
 The simulated board's `evn` module has what the simulated robot has, with the firmware's names, arguments, units
@@ -1628,8 +1796,9 @@ and errors:
   the DMP off, and what `ranges()` sets after that (a `dmp(False)` with the DMP already off keeps it), as on the
   board. `tap()` and `screen_orientation()` return `None`.
 - `Servo`: `move`, `angle`, `done`, `duty`, `pulse`, `stop`, `profile`, `set_range`, `enable`, `disable`, `close`,
-  every profile and keyword of the board (`Servo(n, profile="geekservo_270", reverse=False, *, range=, min_us=,
-  max_us=, start=, max_dps=)`), its checks and messages, and its take-over (a second `Servo(n)` replaces the first).
+  every profile and keyword of the board (`Servo(port, profile=None, reverse=False, *, range=None, min_us=None,
+  max_us=None, start=None, max_dps=None)`, `None` the Geekservo 270° profile), its checks and messages, and its
+  take-over (a second `Servo(n)` replaces the first).
   As on the board, `angle()` reads the position the driver tracks (where the pulse sends the horn: a hobby servo has
   no encoder), `move()` sweeps it at `speed` (at most the profile's `max_dps`), and a `Servo(n)` with nothing fitted
   works and pulses into nothing. The **servo fitted** (the configurator's) turns its shaft toward the angle its pulse
@@ -1666,7 +1835,7 @@ close). Feelers see the course only, not loose balls or victims (on the WRO tabl
 An ADC input without a switch reads its constant volts.
 Mechanisms drive these readings from the world too (below).
 
-**Mechanisms (claw, lift arm, scoop, bin, door).** The configurator's "Mechanisms" section puts the parts a robot
+**Mechanisms (claw, lift arm, scoop, bin, door, turntable).** The configurator's "Mechanisms" section puts the parts a robot
 rescues victims with (rules 3.10) on the robot, each driven by a servo port (a servo the robot has) or a motor port
 the wheels do not use, or fixed. No new class: the program moves them with `Servo(n)` / `Motor(n)` as on the real
 robot, and the mechanism follows the shaft. Each has:
@@ -1674,15 +1843,34 @@ robot, and the mechanism follows the shaft. Each has:
 - a **type**: an `arm` (a bar pivoting on an axis across the robot; its joint is its pitch in degrees, 0 straight
   ahead, + up; "level": a parallel linkage keeps what rides on it level), a `claw` (two parallel jaws and a palm; its
   joint is the gap between the jaws in mm), a `scoop` (a tray with sides and a back, open at the front; its joint is
-  its tilt about its back edge in degrees, + front up), a `bin` (the same with a front wall, unless a door rides on it)
-  or a `door` (a flap hinged at its foot; its joint is how far it is opened in degrees, 0 upright, + outward);
+  its tilt about its back edge in degrees, + front up), a `bin` (the same with a front wall, unless a door rides on it),
+  a `door` (a flap hinged at its foot; its joint is how far it is opened in degrees, 0 upright, + outward) or a
+  `turntable` (a 60 x 60 x 10 mm plate turning about the vertical; its joint is its turn in degrees, + left, 0 = its
+  mount's yaw - docs/design/ARM_FIXED_BASE.md). A turntable sits on the chassis, one a robot, on a positional servo (a fixed, motor
+  or continuous-servo one is refused); its length is 0, and only an arm, a claw, a scoop or a bin rides on it, mounted
+  on its top. Its **zero and limits come from its servo's travel**: zero = half the travel (the joint is 0 where the
+  servo starts), the limits the travel's ends (a `geekservo_360`: zero 180, -180..180; a `geekservo_270`: zero 135,
+  -135..135) - the configurator shows them read-only and never posts them, and a file giving others is refused with
+  the derived values, so aim it with the mount's yaw. Its load is the moment about the vertical (the balls' and
+  contacts': a weight has none). Program it with its profile, `Servo(1, "geekservo_360")` (the setup code says so);
+  `Servo(n).angle()` reads back the commanded angle, not a measurement, so a turntable stalled against something still
+  reads its target. It is not built on a rigid course yet (ARM-6) - refused there;
 - the **joint mapping**: joint = ratio x (shaft angle - zero) - the ratio is the gear ratio (joint degrees, or a claw's
   mm, per shaft degree; negative: the other way), held at **min / max** (end stops: a servo pushed past one stalls, a
   motor stops against it and its stall detection sees it);
 - the **mount**: forward / left / up (mm from the middle of the axle on the floor) and yaw (degrees to the left: a bin
   facing back is 180), or **on** an earlier arm / scoop / bin: then from its tip (a claw on an arm, a door at the
-  front of a scoop); **sizes** (length, width, height, thickness, mm) and **mass** (g, added to the chassis' mass,
+  front of a scoop), or on a turntable: then from its top (the card's label says "up (from the turntable's top)"); **sizes** (length, width, height, thickness, mm) and **mass** (g, added to the chassis' mass,
   which is the robot without its mechanisms).
+
+**A bolted robot** (a robot file's `rig` with `"base": "bolted"`: an LB-3 bench, or the fixed base
+`learn/content/robots/arm-fixed-two-link.json` - a turntable with G12.3's two-link arm and claw on it): the chassis
+stays put and its wheels turn in the air. The Chassis section says so ("Bolted down (the robot file's rig) ...") and
+Apply keeps the rig (before ARM-1 the configurator dropped it); with no shafts, the panel's note line says "Bolted down:
+the chassis stays put; DriveBase turns its wheels in the air" once a Run when the wheels turn (after a start warning, not
+over it). A bolted robot without shafts is refused on a rigid course in its own words ("a bolted robot is refused on a
+rigid course ..."), an LB-3 bench in the LAB rig's. The preset "Turntable + two-link arm + claw" builds the same arm on
+a turntable without the bolt.
 
 Each tick the parts are posed from the shafts' angles as solid boxes the balls (victims) meet. A claw grips a ball that
 both jaws touch with its middle between them (a ball pushed against the tips of closed jaws, or lying on top of them,
@@ -1849,8 +2037,14 @@ its refusals; a simulated base never holds a pose, so `use_gyro()` reads `False`
 
 **The electrothermal limit.** `m.control.thermal()` reads as the board's, with each model's figures: all zero on a
 model without promoted figures, `thermal(True)` a `ValueError` there; on the CM22-2230 and the Pololu 25D the switch
-works and starts off at every `Motor(port)`. The winding heat is not modelled, so a stall counts nothing: `derated` stays
-`False` and `heat_ms` 0, and the drive is never cut to `hold_mv`, where the board cuts it after 2 s at the cap.
+works and starts off at every `Motor(port)`. Switched on, the board's count runs: a motor driven (a move, `run()`,
+`dc()`, a drive base) and stalled at a cap looser than `hold_mv` heats, and after `limit_ms` at the cap (2 s on both)
+it is derated - every cap reads `hold_mv` (the drive, the stall test, the speeds), so an arm the motor held can sag - until
+it has cooled one count a millisecond (`heat_ms` going back down; up to `limit_ms` x `cool_ratio`: 56 s on a CM22-2230).
+A stall at the hold keeps the count; `thermal(False)` gives the program's own cap back at once. The count, like the
+board's, is the stall test's, not a temperature: a motor that turns while it pushes does not heat. It cools on the simulator's
+clock, while a program runs; between runs it does not cool (a rebuilt world starts cold), where the board's cools by the
+wall clock.
 
 `Motor.calibrate()` returns at once (the simulated motor
 is known exactly); `evn.configure_motor()` is the configurator's job. `read()` returns at the sensor's next sample,
@@ -1878,8 +2072,11 @@ after a run):
 - a smaller write waits in the file's cache until `flush()` or `close()`, and is refused there. A refused `close()`
   still closes the file, and what had not been committed is lost (an existing file keeps its old content).
 
-Holding, braked and coasting motors do not block a write. An upload or a delete in the Board view is never refused
-here (on the board it is, while a motor drives). A file error carries MicroPython's number and type
+Holding, braked and coasting motors do not block a write. An upload or a delete in the Board view is refused with
+`OSError: [Errno 16] EBUSY` while a motor the Board view started still drives (a timed move until its time is up, a
+move to a target until its time at the speed has turned it that far, a run, a calibration), as on the board. A motor
+driven by a console line or a program does not refuse it here, and a stalled robot's move to a target counts as done
+once that time is up. A file error carries MicroPython's number and type
 (`OSError: [Errno 2] ENOENT`, `errno.ENOENT` is 2).
 
 **The Python is CPython 3.13, made to look like the board's MicroPython.** The simulator runs your program in Pyodide

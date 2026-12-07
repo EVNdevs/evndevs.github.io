@@ -1277,7 +1277,12 @@
     var hw = el('div', 'wrap');
     var left = el('div', 'stage-copy');
     var eyebrow = el('p', 'eyebrow', 'Early\u00a0access\u00a0· user\u00a0testing\u00a0· ');   // wraps only after a dot; the space before the link (site review N1)
-    eyebrow.appendChild(reportLink('report-link'));        // where a tester reports (SITE-09)
+    // where a tester reports (SITE-09); a public GitHub issue (users 13 or older), so it says who it is for, as the
+    // footer's link does (OQ 773 (a), ruled 2026-12-02; review s1130c site-items r1 S2): for teachers and adults, learners ask their teacher
+    var report = reportLink('report-link');
+    report.title = 'For teachers and adults (a public GitHub issue, users 13 or older); learners ask their teacher';
+    eyebrow.appendChild(report);
+    eyebrow.appendChild(document.createTextNode(' (for\u00a0teachers\u00a0and\u00a0adults)'));   // wraps before the bracket only
     left.appendChild(eyebrow);
     var h1 = el('h1', 'stage-title', 'EVN ALPHA');
     h1.appendChild(el('span', 'sub', 'MicroPython'));
