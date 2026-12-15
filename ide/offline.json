@@ -1,7 +1,7 @@
 {
  "format": 1,
- "version": "0.2.80+f0b39633d3b0",
- "extension": "0.2.80",
+ "version": "0.2.81+4918108ce023",
+ "extension": "0.2.81",
  "workbench": {
   "version": "1.143.0",
   "commit": "2d0b7506a36c1d6db9a466440131a8e01eab2289"
@@ -17,7 +17,7 @@
   },
   "README.txt": {
    "size": 965,
-   "sha256": "d94e75f4c477f5e11d9741d9f2c72183188712ad169de7f90f00caea325a4300"
+   "sha256": "386fdc0832783e072a2058ccd2d0c14f2bde95025a4e9b801f25050a2340063d"
   },
   "extensions/evn-alpha/LICENSE": {
    "size": 1093,
@@ -36,20 +36,20 @@
    "sha256": "05cc8257b537dc2b1cc048dfd2deb3b22bfba5b7d1496f7065b46062771589e7"
   },
   "extensions/evn-alpha/dist/perf/perfpage.js": {
-   "size": 145193,
-   "sha256": "d14db8067c514d9ca7c97788b0b59e835b0d63c7448db943eb18b9b87d4b16e9"
+   "size": 146004,
+   "sha256": "c3044efd4dabc9613156d6532c14b7c713a28eec85213d83d3b80eb26f9be32c"
   },
   "extensions/evn-alpha/dist/sim/LICENSE-pdfjs.txt": {
    "size": 10174,
    "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
   },
   "extensions/evn-alpha/dist/sim/camworker.js": {
-   "size": 56333,
-   "sha256": "d730135f24b9b66ef4c4ab3396292be2baf2f4356581f35bfdc077f228cfa494"
+   "size": 56375,
+   "sha256": "ac7cefbc62a00bcbbba81aa1ed45abd81b56df29ccbc563f999bfb2c7d1d5607"
   },
   "extensions/evn-alpha/dist/sim/challengeworker.js": {
-   "size": 1401032,
-   "sha256": "b6524c00d7ad7496dd185caf993f1b6b43b778ba7de1da3d2ff466a855e9373b"
+   "size": 1402406,
+   "sha256": "1dc16098ba397ee1acf86d294e348a8b5e374a70900e031cf355b2320535013c"
   },
   "extensions/evn-alpha/dist/sim/courses/arm-bench/index.json": {
    "size": 1124,
@@ -748,8 +748,8 @@
    "sha256": "d67096cb153c3a62e4de7d5428bd538b6ae2cde03f6e67ca229dad0e1536f741"
   },
   "extensions/evn-alpha/dist/sim/courses/neighbourhood-delivery/index.json": {
-   "size": 2236,
-   "sha256": "bf4b1d9461f7ffa3871248e80e13f488c502dd47bc96ec37b21b87fbe2001fe8"
+   "size": 3296,
+   "sha256": "e11a54a7d6a3c413ffaeec868d4ff7d503d714a5b11116dd8707678831efae8b"
   },
   "extensions/evn-alpha/dist/sim/courses/neighbourhood-delivery/level-1.v1.json": {
    "size": 5448,
@@ -759,6 +759,10 @@
    "size": 6051,
    "sha256": "979db46f7bb0c56daa5537db3685b0558e728b75648c0433a640aedb3efe2fc4"
   },
+  "extensions/evn-alpha/dist/sim/courses/neighbourhood-delivery/level-1.v3.json": {
+   "size": 8127,
+   "sha256": "bd43223641a1ca666e2aa0dd6241cd222fec330e1538cc4f51ece87b5a9d7f42"
+  },
   "extensions/evn-alpha/dist/sim/courses/neighbourhood-delivery/level-2.v1.json": {
    "size": 5997,
    "sha256": "3b15ec2bc90c349d1e63dbb50add0e3da36eeaaf55d4d5bb2f617dd7a31bbf79"
@@ -767,6 +771,10 @@
    "size": 6600,
    "sha256": "66d367b3edd0fe15b580164767980ba7354195458f5a7965bdc3eddcafd098e6"
   },
+  "extensions/evn-alpha/dist/sim/courses/neighbourhood-delivery/level-2.v3.json": {
+   "size": 8676,
+   "sha256": "6420b19bc76c45347612e1354df9a4bb6afa3cac496386af76d4ec6efdcfcf57"
+  },
   "extensions/evn-alpha/dist/sim/courses/neighbourhood-delivery/level-3.v1.json": {
    "size": 5262,
    "sha256": "c727fa2ad825a9a6d363056fc9a412f967a2afff344dea1c905adb74fe7b8ad2"
@@ -774,6 +782,10 @@
   "extensions/evn-alpha/dist/sim/courses/neighbourhood-delivery/level-3.v2.json": {
    "size": 6775,
    "sha256": "7592af8aa19a2057e7a069c15e2bd63a12ffe7ae2c7d11b4e534d8d26d60d67b"
+  },
+  "extensions/evn-alpha/dist/sim/courses/neighbourhood-delivery/level-3.v3.json": {
+   "size": 8851,
+   "sha256": "218e71e19a25d4eeae81c708ea50f227060a13138d06218088661da30818d37b"
   },
   "extensions/evn-alpha/dist/sim/courses/obstacle/index.json": {
    "size": 1942,
@@ -1372,16 +1384,16 @@
    "sha256": "b5f6aa925ca5d5aea59df626d8c651e3f76782404063b1e07bbfc32f35793443"
   },
   "extensions/evn-alpha/dist/sim/framefolderworker.js": {
-   "size": 1110761,
-   "sha256": "37c8cbb6d2db9ea6ea9142768f25147b26517d3be650dc7b04aa2311a0d440e8"
+   "size": 1112135,
+   "sha256": "055c840771a779a824cbad3286005ad62d7c1bc567d5a01f9c64201ed3376a5c"
   },
   "extensions/evn-alpha/dist/sim/junior.js": {
-   "size": 40190,
-   "sha256": "a7b4a83d7cfcdc549e93e9e9bf4339e332dc1ec569396ffd8a511706057efc72"
+   "size": 44980,
+   "sha256": "b4bfd37705648d1e0894c21902097832c2da2168f4996dbd340d92e391462c8c"
   },
   "extensions/evn-alpha/dist/sim/juniorpage.js": {
-   "size": 67150,
-   "sha256": "4072db606bc5b84140ef6c89c28310d5437235cf82b98dfd07bb0ddb99aa8f33"
+   "size": 72152,
+   "sha256": "10a75adf209f22b44b541c60606fa8d6a2e07795a63b5135ecb7f9b1d9210f0d"
   },
   "extensions/evn-alpha/dist/sim/pdf.js": {
    "size": 443347,
@@ -1393,15 +1405,15 @@
   },
   "extensions/evn-alpha/dist/sim/reader.js": {
    "size": 5315,
-   "sha256": "443665032262927038c1623a9cb5fe0e9710fb8570531d326eb86b91a9912f19"
+   "sha256": "e15ff6293b84df0b8eb53cf8a9485a78b8dc9a3acf30d768669542bccf2538b5"
   },
   "extensions/evn-alpha/dist/sim/retestworker.js": {
-   "size": 1437880,
-   "sha256": "b562974ac2dd9c5a2a050af43a41003b65393b161f3d7750ef3f8dbaeceecf08"
+   "size": 1439254,
+   "sha256": "46b4f2abfe7bd221640af1646a8ac0e979ddde63c0935c70ae576be64bdc5675"
   },
   "extensions/evn-alpha/dist/sim/worker.js": {
-   "size": 1391716,
-   "sha256": "443604ca81c3c10c46d1891ebc0ba0b22389de55169fd1bf314aaecc8a3a1ff7"
+   "size": 1393743,
+   "sha256": "c26d4920ba34b73a5277ee6ef2a5200addc0c039bb6fe7ee8e2cee80a620f563"
   },
   "extensions/evn-alpha/dist/sim/wro/games/wro-2026-elementary/game.json": {
    "size": 12602,
@@ -1456,8 +1468,8 @@
    "sha256": "b1bc440c448eddb7916866bb65f369947fdd6723187f09a10cd30c80ae117b42"
   },
   "extensions/evn-alpha/dist/web/extension.js": {
-   "size": 2302629,
-   "sha256": "ab35dfa5df225b6fc4c50c4d6ec161685198f062dbd4aa2e3314a73b3046574f",
+   "size": 2422756,
+   "sha256": "82103e4a3d22fcbcc259c69ea3d395add68f501227171461bda029407ae06008",
    "precache": true
   },
   "extensions/evn-alpha/docs/ACCESSIBILITY.md": {
@@ -1541,16 +1553,16 @@
    "sha256": "bc9c89912cccd33a32da48e553b94caeac94982de42b04e481278ca00e571a30"
   },
   "extensions/evn-alpha/docs/SIMULATOR.md": {
-   "size": 207602,
-   "sha256": "208bfaab36f2e832753aa338af5a74d685b76d0f79306d6dff320b310099db56"
+   "size": 212282,
+   "sha256": "0cc65f534c8ee20f4dfc6869c59c6d8a10fa16ef9da68d6cc1ecefaf51f644dd"
   },
   "extensions/evn-alpha/docs/TROUBLESHOOTING.md": {
    "size": 12667,
    "sha256": "ea918d7702ecf8fb125a8dc0291ae2ec49ae6f10fa01125a8f30dc7c148bffa2"
   },
   "extensions/evn-alpha/docs/WHATS_NEW.md": {
-   "size": 23973,
-   "sha256": "153b3462e7d5fd4795b3c822e21d52837c441136cffe023c840011ade0107b67"
+   "size": 24725,
+   "sha256": "96b2323847f000b51057c0589615cac1a434388804fbf0986cee603e22164e90"
   },
   "extensions/evn-alpha/docs/images/blocks-editor.png": {
    "size": 103305,
@@ -2317,9 +2329,13 @@
    "sha256": "f198bd465fbd534afd7fe3e060a4a47b5be4cb80febf9287860b97a9d3491580"
   },
   "extensions/evn-alpha/firmware/BUILD.txt": {
-   "size": 2218,
-   "sha256": "e2a0c553690fc379854720c3d2e415797dd257f8b444af5818d825575ed53988",
+   "size": 2017,
+   "sha256": "6d1453201b35be6237a6ee3ba8bf149f8dba0a8a78d72a34b03aede654dff163",
    "precache": true
+  },
+  "extensions/evn-alpha/media/badge/badgePanel.js": {
+   "size": 2286,
+   "sha256": "f7c434da4aec74e10580291c09451167bc306f4972da5d4ab07403b8b7e096fa"
   },
   "extensions/evn-alpha/media/blockly/LICENSE": {
    "size": 11358,
@@ -2414,12 +2430,12 @@
    "sha256": "b4c0091c29d44303dd9f8bec25d2862ee5d8b81d452a175532f0d68148dfad54"
   },
   "extensions/evn-alpha/media/blocks/editor.js": {
-   "size": 34243,
-   "sha256": "c504cbc4f66dac12055b12d2d70aba0c0220cbfaafa59aae726cc81aea399613"
+   "size": 35138,
+   "sha256": "bd7c8be6c8278a34a754f20615c372baddd8dbb502fe93e63074af99a60e7be3"
   },
   "extensions/evn-alpha/media/blocks/evn_blocks.js": {
-   "size": 287568,
-   "sha256": "35765ee5d7bf525778b3e9ed8c6b32c069cf9255086fd9e5ced57d51c1c22718"
+   "size": 288438,
+   "sha256": "682cffb4884f3c513821016c31a523ceca31d9099fc183a9ab9b022f66bc16cf"
   },
   "extensions/evn-alpha/media/blocks/icon.svg": {
    "size": 213,
@@ -2520,16 +2536,20 @@
    "sha256": "890ade4d013bfbb4c6588869c6d883e3640a4672f00431e2f45b5988e250a8d0"
   },
   "extensions/evn-alpha/media/junior/floor_pictures.js": {
-   "size": 13899,
-   "sha256": "f10f9e10d9d4f2be8a61268e19d4e0a7f2fea468d44fc4b9fcbab06a344b1107"
+   "size": 18378,
+   "sha256": "3822a8647645635de5d81568729d6a46ccb1683d68807dc2838eb45ec06fa078"
+  },
+  "extensions/evn-alpha/media/junior/measure.js": {
+   "size": 53451,
+   "sha256": "ba531e3729d3e541fd0fe48ba745e17d0802b6fab8a9ded7ad4d0b901b72b2b9"
   },
   "extensions/evn-alpha/media/junior/page.css": {
-   "size": 20619,
-   "sha256": "75d4cdb2812b98719ce7a7d3bbeea9078cdd95a7c706de5e99a768a9b44493b1"
+   "size": 22928,
+   "sha256": "8dffff12eaf06ea4577ac62ebe499ddcaaac45e387c0c9e60e3668276af0cac5"
   },
   "extensions/evn-alpha/media/junior/page.js": {
-   "size": 134481,
-   "sha256": "a98940ba8d1eab4883534b85e0736da58f6cf8c857d96216b412d040c147deae"
+   "size": 137149,
+   "sha256": "8d16665820f7b0d8b64eb7eeb37ed37ccc1de4a3c9a5440dff3702ae0c5d843d"
   },
   "extensions/evn-alpha/media/junior/pictures/arrow-down-green-small.svg": {
    "size": 434,
@@ -3180,16 +3200,32 @@
    "sha256": "861020d6e57c2bd73435a04b64df650645743f43357c8a57af1bd4f4266f45b9"
   },
   "extensions/evn-alpha/media/sim/boot.py": {
-   "size": 65974,
-   "sha256": "6edd1af7f63416bae965355cee24f8da000a5a95ef39aca48c0045de110ce961"
+   "size": 68025,
+   "sha256": "43590b1ca09baaae755c74f339989f9c9b75bd99093d0e86f2159bec28331c4f"
   },
   "extensions/evn-alpha/media/sim/card.js": {
-   "size": 47791,
-   "sha256": "ec45d98a1227b985a1bc9a5b410549040fa1f84a25a1c52a00584d7128899a10"
+   "size": 49505,
+   "sha256": "a9727a7866972e5f6aaecc87ea3db7f908093d91a4dc9928ec63a6a0c5f7f8b9"
+  },
+  "extensions/evn-alpha/media/sim/classView.js": {
+   "size": 5418,
+   "sha256": "611bda7aa1b775b3a817a42987e8b0068e3de69577189a06c27e215f9c99e932"
   },
   "extensions/evn-alpha/media/sim/evn.py": {
    "size": 144462,
    "sha256": "43fe44c9c83d38a060f66ae1dc6cafd7f6cec7314ce5d69b33d39d7b07be623d"
+  },
+  "extensions/evn-alpha/media/sim/frameview.css": {
+   "size": 1963,
+   "sha256": "c421ef5d315a3b12a477ad6f92a1b61a5efbf164c8635fd8f5a87f6fa72a17bb"
+  },
+  "extensions/evn-alpha/media/sim/frameview.js": {
+   "size": 4137,
+   "sha256": "1e6aa0203c4d80a15844f25e5f0c210407848d85475a2b862628cb9bb8270be4"
+  },
+  "extensions/evn-alpha/media/sim/hsvreadout.js": {
+   "size": 12740,
+   "sha256": "da4785e2486eed8a307f6cfa7a7d8bc026b300f739bd1022f0ab482dfdabae1b"
   },
   "extensions/evn-alpha/media/sim/models/colour_sensor.js": {
    "size": 39867,
@@ -3232,12 +3268,12 @@
    "sha256": "12ce7ed1ac9581b6666883a02e1d60e488d02adafa02632d58916d20fe49438a"
   },
   "extensions/evn-alpha/media/sim/sim.css": {
-   "size": 18077,
-   "sha256": "2052fe318852ee3c2bfbc72cc6060f7f86d22feac9289d5de1bcc70e3d389383"
+   "size": 18828,
+   "sha256": "b7e01cc2325c7a192a68eeae4bcd8d7477a105c9d50dd3fbd494ca124e79c0c2"
   },
   "extensions/evn-alpha/media/sim/sim.js": {
-   "size": 468837,
-   "sha256": "ff3ef57940383d8fe6bfde91c9eb0068a79e6ce9299089c81d10f74343006d20"
+   "size": 486053,
+   "sha256": "2300ec838d2eaf10bfca536fda896c58c53cab9d6874785d8cab479a31390112"
   },
   "extensions/evn-alpha/media/sim/view3d.js": {
    "size": 24371,
@@ -3285,8 +3321,8 @@
    "sha256": "45c37cc958b4a12182438c415ea04e8af160dcce00bcec47f36b200d77b9a884"
   },
   "extensions/evn-alpha/package.json": {
-   "size": 80206,
-   "sha256": "11e10dc6bba4784676b418f59ed97402bc3bb9f28fff7573922b7f7610d3f947",
+   "size": 81356,
+   "sha256": "a5e26ff756f2b00d90ce8fab42cb47d387338c05ed4dce3300f19f9da541f104",
    "precache": true
   },
   "extensions/evn-alpha/package.nls.json": {
@@ -3295,8 +3331,8 @@
    "precache": true
   },
   "extensions/evn-alpha/sealed/checks.sealed": {
-   "size": 26360,
-   "sha256": "bb7ea1e93e39616440e8f5554372f6c4abbf3c8dee16cf248c271a13fa89fde8",
+   "size": 45193,
+   "sha256": "b0f3487fe323158766647f303a7583e422f50311119d3b25ff15afa5db707ce9",
    "precache": true
   },
   "extensions/evn-alpha/snippets/python.json": {
@@ -3313,7 +3349,7 @@
   },
   "index.html": {
    "size": 19196,
-   "sha256": "4bb8b1767c818ee8c00503729206f2ba8b3584f493911bbc3f36ab6139cbcc97"
+   "sha256": "eb25ded6bae250ead59bf2bf38330fd2cb3ef4d654981bb859c5991313e9cd9b"
   },
   "vscode/LICENSE": {
    "size": 13380,

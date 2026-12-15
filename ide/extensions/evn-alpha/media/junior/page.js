@@ -14,9 +14,10 @@
  * Slots for the lanes after JR2a (JR_DESIGN.md §4.2 "the layout's slots are JR2a's"): slot(name) gives the element.
  *   'timer', 'step' (JR2b: shown with `show: timer` / `step`), 'led' (JR2b: the LED indicator, always shown),
  *   'challenge', 'faces' (JR3), 'record' (JR7), 'caption', 'speaker' (JR5), 'nudge-pad' (shown with `show: nudge-pad`),
- *   'teacher-class-key' (JR3), 'teacher-read-aloud', 'teacher-sounds' (JR5), 'teacher-record' (JR7) inside the teacher pane.
+ *   'teacher-class-key' (JR3), 'teacher-read-aloud', 'teacher-sounds' (JR5), 'teacher-record' (JR7) inside the teacher pane;
+ *   'measure' and 'teacher-checks' (jrjunior-1211c: TR-J and CHK-J, media/junior/measure.js).
  * Hooks: on(event, fn) for 'open', 'close', 'program' (a program loaded), 'change' (the program edited), 'run' ({ source,
- * jr }), 'done' ({ err }), 'message' (a junior-* message this file does not take: a later lane's, JR7's junior-record-*);
+ * jr }), 'done' ({ err }), 'pairs' (the class's pairs, changed behind the gear: jrjunior-1211c), 'message' (a junior-* message this file does not take: a later lane's, JR7's junior-record-*);
  * setCue(fn) (JR5: JD-9's cue(name, arg), nothing drawn or played until then); scanOrder() (JR-A: the switch scan's
  * order, never the teacher's gear). JR5's (media/junior/voice.js): 'inject' (Blockly's pieces, before the workspace is
  * made), 'tap' (a toolbox block tapped), 'note' ({ key, text, el }), 'cards' (the step card drawn), 'settings'
@@ -79,7 +80,7 @@
     const PICK_MS = 3000;
     /** the tools a lesson may name (src/junior/manifest.js SHOW; a row holds the two equal) */
     const SHOW_TOOLS = ['timer', 'step', 'counter', 'wheels', 'grid', 'path', 'reading-colour', 'reading-brightness',
-        'reading-distance', 'speed', 'nudge-pad'];
+        'reading-distance', 'speed', 'nudge-pad', 'ruler', 'markers'];
     /** the pictures a pair is picked by (src/junior/juniorFiles.ts PAIR_PICTURES; a row holds the two equal). Each is a
      *  marked placeholder (OQ 685): a shape and a colour, no words */
     const PAIR_PICTURES = ['cat', 'dog', 'fish', 'bird', 'frog', 'owl', 'bee', 'snail', 'rabbit', 'bear', 'duck',
@@ -114,8 +115,9 @@
         if (pane) { classes.push('jr-pane'); }
         if (cards) { classes.push('jr-cards'); }
         if (programs.length >= 2) { classes.push('jr-programs'); }
-        // jr-code7 (JR6's face, JD-4 `check`): *Check* shows on a Junior lesson that names a check (the host judges its own id)
-        const check = typeof m.check === 'string' && m.check !== '' && !pane;
+        // jr-code7 (JR6's face, JD-4 `check`): *Check* shows on a Junior lesson that names a check (the host judges its own id);
+        // lane jrlap-1211c: a word-blocks lesson's too (python_pane, G2.4: its program checked untraced, checkProgram)
+        const check = typeof m.check === 'string' && m.check !== '';
         // lane jrleft2-1204p (review r4 G1.3-1): `follow: false` opens the view with the panel's Follow off, so a turn on the
         // spot shows (a following 3D camera swings behind the robot after each turn); absent or true, Follow on as before
         const follow = m.follow !== false;
@@ -479,7 +481,7 @@
             case 'junior-close': closeLayout(); return;
             case 'junior-done': runEnded(m); return;
             case 'junior-teacher': teacherAnswer(m); return;
-            case 'junior-pairs': if (S.open) { S.open.pairs = m.pairs || []; drawPairs(); drawTeacherPairs(); } return;
+            case 'junior-pairs': if (S.open) { S.open.pairs = m.pairs || []; drawPairs(); drawTeacherPairs(); emit('pairs', S.open.pairs); } return;
             case 'junior-fresh-done': freshDone(m); return;
             case 'junior-saved': return;
             case 'junior-settings': emit('settings', m); return;
@@ -554,6 +556,9 @@
                     picBtn('jrNudgeB', 'nudgeB', 'control.nudge-back', () => nudgeRobot(-NUDGE_MM, 0)),
                     picBtn('jrNudgeL', 'nudgeL', 'control.nudge-left', () => nudgeRobot(0, NUDGE_DEG)),
                     picBtn('jrNudgeR', 'nudgeR', 'control.nudge-right', () => nudgeRobot(0, -NUDGE_DEG))),
+                // jrjunior-1211c (TR-J, CHK-J; media/junior/measure.js): the ruler, the markers, the token, the flags, the facing
+                // guess and the written reading, with their face
+                el('div', { class: 'jr-slot jr-measure-slot', id: 'jrMeasure', 'data-slot': 'measure' }),
                 el('div', { class: 'jr-slot', id: 'jrRecord', 'data-slot': 'record' })),
             el('div', { class: 'jr-slot', id: 'jrChallenge', 'data-slot': 'challenge' }),
             el('div', { class: 'jr-slot', id: 'jrFaces', 'data-slot': 'faces' }),
@@ -1093,10 +1098,13 @@
         updateButtons();
         S.api.post({ type: 'junior-check', code: r.code, jr: r.jr, ask: S.checkSent.ask });
     }
-    /** the check's program of `doc` as check.js program() makes it, for the lesson's robot and speed */
+    /** the check's program of `doc` as check.js program() makes it, for the lesson's robot and speed; a word-blocks file (G2.4's,
+     *  lane jrlap-1211c) as the page runs it (runOf: its text, typed Python refused), untraced: jr null, so a check's blocks
+     *  and ran clauses fail it, closed */
     function checkProgram(doc) {
         const C = S.B && S.B.check, o = S.open;
         if (!C || !doc || !o) { return { error: 'no program' }; }
+        if (!S.junior) { const r = currentRun(doc); return r.source ? { code: r.source, jr: null } : { error: r.why || 'no program' }; }
         return C.program({ Blockly: S.B.Blockly, generator: S.B.generator, evn: S.B.evn }, doc, { robot: o.robot, speed: (o.resolved && o.resolved.speed) || undefined });
     }
     function checkAnswer(m) {
@@ -1414,7 +1422,9 @@
                 el('div', { class: 'jr-slot', id: 'jrClassKey', 'data-slot': 'teacher-class-key' }),
                 el('div', { class: 'jr-slot', id: 'jrReadAloud', 'data-slot': 'teacher-read-aloud' }),
                 el('div', { class: 'jr-slot', id: 'jrSounds', 'data-slot': 'teacher-sounds' }),
-                el('div', { class: 'jr-slot', id: 'jrTeacherRecord', 'data-slot': 'teacher-record' })),
+                el('div', { class: 'jr-slot', id: 'jrTeacherRecord', 'data-slot': 'teacher-record' }),
+                // jrjunior-1211c (CHK-J; the owner 2026-12-11: a tally behind the gear): each pair's judged tries
+                el('div', { class: 'jr-slot', id: 'jrTeacherChecks', 'data-slot': 'teacher-checks' })),
             el('section', { class: 'jr-teacher-sec jr-row' },
                 tb('jrTools', 'teacher.tools', () => setTools(!S.tools), { 'aria-pressed': 'false' }),
                 tb('jrFull', 'teacher.fullscreen', () => S.api.post({ type: 'junior-fullscreen' })),
@@ -1546,6 +1556,12 @@
                 // ends that pick only, never a later one still owed. jr-ide3 (review jr-ide2 r2 Nit A): matched by the pick's id
                 // (`ask`, juniorPage.ts note()), so a refusal crossing a re-tap of the same card leaves the re-tap owed
                 if (S.pickOwed && typeof m.ask === 'number' && m.ask === S.pickOwedAsk) { S.pickOwed = null; S.picking = null; clearTimeout(S.pickTimer); }
+                // class-link review r1 N2: a class-link note is about the teacher pane alone and ends no wait
+                if (m.key === 'challenge.note.class-link' || m.key === 'challenge.note.no-class-link' || m.key === 'challenge.note.class-link-not-copied') {
+                    if (m.words) { S.teacherError = String(m.words); }
+                    note(m.icon === 'tick' ? 'tick' : 'no', m.key, m.values);
+                    return;
+                }
                 // a refusal before the job started (or the job's failure) ends the wait; a later note (a record) does not
                 // jr-rounds: a rounds level's end (the teacher's End, a pair or lesson change) ends it too
                 if (S.ch.busy && (!S.ch.started || m.key === 'challenge.note.did-not-run' || m.key === 'challenge.note.rounds-ended')) { S.ch.busy = false; S.ch.started = false; S.ch.progress = null; updateButtons(); chDraw(); }
@@ -1669,6 +1685,9 @@
                 if (i) { i.value = ''; }
                 S.api.post({ type: 'junior-class-key', code: v });
             } }, T('teacher.class-key.keep')),
+            // LMS_DESIGN §6.6: the class link of the key kept here, copied by the host (the code never passes through the page)
+            ...(k && k.set ? [el('button', { type: 'button', id: 'jrClassLinkPage', class: 'jr-tbtn', onclick: () => S.api.post({ type: 'junior-class-link', to: 'page' }) }, T('teacher.class-key.copy-page')),
+                el('button', { type: 'button', id: 'jrClassLinkVscode', class: 'jr-tbtn', onclick: () => S.api.post({ type: 'junior-class-link', to: 'vscode' }) }, T('teacher.class-key.copy-vscode'))] : []),
             el('div', { id: 'jrRoundsEndBox' }));
         roundsEndDraw();
     }
@@ -1773,6 +1792,9 @@
     on('run', () => { chDraw(); });
 
     function onKey(e) {
+        // jrjunior-1211c (review r2 S3): a group that marks itself data-jr-escape (measure.js' place mode or reading box)
+        // takes its own Escape: the drawer stays open
+        if (e.key === 'Escape' && e.target && e.target.closest && e.target.closest('[data-jr-escape="1"]')) { return; }
         if (e.key === 'Escape' && S.held) { letGo(); e.preventDefault(); } else if (e.key === 'Escape' && S.robotOpen && !blocklyKey(e)) { setRobot(false); e.preventDefault(); }
     }
     /** Blockly uses this key itself (jrfit r2 S7): a field's editor or a drop-down open, a category's flyout open (its
@@ -1815,6 +1837,8 @@
         for (const id of ['jrRun', 'jrStop', 'jrRobotBtn', 'jrHome', 'jrTurn', 'jrUndo', 'jrBin', 'jrPyBtn', 'jrCardPrev', 'jrCardNext', 'jrCardSpeak', 'jrCaptionSpeak', 'jrNoteSpeak']) { const x = $('#' + id); if (x) { raw.push(x); } }
         // the program cards (OQ 1531 (c)), in their order
         S.doc.querySelectorAll('#jrPrograms button').forEach((x) => raw.push(x));
+        // jrjunior-1211c (media/junior/measure.js): the measure and check controls, in their order
+        S.doc.querySelectorAll('#jrMeasure button').forEach((x) => raw.push(x));
         // JR3: the challenge area's controls (the levels, the count, Run challenge, the faces, Try, Save), in the page's order
         S.doc.querySelectorAll('#jrChallenge button, #jrFaces button').forEach((x) => raw.push(x));
         const out = raw.filter(usable);

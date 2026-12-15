@@ -170,6 +170,8 @@
             this.$('chTitle').textContent = title;
             this.$('chProg').textContent = `starting (${runs} run${runs === 1 ? '' : 's'})…`;
             this.$('chRows').textContent = '';
+            // TRAILFRAC F2: the runs' rows in order since open (summary() fills each missed run's words by it)
+            this.rowN = 0;
             this.$('chMaps').textContent = '';
             this.$('chMaps').hidden = true;
             this.$('chSum').textContent = purpose === 'student' || purpose === 'rehearse' || purpose === 'calibrate' ? '' : 'The report is in the editor.';
@@ -186,7 +188,8 @@
         row(r) {
             const el = this.el;
             const atGoal = r.reached || (this.tiles && !!r.m && r.m.goal === true) || stood(r);
-            const tr = el('tr', { class: atGoal ? 'ok' : 'miss' },
+            // TRAILFRAC F2: the run's place in the job (result order), so summary()'s words land under this run's rows
+            const tr = el('tr', { class: atGoal ? 'ok' : 'miss', 'data-i': String(this.rowN || 0) },
                 el('td', {}, String(r.run)),
                 el('td', { title: `x ${r.start.x} mm, y ${r.start.y} mm, heading ${r.start.heading}°` }, r.run === 1 && !this.tiles ? 'nominal' : `${r.start.x}, ${r.start.y}, ${r.start.heading}°`),
                 el('td', { title: r.error || '' }, endWord(r)),
@@ -207,6 +210,27 @@
             // the points; the line is pickPlace.ts ballEndsText()'s)
             const balls = ballLine(r.balls);
             if (balls) { this.$('chRows').append(el('tr', { class: 'why balls' }, el('td', { colspan: '7' }, balls))); }
+            this.rowN = (this.rowN || 0) + 1;
+        }
+
+        /** TRAILFRAC F2 (lane jrelegance-1211c; owner 2026-12-11 D1-D3 (a)): the host's `got` (challenge-summary: result order, a
+         *  whole per cent or null), as text under each missed run's rows (after its error / report / ball rows; A11Y_DESIGN W6:
+         *  text, not a title) - D3's words, goalDist.ts gotSentence's. The host works it out after the runs, so the rows were
+         *  drawn first: each run's row carries its place (data-i). True when any is shown */
+        got(list) {
+            const box = this.$('chRows'), el = this.el;
+            for (const old of [...box.querySelectorAll('tr.got')]) { old.remove(); }
+            if (!Array.isArray(list)) { return false; }
+            let shown = 0;
+            for (const tr of [...box.querySelectorAll('tr[data-i]')]) {
+                const p = list[Number(tr.getAttribute('data-i'))];
+                if (!(Number.isInteger(p) && p >= 0 && p <= 99)) { continue; }
+                let last = tr;
+                while (last.nextElementSibling && last.nextElementSibling.classList.contains('why')) { last = last.nextElementSibling; }
+                last.after(el('tr', { class: 'why got' }, el('td', { colspan: '7' }, `Stopped ${p} % of the way to the goal (the shortest clear way).`)));
+                shown++;
+            }
+            return shown > 0;
         }
 
         /** P0c-2r §5.6: a round's heading row ("Round 2: house 5", "Round 2" on a field round), its runs' rows under it */
@@ -239,6 +263,7 @@
                 ? `score ${shownScore(s.score)} · ${s.runs} run${s.runs === 1 ? '' : 's'}${vals}${!vals && m.noGoal ? ` · ${m.noGoal}` : ''}`
                 : `score ${shownScore(s.score)} · at the goal ${s.reached} of ${s.runs} · clean ${s.clean} · best ${s.best ?? '-'} s · median ${s.median ?? '-'} s${vals}`;
             this.maps(m.maps);
+            this.got(m.got);
             this.jobId = m.id;
             // §16.4.7: with a comparison pending, Save and Practice stay off until its challenge-compare
             const practiceLine = typeof m.line === 'string' && m.line.startsWith('PRACTICE');

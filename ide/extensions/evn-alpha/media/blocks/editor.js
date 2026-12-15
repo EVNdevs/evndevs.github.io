@@ -11,6 +11,7 @@
  *                               {type:'edit', text, python}    the workspace changed (text = new document contents)
  *                               {type:'state', broken}         after each load: true = not the whole file (never run it)
  *                               {type:'code', id, python, broken}  reply to getCode
+ *                               (each message with `python` also carries `upload`: a Junior file's Upload program, uploadForm)
  *                               {type:'run'|'stop'|'upload'|'export'}   toolbar buttons
  *                               {type:'saveCopy', kind, text}  "Open in word blocks" ('words') / "in picture blocks"
  *                                                              ('junior'): the transformed file, for the extension to save
@@ -224,7 +225,7 @@
             const code = generate();
             if (text !== lastText) {
                 lastText = text;
-                vscode.postMessage({ type: 'edit', text: text, python: code, seq: seq, why: why || undefined });   // why: set by generate() (r1 S1)
+                vscode.postMessage({ type: 'edit', text: text, python: code, seq: seq, why: why || undefined, upload: uploadForm() });   // why: set by generate() (r1 S1)
             }
         });
         applyCodePane();
@@ -250,6 +251,15 @@
         }
         out.push(esc(src.slice(last)));
         return out.join('');
+    }
+
+    /* the program Upload sends from a Junior file: junior.js uploadPython (the same program with a 60 s limit and
+     * `finally: evn.stop_all()`; owner 2026-12-07, lane leftsim-1207p: "Upload path only"); undefined for any other file
+     * or a Junior one with no program (generate()'s `why` refuses those); { why } where it cannot be made, so Upload
+     * refuses the file rather than send it without its limit (review leftsim r1 S2) */
+    function uploadForm() {
+        if (!junior || !workspace || !junior.robot) { return undefined; }
+        try { return JR.uploadPython(deps(), juniorStandard()); } catch (e) { return { why: String((e && e.message) || e) }; }
     }
 
     function generate() {
@@ -381,7 +391,7 @@
 
     /* after every load: the program of what is shown now, so Run / Upload / Export from the title bar have it at once */
     function report() {
-        vscode.postMessage({ type: 'state', broken: broken, seq: seq, python: generate(), why: why || undefined });   // why: set by generate()
+        vscode.postMessage({ type: 'state', broken: broken, seq: seq, python: generate(), why: why || undefined, upload: uploadForm() });   // why: set by generate()
     }
 
     /* ---- toolbar ------------------------------------------------------------------------- */
@@ -403,7 +413,7 @@
             generate();
             if (why) { setStatus('This Junior program cannot be run, uploaded or exported: ' + why + '.', true); return; }
         }
-        vscode.postMessage({ type: type, python: generate(), seq: seq, why: why || undefined });
+        vscode.postMessage({ type: type, python: generate(), seq: seq, why: why || undefined, upload: uploadForm() });
     }
     function button(id, type) {
         document.getElementById(id).addEventListener('click', function () { send(type); });
@@ -564,7 +574,7 @@
                 if (lf(msg.text || '') !== lastText) { load(msg.text, msg.junior); } else { report(); }
                 break;
             case 'getCode':
-                vscode.postMessage({ type: 'code', id: msg.id, python: generate(), broken: broken, seq: seq, why: why || undefined });
+                vscode.postMessage({ type: 'code', id: msg.id, python: generate(), broken: broken, seq: seq, why: why || undefined, upload: uploadForm() });
                 break;
             case 'status':
                 setStatus(msg.message || '', !!msg.error, !!msg.ok);

@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.2.81 (2026-12-15)
+
+### Firmware
+- **A motor is never judged by the command before.** For up to a millisecond after a new command, some checks could still
+  read the motor's state from the command before it: "coasting" for a motor just told to run, or "still running" for one
+  just stopped. A drive, a motor model change, an encoder phase check, a write to the board's flash and the data
+  logger's *stalled* column now never pair a new command with the old state. The motor control itself is as in 0.2.80.
+- **Known issue: a short, slow move can rock at its target instead of finishing.** In one test run, an EV3 Medium turning 5° at
+  5 deg/s rocked a few degrees around its target for 4 s and was not reported as done. 0.2.62 once did this on a similar move. A motor can also
+  stop about half a degree from its target and stay there, as on earlier versions. We are working on both.
+
+### Board view and console
+- **The console comes back by itself after a reset.** When the board's USB port closes while the board is still plugged in
+  (its RESET button, a reboot, a short power dip), the Board view says *Live console: reconnecting* and connects again
+  after 1, 2 and 4 s. If the port keeps closing, the row says *stopped*, and a click on the plug connects again. Not
+  yet tried on a board.
+- **A board that is plugged in and does not answer is named as that**, not as unplugged: the message says to hold the user
+  button for 2 s, or to switch the board off and on.
+- **On a busy computer, a board is no longer called unplugged because one look for it failed.** The extension looks a second
+  time first, and keeps a console that is still receiving.
+- When an extension update is refused because a newer one came out meanwhile, the Start view offers the newer one at once.
+
+### Simulator
+- **Read a pixel's colour under the camera picture.** Point at the camera preview (or tap it, or use the arrow keys or the
+  small buttons) and one line shows the pixel's x, y, its R, G, B, and its H, S, V as OpenCV gives them. Enter or the Pause
+  button holds the picture still.
+- **The same for a saved picture**: right-click a JPEG or PNG and choose **Open in the frame viewer (H, S, V)**.
+- **How far did it get?** On *Obstacle course*, *Maze runner* and the EVN Open levels, a run that missed the goal now says
+  *Stopped 62 % of the way to the goal (the shortest clear way).* It does not change the score.
+- **More for the trail** in the Tools pane: **Wheels too** draws each wheel's path, **Keep earlier trails** leaves up to ten
+  earlier trails faint on the floor when the robot is put back, and **Mark each run's end** puts a marker where each
+  program ended ([Simulator](docs/SIMULATOR.md)).
+- **Draw where your program thinks the robot is.** `simtrail.believed(x, y)` draws a second trail beside the true one, so you
+  can see an odometry estimate drift away. It is in the simulator only.
+- **Neighbourhood delivery** has new versions of its three levels: the street's houses and bakery are drawn on the floor, each
+  house with its number.
+
+### Junior mode
+- **A ruler and markers on the Junior page**, on the lessons that use them: drag the ruler's ends, or put a numbered marker where
+  the robot is.
+- **The page checks a pair's guess or reading.** On some lessons the pair taps in where the robot will stop, which way it will
+  face or the flags it will pass, or types what it measured. A face shows whether it was right, and the teacher sees each
+  pair's tries behind the gear. They are not kept when the simulator closes.
+- **Check my program** works on Grade 2's word-blocks lessons (G2.4) too.
+- **A Junior program uploaded to a real robot stops by itself after 60 s**, and the motors stop however it ends. Each press of
+  the button in a *wait for my button* block starts the 60 s again. Run in the simulator is as before.
+
+### Notebook
+- **Check this cell** now judges a cell that has a check, and shows a hint when it is not right yet. The first lesson with one is
+  G7.1.3.
+
+### Keys
+- **On a Mac, Run is now Ctrl+Cmd+R**, in place of Cmd+F5.
+
 ## 0.2.80 (2026-12-07)
 
 ### Firmware

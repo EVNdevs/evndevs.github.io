@@ -90,6 +90,12 @@
     let robotEpoch = Date.now() * 1000;
     let assets;
     const trail = [];
+    /** TR-B (lane jrelegance-1211c): the program's believed path (simtrail.believed): [x, y, gap, true x, true y, heading,
+     *  true heading, the truth the program's own] each (a heading undefined where none was given) */
+    const believed = [];
+    /** TR-1s (lane jrelegance-1211c; G7.4.3's fan of runs): with "Keep earlier trails" on, the trail as it stood each time
+     *  the robot was put down, [x, y, gap] each, the oldest first (at most MAX_KEPT) */
+    const kept = [];
     let follow = false;
     let starting;
     /** the last start ended before it made a worker (a stored WRO course whose files cannot be had: review lazy r2 verify
@@ -338,14 +344,15 @@
             case 'robot': robotEpoch = m.epoch; vscode.postMessage(m); return;
             // Save truth… as the worker holds it (review distnext r1): an Apply that moves the start or a re-pick keeps the last
             // practice run's truth (its own level's: the `truth` reply carries it); a geom without the field (an older worker) hides it
-            case 'geom': geomPick = typeof m.pick === 'number' ? m.pick : undefined; { const br = m.bodyRig || null, was = bodyRig; bodyRig = br; if ((was && was.hw) !== (br && br.hw) && JSON.stringify(was && was.hw) !== JSON.stringify(br && br.hw)) { wsRobotChanged(); } } { const nh = (m.ownRobot && m.ownRobot.hw) || null; if (nh !== ownHw) { ownHw = nh; plotHw(); wsRobotChanged(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); } } courseNames = Array.isArray(m.names) ? m.names : null; namesUi(); $('#chTruth').hidden = !m.truth; geom = m.geom; trail.length = 0; toolsNewCourse(geom.id); if (!userView) { fit(); } if (v3) { v3.setGeom(geom); } camGeom(); draw(); return;
+            case 'geom': geomPick = typeof m.pick === 'number' ? m.pick : undefined; { const br = m.bodyRig || null, was = bodyRig; bodyRig = br; if ((was && was.hw) !== (br && br.hw) && JSON.stringify(was && was.hw) !== JSON.stringify(br && br.hw)) { wsRobotChanged(); } } { const nh = (m.ownRobot && m.ownRobot.hw) || null; if (nh !== ownHw) { ownHw = nh; plotHw(); wsRobotChanged(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); } } courseNames = Array.isArray(m.names) ? m.names : null; namesUi(); $('#chTruth').hidden = !m.truth; geom = m.geom; trail.length = 0; believed.length = 0; belText(); kept.length = 0; keptText(); toolsNewCourse(geom.id); if (!userView) { fit(); } if (v3) { v3.setGeom(geom); } camGeom(); draw(); return;
             case 'wro-schematic': if (wros) { wros.schematic(m.mat, m.rgb, canvas2d); } return;
             case 'cam': onCam(m); return;
             // LINK (linkTap.ts -> simPanel.ts / linkServer.ts): a bridged header's bytes, the peer's bytes taken
             case 'link-tx': case 'link-ack': vscode.postMessage(m); return;
             case 'link-note': link.invertedTx[m.port - 1] = m.invertedTx; linkStatus(); return;
             // (lane cc8, review r1 V1): an earlier run's line posted before this Run's start is not this Run's
-            case 'busy': running = m.id; boltSaid = false; if (pending.get(m.id)?.run) { practiceSaid = null; } if (pending.get(m.id)?.behind) { plotRun(); } setStatus('run', 'running a program'); return;
+            case 'busy': running = m.id; boltSaid = false; tools.final = false;   // (review trb r3 N3: a console exec's last reading is not this Run's)
+                if (pending.get(m.id)?.run) { practiceSaid = null; } if (pending.get(m.id)?.behind) { plotRun(); } setStatus('run', 'running a program'); return;
             case 'out': if (plot.on) { plotOut(m.text); } vscode.postMessage({ type: 'out', id: m.id, text: m.text }); return;
             case 'interrupting': clearTimeout(stopWatch); return;
             case 'written':
@@ -354,6 +361,7 @@
                 vscode.postMessage({ type: 'written', files: m.files || {} });
                 return;
             case 'trail': onTrail(m); return;
+            case 'believed': onBelieved(m); return;
             case 'workspace': onWorkspace(m.ws, m.seq); return;
             case 'done':
                 // §2.6 page item 5: a line the worker answered `stale` (stamped with an older epoch: no busy, not run) goes
@@ -572,7 +580,7 @@
                 for (const n of m.changed || []) { delete written[n]; }
                 toWorker({ type: 'files', files, changed: m.changed || [] });
                 return;
-            case 'hw': hw = m.hw; plotHw(); buildConfig(); clearErr(); cfgWarn(m.warnings); toWorker({ type: 'hardware', hw }); wsRobotChanged(); trail.length = 0; if (v3) { v3.setHw(rhw(), body3()); } camHw(); return;
+            case 'hw': hw = m.hw; plotHw(); buildConfig(); clearErr(); cfgWarn(m.warnings); toWorker({ type: 'hardware', hw }); wsRobotChanged(); trail.length = 0; believed.length = 0; belText(); kept.length = 0; keptText(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); return;
             case 'cam-server': onCamServer(m); return;
             // LINK: a client's bytes for a bridged header; the bridge's ports and counts for the status line
             // RECORD RC-2: while a linked challenge run runs, its worker takes them (chLink), the board's worker otherwise
@@ -1482,7 +1490,9 @@
 
     function place(pose) {
         if (pending.size) { showNote('The robot can be moved when no program is running.'); return; }
+        keepTrail();
         trail.length = 0;
+        believed.length = 0; belText();
         said.tipped = false; said.falls = 0;
         // put down where it is dropped, at the level it was picked up at where there is one (under a bridge, on the
         // floor), else on the highest thing there (the world decides)
@@ -1512,8 +1522,20 @@
         snap = s;
         const last = trail[trail.length - 1];
         const p = s.pose;
-        // a point's third value: the pen came up before it, nothing joins it to the point before
-        if (tools.penNow && (!last || Math.hypot(p.x - last[0], p.y - last[1]) > 3)) { trail.push(tools.gap ? [p.x, p.y, true] : [p.x, p.y]); tools.gap = false; if (trail.length > 4000) { trail.shift(); } }
+        // a sample: [x, y, gap, left x, left y, right x, right y] - the axle's middle, the pen came up before it (nothing joins
+        // it to the sample before), and the wheels' contact points (TRAILFRAC F3, lane jrelegance-1211c: O2.7's wheels' trails;
+        // the middle +- axleTrack / 2 across the heading, the simulated robot's track). Pushed when the middle moved 3 mm; with
+        // "Wheels too" on, when a wheel did too, so a spin on the spot draws (off: the samples as before the switch, r2 S1)
+        if (tools.penNow) {
+            const th = (p.heading * Math.PI) / 180, hh = ((rhw().driveBase || {}).axleTrack || 0) / 2, sn = Math.sin(th) * hh, cs = Math.cos(th) * hh;
+            const lx = p.x - sn, ly = p.y + cs, rx = p.x + sn, ry = p.y - cs;
+            const far = (a, b, c, d) => Math.hypot(a - c, b - d) > 3;
+            if (!last || far(p.x, p.y, last[0], last[1]) || (tools.wheels && (far(lx, ly, last[3], last[4]) || far(rx, ry, last[5], last[6])))) {
+                trail.push([p.x, p.y, tools.gap, lx, ly, rx, ry]);
+                tools.gap = false;
+                if (trail.length > 4000) { trail.shift(); }
+            }
+        }
         if (follow) { view.cx = s.pose.x; view.cy = s.pose.y; }
         hud();
         toolsShow();
@@ -1858,13 +1880,28 @@
         // jr-rounds (OQ 1712 (b)): the Junior page's Ready and Next round on a Junior rounds level, the panel's own round loop
         roundGo: () => { if (chLevelRun && chLevelRun.junior) { chRoundGo(); } },
         roundNext: () => { if (chLevelRun && chLevelRun.junior) { chRoundNext(); } },
+        // jrjunior-1211c (TR-J, CHK-J; media/junior/measure.js): the robot's pose now, its front (mm ahead of the axle), the
+        // colour sensors' snapshot entries; the page's marks drawn on the floor after the panel's own tools (overlay(draw):
+        // draw(ctx, device px per mm, dpr) in the world's frame, null to stop), and a press on the floor offered to the page
+        // first (floor({ down(x, y, mm per CSS px) -> true to take it, move(x, y), up(x, y) }), null to stop)
+        pose: () => (snap && snap.pose ? { x: snap.pose.x, y: snap.pose.y, heading: snap.pose.heading } : null),
+        front: () => robotShape().front,
+        sensors: () => (snap && Array.isArray(snap.sensors) ? snap.sensors.map((sn) => ({ port: sn.port, colour: sn.colour, hsv: Array.isArray(sn.hsv) ? sn.hsv.slice() : null })) : []),
+        overlay: (fn) => { jrOverlay = typeof fn === 'function' ? fn : null; draw(); },
+        floor: (h) => { jrFloor = h && typeof h.down === 'function' ? h : null; if (drag && drag.mode === 'jr') { drag = undefined; } },
+        redraw: () => draw(),
     };
+    /** jrjunior-1211c: the Junior page's floor marks and floor presses (juniorApi.overlay / floor), only in its layout */
+    let jrOverlay = null, jrFloor = null;
+    const jrOn = () => document.body.classList.contains('junior');
     /** JR5 (JR_DESIGN.md JD-9; media/junior/voice.js): the robot's wheel speeds (deg/s) and LED to the Junior page, for
      *  the motor hum and the tone with each flash; only while the Junior layout is open */
     function juniorRobot() {
         const J = window.evnJuniorPage;
         if (!J || typeof J.robot !== 'function' || !document.body.classList.contains('junior')) { return; }
-        J.robot({ led, wheels: snap && snap.motors ? snap.motors.filter((m) => isWheel(m.port)).map((m) => m.speed) : [] });
+        J.robot({ led, wheels: snap && snap.motors ? snap.motors.filter((m) => isWheel(m.port)).map((m) => m.speed) : [],
+            // jrjunior-1211c (media/junior/measure.js): the pose of each snapshot, for a Run's path through the pair's flags
+            pose: snap && snap.pose ? { x: snap.pose.x, y: snap.pose.y, heading: snap.pose.heading } : null });
     }
     function body3() {
         const sh = robotShape(), c = rhw().chassis || {};
@@ -1888,7 +1925,7 @@
      * PNG encoded there) renders each frame the simulation worker captured at its simulated time; the bytes go on to the
      * extension, whose HTTP stream (src/sim/camServer.ts) publishes a frame once the simulation has released it (its
      * t_avail passed). The preview shows the first camera's newest frame, the stream's address is in the configurator. */
-    const cams = { worker: null, starting: null, kind: undefined, reason: '', server: null, stats: new Map(), preview: false, pvBusy: false, pv: [], pvRel: null };
+    const cams = { worker: null, starting: null, kind: undefined, reason: '', server: null, stats: new Map(), preview: false, pvBusy: false, pv: [], pvRel: null, hsv: null };
     /** the previewed camera's frames rendered and not yet released: the preview shows a frame at its release (its
      *  simulated t_avail), as the stream publishes it, never earlier (review rcjcam r1 should-fix 5); at most PV_MAX */
     const PV_MAX = 64;
@@ -2040,6 +2077,9 @@
         if (cams.worker) { cams.worker.terminate(); cams.worker = null; }
         cams.stats.clear();
         cams.preview = false;
+        // the cameras gone closes the preview: its pause ends with it (review bcam_r3_read B1)
+        if (cams.hsv) { cams.hsv.release(); }
+        camStLine();
         const pv = $('#camPv');
         if (pv) { pv.hidden = true; }
         const b = $('#camBtn');
@@ -2201,11 +2241,24 @@
         st.ms = st.ms ? 0.9 * st.ms + 0.1 * m.ms : m.ms;
         st.dropped = m.dropped;
         if (cams.preview && m.cam === ((rhw().cameras || [])[0] || {}).id) {
-            $('#camSt').textContent = `Camera ${m.cam}: ${st.times.length} fps, ${st.dropped} dropped, ${st.ms.toFixed(1)} ms a frame`;
+            camStLine();
             // released already (a render slower than readout + latency): shown now; else it waits for its release
             const r = cams.pvRel;
             if (r && r.run === m.run && r.k >= m.k) { camPreview(m, bytes); } else { cams.pv.push({ run: m.run, k: m.k, mime: m.mime, bytes }); if (cams.pv.length > PV_MAX) { cams.pv.shift(); } }
         }
+    }
+    /** the preview's status line, its one writer: the first camera's figures once a frame has come, and "Picture paused."
+     *  while held (review bcam_r3_read S5: a paused preview is not a stalled one). Each previewed frame writes it, and the
+     *  readout's onHold at once: a pause while no frame comes (a browser without OffscreenCanvas, whose camera worker draws
+     *  none; a run between frames) says so too. A closed preview or no cameras: empty, no figures or pause left behind */
+    function camStLine() {
+        const s = $('#camSt');
+        if (!s) { return; }
+        const id = ((rhw().cameras || [])[0] || {}).id;
+        const st = cams.preview ? cams.stats.get(id) : null;
+        const figs = st ? `Camera ${id}: ${st.times.length} fps, ${st.dropped} dropped, ${st.ms.toFixed(1)} ms a frame` : '';
+        const paused = cams.preview && cams.hsv && cams.hsv.held() ? 'Picture paused.' : '';
+        s.textContent = figs && paused ? `${figs}. ${paused}` : figs || paused;
     }
     /** a release of the previewed camera: the newest of its run's frames it covers is shown, the older ones go */
     function camPvRelease(m) {
@@ -2217,19 +2270,34 @@
         if (pick) { camPreview(pick, pick.bytes); }
     }
     function camPreview(m, bytes) {
+        // the readout's Enter: the picture paused (WCAG 2.2.2). Tested before pvBusy is set: only the decode's finally clears
+        // it, so a frame turned away after setting it would latch the preview shut (review bcam_r3_verify NB-1)
+        if (cams.hsv && cams.hsv.held()) { return; }
         if (cams.pvBusy || typeof createImageBitmap !== 'function') { return; }
         cams.pvBusy = true;
-        createImageBitmap(new Blob([bytes], { type: m.mime })).then((bm) => {
+        // the options BCAM.md §3.4 measured equal to the desktop's cv2.imread (no colour management, no premultiply)
+        createImageBitmap(new Blob([bytes], { type: m.mime }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).then((bm) => {
             const c = $('#camPvC');
             if (c.width !== bm.width || c.height !== bm.height) { c.width = bm.width; c.height = bm.height; }
             c.getContext('2d').drawImage(bm, 0, 0);
             bm.close();
+            camHsvOn().refresh();
         }).catch(() => { /* a frame the page could not decode: the next one */ }).finally(() => { cams.pvBusy = false; });
+    }
+    /** BCAM-1 (docs/design/BCAM.md §6): the HSV readout under the preview, made on the preview's first use (the canvas exists
+     *  by then); its keyboard and touch moves are said through the card's one live region */
+    function camHsvOn() {
+        if (!cams.hsv) { cams.hsv = EVNHsv.attach($('#camPvC'), $('#camHsv'), { say: (line) => card.say(line), mark: $('#camX'), pad: $('#camHsvPad'), onHold: () => camStLine() }); }
+        return cams.hsv;
     }
     function camPreviewToggle() {
         cams.preview = !cams.preview && (rhw().cameras || []).length > 0;
         cams.pv.length = 0; cams.pvRel = null;
         $('#camPv').hidden = !cams.preview;
+        // a closed preview ends its pause: opened again it shows live frames (review bcam_r3_read B1)
+        if (cams.hsv && !cams.preview) { cams.hsv.release(); }
+        if (cams.preview) { camHsvOn(); }
+        camStLine();
         toggled($('#camBtn'), cams.preview);
     }
     function onCamServer(m) { cams.server = m && m.off ? null : m; const s = $('#camAddr'); if (s) { s.textContent = camAddrText(); } }
@@ -2454,12 +2522,61 @@
             ctx.beginPath();
             trail.forEach(([x, y, gap], i) => (i && !gap ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
             ctx.stroke();
+            // TRAILFRAC F3: the wheels' strokes, thinner - the left dashed, the right dotted (the switch "Wheels too")
+            if (tools.wheels) {
+                ctx.lineWidth = Math.max(1, 1.2 / view.k / dpr);
+                for (const [ix, dash] of [[3, [8, 5]], [5, [2, 4]]]) {
+                    ctx.setLineDash(dash.map((d) => d / view.k / dpr));
+                    ctx.beginPath();
+                    trail.forEach((s, i) => (i && !s[2] ? ctx.lineTo(s[ix], s[ix + 1]) : ctx.moveTo(s[ix], s[ix + 1])));
+                    ctx.stroke();
+                }
+                ctx.setLineDash([]);
+            }
+        }
+        // TR-1s: the earlier trails kept, faint and thin, drawn after the trail now (the line under the box says how many and how
+        // far their ends spread: not by the drawing alone)
+        if (kept.length) {
+            ctx.strokeStyle = 'rgba(42,120,214,0.3)';
+            ctx.lineWidth = Math.max(1, 1.2 / view.k / dpr);
+            ctx.beginPath();
+            for (const k of kept) { k.forEach(([kx, ky, kg], i) => (i && !kg ? ctx.lineTo(kx, ky) : ctx.moveTo(kx, ky))); }
+            ctx.stroke();
+        }
+        // TR-B: the program's believed path, beside the true one (orange, dash-dot: not by its colour alone, A11Y_DESIGN W5,
+        // review trb r1 S1; the wheels are dashed and dotted; a new piece where simtrail.believed() broke it)
+        if (believed.length > 1) {
+            ctx.strokeStyle = 'rgba(214,110,20,0.85)';
+            ctx.lineWidth = Math.max(1.5, 2 / view.k / dpr);
+            ctx.setLineDash(BEL_DASH.map((d) => d / view.k / dpr));
+            ctx.beginPath();
+            believed.forEach(([bx, by, cut], i) => (i && !cut ? ctx.lineTo(bx, by) : ctx.moveTo(bx, by)));
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        // review trb r2 B1: the true path a program gave itself (truth=: G11.3.1's model, which the simulated robot does not
+        // follow), green and long-dashed, a new piece where the believed path broke or a point came without one
+        if (believed.some((b) => b[7])) {
+            ctx.strokeStyle = 'rgba(30,150,70,0.85)';
+            ctx.lineWidth = Math.max(1.5, 2 / view.k / dpr);
+            ctx.setLineDash(OWN_DASH.map((d) => d / view.k / dpr));
+            ctx.beginPath();
+            let up = true;
+            for (const [, , cut, tx, ty, , , own] of believed) {
+                if (!own) { up = true; continue; }
+                if (up || cut) { ctx.moveTo(tx, ty); } else { ctx.lineTo(tx, ty); }
+                up = false;
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
         }
         if (snap) { beams(snap); robot(snap.pose, snap); }
         hazards3d(true);
         if (overs.length) { ctx.globalAlpha = 0.45; layer(true); ctx.globalAlpha = 1; }
         namesDraw();
         toolsDraw();
+        // jrjunior-1211c: the Junior page's own marks (media/junior/measure.js), over the panel's tools
+        if (jrOverlay && jrOn()) { ctx.save(); try { jrOverlay(ctx, view.k * dpr, dpr); } catch (e) { /* the page's fault is its own */ } ctx.restore(); }
     }
 
     /* ---- the 3D elements, seen from above ------------------------------------------------------------------ */
@@ -3039,6 +3156,8 @@
             return;
         }
         if (tools.pick) { pickPoint(x, y); return; }
+        // jrjunior-1211c: the Junior page takes a press on a ruler end, or the square of its token or flag
+        if (jrFloor && jrOn()) { let took = false; try { took = jrFloor.down(x, y, 1 / view.k) === true; } catch (err) { took = false; } if (took) { drag = { mode: 'jr' }; return; } }
         if (snap && !pending.size) {
             const p = snap.pose, h = p.heading * Math.PI / 180;
             const lx = (x - p.x) * Math.cos(h) + (y - p.y) * Math.sin(h);
@@ -3081,6 +3200,7 @@
             }
         }
         if (!drag) { return; }
+        if (drag.mode === 'jr') { if (jrFloor) { try { jrFloor.move(x, y); } catch (err) { /* the page's */ } } return; }
         if (drag.mode === 'pan') {
             view.cx = drag.cx - (e.offsetX - drag.x) / view.k;
             view.cy = drag.cy + (e.offsetY - drag.y) / view.k;
@@ -3104,6 +3224,7 @@
         }
     });
     canvas.addEventListener('pointerup', (e) => {
+        if (drag && drag.mode === 'jr') { drag = undefined; if (jrFloor && jrFloor.up) { try { jrFloor.up(wx(e.offsetX), wy(e.offsetY)); } catch (err) { /* the page's */ } } return; }
         const dragT = drag && drag.mode === 'tile' && draft.tiles[drag.i];
         const dragHit = dragT && (dragT.col !== drag.from.col || dragT.row !== drag.from.row) && tileHit(drag.i);
         if (dragHit) {
@@ -3207,7 +3328,10 @@
     /* ---- the trail and measuring tools (docs/curriculum/README.md §9 TRAIL; docs/SIMULATOR.md "The tools pane") ----
      * The route that needs no mouse: every tool here works from the keyboard and states its values as text. What is said
      * goes to #trSay (role=status), outside the pane, so an arrow key's move is announced with the pane shut. */
-    const tools = { selected: false, typed: false, pen: true, penNow: true, gap: false, reading: undefined, text: '', print: false, target: undefined,
+    const tools = { selected: false, typed: false, pen: true, penNow: true, gap: false, reading: undefined, final: false, text: '', print: false, target: undefined,
+        keep: false,        // TR-1s (lane jrelegance-1211c; G7.4.3): "Keep earlier trails" - each trail kept, faint, when the robot is put down
+        endMarks: false,    // TR-1s (lane jrelegance-1211c; G8.2.1): "Mark each run's end" - a marker where each Run ended
+        wheels: false,      // TRAILFRAC F3 (lane jrelegance-1211c): "Wheels too" - the pen draws the wheels' contact points as well
         grid: 0,            // the grid overlay's spacing in mm, 0 off
         gridSquares: false, // jr-ide5: the Junior page's grid (juniorApi.grid(mm, true)): its lines put the start mid-square
         ruler: undefined,   // [a, b], each [x, y]
@@ -3233,6 +3357,12 @@
     const clickPx = (e) => (e.pointerType === 'touch' ? TAP_PX : CLICK_PX);
     /** enough for a class's stops; a list a screen reader can still walk */
     const MAX_MARKS = 50;
+    /** G7.4.3's batch is 10 runs */
+    const MAX_KEPT = 10;
+    /** TR-B: the believed path's dash-dot (CSS px; the wheels' dashes are [8, 5] and [2, 4]) */
+    const BEL_DASH = [10, 3, 2, 3];
+    /** review trb r2 B1: the program's own true path's long dashes */
+    const OWN_DASH = [16, 6];
     const toolsOpen = () => document.body.classList.contains('tools');
     /** a heading as the panel states it: above -180, up to 180 */
     function wrap180(d) { const a = ((d % 360) + 360) % 360; return a > 180 ? a - 360 : a; }
@@ -3337,6 +3467,7 @@
         // a pen that went down starts a new piece of the trail: nothing joins it to where the pen came up
         if (m.reading.pen && !tools.penNow) { tools.gap = true; }
         tools.penNow = m.reading.pen; tools.reading = m.reading; tools.text = m.text;
+        tools.final = !!m.final;   // a program's last reading (TR-1s, review trb r2 S1): the one a run's end marker may use
         const b = $('#trPen');
         if (b) { b.setAttribute('aria-pressed', String(tools.penNow)); b.textContent = tools.penNow ? 'Pen is down' : 'Pen is up'; }
         setText($('#trErr'), m.text);
@@ -3356,18 +3487,103 @@
         toWorker({ type: 'trail', op: 'target', target: tools.target });
         say(`Target x ${fmt(x, 0)} mm, y ${fmt(y, 0)} mm${v[2] ? `, heading ${fmt(heading, 0)}°` : ''}.`);
     }
-    /** the path as text (A11Y_DESIGN §5 W2): x_mm,y_mm, a blank line where the pen came up */
+    /** the path as text (A11Y_DESIGN §5 W2): x_mm,y_mm, a blank line where the pen came up; with "Wheels too" on, each
+     *  sample's left and right wheel points after the middle's (TRAILFRAC F3) */
     function trailCsv() {
-        return 'x_mm,y_mm\n' + trail.map(([x, y, gap]) => `${gap ? '\n' : ''}${x.toFixed(1)},${y.toFixed(1)}`).join('\n') + '\n';
+        const f = (v) => v.toFixed(1);
+        return (tools.wheels ? 'x_mm,y_mm,left_x_mm,left_y_mm,right_x_mm,right_y_mm\n' : 'x_mm,y_mm\n')
+            + trail.map(([x, y, gap, lx, ly, rx, ry]) => `${gap ? '\n' : ''}${f(x)},${f(y)}${tools.wheels ? `,${f(lx)},${f(ly)},${f(rx)},${f(ry)}` : ''}`).join('\n') + '\n';
+    }
+    /** TR-B (lane jrelegance-1211c; G11.1.1, G11.3.1): the worker's `believed` - a point the program believes the robot at,
+     *  with the true pose at that moment; drawn as the second trail, the gap in the line under the errors */
+    function onBelieved(m) {
+        if (!Number.isFinite(m.x) || !Number.isFinite(m.y) || !m.truth || !Number.isFinite(m.truth.x) || !Number.isFinite(m.truth.y)) { return; }
+        const deg = (v) => (Number.isFinite(v) ? v : undefined);
+        believed.push([m.x, m.y, !!m.gap, m.truth.x, m.truth.y, deg(m.heading), deg(m.truth.heading), !!m.own]);
+        if (believed.length > 4000) { believed.shift(); }
+        belText();
+        draw();
+    }
+    /** the believed path's line (text, not live: Copy says it): how many points, and the last one's gap to the true pose */
+    function belText() {
+        const e = $('#trBel');
+        if (!e) { return; }
+        const last = believed[believed.length - 1];
+        // the truth named as it came: the program's own (truth=), or the simulated robot at the call (review trb r1 B1)
+        setText(e, last ? `Believed path (orange, dash-dot): ${believed.length} point${believed.length === 1 ? '' : 's'}, the last ${fmt(Math.hypot(last[0] - last[3], last[1] - last[4]), 0)} mm from ${last[7] ? 'the true point the program gave' : 'where the robot really was'}.`
+            + (believed.some((b) => b[7]) ? ' The true path the program gave: green, long dashes.' : '')
+            : 'No believed path: a program draws one with simtrail.believed(x, y).');
+    }
+    /** the believed path as text: believed and true x, y and heading (empty where none), where the truth came from (the
+     *  program's truth=, or the simulated robot), a blank line where the path broke */
+    function believedCsv() {
+        const f = (v) => (v === undefined ? '' : v.toFixed(1));
+        return 'believed_x_mm,believed_y_mm,believed_heading_deg,true_x_mm,true_y_mm,true_heading_deg,true_from\n'
+            + believed.map(([x, y, gap, tx, ty, h, th, own]) => `${gap ? '\n' : ''}${f(x)},${f(y)},${f(h)},${f(tx)},${f(ty)},${f(th)},${own ? 'program' : 'robot'}`).join('\n') + '\n';
+    }
+    /** TR-1s (G7.4.3): the trail as it stands goes to the kept ones when the robot is put down (Back to start, a drag, the
+     *  fields), with "Keep earlier trails" on and a trail of two samples or more */
+    function keepTrail() {
+        if (!tools.keep || trail.length < 2) { return; }
+        kept.push(trail.map(([x, y, gap]) => [x, y, gap]));
+        if (kept.length > MAX_KEPT) { kept.shift(); }
+        keptText();
+    }
+    /** the kept trails' line: how many, and the widest gap between two of their ends (the fan at the far end) */
+    function keptText() {
+        const e = $('#trKeepOut');
+        if (!e) { return; }
+        if (!tools.keep) { setText(e, ''); return; }
+        const ends = kept.map((k) => k[k.length - 1]);
+        let w = 0;
+        ends.forEach((a, i) => ends.slice(i + 1).forEach((b) => { w = Math.max(w, Math.hypot(a[0] - b[0], a[1] - b[1])); }));
+        setText(e, !kept.length ? 'No earlier trail kept yet: put the robot back to keep this one.'
+            : kept.length === 1 ? 'Earlier trails (faint): 1 kept.'
+                : `Earlier trails (faint): ${kept.length} kept, their ends at most ${fmt(w, 0)} mm apart.`);
+    }
+    function setKeep(on) {
+        tools.keep = !!on;
+        if (!tools.keep) { kept.length = 0; }
+        keptText();
+        say(tools.keep ? `Earlier trails are kept when the robot is put back, up to ${MAX_KEPT}.` : 'Earlier trails cleared and no longer kept.');
+        draw();
+    }
+    /** TRAILFRAC F3: the "Wheels too" switch, said on change */
+    function setWheels(on) {
+        tools.wheels = !!on;
+        say(tools.wheels ? 'Wheels too: the pen draws the left wheel (dashed) and the right wheel (dotted) as well.' : 'Wheels off: the pen draws the middle of the axle only.');
+        draw();
     }
     /** a Run's end: the line said, and printed when asked for (off by default: a program's output stays the board's) */
     function trailRunEnd(id) {
         const pl = practiceSaid;
         practiceSaid = null;
-        if (!tools.text) { return; }
+        const em = endMark();
+        if (!tools.text) { if (em) { say(em); } return; }
         // the Run's practice line with it (lane cc8): written at once, the readout alone would drop that line, queued
+        // (the end marker's words last; the one line below stays as cc8's rows find it)
+        if (em) { say([tools.text, pl, em].filter(Boolean).join(' ')); } else
         say(pl ? `${tools.text} ${pl}` : tools.text);
         if (tools.print) { vscode.postMessage({ type: 'out', id, text: `${tools.text}\n` }); }
+    }
+    /** TR-1s (G8.2.1, CHK_DESIGN §12 "a drawn end marker"): with "Mark each run's end" on, a numbered marker where the
+     *  robot really was when the Run ended (the worker's reading, sent before its done); its words join the run-end line,
+     *  one say, so a second say does not overwrite the readout. Off by default: markers stay the user's */
+    function endMark() {
+        // only the reading the worker sent just before this Run's done, and once: a Run answered on an error path (the
+        // worker's catch, a stopped worker) has none, and its end is not marked where the last Run or this one began
+        const e = tools.endMarks && tools.final && tools.reading && tools.reading.end;
+        tools.final = false;
+        if (!e || !Number.isFinite(e.x) || !Number.isFinite(e.y)) { return ''; }
+        if (tools.marks.length >= MAX_MARKS) { return `Run's end not marked: there are ${MAX_MARKS} markers.`; }
+        tools.marks.push([e.x, e.y]);
+        marksShow();
+        draw();
+        return `Run's end: marker ${tools.marks.length} at x ${fmt(e.x, 0)} mm, y ${fmt(e.y, 0)} mm.`;
+    }
+    function setEndMarks(on) {
+        tools.endMarks = !!on;
+        say(tools.endMarks ? "Each run's end gets a marker." : "Runs' ends are not marked.");
     }
     /** a worker started again (no shared memory, Stop) has the panel's settings back; none changed, nothing is sent */
     function trailResync() {
@@ -3738,7 +3954,12 @@
             el('h2', {}, 'Pen and errors'),
             el('div', { class: 'actions' },
                 el('button', { class: 'btn', type: 'button', id: 'trPen', 'aria-pressed': 'true', title: 'Put the pen at the middle of the axle up or down: a program can too (simtrail.pen_up(), simtrail.pen_down())', onclick: togglePen }, 'Pen is down'),
-                el('button', { class: 'btn', type: 'button', id: 'trCsv', title: 'Copy the path drawn as x_mm,y_mm lines', onclick: () => { vscode.postMessage({ type: 'copy', text: trailCsv(), what: 'the path as CSV' }); say(`${trail.length} points copied.`); } }, 'Copy path as CSV')),
+                el('button', { class: 'btn', type: 'button', id: 'trCsv', title: 'Copy the path drawn as x_mm,y_mm lines (with Wheels too on, each wheel\'s x and y after them)', onclick: () => { vscode.postMessage({ type: 'copy', text: trailCsv(), what: 'the path as CSV' }); say(`${trail.length} points copied.`); } }, 'Copy path as CSV')),
+            el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'trBelCsv', title: 'Copy the path the program believed (simtrail.believed) as CSV: believed and true x, y and heading, and where the truth came from', onclick: () => { vscode.postMessage({ type: 'copy', text: believedCsv(), what: 'the believed path as CSV' }); say(`${believed.length} believed points copied.`); } }, 'Copy believed path as CSV')),
+            el('p', { class: 'sub', id: 'trBel' }, 'No believed path: a program draws one with simtrail.believed(x, y).'),
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trKeep', 'aria-describedby': 'trKeepOut', onchange: (e) => setKeep(e.target.checked) }), 'Keep earlier trails (faint, up to 10: each kept when the robot is put back)'),
+            el('p', { class: 'sub', id: 'trKeepOut' }),
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trWheels', onchange: (e) => setWheels(e.target.checked) }), 'Wheels too (the left wheel dashed, the right dotted)'),
             el('div', { class: 'grid' }, ...['trTx:Target x:mm', 'trTy:Target y:mm', 'trTh:Target heading:°'].map((t) => t.split(':')).flatMap(([id, label, unit]) => [el('label', { for: id }, label), el('div', {}, el('input', { type: 'number', id, step: 'any', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); setTarget(); } } }), ` ${unit}`)])),
             el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'trTarget', title: 'The end-point and heading errors measure from this target: all empty, from the run\'s start', onclick: setTarget }, 'Set target')),
             el('p', { class: 'sub', id: 'trErr' }, 'Run a program: the errors show here.'),
@@ -3773,6 +3994,8 @@
                     el('button', { class: 'btn', type: 'button', id: 'trMGo', title: 'Drop a marker at the typed x and y (Enter in a field does the same)', onclick: () => dropTyped() }, 'Drop here'),
                     el('button', { class: 'btn', type: 'button', id: 'trMPick', title: 'Each click on the floor drops a marker (Escape stops)', onclick: () => startPick('marks') }, 'Pick on floor'),
                     el('button', { class: 'btn', type: 'button', id: 'trMClear', onclick: clearMarks }, 'Clear')),
+                el('label', { class: 'inline', title: 'Each Run drops a marker where the robot ended (up to 50 markers): run again to see how far the ends spread' },
+                    el('input', { type: 'checkbox', id: 'trEndMark', onchange: (e) => setEndMarks(e.target.checked) }), "Mark each run's end"),
                 el('ol', { id: 'trMarks', style: 'margin:0;padding-left:1.6em' })),
         );
     }
@@ -6328,7 +6551,7 @@
                     el('div', { class: 'note card', id: 'note', hidden: '' }),
                     el('div', { class: 'cue card run-only', id: 'trCue', hidden: '' }, 'Robot selected: the arrow keys move it. Escape lets go', el('span', { class: 'only2d' }, ', or click the floor'), '.'),
                     card.region(),
-                    el('div', { class: 'campv card', id: 'camPv', hidden: '' }, el('canvas', { id: 'camPvC', role: 'img', width: '320', height: '240', 'aria-label': 'The first camera\'s newest frame' }), el('div', { class: 'camst', id: 'camSt' })),
+                    el('div', { class: 'campv card', id: 'camPv', hidden: '' }, el('canvas', { id: 'camPvC', role: 'img', width: '320', height: '240', 'aria-label': 'The first camera\'s newest frame' }), el('div', { class: 'camx', id: 'camX', hidden: '', 'aria-hidden': 'true' }), el('div', { class: 'camhsv', id: 'camHsv' }), el('div', { class: 'hsvpad', id: 'camHsvPad', role: 'group', 'aria-label': 'Move the crosshair' }), el('div', { class: 'camst', id: 'camSt' })),
                     el('div', { class: 'loading', id: 'loading' }, 'Starting the simulated board (Python)…'),
                 ),
                 el('aside', {},

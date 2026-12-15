@@ -68,6 +68,11 @@ body.junior.jr-show-reading .jr-stage .hud > #sensCard { display: block; }
 /* the note: a refusal in place (JD-15) */
 .jr-note { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 8; display: flex; gap: 12px; align-items: center; background: var(--bg); border: 2px solid var(--border-strong); border-radius: 14px; padding: 10px 16px; font-size: 20px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); }
 .jr-note { z-index: 1200; }
+/* jrjunior-1211c (review r2 B2): the note never takes a tap meant for a control under it; its own buttons still do */
+/* ...only while its controls are out (review r3 S2: elsewhere a tap on the note stays the note's), and then over the
+   program's side, never over the floor the pair taps (r3 S3) */
+body.jr-measure-open .jr-note { pointer-events: none; bottom: auto; top: 64px; left: 16px; transform: none; max-width: min(34vw, 440px); }
+body.jr-measure-open .jr-note button, body.jr-measure-open .jr-note a { pointer-events: auto; }
 .jr-note-pic > svg { width: 40px; height: 40px; }
 /* jr-ide3 (review jr-ide3 r2 S1): the note's live region, #jrNoteLive: read by a screen reader, never drawn, never hidden */
 .jr-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -260,3 +265,25 @@ g.jr-cue-pulse { outline: none; filter: drop-shadow(0 0 6px #f3a712); }
 /* jr-code7 (JR6's face): the face beside Check, the size of a control's picture */
 .jr-check-face { display: inline-block; width: 48px; height: 48px; }
 .jr-check-face svg { width: 100%; height: 100%; }
+
+/* jrjunior-1211c (TR-J, CHK-J; media/junior/measure.js): the measure and check controls beside the robot's tools. The
+   row wraps rather than scrolls (JD-3: never a scroll a child must find); the ruler's length in big digits; the written
+   reading's pad keys at least 56 px, as many to a row as fit; each colour a swatch with its word written under it */
+.jr-robot-tools { flex-wrap: wrap; }
+.jr-measure { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jr-ruler-read { min-width: 4ch; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.jr-facing { display: flex; gap: 6px; }
+.jr-facing [aria-checked="true"], .jr-measure [aria-pressed="true"] { border-color: #1f6fd1; border-width: 4px; background: var(--surface2); }
+.jr-readbox { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+.jr-readbox[hidden] { display: none; }
+.jr-measure-slot.jr-entry-open > .jr-measure { display: none; }
+.jr-read-how { margin: 0; font-size: 18px; }
+.jr-read-digits { display: inline-block; min-width: 3ch; min-height: 40px; font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.jr-read-pad { display: flex; flex-wrap: wrap; gap: 6px; max-width: 480px; }
+.jr-read-pad .jr-key { width: 56px; height: 56px; font-size: 24px; font-weight: 700; }
+.jr-read-colours { display: flex; flex-wrap: wrap; gap: 8px; }
+.jr-swatch { min-width: 72px; min-height: 56px; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; }
+.jr-swatch-chip { width: 36px; height: 24px; border: 2px solid var(--border-strong); border-radius: 6px; }
+.jr-swatch-word { font-size: 15px; font-weight: 700; }
+.jr-tally { margin: 0; padding-left: 18px; }
+.jr-tally li[data-ok="false"] { color: var(--fg); }

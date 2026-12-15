@@ -145,7 +145,14 @@ also said through a live region, so a screen reader announces it (the panel's ro
   deliberate, and do what they always did: a new RCJ game, or the end of the WRO run.
 - **The pen** sits at the middle of the axle and draws the trail. **Pen is down / up** lifts and lowers it, for every run
   after, and a run's own `simtrail.pen_up()` lasts for that run. **Copy path as CSV** copies what was drawn as
-  `x_mm,y_mm` lines, a blank line where the pen came up.
+  `x_mm,y_mm` lines, a blank line where the pen came up. **Wheels too** (off by default) draws where each wheel
+  touches the floor as well, half the axle track either side of the middle: the left wheel dashed, the right dotted, so
+  a spin on the spot draws two circles. With it on, the CSV has `x_mm,y_mm,left_x_mm,left_y_mm,right_x_mm,right_y_mm`.
+  The track is the panel's robot's (a level that draws its robot's track per run draws the base robot's here).
+  **Keep earlier trails** (off by default) keeps the trail, faint, each time the robot is put back (Back to start, a
+  drag, the fields), up to 10: run, put it back, run again, and the runs fan out on the floor (G7.4.3). The line under
+  it says how many are kept and how far apart their ends are at most. Unticking it, a new course, a new robot or a
+  restarted simulator (Stop where the worker is started again) clears them.
 - **The errors** show after each run as one line, said by a screen reader too, and with **Print these to the output
   when a run ends** ticked they go to the output as well (off by default, so a program's output stays what the board
   would print). They read the simulator's true pose:
@@ -185,6 +192,8 @@ also said through a live region, so a screen reader announces it (the panel's ro
   the robot is selected) marks the middle of the axle, **Drop here** a typed x and y, **Pick on floor** a click each.
   The list states where each one is, how far from the one before and from the robot, with a Remove button for each;
   **Clear** takes them all. They stay across runs, go with the course, and nothing on the course senses them (up to 50).
+  With **Mark each run's end** ticked (off at first), each Run drops one where the robot really was when its program
+  ended (the run-end line's End), and that line says its number and place (a Python error or a Stop is still marked where the robot was; a Run the simulator itself failed, or whose worker stopped, marks nothing): run again and again to see how far the ends spread (G8.2.1).
 
 **Say the robot's position** (the command *EVN: Say the robot's position*, Ctrl+Alt+P or on a Mac Cmd+Alt+P while the
 Simulator panel is active) says the robot's pose through the same live region, in either view: `Robot at x 612 mm, y
@@ -203,11 +212,28 @@ import simtrail
 
 simtrail.pen_up()                 # and pen_down(): a new stroke starts where the pen goes down
 simtrail.target(600, 450, 90)     # x and y in mm together, heading in degrees (optional); target() goes back to the run's start
+simtrail.believed(512, 300)       # where the program thinks the robot is: drawn as a second trail; believed() breaks it
+simtrail.believed(512, 300, truth=(520, 296))   # the same, beside a true point the program knows itself (a model's)
 print(simtrail.end_error())       # mm
 print(simtrail.closing_error())   # mm, the last stroke's ends; closing_error(2) adds 2 mm for each degree between them
 print(simtrail.heading_error())   # degrees, + to the left
 print(simtrail.report())          # the panel's line
 ```
+
+`believed(x, y)` (a heading too if wanted) draws what the program believes, an odometry or a twin's estimate, as an
+orange dash-dot trail beside the true one (G11's believed path that wanders off the true one). It draws only: it reads
+nothing back, so it works in every run, and does nothing where there is no panel (a challenge run, a verification). Each
+point is paired with where the robot truly was: the simulated robot at the moment of the call, or, with
+`truth=(x, y)` (or `(x, y, heading)`), a true point the program gives itself - for a program whose "robot" is a model of
+its own that the simulated one does not follow (G11.3's pure-Python run); those true points are drawn too, as their own
+path, green with long dashes, so the believed path is seen leaving them. The pairing is at the call: a program that
+calls `believed()` after the robot has stopped pairs every point with where it stopped. A point within 3 mm of the last
+is not drawn; `believed()` with no arguments, a point whose x, y or heading is nan or inf (an estimate that ran away:
+the point is dropped and the program goes on), and each new Run start a new piece. Under the errors the Tools pane says how many points there are and how far the
+last one was from its true point (and which kind of truth it was), and **Copy believed path as CSV** copies
+`believed_x_mm,believed_y_mm,believed_heading_deg,true_x_mm,true_y_mm,true_heading_deg,true_from` (a heading empty where
+none was given, `true_from` `robot` or `program`). Its other arguments follow `target()`'s rule. Putting the robot down,
+a new course or a new robot clears it, as it clears the trail.
 
 `closing_error(2)` is G5's closing error while the pen stays down for the whole run, as the last stroke is then the run.
 After a `pen_up()` they part: G5 measures from the run's start to its end, and `closing_error()` stays with the stroke
@@ -905,6 +931,12 @@ and *Wall board*.
    run's start, so you can run your program from there with Ctrl+F5 and see what went wrong. A level with a pass rule
    adds one line, which a screen reader also reads out: *PASS level 1: score 92.1, at the goal 5 of 5*, *FAIL ...*, or
    *NOT YET ...: this level needs 5 runs* when the rule holds on fewer runs than the level needs.
+   On a level whose runs end at a goal box (Obstacle course, Maze runner, EVN Open), a run that missed the goal has a
+   line under it: *Stopped 62 % of the way to the goal (the shortest clear way).* It is how much nearer the goal the
+   robot ended than it started, measured along the shortest way a robot of its width could drive round the walls and
+   obstacles; at most 99 % on a miss, and 0 % when it ended further away. It is worked out after the run, from where
+   the run started and ended: it is not part of the score, is not saved in a submission and no program can read it.
+   The teacher's report shows the same line under each re-run and re-test run, from that run's own end.
    **Read aloud** on the card reads it with a voice built into your computer (never a voice on a server): the title,
    the line, each run as *Run: 2; Start: ...; Result: goal; ...*, then the summary, without the buttons, outlining each
    part as it is said. Press it again, or Escape, to stop; Close, a new run and hiding the panel stop it too. On a
@@ -1652,9 +1684,12 @@ panel and the simulation; capturing a frame's scene and handing it to the panel 
 where a tick costs about 4.3 µs; none without a camera). A pixel of the picture is where the pinhole above puts it: a floor marker lands within
 0.3 px, a line's centre within 0.1 px; a line's edge is about 2.6 px wide (10-90 %) 150 mm away and 1.7 px a metre away.
 
-Not yet: lens distortion, noise, exposure and white balance, motion blur and the rolling shutter's skew (all to come);
+Not yet: lens distortion, noise, motion blur and the rolling shutter's skew (all to come);
 raw frames (`frame.raw`); cameras in the browser IDE (a web page cannot open a port: a relay you run will carry them);
-a camera draws whether or not anything reads it. A camera whose WebGL context the browser loses (a GPU reset) publishes
+a camera draws whether or not anything reads it. Exposure and white balance vary only on a challenge level that declares
+them (CAMFX-1: `dist.camera` on a `link: true` level whose fixed robot has a camera, `src/sim/course/load.ts`): drawn
+per run at knots `knotS` s apart and linear between them (`src/sim/engine/dist.ts`), applied by `camWorker.ts`; a free
+run's frames have none. A camera whose WebGL context the browser loses (a GPU reset) publishes
 no frame from it, says so in the panel, and starts again on a new context.
 
 ## Lidar (LD06) on the PC side
@@ -2114,6 +2149,11 @@ ramps and the profiled moves, a mirrored motor's sign. What it leaves out:
 - the sensors read a perfect floor through their calibration (no room light, no shadows, no mains flicker), with
   0.8 % noise, one draw shared by a colour sample's four channels: an assumption, not a measurement, so a dark reading
   may hold its hue better here than on a real chip;
+- each **Run** starts every sensor's noise again from the same place (run 0 of seed 0), so pressing Run again draws no
+  new noise. Each sensor still samples on its own cycle while the robot stands, so what a program reads can depend on how
+  long the robot stood after **Back to start** before you pressed Run. O3.1's first program printed *seen 753 mm, gap
+  47 mm* when Run came 0.5 to 1.003 s, 3.7 s or 10 s after Back to start. It printed *seen 688 mm, gap 112 mm* when
+  Run came 1.01 to 2 s after. A run of **Run challenge** draws its own noise from the job's seed and the run's number;
 - the battery stays near 7.9 V.
 
 So a program that works in the simulator is the right program; its constants (speeds, gains) may still need a

@@ -1,0 +1,24 @@
+/* BCAM-1b: the frame viewer (src/sim/frameViewer.ts, frameview.js). VS Code's own theme colours: the editor's text on the
+ * editor's background, the buttons' own pair, the focus border. */
+body { margin: 0; padding: 12px 16px; color: var(--vscode-editor-foreground); background: var(--vscode-editor-background);
+    font-family: var(--vscode-font-family); font-size: var(--vscode-font-size, 13px); }
+main { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+h1 { font-size: 1.2em; font-weight: 600; margin: 0; }
+.muted { margin: 0; color: var(--vscode-descriptionForeground); }
+.err { margin: 0; color: var(--vscode-errorForeground); }
+.err[hidden] { display: none; }
+/* the picture: its own pixels drawn square when enlarged; never wider than the editor (the readout reads backing pixels) */
+.fvpic { position: relative; }
+.fvpic canvas { display: block; max-width: 100%; height: auto; image-rendering: pixelated; touch-action: none; }
+.fvpic canvas:focus-visible { outline: 2px solid var(--vscode-focusBorder, #0078d4); outline-offset: 2px; }
+/* the crosshair: a two-tone square over the pixel, readable on any picture */
+.camx { position: absolute; width: 11px; height: 11px; margin: -6px 0 0 -6px; pointer-events: none; box-sizing: border-box;
+    border: 1px solid #fff; outline: 1px solid #000; }
+.camx[hidden] { display: none; }
+.camhsv { font-variant-numeric: tabular-nums; min-height: 1.3em; }
+.hsvpad { display: flex; gap: 4px; }
+.btn { font: inherit; border: 1px solid var(--vscode-button-background); border-radius: 4px; padding: 0 8px; cursor: pointer;
+    color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+.btn:focus-visible { outline: 2px solid var(--vscode-focusBorder, #0078d4); outline-offset: 1px; }
+.hsvnudge { min-width: 24px; min-height: 24px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

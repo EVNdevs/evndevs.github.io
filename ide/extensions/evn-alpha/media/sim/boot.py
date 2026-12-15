@@ -775,7 +775,7 @@ _TRAIL_REFUSED = "simtrail: true values cannot be read in a scored or sealed run
 
 def _trail_module():
     m = types.ModuleType("simtrail")
-    m.__doc__ = "The simulator panel's pen and the end-point, closing and true heading errors. Simulator only."
+    m.__doc__ = "The simulator panel's pen, the program's believed path and the end-point, closing and true heading errors. Simulator only."
 
     class ReadRefused(RuntimeError):
         """A true value read in a scored or sealed run: the program stops here, and the run goes on as if it had ended."""
@@ -826,6 +826,28 @@ def _trail_module():
         if t:
             t.target(x, y, heading)
 
+    def believed(x=None, y=None, heading=None, truth=None):
+        """Where the program believes the robot is now: x and y in mm, a heading in degrees if wanted. The panel draws these
+        points as a second trail beside the true one, each with where the robot truly was: truth=(x, y) or (x, y, heading)
+        if the program knows it (a model of its own), else the simulated robot at the call. No arguments, or a point that is
+        nan or inf (an estimate run away): the believed path breaks here. Draws only: nothing read."""
+        # TR-B (lane jrelegance-1211c; G11.1.1, G11.3.1): the rule here, before the reader, as target()'s
+        if (y is None) != (x is None) or (heading is not None and x is None) or (truth is not None and x is None):
+            raise ValueError("simtrail.believed() takes x and y together, then a heading and truth if wanted; no arguments break the believed path")
+        # review trb r1 S2: a float's nan or inf passes here (a diverging estimate, G11.3: a break in the path below, not the
+        # program's end); an int no float holds does not
+        if not all(isinstance(v, (int, float)) and type(v) is not bool and (isinstance(v, float) or number(v)) for v in (x, y, heading) if v is not None):
+            raise ValueError("simtrail.believed() takes numbers a float holds: x and y in mm, a heading in degrees")
+        x, y, heading = [v if v is None else float(v) for v in (x, y, heading)]
+        if truth is not None and not (isinstance(truth, (tuple, list)) and len(truth) in (2, 3) and all(number(v) for v in truth)):
+            raise ValueError("simtrail.believed() takes truth=(x, y) or (x, y, heading): finite numbers, where the robot truly was")
+        if not all(_math.isfinite(v) for v in (x, y, heading) if v is not None):
+            x = y = heading = truth = None
+        tt = [float(v) for v in truth] + [None] * (3 - len(truth)) if truth is not None else [None] * 3
+        t = tools()
+        if t:
+            t.believed(x, y, heading, *tt)
+
     def end_error():
         """The gap in mm from the robot to the target (none set: to the run's start)."""
         return read("end")
@@ -842,7 +864,7 @@ def _trail_module():
         """The panel's line: the end pose and the three errors."""
         return read("report")
 
-    for f in (pen_down, pen_up, target, end_error, closing_error, heading_error, report):
+    for f in (pen_down, pen_up, target, believed, end_error, closing_error, heading_error, report):
         setattr(m, f.__name__, f)
     m.ReadRefused = ReadRefused
     return m

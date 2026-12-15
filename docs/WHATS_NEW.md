@@ -4,6 +4,17 @@ The main changes of each release, in a few lines. The [full changelog](../CHANGE
 the tools and the measurements behind each release. What is not tested yet is on
 [Known limitations and help us test](KNOWN_LIMITATIONS.md).
 
+## 0.2.81 (2026-12-15)
+
+- **The console comes back by itself after a reset**, and a board that is plugged in but not answering is named as that, not
+  as unplugged (not yet tried on a board). On a Mac, Run is now **Ctrl+Cmd+R**.
+- **Colours you can check.** Point at the simulator's camera picture, or open a saved JPEG or PNG in the frame viewer, and read
+  the pixel's R, G, B and H, S, V.
+- **See more of a run:** how far a missed run got towards the goal, each wheel's trail, earlier runs kept on the floor, and the
+  path your program believes it took ([Simulator](SIMULATOR.md)).
+- **Junior mode** has a ruler and markers, and checks a pair's guess or reading on the page. A Junior program uploaded to a real
+  robot stops by itself after 60 s.
+
 ## 0.2.80 (2026-12-07)
 
 - **An arm that turns, and a sensor that scans.** The Simulator's robots can have a turntable under the arm and a

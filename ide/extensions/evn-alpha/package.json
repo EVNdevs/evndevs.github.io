@@ -2,7 +2,7 @@
   "name": "evn-alpha-micropython",
   "displayName": "EVN ALPHA MicroPython",
   "description": "Early-access tooling for the EVN ALPHA robotics controller: flash the MicroPython firmware, run programs, open the REPL, autocomplete for the evn motor API, and a Blockly block editor that generates MicroPython.",
-  "version": "0.2.80",
+  "version": "0.2.81",
   "publisher": "evn-alpha",
   "license": "MIT",
   "preview": true,
@@ -35,6 +35,7 @@
   ],
   "activationEvents": [
     "onStartupFinished",
+    "onUri",
     "workspaceContains:**/evn_project.json",
     "onLanguage:python",
     "onCustomEditor:evn.blocksEditor",
@@ -46,6 +47,7 @@
     "onFileSystem:evn-projects",
     "onView:evn.console",
     "onCustomEditor:evn.dataLogViewer",
+    "onCustomEditor:evn.frameViewer",
     "onNotebook:jupyter-notebook"
   ],
   "browser": "./dist/web/extension.js",
@@ -736,6 +738,16 @@
         "category": "EVN"
       },
       {
+        "command": "evn.challenge.openClassFolder",
+        "title": "Open a class folder (the class view of hand-ins)",
+        "category": "EVN"
+      },
+      {
+        "command": "evn.challenge.openReply",
+        "title": "Open a teacher's reply",
+        "category": "EVN"
+      },
+      {
         "command": "evn.addOfflineLessons",
         "title": "Add offline lessons",
         "category": "EVN"
@@ -802,6 +814,11 @@
         "command": "evn.dataLogger.view",
         "title": "Open in data viewer",
         "category": "EVN"
+      },
+      {
+        "command": "evn.frameViewer.open",
+        "title": "Open in the frame viewer (H, S, V)",
+        "category": "EVN"
       }
     ],
     "menus": {
@@ -866,6 +883,11 @@
         {
           "command": "evn.dataLogger.view",
           "when": "resourceExtname == .csv",
+          "group": "navigation@9"
+        },
+        {
+          "command": "evn.frameViewer.open",
+          "when": "resourceExtname =~ /^\\.(jpe?g|png)$/i",
           "group": "navigation@9"
         },
         {
@@ -1131,6 +1153,10 @@
         {
           "command": "evn.dataLogger.view",
           "when": "resourceExtname == .csv"
+        },
+        {
+          "command": "evn.frameViewer.open",
+          "when": "resourceExtname =~ /^\\.(jpe?g|png)$/i"
         }
       ],
       "view/title": [
@@ -1769,7 +1795,7 @@
       {
         "command": "evn.runFile",
         "key": "ctrl+f5",
-        "mac": "cmd+f5",
+        "mac": "ctrl+cmd+r",
         "when": "resourceLangId == python && !inDebugMode"
       },
       {
@@ -1780,7 +1806,7 @@
       {
         "command": "evn.runBlocks",
         "key": "ctrl+f5",
-        "mac": "cmd+f5",
+        "mac": "ctrl+cmd+r",
         "when": "activeCustomEditorId == evn.blocksEditor"
       },
       {
@@ -1868,6 +1894,22 @@
         "selector": [
           {
             "filenamePattern": "*.csv"
+          }
+        ],
+        "priority": "option"
+      },
+      {
+        "viewType": "evn.frameViewer",
+        "displayName": "EVN ALPHA frame viewer (H, S, V)",
+        "selector": [
+          {
+            "filenamePattern": "*.jpg"
+          },
+          {
+            "filenamePattern": "*.jpeg"
+          },
+          {
+            "filenamePattern": "*.png"
           }
         ],
         "priority": "option"

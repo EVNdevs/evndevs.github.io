@@ -2910,10 +2910,20 @@
         use('wait');
         return 'wait(' + value(block, 'TIME', '0') + ')\n';
     };
+    /** A wait loop's body (`wait(10)` a pass), after WAIT_LOOP_TRAP when a caller sets it: only src/junior/junior.js
+     *  uploadPython does (the program Upload sends from a Junior file checks its time limit in every loop; owner,
+     *  2026-12-07, lane leftsim-1207p: "Upload path only", 60 s). Unset, every generation is byte for byte as before */
+    /* BUTTON_WAIT_END, when a caller sets it, follows a *wait for the button* once the press is let go: only uploadPython
+     * does, `time_limit.reset()` (the owner, 2026-12-07, review leftsim r1 S1: "Restart at each press" - the 60 s count
+     * starts again at each press). Unset, every generation is byte for byte as before */
+    function waitBody() {
+        const body = generator.INDENT + 'wait(10)\n';
+        return generator.WAIT_LOOP_TRAP ? generator.prefixLines(generator.WAIT_LOOP_TRAP, generator.INDENT) + body : body;
+    }
     generator.forBlock['evn_wait_until'] = function (block) {
         use('wait');
         const cond = generator.valueToCode(block, 'COND', Order.LOGICAL_NOT) || 'False';
-        return 'while not ' + cond + ':\n' + generator.INDENT + 'wait(10)\n';
+        return 'while not ' + cond + ':\n' + waitBody();
     };
     generator.forBlock['evn_wait_forever'] = function () {
         use('wait');
@@ -3042,9 +3052,9 @@
     generator.forBlock['evn_wait_for_button'] = function () {
         use('button'); use('set_stop_button'); use('wait');
         return WAIT_STOP_OFF + '\n' +
-            'while not button.pressed():\n' + generator.INDENT + 'wait(10)\n' +
-            'while button.pressed():\n' + generator.INDENT + 'wait(10)\n' +
-            WAIT_STOP_ON + '\n';
+            'while not button.pressed():\n' + waitBody() +
+            'while button.pressed():\n' + waitBody() +
+            (generator.BUTTON_WAIT_END || '') + WAIT_STOP_ON + '\n';
     };
     generator.forBlock['evn_battery_voltage'] = function () {
         use('battery');

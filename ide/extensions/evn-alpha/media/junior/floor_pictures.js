@@ -4,14 +4,19 @@
  * "The zoo's squares"); the zoo-trip course files carry them (`field.arena.pictures`: `{ picture, rect }`, a look only -
  * no sensor reads it, COURSE_FORMAT_DESIGN.md A2-N1); the simulator draws them (media/sim/sim.js on the 2D floor,
  * media/sim/render3d.js on the 3D floor's texture) and the printables pack's paper zoos draw the same drawings
- * (scripts/jr_printables_sheets.js), so paper and screen match.
+ * (scripts/jr_printables_sheets.js), so paper and screen match. Since OQ 7913 (a) (lane pics-1212) the delivery street's
+ * squares too: neighbourhood-delivery-1..3 v3 carry the post office, the houses, the bakery and the house with a cat, the
+ * printables' street glyphs (jr_printables_sheets.js DRAW), and G1.2's lesson pictures draw them from the course; since
+ * the follow-up (the owner 2026-12-12: "Paint the numbers") each house carries its number 1 to 8, as the lesson pictures
+ * and the paper mat do (STREET, DIGITS, NUMBERED below).
  *
  * Placeholders: every drawing here waits on the designer's set (OQ 1341 (c)); swapping one is its entry in PICTURES.
  *
  * Each picture is a list of primitives in a 100 x 100 box, y down (SVG's), drawn inside its square at FILL of the
  * square's side: { c: [cx, cy, r] } a circle, { e: [cx, cy, rx, ry] } an ellipse, { r: [x, y, w, h] } a rectangle,
  * { p: 'M...' } an SVG path; each with `f` (fill, absent: none) and `s` (stroke width, absent: 2; 0: none), the stroke
- * INK unless `k` names another. No colour here but INK (every outline's, as on paper, and a few fills: the penguin, eyes, a nose) is within 48 (RGB distance) of a Junior colour (red, blue, green, yellow:
+ * INK unless `k` names another; `num` marks a house number's stroke (drawn like any path; a lesson picture that leaves the
+ * numbers off skips it). No colour here but INK (every outline's, as on paper, and a few fills: the penguin, eyes, a nose) is within 48 (RGB distance) of a Junior colour (red, blue, green, yellow:
  * wristband.js and the block pictures) or of a simulator floor paint (course.ts AREA_INK: the hedges' green, the yellow,
  * blue, red, black and the dust's grey), so a floor picture is never read as a colour cue (test_jr_printables.js P-floorpic).
  *
@@ -30,7 +35,7 @@
     const FILL = 0.8;
     const BROWN = '#8d5a2b', TRUNK = '#7a4a22', LEAF = '#1b5e20', LEAF2 = '#558b2f', GREY = '#8c8c8c', STONE = '#d5d8db',
         WATER = '#8fd0ee', WAVE = '#2a6f97', PINK = '#f48fb1', ORANGE = '#f08a24', PURPLE = '#9575cd', WOOD = '#c8955a',
-        CREAM = '#fff3d6', SAND = '#e0c49a', SLATE = '#78909c', PALE = '#ffe7a3';
+        CREAM = '#fff3d6', SAND = '#e0c49a', SLATE = '#78909c', PALE = '#ffe7a3', ROOF = '#c4553a', LOAF = '#d9a35b', CAT = '#8a8f94';
 
     /** lane jrleft2-1204p (grade-g1g2-1204p's Left; G01.md G1.1 "a star printed in the middle, a yellow smiley ring 60 mm
      *  across round the star"): the visitor mat's star piece as the printables draw it (scripts/jr_printables_maps.js
@@ -105,9 +110,51 @@
             { c: [44, 24, 2.5], f: '#ffffff', s: 0 }, { c: [56, 24, 2.5], f: '#ffffff', s: 0 }],
         // jrleft2-1204p: the visitor mat's star in its smiley ring (robot-says-hello-3 v3's two mats), not a zoo square's
         'star-ring': starRing(),
+        // OQ 7913 (a) (lane pics-1212): the post office's envelope (the printables' glyph, r = 0.3 of the side), white on the
+        // course's blue start box (STREET below has the houses)
+        'post-office': [{ r: [20, 29, 60, 42], f: '#ffffff' }, { p: 'M20 29L50 52L80 29' }],
     };
+
+    /** OQ 7913 (a) (the owner 2026-12-12: "Paint them on the course"; lane pics-1212): the delivery street's squares
+     *  (neighbourhood-delivery-1..3 v3; G01.md G1.2: the post office, houses 1 to 8, the bakery at 5, a cat at house 7's
+     *  window), each the printables' glyph (scripts/jr_printables_sheets.js DRAW post / house / bakery / cat) at its r =
+     *  0.3 of the square's side (37.5 units here), centred; the houses and the bakery 6 units lower (as the kit's house()
+     *  drew them), so the box's top-left corner stays clear for the house's number. The house's door is the lesson
+     *  pictures' (the kit's house()). The post office's envelope sits on the course's blue start box (painted first;
+     *  12.5-87.5 units), whose blue shows round it, as the paper's blue card does. A house is drawn only numbered (NUMBERED) */
+    const STREET = {
+        house: [{ p: 'M22 52L50 24L78 52Z', f: ROOF }, { r: [27.5, 52, 45, 34], f: '#ffffff' }, { r: [44, 69, 12, 17], f: BROWN }],
+        bakery: [{ p: 'M20 67Q50 22 80 67Z', f: LOAF }, { p: 'M39 52L44 65M56 50L61 65', s: 1.5 }],
+        'house-with-cat': [{ p: 'M22 52L50 24L78 52Z', f: ROOF }, { r: [27.5, 52, 45, 34], f: '#ffffff' }, { r: [36, 54, 28, 24], f: PALE },
+            { p: 'M43 64L44 55L49 60ZM57 64L56 55L51 60Z', f: CAT, s: 1.5 }, { c: [50, 67, 7.5], f: CAT, s: 1.5 },
+            { c: [47.3, 66, 1], f: INK, s: 0 }, { c: [52.7, 66, 1], f: INK, s: 0 }],
+    };
+    /** the OQ 7913 follow-up (the owner 2026-12-12: "Paint the numbers"; lane pics-1212): each house's number in its box's
+     *  top-left corner, where the lesson pictures (the kit's street_houses: x 0.1, baseline 0.3, 0.24 of the square in
+     *  bold) and the paper mat (jr_printables_sheets.js) print it: one INK stroke NUMBER_W wide (no text primitive here, so
+     *  the screen and the kit draw the same lines with no font), each digit 11.25 x 18 units (about 0.17 of the square
+     *  tall: 50 mm on a 300 mm square) in x 3-14.25, y 5.5-23.5, clear of the roof and the loaf */
+    const NUMBER_W = 4;
+    const DIGITS = {
+        1: 'M5.81 9.44L9.75 5.5L9.75 23.5',
+        2: 'M4.35 10A4.27 4.27 0 1 1 12.12 12.45L4.12 23.5L13.35 23.5',
+        3: 'M4.96 8.06A4.05 4.05 0 1 1 8.62 13.82L7.05 13.82M8.62 13.82A4.84 4.84 0 1 1 4.24 20.71',
+        4: 'M10.88 23.5L10.88 5.5L3.9 17.88L13.69 17.88',
+        5: 'M12.9 5.5L5.48 5.5L4.8 13.38A5.74 5.74 0 1 1 3.54 20.63',
+        6: 'M12.45 6.62Q4.35 5.95 3.45 18.1A5.18 5.18 0 0 0 13.8 18.1A5.18 5.18 0 0 0 3.45 18.1',
+        7: 'M3.9 5.5L13.35 5.5L7.05 23.5',
+        8: 'M8.62 14.28A4.05 4.39 0 0 1 8.62 5.5A4.05 4.39 0 0 1 8.62 14.28A4.95 4.61 0 0 0 8.62 23.5A4.95 4.61 0 0 0 8.62 14.28',
+    };
+    /** the street's numbered pictures (the course files' ids: words only, the loader's form): id -> [its STREET drawing, its number] */
+    const NUMBERED = {
+        'house-one': ['house', 1], 'house-two': ['house', 2], 'house-three': ['house', 3], 'house-four': ['house', 4],
+        'bakery-five': ['bakery', 5], 'house-six': ['house', 6], 'house-with-cat-seven': ['house-with-cat', 7], 'house-eight': ['house', 8],
+    };
+    for (const [id, [base, n]] of Object.entries(NUMBERED)) { PICTURES[id] = [...STREET[base], { p: DIGITS[n], s: NUMBER_W, num: n }]; }
     /** the word a picture's square is called by (the teacher's caption on paper) */
-    const WORDS = { 'star-ring': 'star', 'palm-tree': 'palm tree', 'picnic-table': 'picnic table', 'ice-cream': 'ice cream', 'map-board': 'map board' };
+    const WORDS = { 'star-ring': 'star', 'palm-tree': 'palm tree', 'picnic-table': 'picnic table', 'ice-cream': 'ice cream', 'map-board': 'map board',
+        'post-office': 'post office', 'house-one': 'house 1', 'house-two': 'house 2', 'house-three': 'house 3', 'house-four': 'house 4',
+        'bakery-five': 'house 5, bakery', 'house-six': 'house 6', 'house-with-cat-seven': 'house 7, a cat', 'house-eight': 'house 8' };
     const word = (id) => WORDS[id] || id;
 
     const f2 = (v) => { const r = Math.round(v * 100) / 100; return String(Object.is(r, -0) ? 0 : r); };
