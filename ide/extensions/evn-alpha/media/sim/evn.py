@@ -120,8 +120,20 @@ def _as_f32(v):
 
 
 def _int(v):
-    """MicroPython's mp_obj_get_int: an int (or a bool), else TypeError."""
+    """MicroPython's mp_obj_get_int: an int (or a bool); past one, MP_UNARY_OP_INT_MAYBE, which an instance answers with
+    its class's __int__ (py/objtype.c) - the __int__ of the program's own classes, the MRO walk stopping at the first
+    built-in type, as boot.py's _user_int and _float_of (TODO :6546); an __int__ that gives no exact int is refused here;
+    else TypeError."""
     if not isinstance(v, int):
+        for k in type(v).__mro__:
+            if k.__module__ == "builtins":
+                break
+            f = k.__dict__.get("__int__")
+            if f is not None:
+                r = f(v)
+                if type(r) is int:
+                    return r
+                break
         raise TypeError("can't convert %s to int" % type(v).__name__)
     return int(v)
 

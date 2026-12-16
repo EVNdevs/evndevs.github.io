@@ -6,7 +6,8 @@
  *   - **where the host grants the microphone** (JR8's standalone page; a browser tab): the child taps the microphone,
  *     speaks, taps the square to stop (two minutes at most); MediaRecorder makes the file, the page plays it back with
  *     Web Audio (the panel's policy has no media-src, and none is needed), and the bytes go to the extension's side
- *     (`junior-record-save`, src/junior/juniorRecord.ts), which keeps them in the pair's recordings folder on the device;
+ *     (`junior-record-save` with its own number `seq`, echoed in the host's answer: the last recording is named by its own
+ *     save's answer, TODO 2631; src/junior/juniorRecord.ts), which keeps them in the pair's recordings folder on the device;
  *   - **elsewhere** (every VS Code webview: the workbench's two webview frames delegate no microphone, so the frame's
  *     permissions policy refuses it; the row is scripts/test_junior_record.js'), the control is the "your teacher
  *     records it" picture: the teacher records the answer with the device's own recorder app and hands the file in by
@@ -53,6 +54,8 @@
     const BITS_PER_SECOND = 32000;
     /** a recorder app's file the teacher adds: at most this many bytes (src/junior/juniorRecord.ts MAX_ADDED) */
     const MAX_ADDED = 32 * 1024 * 1024;
+    /** the teacher adds at most this many files at once (src/junior/juniorRecord.ts MAX_FILES; TODO 2511) */
+    const MAX_FILES = 20;
     /** the files the teacher's picker offers (juniorRecord.ts AUDIO_TYPES' extensions) */
     const ACCEPT = 'audio/*,.webm,.ogg,.oga,.opus,.m4a,.mp4,.aac,.mp3,.wav,.flac,.3gp,.amr';
 
@@ -110,9 +113,19 @@
             win, page, doc: win.document,
             on: false, lesson: null, pair: null, ready: false, probe: null, refused: null,
             state: 'idle', stream: null, rec: null, chunks: [], bytes: 0, owner: null, started: 0, timer: null, stopAt: null,
-            last: null, list: [], playing: null, ac: null, pendingPlay: null, teacherNote: '', track: null,
+            last: null, saveSeq: 0, list: [], playing: null, playingFile: null, ac: null, pendingPlay: null, teacherNote: '', track: null,
             /** the teacher's Delete waiting for its answer (OQ 1730 (a)): { scope: 'one', file } or { scope: 'lesson' } */
             delAsk: null,
+            /** the Delete sent and not yet answered (TODO 2631: its answer drops only that recording's play) */
+            delSent: null,
+            /** the teacher's add sending its files (TODO 2511): { id, lesson, pair (shown when it began), n added so far,
+             *  refused, over (past MAX_FILES), left (names not sent yet), dropped (names not added: the pair changed first),
+             *  closed (not added: the pane shut first), sent, answered }; a pair switch ends it. Add is off while it has files left (review h_r1 S2) */
+            adding: null,
+            /** every add still owed answers, by its id (the host echoes `add`; review h_r1 B1 / S1): an answer counts only
+             *  for its own add, and shows only while that add's pair is shown, apart from names not added */
+            adds: new Map(),
+            addSeq: 0,
         };
         win.__evnJuniorRecord = R;
         const T = (k, v) => page.text(k, v);
@@ -134,6 +147,8 @@
             R.on = !!(m && m.manifest && m.manifest.record === true);
             R.lesson = m ? m.lesson : null;
             R.pair = null; R.ready = false; R.last = null; R.list = []; R.refused = null; R.teacherNote = ''; R.delAsk = null;
+            // review b1_r1 S3: a running add is the lesson's (the host files it in the lesson's folder): another lesson drops it
+            R.adding = null; R.adds.clear();
             if (!R.on) { draw(); return; }
             R.probe = probe(win);
             page.post({ type: 'junior-record-probe', ok: R.probe.ok, why: R.probe.why });
@@ -143,24 +158,71 @@
             if (!R.on) { return; }
             // a recording made for one pair is finished and kept as that pair's before the next pair's program shows
             if (R.state === 'recording' || R.state === 'asking') { finish(); }
-            R.pair = m && typeof m.pair === 'string' ? m.pair : null;
+            const pair = m && typeof m.pair === 'string' ? m.pair : null;
+            // review b1_r1 S3: a running add is dropped only when the pair changes (the host files it in the pair's folder);
+            // another program of the same pair (a program card, Start fresh) keeps it going
+            const stop = pair !== R.pair ? stopAdd() : null;
+            R.pair = pair;
             R.ready = !!(m && typeof m.text === 'string');
             // review jr-small_r1 N4: the teacher's last note (Deleted / Added) was the other pair's
             R.last = null; R.list = []; R.delAsk = null; R.teacherNote = '';
             if (R.ready) { page.post({ type: 'junior-record-list' }); }
+            // review b1_r1 S3's second half: the files the switch left out are named, so the teacher can add them again
+            if (stop) { addedNote(stop); return; }
+            draw();
+        });
+        // review b1_r2 S2: the pair picker up (page.js 'pick': pairs set, or the pair shown removed) shows no pair: a
+        // recording going is kept as the pair's it was, a running add stops (the host files nothing with no pair), Add waits
+        // for a pair (Pick a pair first)
+        page.on('pick', () => {
+            if (!R.on) { return; }
+            if (R.state === 'recording' || R.state === 'asking') { finish(); }
+            const stop = stopAdd();
+            R.pair = null; R.ready = false;
+            R.delAsk = null; R.last = null; R.list = []; R.teacherNote = '';
+            if (stop) { addedNote(stop); return; }
             draw();
         });
         page.on('close', () => { finish(); R.on = false; });
+        // TODO 2629 (jr-small r1 N1): the teacher pane shut (page.js setTeacher(false)) drops an open Delete ask, so the
+        // next PIN does not find it waiting
+        page.on('teacher', (on) => {
+            if (!on && R.delAsk) { R.delAsk = null; draw(); }
+            // review h_r2 S1: the pane shut turns the PIN off on the host, which then keeps no file sent after it: the add
+            // stops here (before any later file is posted) and the files left are named for when the pane opens again
+            const stop = on ? null : stopAdd('closed');
+            if (stop) { addedNote(stop); }
+        });
         page.on('message', (m) => {
             switch (m && m.type) {
                 // only the shown lesson's and pair's list (review jr7_r1 N1: a list answered for the pair before a switch)
                 case 'junior-recordings': if (m.lesson === R.lesson && (m.pair === undefined ? null : m.pair) === R.pair) { R.list = Array.isArray(m.list) ? m.list : []; draw(); } return;
-                case 'junior-record-saved': page.note(svg('mic'), 'record.note.saved'); return;
-                case 'junior-record-refused': R.last = null; page.note('no', 'record.note.not-kept'); draw(); return;
+                // the file the last recording was kept as, so one Delete of another file leaves it (TODO 2631); only the
+                // answer to its own save names it (review d_r3 S1: two kept before the first answer, the first's name is not
+                // the second's)
+                case 'junior-record-saved':
+                    if (R.last && !R.last.file && typeof m.file === 'string' && m.seq === R.last.seq) { R.last.file = m.file; }
+                    page.note(svg('mic'), 'record.note.saved'); return;
+                // a refusal drops the last recording only when it answers that recording's save (review e_r1 N1)
+                case 'junior-record-refused': if (R.last && (m.seq === undefined || m.seq === R.last.seq)) { R.last = null; } page.note('no', 'record.note.not-kept'); draw(); return;
                 case 'junior-record-data': gotData(m); return;
-                case 'junior-record-added':
-                    R.teacherNote = [m.n ? T('teacher.record.added', { N: m.n }) : '', m.refused && m.refused.length ? T('teacher.record.refused', { NAMES: m.refused.join(', ') }) : ''].filter(Boolean).join(' ');
-                    draw(); return;
+                case 'junior-record-added': {
+                    // TODO 2511: one answer per file sent (addFiles), for the add it names (review h_r1 B1 / S1): the note
+                    // sums that add; an answer for no add still owed one is dropped
+                    const a = R.adds.get(m.add);
+                    if (!a) { return; }
+                    a.answered++;
+                    a.n += Number(m.n) || 0;
+                    if (Array.isArray(m.refused)) { a.refused.push(...m.refused.filter((x) => typeof x === 'string')); }
+                    // review b1 r3 N1: a file the host got after the switch (no program shown) is named as not added
+                    const dropped = Array.isArray(m.dropped) ? m.dropped.filter((x) => typeof x === 'string') : [];
+                    a.dropped.push(...dropped);
+                    if (R.adding !== a && a.answered >= a.sent) { R.adds.delete(a.id); }
+                    // another pair's add (review jr-small_r1 N4) shows only the names it could not add (review h_r2 B1: the
+                    // host's refusals too)
+                    if (mine(a) || dropped.length || (Array.isArray(m.refused) && m.refused.length)) { addedNote(a); }
+                    return;
+                }
                 case 'junior-record-opened': if (!m.ok) { R.teacherNote = T('teacher.record.open-failed'); draw(); } return;
                 case 'junior-record-deleted': deleted(m); return;
             }
@@ -263,8 +325,9 @@
                 const blob = new win.Blob(chunks, { type });
                 const bytes = new Uint8Array(await blob.arrayBuffer());
                 if (bytes.length > MAX_BYTES) { throw new Error('too long'); }
-                if (owner && owner.lesson === R.lesson && owner.pair === R.pair) { R.last = { bytes, type }; }
-                page.post({ type: 'junior-record-save', lesson: owner && owner.lesson, pair: owner && owner.pair, mime: type, ms, data: toBase64(bytes, win.btoa.bind(win)) });
+                const seq = ++R.saveSeq;
+                if (owner && owner.lesson === R.lesson && owner.pair === R.pair) { R.last = { bytes, type, seq }; }
+                page.post({ type: 'junior-record-save', lesson: owner && owner.lesson, pair: owner && owner.pair, mime: type, ms, seq, data: toBase64(bytes, win.btoa.bind(win)) });
             } catch (e) {
                 page.note('no', 'record.note.not-kept');
             } finally {
@@ -283,7 +346,7 @@
         }
         function playLatest() {
             unlock();
-            if (R.last) { play(R.last.bytes); return; }
+            if (R.last) { play(R.last.bytes, R.last.file || null); return; }
             const top = R.list[0];
             if (!top) { page.note('no', 'record.note.none'); return; }
             R.pendingPlay = top.file;
@@ -292,21 +355,23 @@
         function gotData(m) {
             if (!m.file || m.file !== R.pendingPlay) { if (!m.file && R.pendingPlay) { R.pendingPlay = null; page.note('no', 'record.note.cannot-play'); } return; }
             R.pendingPlay = null;
-            play(fromBase64(m.data, win.atob.bind(win)));
+            play(fromBase64(m.data, win.atob.bind(win)), m.file);
         }
-        async function play(bytes) {
+        /** `file`: the recording's name on the device (null: not known), so a Delete stops only its own (TODO 2631) */
+        async function play(bytes, file) {
             const AC = win.AudioContext || win.webkitAudioContext;
             try {
                 if (!AC) { throw new Error('no Web Audio'); }
-                if (R.playing) { try { R.playing.stop(); } catch (e) { /* ended */ } R.playing = null; }
+                stopPlaying();
                 R.ac = R.ac || new AC();
                 if (R.ac.state === 'suspended' && R.ac.resume) { await R.ac.resume(); }
                 const buf = await R.ac.decodeAudioData(bytes.slice().buffer);
                 const src = R.ac.createBufferSource();
                 src.buffer = buf;
                 src.connect(R.ac.destination);
-                src.onended = () => { if (R.playing === src) { R.playing = null; } };
+                src.onended = () => { if (R.playing === src) { R.playing = null; R.playingFile = null; } };
                 R.playing = src;
+                R.playingFile = file || null;
                 R.lastPlayed = { duration: buf.duration, channels: buf.numberOfChannels };
                 src.start();
             } catch (e) {
@@ -315,20 +380,29 @@
             }
         }
 
+        function stopPlaying() { if (R.playing) { try { R.playing.stop(); } catch (e) { /* ended */ } R.playing = null; } R.playingFile = null; }
+
         /* ---- the teacher's Delete (OQ 1730 (a)): asked first, then deleted for good by the host ---- */
         function askDelete(scope, file) { R.delAsk = scope === 'one' ? { scope, file } : { scope: 'lesson' }; draw(); }
         function answerDelete(yes) {
             const a = R.delAsk;
             R.delAsk = null;
-            if (yes && a) { page.post(a.scope === 'one' ? { type: 'junior-record-delete', file: a.file } : { type: 'junior-record-delete-lesson' }); }
+            if (yes && a) { R.delSent = a; page.post(a.scope === 'one' ? { type: 'junior-record-delete', file: a.file } : { type: 'junior-record-delete-lesson' }); }
             draw();
         }
         function deleted(m) {
             const n = Number(m.n) || 0, failed = Array.isArray(m.failed) ? m.failed.filter((x) => typeof x === 'string') : [];
-            // a recording gone from the device is not played from this page's memory either
+            // a recording gone from the device is not played from this page's memory either; a play asked of another
+            // recording, one playing and the last one made (one Delete: only its own file went) are kept (TODO 2631, jr-small
+            // r1 N3); one whose file is not known is dropped with any Delete
+            const sent = R.delSent;
+            R.delSent = null;
+            const one = m.scope === 'one' && sent && sent.scope === 'one' ? sent.file : null;
             if (n) {
-                R.last = null; R.pendingPlay = null;
-                if (R.playing) { try { R.playing.stop(); } catch (e) { /* ended */ } R.playing = null; }
+                const gone = (f) => !one || !f || f === one;
+                if (R.last && gone(R.last.file)) { R.last = null; }
+                if (gone(R.pendingPlay)) { R.pendingPlay = null; }
+                if (R.playing && gone(R.playingFile)) { stopPlaying(); }
             }
             R.teacherNote = [T('teacher.record.deleted', { N: n }), failed.length ? T('teacher.record.not-deleted', { NAMES: failed.join(', ') }) : ''].filter(Boolean).join(' ');
             draw();
@@ -354,28 +428,73 @@
             box.append(el('section', { class: 'jr-teacher-sec jr-rec-teacher' },
                 el('h3', {}, T('teacher.record')),
                 el('p', { class: 'jr-teacher-why', id: 'jrRecHow' }, why ? T('teacher.record.app', { WHY: T('teacher.record.why.' + why) }) : T('teacher.record.page')),
-                el('button', { type: 'button', id: 'jrRecAdd', class: 'jr-tbtn', disabled: !R.ready, onclick: () => { const f = R.doc.getElementById('jrRecFile'); if (f) { f.value = ''; f.click(); } } }, T('teacher.record.add')),
+                // review h_r1 S2: off while an add still has files to send (a second pick would leave the first's unnamed)
+                el('button', { type: 'button', id: 'jrRecAdd', class: 'jr-tbtn', disabled: !R.ready || !!(R.adding && R.adding.left.length), onclick: () => { const f = R.doc.getElementById('jrRecFile'); if (f) { f.value = ''; f.click(); } } }, T('teacher.record.add')),
                 el('input', { type: 'file', id: 'jrRecFile', accept: ACCEPT, multiple: true, hidden: true, 'aria-hidden': 'true', tabindex: '-1', onchange: (e) => { void addFiles(e.target.files); } }),
                 R.teacherNote ? el('p', { class: 'jr-teacher-why', id: 'jrRecNote' }, R.teacherNote) : null,
                 rows.length ? el('ul', { id: 'jrRecList', class: 'jr-rec-list' }, ...rows) : el('p', { class: 'jr-teacher-why', id: 'jrRecList' }, T('teacher.record.none')),
                 el('button', { type: 'button', id: 'jrRecDelLesson', class: 'jr-tbtn jr-danger', disabled: !R.ready, onclick: () => askDelete('lesson') }, T('teacher.record.delete-lesson')),
+                // TODO 2630 (jr-small r1 N2): Add and Delete are off until a pair is picked - say so beside them
+                R.ready ? null : el('p', { class: 'jr-teacher-why', id: 'jrRecPick' }, T('teacher.record.pick-pair')),
                 ask,
                 el('p', { class: 'jr-teacher-why', id: 'jrRecAppCopy' }, T('teacher.record.app-copy'))));
         }
 
-        /** the teacher's picked files (the device recorder's), each read here and sent to the host, which checks it */
+        /** an add of the lesson and pair shown now */
+        function mine(a) { return a.lesson === R.lesson && a.pair === R.pair; }
+        /** the teacher's note on an add: the count added (only under its own lesson and pair: review jr-small_r1 N4), and
+         *  every file not added, whichever pair is shown (review h_r2 B1): not kept, past MAX_FILES, not sent because the
+         *  pair changed, or because the pane was shut */
+        function addedNote(a) {
+            R.teacherNote = [mine(a) && a.n ? T('teacher.record.added', { N: a.n }) : '', a.refused.length ? T('teacher.record.refused', { NAMES: a.refused.join(', ') }) : '',
+                a.over.length ? T('teacher.record.too-many', { MAX: MAX_FILES, NAMES: a.over.join(', ') }) : '',
+                a.dropped.length ? T('teacher.record.not-sent', { NAMES: a.dropped.join(', ') }) : '',
+                a.closed.length ? T('teacher.record.not-sent-closed', { NAMES: a.closed.join(', ') }) : ''].filter(Boolean).join(' ');
+            draw();
+        }
+        /** a pair switch, the pair picker up ('dropped') or the teacher pane shut ('closed') ends the add still sending: the
+         *  files not sent yet are named as not added (review b1 r1 S3's second half, h_r2 S1); null when none was sending
+         *  (review h_r1 B1: a finished add is never shown again) */
+        function stopAdd(why) {
+            const a = R.adding;
+            R.adding = null;
+            if (!a || !a.left.length) { return null; }
+            a[why === 'closed' ? 'closed' : 'dropped'].push(...a.left.splice(0));
+            return a;
+        }
+        /** the teacher's picked files (the device recorder's), each read here and sent to the host, which checks it. TODO
+         *  2511 (jr7 r2 S1): one file a message, read one at a time (never every file's base64 in one string, which 20 x
+         *  32 MB would take past V8's string limit), and at most MAX_FILES of them; the rest are named in the note */
         async function addFiles(list) {
-            const files = [], refused = [];
-            for (const f of Array.from(list || [])) {
-                if (!f || f.size > MAX_ADDED || !f.size) { refused.push(f ? f.name : ''); continue; }
-                try { files.push({ name: f.name, data: toBase64(new Uint8Array(await f.arrayBuffer()), win.btoa.bind(win)) }); } catch (e) { refused.push(f.name); }
+            const all = Array.from(list || []);
+            // review h_r1 S2: never two adds at once (Add is off meanwhile); files picked anyway are named, not lost
+            if (R.adding && R.adding.left.length) { R.teacherNote = T('teacher.record.busy', { NAMES: all.map((f) => (f ? f.name : '')).join(', ') }); draw(); return; }
+            const a = R.adding = { id: ++R.addSeq, lesson: R.lesson, pair: R.pair, n: 0, refused: [], over: [], left: [], dropped: [], closed: [], sent: 0, answered: 0 };
+            R.adds.set(a.id, a);
+            const take = all.slice(0, MAX_FILES);
+            a.over.push(...all.slice(MAX_FILES).map((f) => (f ? f.name : '')));
+            a.left.push(...take.map((f) => (f ? f.name : '')));
+            // Add is off from here until the last file is sent (review h_r1 S2)
+            draw();
+            let sent = 0;
+            for (const f of take) {
+                if (!f || f.size > MAX_ADDED || !f.size) { a.left.shift(); a.refused.push(f ? f.name : ''); continue; }
+                let data = null;
+                try { data = toBase64(new Uint8Array(await f.arrayBuffer()), win.btoa.bind(win)); } catch (e) { if (R.adding !== a) { return; } a.left.shift(); a.refused.push(f.name); continue; }
+                // a newer add, or a pair switch (the host would keep the file in the new pair's folder), while it was read:
+                // this file and the rest are the stopped add's left (stopAdd names them)
+                if (R.adding !== a) { return; }
+                a.left.shift();
+                a.sent++;
+                page.post({ type: 'junior-record-add', add: a.id, files: [{ name: f.name, data }], refused: [] });
+                sent++;
             }
-            if (refused.length && !files.length) { R.teacherNote = T('teacher.record.refused', { NAMES: refused.join(', ') }); draw(); return; }
-            page.post({ type: 'junior-record-add', files, refused });
+            if (!a.sent) { R.adds.delete(a.id); }
+            if (a.refused.length || a.over.length || !sent) { addedNote(a); } else { draw(); }
         }
 
         return R;
     }
 
-    return { MAX_MS, MAX_BYTES, MAX_ADDED, MIN_MS, BITS_PER_SECOND, MIMES, TICK_MS, ACCEPT, probe, pickMime, toBase64, fromBase64, attach };
+    return { MAX_MS, MAX_BYTES, MAX_ADDED, MAX_FILES, MIN_MS, BITS_PER_SECOND, MIMES, TICK_MS, ACCEPT, probe, pickMime, toBase64, fromBase64, attach };
 }));

@@ -22,7 +22,8 @@
  *
  * sim.js calls in (each a one-line hunk; this module is absent until the Junior layout's bundle loads, and each call is
  * then a no-op outside a Junior run): worker(m, api) for every worker message (true: taken here), toWorker(m, transfer,
- * api) before each message to the worker (true: held), fromHost(m) before each message from the extension (true: held),
+ * api) before each message to the worker (true: held), fromHost(m) before each message from the extension (true: held;
+ * it also takes the id of the extension's exec marked `page` as the word-blocks Run's, TODO 8005),
  * interrupt(api) at the top of interrupt() (true: the film's Stop done here).
  *
  * Every word is src/junior/strings.js' by key (JD-14). Node (scripts/test_junior_page.js): require('./step.js') gives
@@ -36,6 +37,9 @@
 
     /** the playback's and the LED indicator's tick (wall ms): a film's frames are 33 ms of run time apart */
     const TICK_MS = 33;
+    /** how long a film's cursor stands before the robot counts as standing still on screen (TODO 2510, review d_r2 B1):
+     *  several frame gaps (33-43 ms), so a film that arrives slower than it plays, waiting a frame at a time, keeps its hum */
+    const STILL_MS = 150;
     /** the LED indicator's cap (JR_J4_TRACE.md §5, N16) */
     const LED_HZ = 3;
     /** the extension's messages for the worker that a film holds until its end or its Stop (J4d §4 P1): every one that
@@ -60,8 +64,8 @@
         stepper: null, path: null, want: null, runOn: false, held: false,
         film: null, filmId: undefined, filmBusy: false, queue: [], flushing: false, replaying: false, rate: 1,
         led: null, ledShown: null,
-        snapT: null, offT: null, seconds: 0, wordBusy: false, wordExec: undefined, wordSource: undefined,
-        painted: { lit: null, count: null }, lit: null, count: null, badge: null, timer: null,
+        snapT: null, offT: null, seconds: 0, wordBusy: false, wordExec: undefined,
+        painted: { lit: null, count: null, still: false }, stillSince: null, lit: null, count: null, badge: null, timer: null,
         now: () => (S.win && S.win.performance ? S.win.performance.now() : Date.now()),
     };
 
@@ -136,7 +140,8 @@
         stopTick();
         S.timer = null;
         S.badge = null;
-        S.painted = { lit: null, count: null };
+        S.painted = { lit: null, count: null, still: false };
+        S.stillSince = null;
     }
 
     /* ---- the run ---- */
@@ -154,7 +159,6 @@
         S.offT = null;
         S.wordBusy = false;
         S.wordExec = undefined;
-        S.wordSource = r && typeof r.source === 'string' ? r.source : undefined;
         S.path = S.want;
         S.want = null;
         if (r && r.film && S.path !== 'film') { S.path = 'film'; }
@@ -226,6 +230,12 @@
             apply(r);
             return true;
         }
+        // TODO 2499 (jr2b review r1 N4; review c_r2 S1): a traced run's busy forgets the newest frame. On a rig course the
+        // Run starts the world's clock again after its busy (workerCore: busy, then world.restartRun(), t 0), so a frame
+        // from before it is the old clock's. A run whose first trace message is a jr-at (a Step, the live path's hold)
+        // reads it before any new frame: its zero was taken from the old frame, far too late (timeAt's max kept it), and
+        // the timer moved only at block events. A free run's first jr always follows a new frame
+        if (m.type === 'busy' && S.runOn && S.trace) { S.snapT = null; }
         switch (m.type) {
             case 'jr': if (S.trace) { S.view = S.trace.frame(m); timeAt(m.t); paint(); } return true;
             case 'jr-at':
@@ -251,11 +261,6 @@
         link();
         if (api) { S.api = api; }
         if (!m) { return false; }
-        // jr-ide5 (review r1 S1): a word-blocks Run's exec, whose busy starts its clock. jr-code6 (jr-ide5 r2 N1): the page's
-        // own Run's - a Run-marked exec carrying the source the page's run posted (juniorPage.ts hands junior-run's source to
-        // the host's exec unchanged; the exec's id is the host's, never seen by the page), so an editor Run posted between
-        // the press and the page's exec is never taken, whatever its order
-        if (m.type === 'exec' && m.run && S.runOn && !S.trace && S.wordExec === undefined && m.source === S.wordSource) { S.wordExec = m.id; }
         if (m.type === 'exec' && m.film && m.jr && tr()) {
             const TR = tr();
             S.film = new TR.Film();
@@ -275,6 +280,12 @@
     /** a message from the extension; true when held (a film out, P1) */
     function fromHost(m) {
         link();
+        // jr-ide5 (review r1 S1): a word-blocks Run's exec, whose busy starts its clock, is the page's own Run's. TODO 8005
+        // (jr-code6 review r1 S5): SimHost marks that exec `page` (juniorPage.ts' junior-run, simPanel.ts ExecOpts.page),
+        // so an editor Run posted between the press and the page's exec is never taken, whatever its order and its text
+        // (by its source, one of the same text was). Read here, from the extension's own message: sim.js makes the
+        // worker's exec afresh, without the mark
+        if (m && m.type === 'exec' && m.page === true && S.runOn && !S.trace && S.wordExec === undefined) { S.wordExec = m.id; }
         if (!m || S.flushing || !(S.film && S.film.out()) || !HOLD_HOST.has(m.type)) { return false; }
         S.queue.push({ host: m });
         return true;
@@ -292,6 +303,9 @@
     /* ---- the film ---- */
 
     /** a release batch: applied in one go, one draw (J4d §4) */
+    /** the note when a Step's film ends early: how much of the run it shows - "up to second S", or, cut inside its first
+     *  second, "only the start" (TODO 2500: never "up to second 0") */
+    function cutNote(s) { S.page.note('no', s > 0 ? 'page.note.step-cut' : 'page.note.step-cut-start', { S: s }); }
     function apply(r) {
         if (!r) { return; }
         for (const m of r.release || []) {
@@ -306,7 +320,7 @@
                     if (S.trace) { S.view = S.trace.end(m); S.record = S.trace.record; }
                     // a bound ended the film early: the page says how much of the run Step shows (J4d §3)
                     // (review jr2b_r1 B1: its done's KeyboardInterrupt, the bound's, is no error the child is told of)
-                    if (m.bound && S.page && S.page.note) { quiet(); S.page.note('no', 'page.note.step-cut', { S: Math.floor(Number(m.t) || 0) }); }
+                    if (m.bound && S.page && S.page.note) { quiet(); cutNote(Math.floor(Number(m.t) || 0)); }
                     break;
                 case 'led': ledChange(m.on); replay(m); break;
                 default: replay(m);
@@ -315,7 +329,7 @@
         }
         S.held = !!r.held;
         if (r.ended) {
-            if (r.stall) { quiet(); if (S.page && S.page.note) { S.page.note('no', 'page.note.step-cut', { S: S.seconds }); } stopFilm(); } else { endFilm(); }
+            if (r.stall) { quiet(); if (S.page && S.page.note) { cutNote(S.seconds); } stopFilm(); } else { endFilm(); }
         }
         paint();
     }
@@ -417,6 +431,14 @@
         if (st) { st.disabled = S.runOn && !(S.film && S.film.out()) && !S.stepper; }
         const run = $('#jrRun');
         if (run && S.runOn) { run.disabled = !S.held; }
+        // TODO 2510 (jr5page verify N10; review d_r1 S1): the robot stands still on screen in a Step's hold and while a
+        // film's cursor has stood STILL_MS (waiting for a message not yet come, through the stall watch, before its first
+        // Step; review d_r2 B1: a wait of a frame or two is a film arriving slower than it plays, the robot still driving):
+        // the page is told at each edge, and JR5's hum and motor glow stop there (voice.js), whatever the last frame's wheels
+        const stood = !!(S.film && S.film.out() && !S.film.moving());
+        if (!stood) { S.stillSince = null; } else if (S.stillSince === null) { S.stillSince = S.now(); }
+        const still = S.held || (stood && S.now() - S.stillSince >= STILL_MS);
+        if (still !== S.painted.still) { S.painted.still = still; if (S.page && S.page.stepStill) { S.page.stepStill(still); } }
     }
     /** the block the trace lights, the counter on its repeat, the timer, the buttons */
     function paint() {

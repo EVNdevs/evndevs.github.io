@@ -1,8 +1,8 @@
 EVN_ALPHA_MicroPython.uf2
-source: worktree-relprep-1214 7e21114242 (int7-1214 7d61c3cb54 with the version string 0.2.81). Since 0.2.80: Core 0 reads the consumed flag before the axis status, or both from one copy, so a new command is never paired with the previous one's state (motion_engine.c axis_passive / evn_motion_set_axis_model, drive_ramp.h, evn_drivebase.c wheel_aim_user_mdeg, evn_motor.c encoder phase check, hal_tuning_log.c any_axis_driving, hal_datalog.c); the Core 1 tick unchanged; the build options as 0.2.80's: the MPU-6500 drop-on-jump ON (EVN_MPU6500_BZ_DROP_ON_JUMP=ON), the PWM stagger ON (EVN_PWM_STAGGER=ON), the LSM6DSV compiled out (EVN_LSM6DSV=OFF); the image's layout locked against 0.2.80 as shipped (micropython/layout planned with --set-lock against C:/EVN/build_rel80c = e748c1b6, lock ON, docs/LAYOUT_LOCK.md section 2, on the lock-OFF C:/Users/kenne/evn_shard/s1212/build_rel81_off; layout_lock_check PASS at the link: 4652 locked sections, 116 holes, 252 placed, 119 island slots + 1 added; check_place PASS, 4 moves, 3 holes); the version string 0.2.81 with no bench suffix (built in C:/Users/kenne/evn_shard/s1212/build_rel81 from the tree committed as 7e21114242 on the PX13 with release_public.py's build_firmware and RELEASE_CMAKE_OPTIONS); the Python heap at 128 KB
-built: 2026-12-14 (MicroPython v1.26.1, pico-sdk 2.3.0; SOURCE_DATE_EPOCH=1797249600 = noon UTC 2026-12-14; made on 2026-12-14)
+source: worktree-relmerge-1216 9f56cce776 (main a9f87e9700 with int9-1216 and rel82-1216). Since 0.2.81: the version string alone; no C source changed.
+built: 2026-12-16 (MicroPython v1.26.1, pico-sdk 2.3.0; SOURCE_DATE_EPOCH=1797422400 = noon UTC 2026-12-16; made on 2026-12-16)
 flash: single-line 03h boot2, PICO_FLASH_SPI_CLKDIV=4
 toolchain: arm-none-eabi-gcc 15.2.1 (Arm GNU Toolchain 15.2.Rel1), pico-sdk 2.3.0, MicroPython v1.26.1
-md5: d5027ad9ed89cc456759b9e69ed81f80
-reproduce: cmake -G Ninja -DEVN_MICROPYTHON=ON -DEVN_LSM6DSV=OFF -DEVN_MPU6500_BZ_DROP_ON_JUMP=ON -DEVN_PWM_STAGGER=ON -DEVN_BENCH_PWM_CTR=OFF -DEVN_LAYOUT_LOCK=<repo>/micropython/layout + ninja with SOURCE_DATE_EPOCH = noon UTC of the built: date (py/makeversionhdr.py embeds MICROPY_BUILD_DATE, GCC __DATE__); release_public.py does this and refuses on an md5 mismatch
-version: 0.2.81
+md5: a30e792308730a02ffee10d46121a00b
+reproduce: cmake -G Ninja -DEVN_MICROPYTHON=ON -DEVN_LSM6DSV=OFF -DEVN_LSM6DSV_IMAGE=OFF -DEVN_MPU6500_BZ_DROP_ON_JUMP=ON -DEVN_PWM_STAGGER=ON -DEVN_BENCH_PWM_CTR=OFF -DEVN_LAYOUT_LOCK=<repo>/micropython/layout + ninja with SOURCE_DATE_EPOCH = noon UTC of the built: date (py/makeversionhdr.py embeds MICROPY_BUILD_DATE, GCC __DATE__); release_public.py does this and refuses on an md5 mismatch
+version: 0.2.82

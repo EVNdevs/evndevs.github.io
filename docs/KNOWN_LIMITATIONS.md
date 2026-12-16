@@ -37,7 +37,7 @@ been tried on real hardware yet. If you have the parts for one of the untested i
   `close()` is still waiting.
 
   </details>
-- **A file object never closed loses its buffered bytes if it is freed while a motor drives** (as in 0.2.70): the
+- **A file object never closed loses its buffered bytes if it is freed while a motor drives**: the
   garbage collector's late close is refused, with no error. The board runs a collection at the 9th `open()` while 8
   files are open, so `open(p, 'a').write(line)` in a loop while a motor drives loses lines at every 9th call. Close
   each file, or use `with`.
@@ -78,8 +78,8 @@ been tried on real hardware yet. If you have the parts for one of the untested i
 
   </details>
 - **A board that keeps its port open but never answers after a soft reset** (a `boot.py` that hangs, or a board stuck
-  after `soft reboot`) is now reported by the editor after 90 s, not after 8-10 s. The console and the browser IDE
-  over Bluetooth wait 270 s; Run and Upload with an `mpremote` older than 1.23 wait 10 s, as before. The same wait
+  after `soft reboot`) is reported by the editor after 90 s. The console and the browser IDE
+  over Bluetooth wait 270 s; Run and Upload with an `mpremote` older than 1.23 wait 10 s. The same wait
   gives a file-system repair its time.
 - **At most 8 open files and directories per file system:** the 9th raises `OSError: [Errno 24] EMFILE` (the board
   runs one garbage collection first, so a file object dropped without `close()` frees its place). Each mounted file
@@ -95,7 +95,7 @@ been tried on real hardware yet. If you have the parts for one of the untested i
 - **After a power loss in the middle of a rename or a folder update**, the first file write runs the file system's
   repair first; while a motor drives it raises `OSError: [Errno 16] EBUSY` until the motors stop.
 - A `close()` refused while `micropython.heap_lock()` is in force, or whose later write fails because the file system
-  is full, keeps the file's last written bytes only (as before this release).
+  is full, keeps the file's last written bytes only.
 - **One board at a time per VS Code window.** The *EVN ALPHA* terminal holds the board's port, and every other
   command closes that terminal first.
 - **In the browser IDE, closing or reloading the tab does not stop the motors.** The browser gives the page no time to

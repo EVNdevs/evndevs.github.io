@@ -21,7 +21,7 @@ Hint: Line 3: look at 'prnt' here and where it first appears above.
   `ZeroDivisionError`, `IndexError`, `ValueError` (a port number) and `OSError` (a device). Any other error shows with no
   hint.
 - A program you stop (Ctrl-C in the terminal) gets no hint: stopping is not an error.
-- A challenge run's result does not show hints yet; only Run in the terminal does.
+- A challenge check's result shows the same hint, for an error the check did not expect.
 - The hint is one ordinary line of the terminal, so a screen reader reads it with the error. In VS Code, the terminal's
   accessible view (Alt+F2 with a screen reader on) shows the whole run as text.
 - The hints are in English.
@@ -59,14 +59,13 @@ This has been checked by automated tests only, in two browser engines; no one ha
 
 ## Results of a simulator run without the panel
 
-The Simulator panel does not yet read its results aloud, and it has no text readout of the robot's position. Until it
-does, a learner who cannot see the panel gets a run's results in two ways:
+The Simulator panel says the challenge card's lines to a screen reader (a live region), and **EVN: Say the robot's
+position** (Ctrl+Alt+P in the panel) says where the robot is. A learner who cannot see the panel also gets a run's
+results in two other ways:
 
 - **The program prints them**, for example `print(robot.distance(), robot.angle())` for a drive base. The terminal's
   accessible view (Alt+F2) reads them.
 - **A reader:** an adult at the keyboard reads the panel to the learner.
-
-Said plainly: a learner who cannot see the screen cannot yet follow a simulator run on their own.
 
 ## On the lessons site
 

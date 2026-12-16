@@ -1,7 +1,8 @@
 ## Ready-made programs
 
-Open the **EVN ALPHA** tab in the activity bar (the board icon on the far left). Its **Examples**
-section holds short programs that already work, in two folders: **Python** and **Blocks**.
+Open the **EVN ALPHA** tab in the activity bar (the ℕ icon on the far left). Its **Examples**
+section holds short programs that already work, one row for each part (Motor, Robot, ...). Opening
+one asks which program: Minimal or Complete, in Python or Blocks.
 
 Click an example to read it. Press the **Run** button next to its name and it runs on the board,
 over the same Web Serial port.

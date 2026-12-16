@@ -5,6 +5,9 @@
   "scipy",
   "matplotlib"
  ],
+ "web_optional": [
+  "opencv-python"
+ ],
  "stdlib_extras": [
   "hashlib",
   "lzma",
@@ -129,6 +132,18 @@
    "depends": [],
    "licence": "BSD-3-Clause",
    "bytes": 3109648
+  },
+  "opencv-python": {
+   "file": "opencv_python-4.11.0.86-cp313-cp313-pyodide_2025_0_wasm32.whl",
+   "sha256": "a92d8984ec1468e99894a24f714ed90980dd263acb8c232aa18cf9378a3fdeb8",
+   "imports": [
+    "cv2"
+   ],
+   "depends": [
+    "numpy"
+   ],
+   "licence": "Apache-2.0 AND MIT; bundles FFmpeg 4.4.1 (LGPL-2.1-or-later, statically linked) and others (licenses/nb/LICENSE-opencv-python-*.txt)",
+   "bytes": 11700243
   },
   "packaging": {
    "file": "packaging-24.2-py3-none-any.whl",

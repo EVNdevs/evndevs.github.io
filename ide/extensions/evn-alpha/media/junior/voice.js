@@ -167,7 +167,7 @@
         const V = {
             win, doc: win.document, P, open: null, B: null, lesson: null,
             readAloud: false, sounds: false, voice: false, reader: null, audio: new Sounds(win),
-            lastStop: -Infinity, led: null, ledWatch: null, hum: 0, played: [], said: [], caption: null, wrapped: false, live: false,
+            lastStop: -Infinity, led: null, ledWatch: null, hum: 0, holding: false, played: [], said: [], caption: null, wrapped: false, live: false,
         };
         win.__evnJuniorVoice = V;
         const T = (key, values) => (win.evnJuniorStrings ? win.evnJuniorStrings.text(key, values) : key);
@@ -313,6 +313,21 @@
             // marked, so the page's own rows tell the speaker from the block's picture
             const iv = f.initView.bind(f);
             f.initView = () => { iv(); const g = f.getSvgRoot(); if (g) { g.classList.add('jr-speak-field'); } };
+            // TODO 2509 (jr5page r2 S3 / S7, JD-13): Blockly's keyboard navigation landing on the speaker says the block's
+            // words, as a DOM speaker's keyboard focus does (speakerButton); a pointer's own focus says nothing (its click
+            // does). Blockly's focus manager calls onNodeFocus before it moves the DOM focus, so the check is a microtask
+            // later. A switch child hears a program block when the scan lights it (page.js scanLit, TODO 2495 / 2496)
+            const nf = typeof f.onNodeFocus === 'function' ? f.onNodeFocus.bind(f) : null;
+            f.onNodeFocus = () => {
+                if (nf) { nf(); }
+                const at = f.getFocusableElement ? f.getFocusableElement() : null;
+                Promise.resolve().then(() => {
+                    let kb = false;
+                    try { kb = !!at && at === V.doc.activeElement && at.matches(':focus-visible'); } catch (e) { kb = false; }
+                    const b = f.getSourceBlock();
+                    if (kb && b && !b.isShadow()) { sayBlock(b, true); }
+                });
+            };
             return f;
         }
         /** the block types that get a speaker: those with words of their own (a Junior block's `say`, the start block) */
@@ -394,7 +409,9 @@
             if (CUES.indexOf(name) < 0 || !V.open) { return; }
             visual(name, arg);
             const now = Date.now();
-            if (name === 'stop') { V.lastStop = now; }
+            // TODO 2510 (review d_r1 B1): a Stop stops the robot: no hum until a frame played shows its wheels turning (a
+            // film's restart sends none for a while)
+            if (name === 'stop') { V.lastStop = now; robot({ wheels: [] }); }
             if (name === 'ended' && now - V.lastStop < STOP_ENDED_MS) { return; }
             if (name !== 'motor' && allowed(name, V.sounds, V.lesson) && V.audio.play(name)) { V.played.push(name); if (V.played.length > 50) { V.played.shift(); } }
             if (name === 'block-placed' && arg) { sayBlock(arg, false); }
@@ -403,7 +420,9 @@
          *  indicator's: watchLed) */
         function robot(st) {
             if (!V.open || !st) { return; }
-            const f = humFreq(st.wheels);
+            // TODO 2510 (jr5page verify N10): while the robot stands still on screen (a Step's hold, a film waiting) no
+            // hum, whatever the last frame's wheels; the next frame played after it sets it again
+            const f = V.holding ? 0 : humFreq(st.wheels);
             if ((f > 0) !== (V.hum > 0)) { visual('motor', f > 0); }
             V.hum = f;
             V.audio.humTo(f > 0 && allowed('motor', V.sounds, V.lesson) ? f : 0);
@@ -433,7 +452,7 @@
             // a reopen on an open layout (page.js closeLayout(true)) sends no close: what was playing stops here (review r1 N2)
             V.audio.humTo(0);
             if (V.reader) { V.reader.stop(); }
-            V.hum = 0; V.caption = null; V.lastStop = -Infinity;
+            V.hum = 0; V.holding = false; V.caption = null; V.lastStop = -Infinity;
             watchLed();
             V.doc.body.classList.add('jr-captions');
             const box = P.slot('caption');
@@ -456,12 +475,15 @@
         });
         P.on('close', () => {
             V.open = null; V.live = false;
-            V.audio.humTo(0); V.hum = 0;
+            V.audio.humTo(0); V.hum = 0; V.holding = false;
             if (V.ledWatch) { V.ledWatch.disconnect(); V.ledWatch = null; }
             if (V.reader) { V.reader.stop(); }
             V.doc.body.classList.remove('jr-captions');
         });
         P.on('tap', (block) => { sayBlock(block, true); });
+        P.on('step-still', (on) => { V.holding = on; if (on && V.open) { robot({ wheels: [] }); } });
+        // TODO 2495: the switch scan lighting a toolbox block is the switch child's pointing at it: said as a tap's is
+        P.on('scan-lit', (block) => { sayBlock(block, true); });
         // JD-8 (jr-ide2, jr-ide's Left): a note has the speaker a step card has, at its end: a tap (or a focus by keyboard or
         // switch) says it. Spoken by itself only with *Read aloud by itself* on, as before: nothing new is said by default.
         // page.js note() rebuilds the note's children each time, so the speaker is the note shown's

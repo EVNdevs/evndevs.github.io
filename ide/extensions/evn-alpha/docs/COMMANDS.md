@@ -6,6 +6,8 @@ Every command of the extension is in the command palette (**Ctrl+Shift+P**); typ
 
 ## The commands
 
+The main ones; type `EVN:` in the palette to see every one.
+
 | Command | What it does |
 | :--- | :--- |
 | Run current file on the board / Stop all motors | **Ctrl+F5** / **Ctrl+Shift+F5** ([Programs](PROGRAMS.md#running-a-program)) |
@@ -49,7 +51,7 @@ Every command of the extension is in the command palette (**Ctrl+Shift+P**); typ
 | Open in data viewer | a `.csv` in the data viewer (right-click it in the Explorer, or **Reopen Editor With...**) |
 | Pair the Bluetooth module | on Windows, open the Windows Bluetooth settings to add the module (`HC-05` or `EVN Bluetooth`, PIN `1234`); on macOS and Linux, say where to pair it ([Working without the USB cable](BLUETOOTH.md#on-macos-and-linux)) |
 | Switch the board to Bluetooth now (test the wireless link) / Switch the board back to USB | move the live console onto the wireless link with the cable still in, and back |
-| Getting started walkthrough | the five guided steps (four in the browser IDE) |
+| Getting started walkthrough | the guided steps: five on the desktop (four when no Python is found), five in the browser IDE |
 | Enable evn autocomplete in every Python file | `evn` autocompletes in any Python file, not only inside your projects folder |
 | Check Python setup | for the open Python file: whether the `evn` stubs reach it, and what is in the way; offers a fix ([Troubleshooting](TROUBLESHOOTING.md#if-evn-is-not-found)) |
 | Open online documentation for the symbol under the cursor | **Ctrl+F1**: the online API reference at the word under the cursor |

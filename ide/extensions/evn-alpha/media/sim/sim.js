@@ -17,6 +17,10 @@
     /** ARM-1's panel mutants (ARM_FIXED_BASE.md §1.3; the engine's ARM_TURNTABLE_MUTANT, all false in the product - the panel
      *  host fills them from it; test_simulator.js mechPresetPanel sets them) */
     const AM = cfg.armMutant || {};
+    // LIDAR-3's panel (lane lidar3-1211c): test-only switches, never in the product's cfg (scripts/test_lidar3_engine.js row
+    // `panel`): relayOff - the worker's `lidar` messages not relayed; formDrop - readForm without the lidar cards; drawOff -
+    // the 2D view without the lidars; webNoteOff - the Lidars section without its browser-page line
+    const LM = cfg.lidarMutant || {};
     // the page's script nonce: pdf.js (the WRO mat, media/sim/wroMat.js) is loaded with it when a mat is
     const nonce = (document.currentScript && document.currentScript.nonce) || '';
     const $ = (s, el = document) => el.querySelector(s);
@@ -33,6 +37,12 @@
     let hw = cfg.hw;
     let courseId = cfg.course;
     let speed = cfg.speed || 1;
+    /** BTIME (SIMULATOR_FIDELITY §4, §7; owner 2026-12-12 "Panel toggle (Recommended)"): the Board time box, off unless the host
+     *  remembered it on; it goes in each worker's init (the Runtime reads it once, boot.py at its import) */
+    let btime = cfg.btime === true;
+    /** chBusy's lock (the challenge buttons'), which the Board time box shares: btimeGate */
+    let chLock = false;
+    const BTIME_TITLE = 'Board time: charge Python\'s own time as the board would - each line and print() at the board\'s measured cost (approximate). Off: only board calls take time. A challenge run is always scored with it off. Changing it restarts the simulated board (a few seconds; the robot stays where it is).';
     let worker;
     let ctl;                    // Int32Array over a SharedArrayBuffer (src/sim/engine/runtime.ts CTL_BYTES): [0] Ctrl-C,
                                 // [1] Python's interrupt buffer, [2] the Button, [3] the Speed's change count; the
@@ -255,6 +265,7 @@
 
     function start(state) {
         ready = false;
+        btimeGate();
         startFailed = false;
         // the course this start is for, read once (review lazy r1 A B2): a course picked while its files load goes as a
         // `course` message after this init, never as this init's id with another course's files
@@ -279,7 +290,7 @@
             // a restart state with a field (a WRO table): the referee settings too, applied before the restore, so the
             // settings sent at `ready` lay nothing again (W3b, §6); without one (RCJ) the init is as before
             worker.postMessage({ type: 'init', pyodide: { asm: p.asm, wasm: p.wasm.slice(0), stdlib: p.stdlib.slice(0), lock: p.lock }, evn: a.evn, boot: a.boot,
-                token: tk, version: cfg.version, hw, course: id, pick, map: mapOf(id), ...(typeof roundFor === 'function' ? roundFor(id) : {}), ctl: ctl ? ctl.buffer : undefined, state, files, written, speed, camRun, ...wroFields().fields, ...(state && state.field ? { referee: refSet } : {}), ...jolt, ...wro, ...crs, epoch: robotEpoch + 1 });
+                token: tk, version: cfg.version, hw, course: id, pick, map: mapOf(id), ...(typeof roundFor === 'function' ? roundFor(id) : {}), ctl: ctl ? ctl.buffer : undefined, state, files, written, speed, ...(btime ? { btime } : {}), camRun, ...wroFields().fields, ...(state && state.field ? { referee: refSet } : {}), ...jolt, ...wro, ...crs, epoch: robotEpoch + 1 });
             while (outbox.length) { worker.postMessage(outbox.shift()); }
         })().catch((e) => { startFailed = !worker; showNote(`The simulator could not start: ${e && e.message || e}`, true); setStatus('err', 'not started'); });
     }
@@ -320,6 +331,7 @@
         switch (m.type) {
             case 'ready':
                 ready = true;
+                btimeGate();
                 live = !!m.live; jrStepLive = !!m.stepLive;
                 link.invertedTx = [0, 0];   // a worker started (again): its tap's counts start at 0 (review link verify S-V3)
                 $('#loading').hidden = true;
@@ -349,6 +361,8 @@
             case 'cam': onCam(m); return;
             // LINK (linkTap.ts -> simPanel.ts / linkServer.ts): a bridged header's bytes, the peer's bytes taken
             case 'link-tx': case 'link-ack': vscode.postMessage(m); return;
+            // LIDAR-3 (lidarRig.ts -> simPanel.ts -> camServer.ts GET /lidar/<id>/scan.json): a lidar's packets, as they are
+            case 'lidar': if (!LM.relayOff) { vscode.postMessage(m); } return;
             case 'link-note': link.invertedTx[m.port - 1] = m.invertedTx; linkStatus(); return;
             // (lane cc8, review r1 V1): an earlier run's line posted before this Run's start is not this Run's
             case 'busy': running = m.id; boltSaid = false; tools.final = false;   // (review trb r3 N3: a console exec's last reading is not this Run's)
@@ -448,8 +462,9 @@
         restart();
     }
 
-    /** the last resort: end the worker and the program with it, and start a new one from the last snapshot */
-    function restart() {
+    /** the last resort: end the worker and the program with it, and start a new one from the last snapshot (`opts.newBtime`:
+     *  the Board time box changed, so no WRO referee state is carried: restartState) */
+    function restart(opts) {
         const id = running;
         running = undefined;
         pending.delete(id);
@@ -479,7 +494,7 @@
         for (const r of resets) { if (!heldMsgs.has(r.m)) { again.push(r); } }
         again.sort((a, b) => a.seq - b.seq);
         for (const e of again) { outbox.push(e.m); }
-        start(posted ? restartState(posted) : undefined);
+        start(posted ? restartState(posted, opts) : undefined);
     }
 
     /** the frame a restart starts from (SIMULATOR_ENGINE_DESIGN.md §1.7 2's cost rule; J3c-2): the last one posted, or -
@@ -498,7 +513,7 @@
      *  On a rigid course the pose, the angles and the field come from restartFrame's frame (the one with the state bytes,
      *  whole: J3c-2), the UARTs always from `last` - the ports' state is no engine state, and bytes an SBC sent in the
      *  frames since the bytes' would be lost (J3c-2 fix: the uart group's READY-survives-a-restart row) */
-    function restartState(last) {
+    function restartState(last, opts) {
         // LB-4b (§2.2, R3-S2; OQ 369): a pick the stopped worker never took, into or out of a body rig course, carries no
         // state at all - no pose, angles, UARTs, clock or ticks of the old course: the new worker lays the new course afresh
         // (`rig` reads the page's rigCourse; ds1's row evaluates this function on its own, where there is none: no rig course)
@@ -539,7 +554,9 @@
             s.field = { seed: laid !== undefined ? laid : typeof geom.seed === 'number' ? geom.seed : undefined, games };
             // a rigid course's engine bytes (§1.7 2; J3c-2): the new worker restores them when their header matches
             if (p.hazards.engine) { s.field.engine = p.hazards.engine; }
-            if (p.referee && p.referee.kind === 'wro') { s.referee = p.referee; }
+            // not across a Board time change (review btime switch_r1 B1): the score kept was made under the other setting, and
+            // the card's note is the new worker's (the referee starts afresh; the field stays)
+            if (p.referee && p.referee.kind === 'wro' && !(opts && opts.newBtime)) { s.referee = p.referee; }
         }
         return s;
     }
@@ -799,11 +816,13 @@
         // P0c-2r §5: a rounds level holds Run challenge, Check, Try a round and the Course list from its card's opening to its
         // end, its failure or End - never freed between rounds (a job's end calls chBusy(false) through chEnd)
         const lock = on || !!chLevelRun;
+        chLock = lock;
         const b = $('#chRun'); if (b) { b.disabled = lock; b.textContent = on ? 'Running…' : 'Run challenge'; }
         const k = $('#ckRun'); if (k) { k.disabled = lock; }
         const t = $('#chTryRound'); if (t) { t.disabled = lock; }
         const cb = $('#chCalibrate'); if (cb) { cb.disabled = lock; }
         const c = $('#course'); if (c) { c.disabled = !!chLevelRun; }
+        btimeGate();
     }
     /** CFD §13.7: the level's calibration run (the host's calibrateFromPanel: a new robot, unscored, never sealed; the next Run
      *  challenge meets that robot) */
@@ -830,6 +849,7 @@
         // RC-2's link / record are the ended job's: a later chReady never inherits them (review rc2 r3b N1)
         chal.rc = undefined;
         chal.busy = false;
+        btimeGate();
         chal.hang = undefined;
         chBusy(false);
     }
@@ -934,6 +954,7 @@
         // a challenge refused while a check runs names the check (review chk5b_r1 N1)
         if (chal.busy) { vscode.postMessage({ type: `${P.prefix}-error`, id: m.id, message: P.prefix === 'challenge' && chal.presenter && chal.presenter.prefix === 'check' ? 'a check is running in the Simulator panel: run the challenge when it ends' : P.busy }); return; }
         chal.busy = true;
+        btimeGate();
         chal.id = m.id;
         chal.presenter = P;
         // a watchdog's words name the job's unit: a challenge's run, a check's part (review chk5b_r1 N1)
@@ -981,12 +1002,14 @@
                 // padding's two orders their own words, and any other two name both, in order
                 let cc = d.counted === false ? undefined : await camCheck(d, i);
                 if (d.counted === false || !padCounted(d.pad) || !cc.counted) {
-                    const first = d.counted === false ? { kind: 'rtf', rtf: d.rtf } : !padCounted(d.pad) ? { kind: 'pad', pad: d.pad } : { kind: 'cam', cc };
+                    // a first try both outside the band and late keeps both causes (review link-build2 r2 N6, TODO :2146)
+                    const first = d.counted === false ? { kind: 'rtf', rtf: d.rtf, pad: padCounted(d.pad) ? undefined : d.pad } : !padCounted(d.pad) ? { kind: 'pad', pad: d.pad } : { kind: 'cam', cc };
+                    const late = first.kind === 'rtf' && first.pad ? ` with more than 5 % of its answers late under this level's LINK padding (${first.pad.misses} of ${first.pad.answers})` : '';
                     d = await chRunOne(chReady(a, m.job, i, jolt), i, P.limit(i), P.hangs);
-                    if (d.counted === false && first.kind === 'rtf') { throw new Error(`run ${i + 1} ran at ${first.rtf}x and then ${d.rtf}x real time, and a linked run counts only at 0.9x to 1.1x: close other programs and run the challenge again`); }
+                    if (d.counted === false && first.kind === 'rtf') { throw new Error(`run ${i + 1} ran at ${first.rtf}x${late ? ` real time${late}, and then` : ' and then'} ${d.rtf}x real time, and a linked run counts only at 0.9x to 1.1x: close other programs and run the challenge again`); }
                     if (d.counted === false && first.kind === 'pad') { throw new Error(`run ${i + 1} had more than 5 % of its answers late under this level's LINK padding and then ran at ${d.rtf}x real time, and a linked run counts only at 0.9x to 1.1x: close other programs and run the challenge again`); }
                     if (d.counted !== false && !padCounted(d.pad) && first.kind === 'pad') { throw new Error(`run ${i + 1} had more than 5 % of its answers late under this level's LINK padding twice (${d.pad.misses} of ${d.pad.answers} the second time): close other programs, check your PC program answers each frame within the level's time, and run the challenge again`); }
-                    if (d.counted !== false && !padCounted(d.pad) && first.kind === 'rtf') { throw new Error(`run ${i + 1} ran at ${first.rtf}x real time and then had more than 5 % of its answers late under this level's LINK padding (${d.pad.misses} of ${d.pad.answers}): close other programs, check your PC program answers each frame within the level's time, and run the challenge again`); }
+                    if (d.counted !== false && !padCounted(d.pad) && first.kind === 'rtf') { throw new Error(`run ${i + 1} ran at ${first.rtf}x real time${late} and then had more than 5 % of its answers late under this level's LINK padding (${d.pad.misses} of ${d.pad.answers}): close other programs, check your PC program answers each frame within the level's time, and run the challenge again`); }
                     cc = d.counted === false || !padCounted(d.pad) ? undefined : await camCheck(d, i);
                     if (cc && !cc.counted && first.kind === 'cam') { throw new Error(`run ${i + 1}'s camera could not keep up: ${camWords(first.cc)}, then ${camWords(cc)}, and a camera run counts only at 90 % of the frames its run released or over: close other programs and run the challenge again`); }
                     if (!cc || !cc.counted) { throw new Error(`run ${i + 1} was not counted twice (${missWords(first)}; then ${missWords(d.counted === false ? { kind: 'rtf', rtf: d.rtf } : !padCounted(d.pad) ? { kind: 'pad', pad: d.pad } : { kind: 'cam', cc })}): close other programs and run the challenge again`); }
@@ -1037,7 +1060,7 @@
     /** review lcrerun_r1 S1: one attempt's miss in words, for a run not counted twice for two different reasons (the
      *  re-test's own words, retestRunner.ts runJob): its RTF, its padding or its camera */
     function missWords(x) {
-        return x.kind === 'rtf' ? `outside the real-time band, ${x.rtf}x` : x.kind === 'pad' ? `more than 5 % of its answers late under this level's LINK padding (${x.pad.misses} of ${x.pad.answers})` : `its camera under 90 %: ${camWords(x.cc)}`;
+        return x.kind === 'rtf' ? `outside the real-time band, ${x.rtf}x${x.pad ? `, and more than 5 % of its answers late under this level's LINK padding (${x.pad.misses} of ${x.pad.answers})` : ''}` : x.kind === 'pad' ? `more than 5 % of its answers late under this level's LINK padding (${x.pad.misses} of ${x.pad.answers})` : `its camera under 90 %: ${camWords(x.cc)}`;
     }
 
     /** PAD-1 (docs/design/LINK_TAG_NAVIGATOR.md §3.4), OQ 1852 ruled (b): what a padded run's misses do. 'rerun' (b), built: a
@@ -1348,6 +1371,7 @@
         c.className = 'chip' + (kind ? ' ' + kind : '');
         $('#statusText').textContent = text;
         $('#stopBtn').disabled = !pending.size;
+        btimeGate();
         wroHeader();
         // no program runs: a stored mat held for the run goes on the floor now (wroMat.js idle)
         wroWaiting();
@@ -1370,6 +1394,43 @@
 
     /** the map a `map:<name>` course is */
     function mapOf(id) { return id && id.startsWith('map:') ? maps.find((m) => m.name === id.slice(4)) : undefined; }
+
+    /** the Board time box (review btime switchdesign A B1 / B2): usable only while the board is up and idle - started (`ready`:
+     *  a restart while a start's loads are pending would make a second worker), no program in flight, and no challenge job,
+     *  linked run or rounds level (a restart resyncs the LINK under a scored run: owner 2026-12-12 "Never: always off"), and
+     *  no refereed WRO run still on (review btime switch_r1 S2) */
+    function btimeGate() {
+        const b = $('#btime');
+        if (!b) { return; }
+        // the challenge lock is chBusy's (review btime switch_r1 S1): from Run challenge, Check, Try a round or Calibrate to the
+        // job's end, and a rounds level's whole span; `chal.busy` too (a check job the host starts). A linked run (`chal.link`)
+        // is only ever inside a job (chEnd unlinks before it frees `chal.busy`). `chal` is declared further down the page's
+        // script: read before it (a status set while the page is built), no challenge runs yet
+        let challenge = chLock;
+        try { challenge = challenge || !!chal.busy; } catch { /* not declared yet */ }
+        // a refereed WRO run still on with its program ended (review btime switch_r1 S2): the restart would cut it short
+        const wroOn = !!(posted && posted.referee && posted.referee.kind === 'wro' && posted.referee.run === 'on');
+        const why = !ready ? 'the simulated board is starting' : pending.size ? 'a program is running: stop it first'
+            : challenge ? 'a challenge is running: wait for it to end' : wroOn ? 'a refereed run is on: end it first' : '';
+        if (b.disabled !== !!why) { b.disabled = !!why; }
+        const t = why ? `Board time: ${why}` : BTIME_TITLE;
+        if (b.parentElement.title !== t) { b.parentElement.title = t; }
+    }
+    /** the referee card's score with Board time on (owner 2026-12-12: "Score with a note (Recommended)"): the panel's own run,
+     *  scored as any, marked so a learner tells it from an off run (a challenge run, scored off, never shows it) */
+    function btimeNote() { return btime ? ' · Board time on' : ''; }
+    /** the box changed (only while btimeGate allows it): remembered by the host, then the board restarted with it, since the VM
+     *  reads it once - Pyodide starts again (a few seconds), the console's Python state and the last practice run's Save truth
+     *  go with the old worker; the robot stays where it is (restartState) */
+    function setBtime(v) {
+        const b = $('#btime');
+        // N3: refused while the gate says no, whatever reached the handler (the box put back)
+        btimeGate();
+        if (b && b.disabled) { b.checked = btime; return; }
+        btime = v === true;
+        vscode.postMessage({ type: 'btime', on: btime });
+        restart({ newBtime: true });
+    }
 
     /** the Speed list: shared memory reaches a running program at its next call, a message at its next turn (live) */
     function setSpeed(v) {
@@ -1631,7 +1692,7 @@
         const card = $('#refCard');
         if (!card || (card.hidden = !rf)) { return; }
         const left = Math.max(0, rf.limit - rf.clock);
-        setText($('#rScore'), `${rf.practice ? 'practice ' : ''}${fmt(rf.score, 2)} = (${rf.line} + ${rf.exit}) x ${fmt(rf.mult, 3)}`);
+        setText($('#rScore'), `${rf.practice ? 'practice ' : ''}${fmt(rf.score, 2)} = (${rf.line} + ${rf.exit}) x ${fmt(rf.mult, 3)}${btimeNote()}`);
         const pr = $('#rPrac');
         if (pr) { pr.hidden = !rf.practice; setText(pr, rf.practice ? `practice: ${rf.practice}` : ''); }
         card.classList.toggle('off', !rf.on);
@@ -1691,6 +1752,9 @@
         set($('#wOn') && $('#wOn').parentElement, m.card.toggle);
     }
     function wroCard(rf) {
+        // the Board time box follows `posted`'s referee on every snap, a course without a WRO card's too (review btime
+        // switch_r2 SF2: a pick away from a WRO run still on left it disabled)
+        btimeGate();
         const card = $('#wroCard');
         const on = gameCourse();
         for (const id of ['wroRand', 'wroEnd', 'wroSeed']) { const b = $('#' + id); if (b) { b.hidden = !on; } }
@@ -1702,7 +1766,7 @@
         $('#wroEnd').disabled = !rf || rf.run !== 'on';
         if (!rf) { setText($('#wScore'), 'referee off'); setText($('#wClock'), '-'); setText($('#wLines'), ''); setText($('#wMarks'), ''); return; }
         const sc = rf.score;
-        setText($('#wScore'), `${sc.total} / ${sc.max}${rf.run === 'on' ? ' (live)' : rf.run === 'ended' ? '' : ' (the field now)'}`);
+        setText($('#wScore'), `${sc.total} / ${sc.max}${rf.run === 'on' ? ' (live)' : rf.run === 'ended' ? '' : ' (the field now)'}${btimeNote()}`);
         const left = Math.max(0, rf.limit - rf.clock);
         setText($('#wClock'), rf.run === 'on' ? `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} left${rf.programEnded || rf.endAsked ? ', ending when the robot stands still' : ''}`
             : rf.run === 'ended' ? `ended: ${rf.end}; time ${rf.time} s` : 'Run starts the 2 minutes');
@@ -3036,6 +3100,22 @@
             ctx.fillRect(-6, -9, 10, 18);
             ctx.restore();
         }
+        // LIDAR-3 (LIDAR_SCAN.md §8.8): each lidar a disc the LD06's size (38 mm across) at its mount, a tick to its 0 mark (yaw)
+        // and its id; drawn only when the robot has one (a robot without draws the frame it drew before)
+        if (!LM.drawOff) {
+            for (const l of rhw().lidars || []) {
+                const a = l.yaw * Math.PI / 180;
+                ctx.save();
+                ctx.translate(l.forward, l.left);
+                ctx.strokeStyle = '#7a4fb5'; ctx.fillStyle = 'rgba(122,79,181,0.25)'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(0, 0, 19, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(19 * Math.cos(a), 19 * Math.sin(a)); ctx.stroke();
+                ctx.scale(1, -1);
+                ctx.fillStyle = '#7a4fb5'; ctx.font = '11px sans-serif';
+                ctx.fillText(`L${l.id}`, 21, -21);
+                ctx.restore();
+            }
+        }
         // the mechanisms (src/sim/engine/mechanisms.ts): each part's outline seen from above
         for (const [f, l, , yaw, pitch, sx, sy, sz] of (s && s.mech && s.mech.boxes) || []) {
             const len = Math.abs(sx * Math.cos(pitch * Math.PI / 180)) + Math.abs(sz * Math.sin(pitch * Math.PI / 180));
@@ -4172,6 +4252,7 @@
     }
     /** everything taken goes; the printed names with no tick go with it, so one run's names do not fill the list for the next */
     function plotClear() {
+        plotHush(false);
         for (const [label, c] of plot.chans) {
             if (!c.read && c.style === undefined) { plot.chans.delete(label); continue; }
             c.head = 0; c.n = 0; c.cut = false;
@@ -4616,6 +4697,141 @@
         say(plot.paused ? 'Plot paused: nothing is taken until you resume, and the run goes on.' : 'Plot running.');
         plotShow();
     }
+    /* ---- Listen: a trace as a tone (PLOT sonification; needsaudit/PLATFORM_LEFT.md §6, G8.1.7's Deepen: "the outer wheel's
+     * speed as a pitch that stops rising at the motor limit"; lane platleft-1211c; rewritten from this model at review r2, and
+     * again after r3's cut, folding r3).
+     * The first ticked trace (the channel list's order) plays as a sine, one note a sample: its lowest value 220 Hz and its
+     * highest 880 Hz (two octaves, the pitch exponential in the value), a trace the axis rules as one value (plotFlat) 440 Hz,
+     * no reading (None) silent. The schedule is a list of pieces, each a note (or silence) with a length on the trace's own
+     * clock, which the speed-up divides, and a fixed length in real seconds, which it does not:
+     *  - a time trace (a robot channel always, whatever the axis: the pane leaves it off a printed axis; a printed one when
+     *    the pane draws against time): each sample lasts to the next sample's time; lines printed at one time share the time
+     *    to the trace's next sample evenly (or 1/30 s, a frame, when a break or the end comes next); the sample before a break
+     *    or the end is held 0.1 s (fixed);
+     *  - against a printed line or value (a log printed at once): each sample a quarter second, in row order;
+     *  - a break (ln -1: a pause, the pane shut, a Run challenge): a quarter second of silence (fixed), its own length cut out;
+     *  - a run of None is one silence, on the trace's clock like a note, but at least 0.05 s (less only when there are so many
+     *    that their minimums would take over half the trace's time), so a speed-up never makes it a click.
+     * The trace's clock is sped up by the least that makes the whole fit 20 s, the silences' minimums counted; with so many
+     * breaks that their fixed parts (the quarter seconds and the 0.1 s holds) pass 10 s, the trace still gets 10 s, and
+     * the whole plays longer than 20 s. The words say the time, the speed and any silence's minimum. Each change of
+     * loudness is a 3 ms ramp
+     * (setTargetAtTime), never a step that clicks. Nothing goes to the worker: a program never hears it. Press again, Clear,
+     * shutting the pane, or a Run that starts the plot again (plotClear) stops it. ---- */
+    const PLOT_TONE_LO = 220;           // Hz: the lowest value's note (A3)
+    const PLOT_TONE_SPAN = 4;           // the highest value's note is this many times the lowest: two octaves (A5, 880 Hz)
+    const PLOT_TONE_MAX_S = 20;         // s: a trace longer than this is sped up to fit it (more with > 10 s of breaks and holds)
+    const PLOT_TONE_GAIN = 0.2;         // the tone's loudness (0..1): a sine, quiet beside a screen reader
+    const PLOT_TONE_STEP_S = 0.25;      // s a sample against a printed line or value (no time of its own)
+    const PLOT_TONE_GAP_S = 0.25;       // s of silence for a break (fixed: not sped up)
+    const PLOT_TONE_HOLD_S = 0.1;       // s the sample before a break or the end is held (fixed)
+    const PLOT_TONE_MIN_SIL_S = 0.05;   // s: the shortest a run of None plays (less when the minimums would take over half the trace's time)
+    const PLOT_TONE_FRAME_S = 1 / 30;   // s: a frame's interval, for lines printed at one time with a break or the end next
+    const PLOT_TONE_RAMP_S = 0.003;     // s: the loudness's time constant at each change
+    let plotSound;                      // while it plays: { ctx, osc }
+    /** the notes of trace c, `timed` on its own clock: { notes: [[s from the start, Hz (0: silent)]], dur s, speed (1: its
+     *  own), lo, hi, one, timed, sil (s: the silences' minimum where it lengthened one, else 0) }; undefined with no reading */
+    function plotTones(c, timed) {
+        const xs = [], ys = [], br = [];
+        for (let k = 0; k < c.n; k++) { const i = (c.head + k) % PLOT_MAX; xs.push(c.x[i]); ys.push(c.y[i]); br.push(c.ln[i] === -1); }
+        const fin = ys.filter(Number.isFinite);
+        if (!fin.length) { return undefined; }
+        const lo = Math.min(...fin), hi = Math.max(...fin), one = plotFlat(lo, hi) !== 0;
+        const hz = (v) => (one ? PLOT_TONE_LO * Math.sqrt(PLOT_TONE_SPAN) : PLOT_TONE_LO * Math.pow(PLOT_TONE_SPAN, (v - lo) / (hi - lo)));
+        // each sample's time on the trace's clock: its own x; lines printed at one time spread over the time to the trace's
+        // next sample (a break's marker, at the next sample's x, is never in a group: r3 B2)
+        const T = xs.slice();
+        if (timed) {
+            for (let k = 0; k < xs.length;) {
+                let m = k + 1;
+                while (m < xs.length && xs[m] === xs[k] && !br[m] && !br[k]) { m++; }
+                const next = m < xs.length && !br[m] ? xs[m] : xs[k] + PLOT_TONE_FRAME_S;
+                const at = (m - k) > 1 ? (next - xs[k]) / (m - k) : 0;
+                for (let q = k; q < m; q++) { T[q] = xs[k] + (q - k) * at; }
+                k = m;
+            }
+        }
+        // the pieces: [Hz (0: silent), length on the trace's clock, fixed s]; a run of silences is one piece (r3 B1)
+        const pieces = [];
+        for (let k = 0; k < xs.length; k++) {
+            let q;
+            if (br[k]) { q = [0, 0, PLOT_TONE_GAP_S]; } else {
+                const f = Number.isFinite(ys[k]) ? hz(ys[k]) : 0, last = k + 1 >= xs.length || br[k + 1];
+                q = !timed ? [f, PLOT_TONE_STEP_S, 0] : last ? [f, 0, PLOT_TONE_HOLD_S] : [f, Math.max(0, T[k + 1] - T[k]), 0];
+            }
+            const p = pieces[pieces.length - 1];
+            if (q[0] === 0 && p && p[0] === 0) { p[1] += q[1]; p[2] += q[2]; } else { pieces.push(q); }
+        }
+        // a silence with a length plays at least `sil` s; the whole fits `room` s: 20, or the fixed parts and 10 s if they
+        // pass 10 s (many breaks, with their holds); `sil` shrinks so the silences' minimums alone take at most half the trace's 10 s or more
+        const fixed = pieces.reduce((a, q) => a + q[2], 0), own = pieces.reduce((a, q) => a + q[1], 0);
+        const room = Math.max(PLOT_TONE_MAX_S, fixed + PLOT_TONE_MAX_S / 2), gaps = pieces.filter((q) => q[0] === 0 && q[1] > 0).length;
+        const sil = gaps ? Math.min(PLOT_TONE_MIN_SIL_S, (room - fixed) / (2 * gaps)) : 0;
+        const play = (q, v) => (q[0] === 0 && q[1] > 0 ? Math.max(q[2] + q[1] / v, sil) : q[2] + q[1] / v);
+        const total = (v) => pieces.reduce((a, q) => a + play(q, v), 0);
+        // the speed: 1, or the least that fits the room (total falls as the speed rises; at 2 own / (room - fixed) it fits)
+        let speed = 1;
+        if (total(1) > room) {
+            let a = 1, b = Math.max(1, 2 * own / (room - fixed));
+            for (let i = 0; i < 200 && b - a > 1e-12 * b; i++) { const v = (a + b) / 2; if (total(v) > room) { a = v; } else { b = v; } }
+            speed = b;
+        }
+        const notes = [];
+        let t = 0, topped = false;
+        for (const q of pieces) {
+            notes.push([t, q[0]]);
+            const d = play(q, speed);
+            if (q[0] === 0 && q[1] > 0 && d > q[2] + q[1] / speed) { topped = true; }
+            t += d;
+        }
+        return { notes, dur: t, speed, lo, hi, one, timed, sil: topped ? sil : 0 };
+    }
+    /** stop the tone, if one plays; `words`: what to say (none: nothing) */
+    function plotHush(words) {
+        const s = plotSound;
+        if (!s) { return; }
+        plotSound = undefined;
+        try { s.osc.onended = null; s.osc.stop(); } catch (e) { /* already stopped */ }
+        try { s.ctx.close(); } catch (e) { /* already closed */ }
+        const b = $('#plListen');
+        if (b) { b.textContent = 'Listen'; b.setAttribute('aria-pressed', 'false'); }
+        if (words) { say(words); }
+    }
+    function plotListen() {
+        if (plotSound) { plotHush('Sound stopped.'); return; }
+        const c = plotTicked()[0];
+        if (!c) { say('Tick a channel first: Listen plays the first ticked trace.'); return; }
+        const t = plotTones(c, !!c.read || plotView().name === 'Time (s)');
+        if (!t) { say(`Nothing to play: ${c.label} has no reading yet.`); return; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        let ctx;
+        // a context refused (a limit, a policy) says so as no Web Audio does
+        try { ctx = AC ? new AC() : undefined; } catch (e) { ctx = undefined; }
+        if (!ctx) { say('This browser plays no sound here.'); return; }
+        // a context made suspended is resumed (the click is the user's gesture)
+        if (ctx.state === 'suspended' && ctx.resume) { ctx.resume().catch(() => { }); }
+        const osc = ctx.createOscillator(), gain = ctx.createGain(), T0 = ctx.currentTime + 0.05;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0, ctx.currentTime);
+        // an event only where the loudness or the note changes; the loudness by a short ramp
+        let g = 0, f0 = 0;
+        for (const [at, f] of t.notes) {
+            if (f > 0 && f !== f0) { osc.frequency.setValueAtTime(f, T0 + at); f0 = f; }
+            const gv = f > 0 ? PLOT_TONE_GAIN : 0;
+            if (gv !== g) { gain.gain.setTargetAtTime(gv, T0 + at, PLOT_TONE_RAMP_S); g = gv; }
+        }
+        const end = T0 + t.dur;
+        gain.gain.setTargetAtTime(0, end, PLOT_TONE_RAMP_S);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.onended = () => { if (plotSound && plotSound.osc === osc) { plotHush('Sound ended.'); } };
+        osc.start(T0); osc.stop(end + 0.05);
+        plotSound = { ctx, osc };
+        const b = $('#plListen');
+        b.textContent = 'Stop sound'; b.setAttribute('aria-pressed', 'true');
+        const u = c.unit ? ` ${c.unit}` : '';
+        const pace = t.timed ? (t.speed > 1 ? `, ${plotNum(t.speed)} times its own speed` : '') : `, a line every ${plotNum(PLOT_TONE_STEP_S / t.speed)} s`;
+        say(`Playing ${c.label} for ${plotNum(t.dur)} s${pace}: ${t.one ? `one value, ${plotNum(t.lo)}${u}, one note` : `the lowest note is ${plotNum(t.lo)}${u}, two octaves up is ${plotNum(t.hi)}${u}`}; silence where there is no reading${t.sil ? ` (at least ${plotNum(t.sil)} s)` : ''}.`);
+    }
     function plotPaneDom() {
         return el('div', { id: 'plotPane', class: 'pane' },
             el('h2', {}, 'Plot'),
@@ -4633,7 +4849,8 @@
             el('div', { class: 'actions' },
                 el('button', { class: 'btn', type: 'button', id: 'plPause', 'aria-pressed': 'false', title: 'Stop taking samples, to read what is there; the run goes on', onclick: plotPause }, 'Pause'),
                 el('button', { class: 'btn', type: 'button', id: 'plClear', title: 'Throw away the samples taken so far', onclick: () => { plotClear(); say('Plot cleared.'); } }, 'Clear'),
-                el('button', { class: 'btn', type: 'button', id: 'plCurOff', title: 'Take both cursors off the plot', onclick: plotCursorsOff }, 'Cursors off')),
+                el('button', { class: 'btn', type: 'button', id: 'plCurOff', title: 'Take both cursors off the plot', onclick: plotCursorsOff }, 'Cursors off'),
+                el('button', { class: 'btn', type: 'button', id: 'plListen', 'aria-pressed': 'false', title: 'Play the first ticked trace as a tone: the higher the value, the higher the note (two octaves from its lowest to its highest); silent where there is no reading', onclick: plotListen }, 'Listen')),
             el('label', { class: 'inline' }, 'Against ', el('select', { id: 'plAxis', onchange: (e) => { plot.axis = e.target.value; plotShow(); } })),
             el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'plOwn', onchange: (e) => { plot.own = e.target.checked; plotShow(); } }), 'Each trace on its own scale'),
             el('p', { class: 'sub', id: 'plInfo' }, '-'),
@@ -4716,6 +4933,7 @@
         addD.disabled = (hw.distanceSensors || []).length >= (cfg.maxDistance || 4);
         f.append(el('div', { class: 'actions' }, addD));
         camConfig(f);
+        lidarConfig(f);
         linkConfig(f);
         const imuOn = el('input', { type: 'checkbox', id: 'fImu' });
         imuOn.checked = !!hw.imu;
@@ -5081,6 +5299,54 @@
         return card;
     }
 
+    /** LIDAR-3 (docs/design/LIDAR_SCAN.md §8.3, §8.5 item 4): the configurator's lidars (ld06Sim.ts LidarMount; the host
+     *  validates them, validateLidars): up to cfg.maxLidars, each an id 1-4 the PC asks for, where it sits and where its
+     *  0 mark looks, and how fast its head turns */
+    function lidarConfig(f) {
+        const max = cfg.maxLidars || 4;
+        f.append(
+            el('h2', {}, `Lidars (up to ${max})`),
+            el('p', { class: 'sub' }, 'A 2D scanning lidar (LD06-class: 360 degrees, about 450 points a turn, 12 m) on the robot, read by your own program on this computer with evnsim.lidar(id) (the extension\'s evnsim.py). Where its centre sits (forward, left, height in mm from the middle of the axle), where its 0 mark looks (yaw, degrees to the left) and how many turns a second its head makes. Its turns are timed by the simulation\'s clock.'),
+        );
+        // the host cannot serve the scans (a browser page opens no port: cfg.lidarServed false) - said here, not only in
+        // the log (review lidar3-1211c r3 note; mutant webNoteOff)
+        if (cfg.lidarServed === false && !LM.webNoteOff) {
+            f.append(el('p', { class: 'sub lidarWeb' }, 'In a browser page the scans are not served: a browser page cannot open a port. The lidar still turns here; to read it with evnsim.lidar(id), open the simulator in VS Code on the desktop.'));
+        }
+        const list = el('div', { style: 'display:flex;flex-direction:column;gap:8px' });
+        (hw.lidars || []).forEach((l, i) => list.append(lidarCard(l, i)));
+        f.append(list);
+        const add = el('button', { class: 'btn', type: 'button', onclick: () => {
+            readForm();
+            const used = new Set((hw.lidars || []).map((l) => l.id));
+            let id = 1;
+            while (used.has(id)) { id++; }
+            hw.lidars = [...(hw.lidars || []), { id, forward: 0, left: 0, height: 100, yaw: 0, hz: 10 }];
+            buildConfig();
+        } }, '+ Add a lidar');
+        add.disabled = (hw.lidars || []).length >= max;
+        f.append(el('div', { class: 'actions' }, add));
+    }
+
+    function lidarCard(l, i) {
+        return el('div', { class: 'sensor lidar', 'data-i': String(i), 'data-id': String(l.id) },
+            el('div', { class: 't' }, `Lidar ${l.id}`, el('button', { class: 'x', type: 'button', title: 'Remove this lidar', onclick: () => { readForm(); hw.lidars.splice(i, 1); buildConfig(); } }, '×')),
+            el('label', {}, 'forward', numIn(l.forward, { class: 'lFwd', min: -300, max: 300 })),
+            el('label', {}, 'left', numIn(l.left, { class: 'lLeft', min: -300, max: 300 })),
+            el('label', {}, 'height', numIn(l.height, { class: 'lH', min: 0, max: 400 })),
+            el('label', {}, 'yaw', numIn(l.yaw, { class: 'lYaw', min: -180, max: 180 })),
+            el('label', {}, 'turns/s', numIn(l.hz, { class: 'lHz', min: 5, max: 13 })),
+        );
+    }
+
+    /** the lidar cards, as the host's validateLidars takes them */
+    function readLidars() {
+        return [...document.querySelectorAll('.sensor.lidar')].map((c) => {
+            const n = (s) => Number($(s, c).value);
+            return { id: Number(c.dataset.id), forward: n('.lFwd'), left: n('.lLeft'), height: n('.lH'), yaw: n('.lYaw'), hz: n('.lHz') };
+        });
+    }
+
     function readCams() {
         return [...document.querySelectorAll('.sensor.cam')].map((c) => {
             const n = (s) => Number($(s, c).value);
@@ -5101,7 +5367,7 @@
                 wheelDiameter: n('#fWheel'), axleTrack: n('#fTrack'),
             },
             chassis: { mass: n('#fMass'), front: opt('#fFront'), rear: opt('#fRear'), width: opt('#fWidth'), height: n('#fHeight'), clearance: n('#fClear'), caster: opt('#fCaster') },
-            colorSensors: [...document.querySelectorAll('.sensor:not(.dist):not(.pdev):not(.cam)')].map((c) => ({ port: n('.sPort', c), forward: n('.sFwd', c), left: n('.sLeft', c), height: n('.sH', c),
+            colorSensors: [...document.querySelectorAll('.sensor:not(.dist):not(.pdev):not(.cam):not(.lidar)')].map((c) => ({ port: n('.sPort', c), forward: n('.sFwd', c), left: n('.sLeft', c), height: n('.sH', c),
                 // a downward sensor carries no facing / cal keys (today's robots stay as they were)
                 ...(c.querySelector('.sFace')?.value === 'forward' ? { facing: 'forward' } : {}),
                 ...($('.sCal', c).value.trim() !== '' ? { cal: n('.sCal', c) } : {}) })),
@@ -5122,6 +5388,9 @@
         if (sbc) { next.sbcLink = sbc; }
         // the robot file's rig (an LB-3 bench, a fixed base) kept through Apply (ARM-1; it was dropped)
         if (hw.rig && !AM.rigDrop) { next.rig = hw.rig; }
+        // LIDAR-3 (LIDAR_SCAN.md §8.5 item 4): the lidar cards (a key only when there is one: a robot without keeps today's JSON)
+        const lidars = readLidars();
+        if (lidars.length && !LM.formDrop) { next.lidars = lidars; }
         hw = next;
         plotHw();
         return next;
@@ -6088,7 +6357,7 @@
         document.body.classList.toggle('tools', name === 'tools');
         document.body.classList.toggle('plot', name === 'plot');
         toggled($('#plotBtn'), name === 'plot', 'aria-expanded');
-        if (name === 'plot' && !plot.on) { plot.on = true; plotOpened(); } else if (name !== 'plot' && plot.on) { plot.on = false; plotBreak(); }
+        if (name === 'plot' && !plot.on) { plot.on = true; plotOpened(); } else if (name !== 'plot' && plot.on) { plot.on = false; plotBreak(); plotHush(false); }
         toggled($('#toolsBtn'), name === 'tools', 'aria-expanded');
         if (name === 'tools') { toolsShow(); } else { tools.pick = undefined; }
         toggled($('#cfgBtn'), name === 'config', 'aria-expanded');
@@ -6450,6 +6719,8 @@
         const courseSel = el('select', { id: 'course', title: 'The course on the floor', onchange: (e) => pickCourse(e.target.value) });
         const speedSel = el('select', { id: 'speed', title: 'How fast simulated time runs against the clock', onchange: (e) => { setSpeed(Number(e.target.value)); } },
             ...[0.25, 0.5, 1, 2, 4].map((v) => { const o = el('option', { value: String(v) }, `${v}×`); if (v === speed) { o.selected = true; } return o; }));
+        const btimeBox = el('input', { type: 'checkbox', id: 'btime', onchange: (e) => { setBtime(e.target.checked); } });
+        btimeBox.checked = btime;
         const app = $('#app');
         app.append(
             el('header', {},
@@ -6483,6 +6754,7 @@
                 el('span', { class: 'chip', id: 'wroSeed', hidden: '', title: 'The seed the field was laid from (and the next one, after Randomise)' }),
                 el('button', { class: 'btn', id: 'wroEnd', hidden: '', disabled: '', title: 'End the run (the team\'s STOP, General Rules 10.7.5): it is scored once the robot stands still', onclick: () => wroEndRun() }, 'End run'),
                 el('label', { class: 'inline' }, 'Speed', speedSel),
+                el('label', { class: 'inline', title: BTIME_TITLE }, btimeBox, 'Board time'),
                 el('button', { class: 'btn', id: 'resetBtn', title: 'Put the robot back at the start (when no program runs)', onclick: () => { place(undefined); } }, 'Back to start'),
                 el('button', { class: 'btn', id: 'dockBtn', type: 'button', 'aria-pressed': 'false', title: 'Put the readouts (the time, the sensors, the referee) in a column beside the field, so they cover none of it; off: over the field', onclick: () => setDock(!docked()) }, 'Dock readouts'),
                 el('button', { class: 'btn', id: 'followBtn', title: 'Keep the robot in the view (in 3D: follow it from behind, close up, the robot low in the view)', 'aria-pressed': 'false', onclick: (e) => { follow = !follow; toggled(e.currentTarget, follow); if (v3) { v3.follow = follow; } if (!follow) { userView = false; fit(); draw(); } } }, 'Follow'),

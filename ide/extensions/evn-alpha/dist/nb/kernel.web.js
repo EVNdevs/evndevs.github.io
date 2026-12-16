@@ -1,6 +1,6 @@
-"use strict";(()=>{var Ve=Object.create;var X=Object.defineProperty;var Xe=Object.getOwnPropertyDescriptor;var Qe=Object.getOwnPropertyNames;var Ze=Object.getPrototypeOf,et=Object.prototype.hasOwnProperty;var l=(e,t)=>X(e,"name",{value:t,configurable:!0}),S=(e=>typeof require<"u"?require:typeof Proxy<"u"?new Proxy(e,{get:(t,r)=>(typeof require<"u"?require:t)[r]}):e)(function(e){if(typeof require<"u")return require.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not supported')});var tt=(e,t,r,i)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of Qe(t))!et.call(e,n)&&n!==r&&X(e,n,{get:()=>t[n],enumerable:!(i=Xe(t,n))||i.enumerable});return e};var F=(e,t,r)=>(r=e!=null?Ve(Ze(e)):{},tt(t||!e||!e.__esModule?X(r,"default",{value:e,enumerable:!0}):r,e));var Q="https://evn-notebook.invalid/pyodide/",D=class extends Error{static{l(this,"NetworkBlocked")}constructor(t){super(`NetworkBlocked: ${t} is blocked: the notebook makes no network requests`),this.name="NetworkBlocked"}toString(){return this.message}},rt=["fetch","XMLHttpRequest","WebSocket","EventSource","WebTransport","importScripts","Worker","SharedWorker","FontFace"],U=l(e=>String(e&&typeof e=="object"&&"url"in e?e.url:e),"urlOf");function Z(e,t){let r=l(function(i){throw new D(t&&i!==void 0?`${e}(${U(i)})`:e)},"f");return Object.defineProperty(r,"name",{value:e}),r}l(Z,"blocker");function pe(){let e={};for(let t of rt)e[t]=Z(t,t!=="XMLHttpRequest");return e}l(pe,"blockingStubs");function fe(e){let t={},r,i=pe(),n=l(d=>{let m=typeof d.body=="string"||d.body instanceof Uint8Array?d.body:new Uint8Array(d.body);return new Response(m,{status:200,headers:{"Content-Type":d.type}})},"respond"),s=l(function(m){let y=U(m);if(y.startsWith(Q)){let w=y.slice(Q.length),I=t[w];if(I)return Promise.resolve(n(I));let A=r?.(w);if(A)return A.then(n)}throw new D(`fetch(${y})`)},"fetch"),a=[];for(let d=Object.getPrototypeOf(e);d&&d!==Object.prototype;d=Object.getPrototypeOf(d))a.push(d);let p=l((d,m,y)=>{try{Object.defineProperty(d,m,{value:y,writable:!1,configurable:!1,enumerable:!1})}catch{try{d[m]=y}catch{}}},"defineOn"),f=l((d,m)=>{p(e,d,m);for(let y of a)Object.prototype.hasOwnProperty.call(y,d)&&p(y,d,m)},"define"),u=typeof e.importScripts=="function"?e.importScripts.bind(e):void 0;f("fetch",s);for(let d of["XMLHttpRequest","WebSocket","EventSource","WebTransport","Worker","SharedWorker","FontFace"])f(d,i[d]);if("fonts"in e){let d={add:Z("fonts.add",!1),load:Z("fonts.load",!1),check:l(()=>!1,"check")};f("fonts",d)}let h=e.Cache;if(h&&h.prototype){let d=l(w=>U(w).startsWith(Q),"ownUrl"),m=h.prototype.add,y=h.prototype.addAll;typeof m=="function"&&(h.prototype.add=function(w){return d(w)?m.call(this,w):Promise.reject(new D(`Cache.add(${U(w)})`))}),typeof y=="function"&&(h.prototype.addAll=function(w){let I=Array.from(w||[]).find(A=>!d(A));return I!==void 0?Promise.reject(new D(`Cache.addAll(${U(I)})`)):y.call(this,w)})}return{serve(d){Object.assign(t,d)},provide(d){r=d},closeImportScripts(){u&&f("importScripts",i.importScripts)},importScripts:u}}l(fe,"installNetworkGuard");function ue(e){let t=["setTimeout","clearTimeout","setInterval","clearInterval","queueMicrotask","Array","Object","Date","WeakRef","Math","JSON","console","eval","Promise","Error","TypeError","RangeError","Symbol","Number","String","Boolean","BigInt","Map","Set","WeakMap","Reflect","Proxy","ArrayBuffer","DataView","Int8Array","Uint8Array","Uint8ClampedArray","Int16Array","Uint16Array","Int32Array","Uint32Array","Float32Array","Float64Array","BigInt64Array","BigUint64Array","TextEncoder","TextDecoder","FinalizationRegistry","AbortController","AbortSignal","Headers","Request","Response","Blob","URL","performance","structuredClone","isNaN","isFinite","parseInt","parseFloat"],r={};for(let i of t)e[i]!==void 0&&(r[i]=typeof e[i]=="function"&&/^[a-z]/.test(i)&&i!=="eval"?e[i].bind(e):e[i]);return Object.assign(r,pe()),r}l(ue,"jsGlobals");var $=fe(globalThis);var st=Object.defineProperty,c=l((e,t)=>st(e,"name",{value:t,configurable:!0}),"o"),_e=(e=>typeof S<"u"?S:typeof Proxy<"u"?new Proxy(e,{get:l((t,r)=>(typeof S<"u"?S:t)[r],"get")}):e)(function(e){if(typeof S<"u")return S.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not supported')}),nt=(()=>{for(var e=new Uint8Array(128),t=0;t<64;t++)e[t<26?t+65:t<52?t+71:t<62?t-4:t*4-205]=t;return r=>{for(var i=r.length,n=new Uint8Array((i-(r[i-1]=="=")-(r[i-2]=="="))*3/4|0),s=0,a=0;s<i;){var p=e[r.charCodeAt(s++)],f=e[r.charCodeAt(s++)],u=e[r.charCodeAt(s++)],h=e[r.charCodeAt(s++)];n[a++]=p<<2|f>>4,n[a++]=f<<4|u>>2,n[a++]=u<<6|h}return n}})();function me(e){return!isNaN(parseFloat(e))&&isFinite(e)}l(me,"se");c(me,"_isNumber");function P(e){return e.charAt(0).toUpperCase()+e.substring(1)}l(P,"S");c(P,"_capitalize");function J(e){return function(){return this[e]}}l(J,"L");c(J,"_getter");var M=["isConstructor","isEval","isNative","isToplevel"],L=["columnNumber","lineNumber"],z=["fileName","functionName","source"],at=["args"],ot=["evalOrigin"],Y=M.concat(L,z,at,ot);function E(e){if(e)for(var t=0;t<Y.length;t++)e[Y[t]]!==void 0&&this["set"+P(Y[t])](e[Y[t]])}l(E,"p");c(E,"StackFrame");E.prototype={getArgs:c(function(){return this.args},"getArgs"),setArgs:c(function(e){if(Object.prototype.toString.call(e)!=="[object Array]")throw new TypeError("Args must be an Array");this.args=e},"setArgs"),getEvalOrigin:c(function(){return this.evalOrigin},"getEvalOrigin"),setEvalOrigin:c(function(e){if(e instanceof E)this.evalOrigin=e;else if(e instanceof Object)this.evalOrigin=new E(e);else throw new TypeError("Eval Origin must be an Object or StackFrame")},"setEvalOrigin"),toString:c(function(){var e=this.getFileName()||"",t=this.getLineNumber()||"",r=this.getColumnNumber()||"",i=this.getFunctionName()||"";return this.getIsEval()?e?"[eval] ("+e+":"+t+":"+r+")":"[eval]:"+t+":"+r:i?i+" ("+e+":"+t+":"+r+")":e+":"+t+":"+r},"toString")};E.fromString=c(function(e){var t=e.indexOf("("),r=e.lastIndexOf(")"),i=e.substring(0,t),n=e.substring(t+1,r).split(","),s=e.substring(r+1);if(s.indexOf("@")===0)var a=/@(.+?)(?::(\d+))?(?::(\d+))?$/.exec(s,""),p=a[1],f=a[2],u=a[3];return new E({functionName:i,args:n||void 0,fileName:p,lineNumber:f||void 0,columnNumber:u||void 0})},"StackFrame$$fromString");for(R=0;R<M.length;R++)E.prototype["get"+P(M[R])]=J(M[R]),E.prototype["set"+P(M[R])]=(function(e){return function(t){this[e]=!!t}})(M[R]);var R;for(B=0;B<L.length;B++)E.prototype["get"+P(L[B])]=J(L[B]),E.prototype["set"+P(L[B])]=(function(e){return function(t){if(!me(t))throw new TypeError(e+" must be a Number");this[e]=Number(t)}})(L[B]);var B;for(C=0;C<z.length;C++)E.prototype["get"+P(z[C])]=J(z[C]),E.prototype["set"+P(z[C])]=(function(e){return function(t){this[e]=String(t)}})(z[C]);var C,ee=E;function ye(){var e=/^\s*at .*(\S+:\d+|\(native\))/m,t=/^(eval@)?(\[native code])?$/;return{parse:c(function(r){if(r.stack&&r.stack.match(e))return this.parseV8OrIE(r);if(r.stack)return this.parseFFOrSafari(r);throw new Error("Cannot parse given Error object")},"ErrorStackParser$$parse"),extractLocation:c(function(r){if(r.indexOf(":")===-1)return[r];var i=/(.+?)(?::(\d+))?(?::(\d+))?$/,n=i.exec(r.replace(/[()]/g,""));return[n[1],n[2]||void 0,n[3]||void 0]},"ErrorStackParser$$extractLocation"),parseV8OrIE:c(function(r){var i=r.stack.split(`
-`).filter(function(n){return!!n.match(e)},this);return i.map(function(n){n.indexOf("(eval ")>-1&&(n=n.replace(/eval code/g,"eval").replace(/(\(eval at [^()]*)|(,.*$)/g,""));var s=n.replace(/^\s+/,"").replace(/\(eval code/g,"(").replace(/^.*?\s+/,""),a=s.match(/ (\(.+\)$)/);s=a?s.replace(a[0],""):s;var p=this.extractLocation(a?a[1]:s),f=a&&s||void 0,u=["eval","<anonymous>"].indexOf(p[0])>-1?void 0:p[0];return new ee({functionName:f,fileName:u,lineNumber:p[1],columnNumber:p[2],source:n})},this)},"ErrorStackParser$$parseV8OrIE"),parseFFOrSafari:c(function(r){var i=r.stack.split(`
-`).filter(function(n){return!n.match(t)},this);return i.map(function(n){if(n.indexOf(" > eval")>-1&&(n=n.replace(/ line (\d+)(?: > eval line \d+)* > eval:\d+:\d+/g,":$1")),n.indexOf("@")===-1&&n.indexOf(":")===-1)return new ee({functionName:n});var s=/((.*".+"[^@]*)?[^@]*)(?:@)/,a=n.match(s),p=a&&a[1]?a[1]:void 0,f=this.extractLocation(n.replace(s,""));return new ee({functionName:p,fileName:f[0],lineNumber:f[1],columnNumber:f[2],source:n})},this)},"ErrorStackParser$$parseFFOrSafari")}}l(ye,"le");c(ye,"ErrorStackParser");var it=new ye,lt=it,T=typeof process=="object"&&typeof process.versions=="object"&&typeof process.versions.node=="string"&&!process.browser,ge=T&&typeof module<"u"&&typeof module.exports<"u"&&typeof _e<"u"&&typeof __dirname<"u",dt=T&&!ge,St=typeof globalThis.Bun<"u",ct=typeof Deno<"u",be=!T&&!ct,pt=be&&typeof window=="object"&&typeof document=="object"&&typeof document.createElement=="function"&&"sessionStorage"in window&&typeof importScripts!="function",ft=be&&typeof importScripts=="function"&&typeof self=="object",Nt=typeof navigator=="object"&&typeof navigator.userAgent=="string"&&navigator.userAgent.indexOf("Chrome")==-1&&navigator.userAgent.indexOf("Safari")>-1,V=typeof read=="function"&&typeof load=="function",we,re,ke,he,se;async function ne(){if(!T||(we=(await import("node:url")).default,he=await import("node:fs"),se=await import("node:fs/promises"),ke=(await import("node:vm")).default,re=await import("node:path"),ae=re.sep,typeof _e<"u"))return;let e=he,t=await import("node:crypto"),r=await import("ws"),i=await import("node:child_process"),n={fs:e,crypto:t,ws:r,child_process:i};globalThis.require=function(s){return n[s]}}l(ne,"C");c(ne,"initNodeModules");function ve(e,t){return re.resolve(t||".",e)}l(ve,"fe");c(ve,"node_resolvePath");function xe(e,t){return t===void 0&&(t=location),new URL(e,t).toString()}l(xe,"me");c(xe,"browser_resolvePath");var q;T?q=ve:V?q=c(e=>e,"resolvePath"):q=xe;var ae;T||(ae="/");function Se(e,t){return e.startsWith("file://")&&(e=e.slice(7)),e.includes("://")?{response:fetch(e)}:{binary:se.readFile(e).then(r=>new Uint8Array(r.buffer,r.byteOffset,r.byteLength))}}l(Se,"pe");c(Se,"node_getBinaryResponse");function Ne(e,t){if(e.startsWith("file://")&&(e=e.slice(7)),e.includes("://"))throw new Error("Shell cannot fetch urls");return{binary:Promise.resolve(new Uint8Array(readbuffer(e)))}}l(Ne,"ge");c(Ne,"shell_getBinaryResponse");function Ee(e,t){let r=new URL(e,location);return{response:fetch(r,t?{integrity:t}:{})}}l(Ee,"ye");c(Ee,"browser_getBinaryResponse");var G;T?G=Se:V?G=Ne:G=Ee;async function Ie(e,t){let{response:r,binary:i}=G(e,t);if(i)return i;let n=await r;if(!n.ok)throw new Error(`Failed to load '${e}': request failed.`);return new Uint8Array(await n.arrayBuffer())}l(Ie,"K");c(Ie,"loadBinaryFile");var W;if(pt)W=c(async e=>await import(e),"loadScript");else if(ft)W=c(async e=>{try{globalThis.importScripts(e)}catch(t){if(t instanceof TypeError)await import(e);else throw t}},"loadScript");else if(T)W=je;else if(V)W=load;else throw new Error("Cannot determine runtime environment");async function je(e){e.startsWith("file://")&&(e=e.slice(7)),e.includes("://")?ke.runInThisContext(await(await fetch(e)).text()):await import(we.pathToFileURL(e).href)}l(je,"be");c(je,"nodeLoadScript");async function Fe(e){if(T){await ne();let t=await se.readFile(e,{encoding:"utf8"});return JSON.parse(t)}else if(V){let t=read(e);return JSON.parse(t)}else return await(await fetch(e)).json()}l(Fe,"G");c(Fe,"loadLockFile");async function Te(){if(ge)return __dirname;let e;try{throw new Error}catch(i){e=i}let t=lt.parse(e)[0].fileName;if(T&&!t.startsWith("file://")&&(t=`file://${t}`),dt){let i=await import("node:path");return(await import("node:url")).fileURLToPath(i.dirname(t))}let r=t.lastIndexOf(ae);if(r===-1)throw new Error("Could not extract indexURL path from pyodide module location");return t.slice(0,r)}l(Te,"X");c(Te,"calculateDirname");function Pe(e){return e.substring(0,e.lastIndexOf("/")+1)||globalThis.location?.toString()||"."}l(Pe,"Q");c(Pe,"calculateInstallBaseUrl");function Ae(e){let t=e.FS,r=e.FS.filesystems.MEMFS,i=e.PATH,n={DIR_MODE:16895,FILE_MODE:33279,mount:c(function(s){if(!s.opts.fileSystemHandle)throw new Error("opts.fileSystemHandle is required");return r.mount.apply(null,arguments)},"mount"),syncfs:c(async(s,a,p)=>{try{let f=n.getLocalSet(s),u=await n.getRemoteSet(s),h=a?u:f,d=a?f:u;await n.reconcile(s,h,d),p(null)}catch(f){p(f)}},"syncfs"),getLocalSet:c(s=>{let a=Object.create(null);function p(h){return h!=="."&&h!==".."}l(p,"c"),c(p,"isRealDir");function f(h){return d=>i.join2(h,d)}l(f,"l"),c(f,"toAbsolute");let u=t.readdir(s.mountpoint).filter(p).map(f(s.mountpoint));for(;u.length;){let h=u.pop(),d=t.stat(h);t.isDir(d.mode)&&u.push.apply(u,t.readdir(h).filter(p).map(f(h))),a[h]={timestamp:d.mtime,mode:d.mode}}return{type:"local",entries:a}},"getLocalSet"),getRemoteSet:c(async s=>{let a=Object.create(null),p=await ut(s.opts.fileSystemHandle);for(let[f,u]of p)f!=="."&&(a[i.join2(s.mountpoint,f)]={timestamp:u.kind==="file"?new Date((await u.getFile()).lastModified):new Date,mode:u.kind==="file"?n.FILE_MODE:n.DIR_MODE});return{type:"remote",entries:a,handles:p}},"getRemoteSet"),loadLocalEntry:c(s=>{let a=t.lookupPath(s).node,p=t.stat(s);if(t.isDir(p.mode))return{timestamp:p.mtime,mode:p.mode};if(t.isFile(p.mode))return a.contents=r.getFileDataAsTypedArray(a),{timestamp:p.mtime,mode:p.mode,contents:a.contents};throw new Error("node type not supported")},"loadLocalEntry"),storeLocalEntry:c((s,a)=>{if(t.isDir(a.mode))t.mkdirTree(s,a.mode);else if(t.isFile(a.mode))t.writeFile(s,a.contents,{canOwn:!0});else throw new Error("node type not supported");t.chmod(s,a.mode),t.utime(s,a.timestamp,a.timestamp)},"storeLocalEntry"),removeLocalEntry:c(s=>{var a=t.stat(s);t.isDir(a.mode)?t.rmdir(s):t.isFile(a.mode)&&t.unlink(s)},"removeLocalEntry"),loadRemoteEntry:c(async s=>{if(s.kind==="file"){let a=await s.getFile();return{contents:new Uint8Array(await a.arrayBuffer()),mode:n.FILE_MODE,timestamp:new Date(a.lastModified)}}else{if(s.kind==="directory")return{mode:n.DIR_MODE,timestamp:new Date};throw new Error("unknown kind: "+s.kind)}},"loadRemoteEntry"),storeRemoteEntry:c(async(s,a,p)=>{let f=s.get(i.dirname(a)),u=t.isFile(p.mode)?await f.getFileHandle(i.basename(a),{create:!0}):await f.getDirectoryHandle(i.basename(a),{create:!0});if(u.kind==="file"){let h=await u.createWritable();await h.write(p.contents),await h.close()}s.set(a,u)},"storeRemoteEntry"),removeRemoteEntry:c(async(s,a)=>{await s.get(i.dirname(a)).removeEntry(i.basename(a)),s.delete(a)},"removeRemoteEntry"),reconcile:c(async(s,a,p)=>{let f=0,u=[];Object.keys(a.entries).forEach(function(m){let y=a.entries[m],w=p.entries[m];(!w||t.isFile(y.mode)&&y.timestamp.getTime()>w.timestamp.getTime())&&(u.push(m),f++)}),u.sort();let h=[];if(Object.keys(p.entries).forEach(function(m){a.entries[m]||(h.push(m),f++)}),h.sort().reverse(),!f)return;let d=a.type==="remote"?a.handles:p.handles;for(let m of u){let y=i.normalize(m.replace(s.mountpoint,"/")).substring(1);if(p.type==="local"){let w=d.get(y),I=await n.loadRemoteEntry(w);n.storeLocalEntry(m,I)}else{let w=n.loadLocalEntry(m);await n.storeRemoteEntry(d,y,w)}}for(let m of h)if(p.type==="local")n.removeLocalEntry(m);else{let y=i.normalize(m.replace(s.mountpoint,"/")).substring(1);await n.removeRemoteEntry(d,y)}},"reconcile")};e.FS.filesystems.NATIVEFS_ASYNC=n}l(Ae,"Z");c(Ae,"initializeNativeFS");var ut=c(async e=>{let t=[];async function r(n){for await(let s of n.values())t.push(s),s.kind==="directory"&&await r(s)}l(r,"r"),c(r,"collect"),await r(e);let i=new Map;i.set(".",e);for(let n of t){let s=(await e.resolve(n)).join("/");i.set(s,n)}return i},"getFsHandles"),ht=nt("AGFzbQEAAAABDANfAGAAAW9gAW8BfwMDAgECByECD2NyZWF0ZV9zZW50aW5lbAAAC2lzX3NlbnRpbmVsAAEKEwIHAPsBAPsbCwkAIAD7GvsUAAs="),_t=(async function(){if(!(globalThis.navigator&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&typeof navigator.maxTouchPoints<"u"&&navigator.maxTouchPoints>1)))try{let e=await WebAssembly.compile(ht);return await WebAssembly.instantiate(e)}catch(e){if(e instanceof WebAssembly.CompileError)return;throw e}})();async function Oe(){let e=await _t;if(e)return e.exports;let t=Symbol("error marker");return{create_sentinel:c(()=>t,"create_sentinel"),is_sentinel:c(r=>r===t,"is_sentinel")}}l(Oe,"te");c(Oe,"getSentinelImport");function Re(e){let t={noImageDecoding:!0,noAudioDecoding:!0,noWasmDecoding:!1,preRun:Le(e),print:e.stdout,printErr:e.stderr,onExit(r){t.exitCode=r},thisProgram:e._sysExecutable,arguments:e.args,API:{config:e},locateFile:c(r=>e.indexURL+r,"locateFile"),instantiateWasm:ze(e.indexURL)};return t}l(Re,"ne");c(Re,"createSettings");function Be(e){return function(t){let r="/";try{t.FS.mkdirTree(e)}catch(i){console.error(`Error occurred while making a home directory '${e}':`),console.error(i),console.error(`Using '${r}' for a home directory instead`),e=r}t.FS.chdir(e)}}l(Be,"we");c(Be,"createHomeDirectory");function Ce(e){return function(t){Object.assign(t.ENV,e)}}l(Ce,"Ee");c(Ce,"setEnvironment");function De(e){return e?[async t=>{t.addRunDependency("fsInitHook");try{await e(t.FS,{sitePackages:t.API.sitePackages})}finally{t.removeRunDependency("fsInitHook")}}]:[]}l(De,"Pe");c(De,"callFsInitHook");function $e(e){let t=e.HEAPU32[e._Py_Version>>>2],r=t>>>24&255,i=t>>>16&255,n=t>>>8&255;return[r,i,n]}l($e,"ke");c($e,"computeVersionTuple");function Me(e){let t=Ie(e);return async r=>{r.API.pyVersionTuple=$e(r);let[i,n]=r.API.pyVersionTuple;r.FS.mkdirTree("/lib"),r.API.sitePackages=`/lib/python${i}.${n}/site-packages`,r.FS.mkdirTree(r.API.sitePackages),r.addRunDependency("install-stdlib");try{let s=await t;r.FS.writeFile(`/lib/python${i}${n}.zip`,s)}catch(s){console.error("Error occurred while installing the standard library:"),console.error(s)}finally{r.removeRunDependency("install-stdlib")}}}l(Me,"Ie");c(Me,"installStdlib");function Le(e){let t;return e.stdLibURL!=null?t=e.stdLibURL:t=e.indexURL+"python_stdlib.zip",[Me(t),Be(e.env.HOME),Ce(e.env),Ae,...De(e.fsInit)]}l(Le,"Ne");c(Le,"getFileSystemInitializationFuncs");function ze(e){if(typeof WasmOffsetConverter<"u")return;let{binary:t,response:r}=G(e+"pyodide.asm.wasm"),i=Oe();return function(n,s){return(async function(){n.sentinel=await i;try{let a;r?a=await WebAssembly.instantiateStreaming(r,n):a=await WebAssembly.instantiate(await t,n);let{instance:p,module:f}=a;s(p,f)}catch(a){console.warn("wasm instantiation failed!"),console.warn(a)}})(),{}}}l(ze,"Fe");c(ze,"getInstantiateWasmFunc");var mt="0.28.3";function K(e){return e===void 0||e.endsWith("/")?e:e+"/"}l(K,"_");c(K,"withTrailingSlash");var te=mt;async function oe(e={}){if(e.lockFileContents&&e.lockFileURL)throw new Error("Can't pass both lockFileContents and lockFileURL");await ne();let t=e.indexURL||await Te();t=K(q(t));let r=e;if(r.packageBaseUrl=K(r.packageBaseUrl),r.cdnUrl=K(r.packageBaseUrl??`https://cdn.jsdelivr.net/pyodide/v${te}/full/`),!e.lockFileContents){let d=e.lockFileURL??t+"pyodide-lock.json";r.lockFileContents=Fe(d),r.packageBaseUrl??=Pe(d)}r.indexURL=t,r.packageCacheDir&&(r.packageCacheDir=K(q(r.packageCacheDir)));let i={fullStdLib:!1,jsglobals:globalThis,stdin:globalThis.prompt?globalThis.prompt:void 0,args:[],env:{},packages:[],packageCacheDir:r.packageBaseUrl,enableRunUntilComplete:!0,checkAPIVersion:!0,BUILD_ID:"cc7a4bb4c6f36f12592fef0934292b5fddb0e313ca5dc4a5a9519bb7610c67e3"},n=Object.assign(i,r);n.env.HOME??="/home/pyodide",n.env.PYTHONINSPECT??="1";let s=Re(n),a=s.API;if(a.lockFilePromise=Promise.resolve(r.lockFileContents),typeof _createPyodideModule!="function"){let d=`${n.indexURL}pyodide.asm.js`;await W(d)}let p;if(e._loadSnapshot){let d=await e._loadSnapshot;ArrayBuffer.isView(d)?p=d:p=new Uint8Array(d),s.noInitialRun=!0,s.INITIAL_MEMORY=p.length}let f=await _createPyodideModule(s);if(s.exitCode!==void 0)throw new f.ExitStatus(s.exitCode);if(e.pyproxyToStringRepr&&a.setPyProxyToStringMethod(!0),e.convertNullToNone&&a.setCompatNullToNone(!0),a.version!==te&&n.checkAPIVersion)throw new Error(`Pyodide version does not match: '${te}' <==> '${a.version}'. If you updated the Pyodide version, make sure you also updated the 'indexURL' parameter passed to loadPyodide.`);f.locateFile=d=>{throw d.endsWith(".so")?new Error(`Failed to find dynamic library "${d}"`):new Error(`Unexpected call to locateFile("${d}")`)};let u;p&&(u=a.restoreSnapshot(p));let h=a.finalizeBootstrap(u,e._snapshotDeserializer);return a.sys.path.insert(0,""),a._pyodide.set_excepthook(),await a.packageIndexReady,a.initializeStreams(n.stdin,n.stdout,n.stderr),h}l(oe,"at");c(oe,"loadPyodide");var Ue=String.raw`
+"use strict";(()=>{var Lt=Object.create;var xe=Object.defineProperty;var zt=Object.getOwnPropertyDescriptor;var Wt=Object.getOwnPropertyNames;var Kt=Object.getPrototypeOf,qt=Object.prototype.hasOwnProperty;var a=(e,t)=>xe(e,"name",{value:t,configurable:!0}),T=(e=>typeof require<"u"?require:typeof Proxy<"u"?new Proxy(e,{get:(t,r)=>(typeof require<"u"?require:t)[r]}):e)(function(e){if(typeof require<"u")return require.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not supported')});var Gt=(e,t,r,i)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of Wt(t))!qt.call(e,s)&&s!==r&&xe(e,s,{get:()=>t[s],enumerable:!(i=zt(t,s))||i.enumerable});return e};var L=(e,t,r)=>(r=e!=null?Lt(Kt(e)):{},Gt(t||!e||!e.__esModule?xe(r,"default",{value:e,enumerable:!0}):r,e));var Se="https://evn-notebook.invalid/pyodide/",Y=class extends Error{static{a(this,"NetworkBlocked")}constructor(t){super(`NetworkBlocked: ${t} is blocked: the notebook makes no network requests`),this.name="NetworkBlocked"}toString(){return this.message}},Jt=["fetch","XMLHttpRequest","WebSocket","EventSource","WebTransport","importScripts","Worker","SharedWorker","FontFace"],ne=a(e=>String(e&&typeof e=="object"&&"url"in e?e.url:e),"urlOf");function Ne(e,t){let r=a(function(i){throw new Y(t&&i!==void 0?`${e}(${ne(i)})`:e)},"f");return Object.defineProperty(r,"name",{value:e}),r}a(Ne,"blocker");function ze(){let e={};for(let t of Jt)e[t]=Ne(t,t!=="XMLHttpRequest");return e}a(ze,"blockingStubs");function We(e){let t={},r,i=ze(),s=a(d=>{let b=typeof d.body=="string"||d.body instanceof Uint8Array?d.body:new Uint8Array(d.body);return new Response(b,{status:200,headers:{"Content-Type":d.type}})},"respond"),o=a(function(b){let j=ne(b);if(j.startsWith(Se)){let N=j.slice(Se.length),O=t[N];if(O)return Promise.resolve(s(O));let R=r?.(N);if(R)return R.then(s)}throw new Y(`fetch(${j})`)},"fetch"),l=[];for(let d=Object.getPrototypeOf(e);d&&d!==Object.prototype;d=Object.getPrototypeOf(d))l.push(d);let f=a((d,b,j)=>{try{Object.defineProperty(d,b,{value:j,writable:!1,configurable:!1,enumerable:!1})}catch{try{d[b]=j}catch{}}},"defineOn"),_=a((d,b)=>{f(e,d,b);for(let j of l)Object.prototype.hasOwnProperty.call(j,d)&&f(j,d,b)},"define"),g=typeof e.importScripts=="function"?e.importScripts.bind(e):void 0;_("fetch",o);for(let d of["XMLHttpRequest","WebSocket","EventSource","WebTransport","Worker","SharedWorker","FontFace"])_(d,i[d]);if("fonts"in e){let d={add:Ne("fonts.add",!1),load:Ne("fonts.load",!1),check:a(()=>!1,"check")};_("fonts",d)}let w=e.Cache;if(w&&w.prototype){let d=a(N=>ne(N).startsWith(Se),"ownUrl"),b=w.prototype.add,j=w.prototype.addAll;typeof b=="function"&&(w.prototype.add=function(N){return d(N)?b.call(this,N):Promise.reject(new Y(`Cache.add(${ne(N)})`))}),typeof j=="function"&&(w.prototype.addAll=function(N){let O=Array.from(N||[]).find(R=>!d(R));return O!==void 0?Promise.reject(new Y(`Cache.addAll(${ne(O)})`)):j.call(this,N)})}return{serve(d){Object.assign(t,d)},provide(d){r=d},closeImportScripts(){g&&_("importScripts",i.importScripts)},importScripts:g}}a(We,"installNetworkGuard");function Ke(e){let t=["setTimeout","clearTimeout","setInterval","clearInterval","queueMicrotask","Array","Object","Date","WeakRef","Math","JSON","console","eval","Promise","Error","TypeError","RangeError","Symbol","Number","String","Boolean","BigInt","Map","Set","WeakMap","Reflect","Proxy","ArrayBuffer","DataView","Int8Array","Uint8Array","Uint8ClampedArray","Int16Array","Uint16Array","Int32Array","Uint32Array","Float32Array","Float64Array","BigInt64Array","BigUint64Array","TextEncoder","TextDecoder","FinalizationRegistry","AbortController","AbortSignal","Headers","Request","Response","Blob","URL","performance","structuredClone","isNaN","isFinite","parseInt","parseFloat"],r={};for(let i of t)e[i]!==void 0&&(r[i]=typeof e[i]=="function"&&/^[a-z]/.test(i)&&i!=="eval"?e[i].bind(e):e[i]);return Object.assign(r,ze()),r}a(Ke,"jsGlobals");var X=We(globalThis);var Vt=Object.defineProperty,p=a((e,t)=>Vt(e,"name",{value:t,configurable:!0}),"o"),Ge=(e=>typeof T<"u"?T:typeof Proxy<"u"?new Proxy(e,{get:a((t,r)=>(typeof T<"u"?T:t)[r],"get")}):e)(function(e){if(typeof T<"u")return T.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not supported')}),Ht=(()=>{for(var e=new Uint8Array(128),t=0;t<64;t++)e[t<26?t+65:t<52?t+71:t<62?t-4:t*4-205]=t;return r=>{for(var i=r.length,s=new Uint8Array((i-(r[i-1]=="=")-(r[i-2]=="="))*3/4|0),o=0,l=0;o<i;){var f=e[r.charCodeAt(o++)],_=e[r.charCodeAt(o++)],g=e[r.charCodeAt(o++)],w=e[r.charCodeAt(o++)];s[l++]=f<<2|_>>4,s[l++]=_<<4|g>>2,s[l++]=g<<6|w}return s}})();function Je(e){return!isNaN(parseFloat(e))&&isFinite(e)}a(Je,"se");p(Je,"_isNumber");function q(e){return e.charAt(0).toUpperCase()+e.substring(1)}a(q,"S");p(q,"_capitalize");function ue(e){return function(){return this[e]}}a(ue,"L");p(ue,"_getter");var Q=["isConstructor","isEval","isNative","isToplevel"],Z=["columnNumber","lineNumber"],ee=["fileName","functionName","source"],Yt=["args"],Xt=["evalOrigin"],fe=Q.concat(Z,ee,Yt,Xt);function M(e){if(e)for(var t=0;t<fe.length;t++)e[fe[t]]!==void 0&&this["set"+q(fe[t])](e[fe[t]])}a(M,"p");p(M,"StackFrame");M.prototype={getArgs:p(function(){return this.args},"getArgs"),setArgs:p(function(e){if(Object.prototype.toString.call(e)!=="[object Array]")throw new TypeError("Args must be an Array");this.args=e},"setArgs"),getEvalOrigin:p(function(){return this.evalOrigin},"getEvalOrigin"),setEvalOrigin:p(function(e){if(e instanceof M)this.evalOrigin=e;else if(e instanceof Object)this.evalOrigin=new M(e);else throw new TypeError("Eval Origin must be an Object or StackFrame")},"setEvalOrigin"),toString:p(function(){var e=this.getFileName()||"",t=this.getLineNumber()||"",r=this.getColumnNumber()||"",i=this.getFunctionName()||"";return this.getIsEval()?e?"[eval] ("+e+":"+t+":"+r+")":"[eval]:"+t+":"+r:i?i+" ("+e+":"+t+":"+r+")":e+":"+t+":"+r},"toString")};M.fromString=p(function(e){var t=e.indexOf("("),r=e.lastIndexOf(")"),i=e.substring(0,t),s=e.substring(t+1,r).split(","),o=e.substring(r+1);if(o.indexOf("@")===0)var l=/@(.+?)(?::(\d+))?(?::(\d+))?$/.exec(o,""),f=l[1],_=l[2],g=l[3];return new M({functionName:i,args:s||void 0,fileName:f,lineNumber:_||void 0,columnNumber:g||void 0})},"StackFrame$$fromString");for(G=0;G<Q.length;G++)M.prototype["get"+q(Q[G])]=ue(Q[G]),M.prototype["set"+q(Q[G])]=(function(e){return function(t){this[e]=!!t}})(Q[G]);var G;for(J=0;J<Z.length;J++)M.prototype["get"+q(Z[J])]=ue(Z[J]),M.prototype["set"+q(Z[J])]=(function(e){return function(t){if(!Je(t))throw new TypeError(e+" must be a Number");this[e]=Number(t)}})(Z[J]);var J;for(V=0;V<ee.length;V++)M.prototype["get"+q(ee[V])]=ue(ee[V]),M.prototype["set"+q(ee[V])]=(function(e){return function(t){this[e]=String(t)}})(ee[V]);var V,Ee=M;function Ve(){var e=/^\s*at .*(\S+:\d+|\(native\))/m,t=/^(eval@)?(\[native code])?$/;return{parse:p(function(r){if(r.stack&&r.stack.match(e))return this.parseV8OrIE(r);if(r.stack)return this.parseFFOrSafari(r);throw new Error("Cannot parse given Error object")},"ErrorStackParser$$parse"),extractLocation:p(function(r){if(r.indexOf(":")===-1)return[r];var i=/(.+?)(?::(\d+))?(?::(\d+))?$/,s=i.exec(r.replace(/[()]/g,""));return[s[1],s[2]||void 0,s[3]||void 0]},"ErrorStackParser$$extractLocation"),parseV8OrIE:p(function(r){var i=r.stack.split(`
+`).filter(function(s){return!!s.match(e)},this);return i.map(function(s){s.indexOf("(eval ")>-1&&(s=s.replace(/eval code/g,"eval").replace(/(\(eval at [^()]*)|(,.*$)/g,""));var o=s.replace(/^\s+/,"").replace(/\(eval code/g,"(").replace(/^.*?\s+/,""),l=o.match(/ (\(.+\)$)/);o=l?o.replace(l[0],""):o;var f=this.extractLocation(l?l[1]:o),_=l&&o||void 0,g=["eval","<anonymous>"].indexOf(f[0])>-1?void 0:f[0];return new Ee({functionName:_,fileName:g,lineNumber:f[1],columnNumber:f[2],source:s})},this)},"ErrorStackParser$$parseV8OrIE"),parseFFOrSafari:p(function(r){var i=r.stack.split(`
+`).filter(function(s){return!s.match(t)},this);return i.map(function(s){if(s.indexOf(" > eval")>-1&&(s=s.replace(/ line (\d+)(?: > eval line \d+)* > eval:\d+:\d+/g,":$1")),s.indexOf("@")===-1&&s.indexOf(":")===-1)return new Ee({functionName:s});var o=/((.*".+"[^@]*)?[^@]*)(?:@)/,l=s.match(o),f=l&&l[1]?l[1]:void 0,_=this.extractLocation(s.replace(o,""));return new Ee({functionName:f,fileName:_[0],lineNumber:_[1],columnNumber:_[2],source:s})},this)},"ErrorStackParser$$parseFFOrSafari")}}a(Ve,"le");p(Ve,"ErrorStackParser");var Qt=new Ve,Zt=Qt,z=typeof process=="object"&&typeof process.versions=="object"&&typeof process.versions.node=="string"&&!process.browser,He=z&&typeof module<"u"&&typeof module.exports<"u"&&typeof Ge<"u"&&typeof __dirname<"u",er=z&&!He,wr=typeof globalThis.Bun<"u",tr=typeof Deno<"u",Ye=!z&&!tr,rr=Ye&&typeof window=="object"&&typeof document=="object"&&typeof document.createElement=="function"&&"sessionStorage"in window&&typeof importScripts!="function",nr=Ye&&typeof importScripts=="function"&&typeof self=="object",kr=typeof navigator=="object"&&typeof navigator.userAgent=="string"&&navigator.userAgent.indexOf("Chrome")==-1&&navigator.userAgent.indexOf("Safari")>-1,he=typeof read=="function"&&typeof load=="function",Xe,Ae,Qe,qe,Pe;async function Te(){if(!z||(Xe=(await import("node:url")).default,qe=await import("node:fs"),Pe=await import("node:fs/promises"),Qe=(await import("node:vm")).default,Ae=await import("node:path"),Ie=Ae.sep,typeof Ge<"u"))return;let e=qe,t=await import("node:crypto"),r=await import("ws"),i=await import("node:child_process"),s={fs:e,crypto:t,ws:r,child_process:i};globalThis.require=function(o){return s[o]}}a(Te,"C");p(Te,"initNodeModules");function Ze(e,t){return Ae.resolve(t||".",e)}a(Ze,"fe");p(Ze,"node_resolvePath");function et(e,t){return t===void 0&&(t=location),new URL(e,t).toString()}a(et,"me");p(et,"browser_resolvePath");var oe;z?oe=Ze:he?oe=p(e=>e,"resolvePath"):oe=et;var Ie;z||(Ie="/");function tt(e,t){return e.startsWith("file://")&&(e=e.slice(7)),e.includes("://")?{response:fetch(e)}:{binary:Pe.readFile(e).then(r=>new Uint8Array(r.buffer,r.byteOffset,r.byteLength))}}a(tt,"pe");p(tt,"node_getBinaryResponse");function rt(e,t){if(e.startsWith("file://")&&(e=e.slice(7)),e.includes("://"))throw new Error("Shell cannot fetch urls");return{binary:Promise.resolve(new Uint8Array(readbuffer(e)))}}a(rt,"ge");p(rt,"shell_getBinaryResponse");function nt(e,t){let r=new URL(e,location);return{response:fetch(r,t?{integrity:t}:{})}}a(nt,"ye");p(nt,"browser_getBinaryResponse");var ie;z?ie=tt:he?ie=rt:ie=nt;async function st(e,t){let{response:r,binary:i}=ie(e,t);if(i)return i;let s=await r;if(!s.ok)throw new Error(`Failed to load '${e}': request failed.`);return new Uint8Array(await s.arrayBuffer())}a(st,"K");p(st,"loadBinaryFile");var se;if(rr)se=p(async e=>await import(e),"loadScript");else if(nr)se=p(async e=>{try{globalThis.importScripts(e)}catch(t){if(t instanceof TypeError)await import(e);else throw t}},"loadScript");else if(z)se=at;else if(he)se=load;else throw new Error("Cannot determine runtime environment");async function at(e){e.startsWith("file://")&&(e=e.slice(7)),e.includes("://")?Qe.runInThisContext(await(await fetch(e)).text()):await import(Xe.pathToFileURL(e).href)}a(at,"be");p(at,"nodeLoadScript");async function ot(e){if(z){await Te();let t=await Pe.readFile(e,{encoding:"utf8"});return JSON.parse(t)}else if(he){let t=read(e);return JSON.parse(t)}else return await(await fetch(e)).json()}a(ot,"G");p(ot,"loadLockFile");async function it(){if(He)return __dirname;let e;try{throw new Error}catch(i){e=i}let t=Zt.parse(e)[0].fileName;if(z&&!t.startsWith("file://")&&(t=`file://${t}`),er){let i=await import("node:path");return(await import("node:url")).fileURLToPath(i.dirname(t))}let r=t.lastIndexOf(Ie);if(r===-1)throw new Error("Could not extract indexURL path from pyodide module location");return t.slice(0,r)}a(it,"X");p(it,"calculateDirname");function lt(e){return e.substring(0,e.lastIndexOf("/")+1)||globalThis.location?.toString()||"."}a(lt,"Q");p(lt,"calculateInstallBaseUrl");function dt(e){let t=e.FS,r=e.FS.filesystems.MEMFS,i=e.PATH,s={DIR_MODE:16895,FILE_MODE:33279,mount:p(function(o){if(!o.opts.fileSystemHandle)throw new Error("opts.fileSystemHandle is required");return r.mount.apply(null,arguments)},"mount"),syncfs:p(async(o,l,f)=>{try{let _=s.getLocalSet(o),g=await s.getRemoteSet(o),w=l?g:_,d=l?_:g;await s.reconcile(o,w,d),f(null)}catch(_){f(_)}},"syncfs"),getLocalSet:p(o=>{let l=Object.create(null);function f(w){return w!=="."&&w!==".."}a(f,"c"),p(f,"isRealDir");function _(w){return d=>i.join2(w,d)}a(_,"l"),p(_,"toAbsolute");let g=t.readdir(o.mountpoint).filter(f).map(_(o.mountpoint));for(;g.length;){let w=g.pop(),d=t.stat(w);t.isDir(d.mode)&&g.push.apply(g,t.readdir(w).filter(f).map(_(w))),l[w]={timestamp:d.mtime,mode:d.mode}}return{type:"local",entries:l}},"getLocalSet"),getRemoteSet:p(async o=>{let l=Object.create(null),f=await sr(o.opts.fileSystemHandle);for(let[_,g]of f)_!=="."&&(l[i.join2(o.mountpoint,_)]={timestamp:g.kind==="file"?new Date((await g.getFile()).lastModified):new Date,mode:g.kind==="file"?s.FILE_MODE:s.DIR_MODE});return{type:"remote",entries:l,handles:f}},"getRemoteSet"),loadLocalEntry:p(o=>{let l=t.lookupPath(o).node,f=t.stat(o);if(t.isDir(f.mode))return{timestamp:f.mtime,mode:f.mode};if(t.isFile(f.mode))return l.contents=r.getFileDataAsTypedArray(l),{timestamp:f.mtime,mode:f.mode,contents:l.contents};throw new Error("node type not supported")},"loadLocalEntry"),storeLocalEntry:p((o,l)=>{if(t.isDir(l.mode))t.mkdirTree(o,l.mode);else if(t.isFile(l.mode))t.writeFile(o,l.contents,{canOwn:!0});else throw new Error("node type not supported");t.chmod(o,l.mode),t.utime(o,l.timestamp,l.timestamp)},"storeLocalEntry"),removeLocalEntry:p(o=>{var l=t.stat(o);t.isDir(l.mode)?t.rmdir(o):t.isFile(l.mode)&&t.unlink(o)},"removeLocalEntry"),loadRemoteEntry:p(async o=>{if(o.kind==="file"){let l=await o.getFile();return{contents:new Uint8Array(await l.arrayBuffer()),mode:s.FILE_MODE,timestamp:new Date(l.lastModified)}}else{if(o.kind==="directory")return{mode:s.DIR_MODE,timestamp:new Date};throw new Error("unknown kind: "+o.kind)}},"loadRemoteEntry"),storeRemoteEntry:p(async(o,l,f)=>{let _=o.get(i.dirname(l)),g=t.isFile(f.mode)?await _.getFileHandle(i.basename(l),{create:!0}):await _.getDirectoryHandle(i.basename(l),{create:!0});if(g.kind==="file"){let w=await g.createWritable();await w.write(f.contents),await w.close()}o.set(l,g)},"storeRemoteEntry"),removeRemoteEntry:p(async(o,l)=>{await o.get(i.dirname(l)).removeEntry(i.basename(l)),o.delete(l)},"removeRemoteEntry"),reconcile:p(async(o,l,f)=>{let _=0,g=[];Object.keys(l.entries).forEach(function(b){let j=l.entries[b],N=f.entries[b];(!N||t.isFile(j.mode)&&j.timestamp.getTime()>N.timestamp.getTime())&&(g.push(b),_++)}),g.sort();let w=[];if(Object.keys(f.entries).forEach(function(b){l.entries[b]||(w.push(b),_++)}),w.sort().reverse(),!_)return;let d=l.type==="remote"?l.handles:f.handles;for(let b of g){let j=i.normalize(b.replace(o.mountpoint,"/")).substring(1);if(f.type==="local"){let N=d.get(j),O=await s.loadRemoteEntry(N);s.storeLocalEntry(b,O)}else{let N=s.loadLocalEntry(b);await s.storeRemoteEntry(d,j,N)}}for(let b of w)if(f.type==="local")s.removeLocalEntry(b);else{let j=i.normalize(b.replace(o.mountpoint,"/")).substring(1);await s.removeRemoteEntry(d,j)}},"reconcile")};e.FS.filesystems.NATIVEFS_ASYNC=s}a(dt,"Z");p(dt,"initializeNativeFS");var sr=p(async e=>{let t=[];async function r(s){for await(let o of s.values())t.push(o),o.kind==="directory"&&await r(o)}a(r,"r"),p(r,"collect"),await r(e);let i=new Map;i.set(".",e);for(let s of t){let o=(await e.resolve(s)).join("/");i.set(o,s)}return i},"getFsHandles"),ar=Ht("AGFzbQEAAAABDANfAGAAAW9gAW8BfwMDAgECByECD2NyZWF0ZV9zZW50aW5lbAAAC2lzX3NlbnRpbmVsAAEKEwIHAPsBAPsbCwkAIAD7GvsUAAs="),or=(async function(){if(!(globalThis.navigator&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&typeof navigator.maxTouchPoints<"u"&&navigator.maxTouchPoints>1)))try{let e=await WebAssembly.compile(ar);return await WebAssembly.instantiate(e)}catch(e){if(e instanceof WebAssembly.CompileError)return;throw e}})();async function ct(){let e=await or;if(e)return e.exports;let t=Symbol("error marker");return{create_sentinel:p(()=>t,"create_sentinel"),is_sentinel:p(r=>r===t,"is_sentinel")}}a(ct,"te");p(ct,"getSentinelImport");function pt(e){let t={noImageDecoding:!0,noAudioDecoding:!0,noWasmDecoding:!1,preRun:gt(e),print:e.stdout,printErr:e.stderr,onExit(r){t.exitCode=r},thisProgram:e._sysExecutable,arguments:e.args,API:{config:e},locateFile:p(r=>e.indexURL+r,"locateFile"),instantiateWasm:yt(e.indexURL)};return t}a(pt,"ne");p(pt,"createSettings");function ft(e){return function(t){let r="/";try{t.FS.mkdirTree(e)}catch(i){console.error(`Error occurred while making a home directory '${e}':`),console.error(i),console.error(`Using '${r}' for a home directory instead`),e=r}t.FS.chdir(e)}}a(ft,"we");p(ft,"createHomeDirectory");function ut(e){return function(t){Object.assign(t.ENV,e)}}a(ut,"Ee");p(ut,"setEnvironment");function ht(e){return e?[async t=>{t.addRunDependency("fsInitHook");try{await e(t.FS,{sitePackages:t.API.sitePackages})}finally{t.removeRunDependency("fsInitHook")}}]:[]}a(ht,"Pe");p(ht,"callFsInitHook");function _t(e){let t=e.HEAPU32[e._Py_Version>>>2],r=t>>>24&255,i=t>>>16&255,s=t>>>8&255;return[r,i,s]}a(_t,"ke");p(_t,"computeVersionTuple");function mt(e){let t=st(e);return async r=>{r.API.pyVersionTuple=_t(r);let[i,s]=r.API.pyVersionTuple;r.FS.mkdirTree("/lib"),r.API.sitePackages=`/lib/python${i}.${s}/site-packages`,r.FS.mkdirTree(r.API.sitePackages),r.addRunDependency("install-stdlib");try{let o=await t;r.FS.writeFile(`/lib/python${i}${s}.zip`,o)}catch(o){console.error("Error occurred while installing the standard library:"),console.error(o)}finally{r.removeRunDependency("install-stdlib")}}}a(mt,"Ie");p(mt,"installStdlib");function gt(e){let t;return e.stdLibURL!=null?t=e.stdLibURL:t=e.indexURL+"python_stdlib.zip",[mt(t),ft(e.env.HOME),ut(e.env),dt,...ht(e.fsInit)]}a(gt,"Ne");p(gt,"getFileSystemInitializationFuncs");function yt(e){if(typeof WasmOffsetConverter<"u")return;let{binary:t,response:r}=ie(e+"pyodide.asm.wasm"),i=ct();return function(s,o){return(async function(){s.sentinel=await i;try{let l;r?l=await WebAssembly.instantiateStreaming(r,s):l=await WebAssembly.instantiate(await t,s);let{instance:f,module:_}=l;o(f,_)}catch(l){console.warn("wasm instantiation failed!"),console.warn(l)}})(),{}}}a(yt,"Fe");p(yt,"getInstantiateWasmFunc");var ir="0.28.3";function ae(e){return e===void 0||e.endsWith("/")?e:e+"/"}a(ae,"_");p(ae,"withTrailingSlash");var je=ir;async function Fe(e={}){if(e.lockFileContents&&e.lockFileURL)throw new Error("Can't pass both lockFileContents and lockFileURL");await Te();let t=e.indexURL||await it();t=ae(oe(t));let r=e;if(r.packageBaseUrl=ae(r.packageBaseUrl),r.cdnUrl=ae(r.packageBaseUrl??`https://cdn.jsdelivr.net/pyodide/v${je}/full/`),!e.lockFileContents){let d=e.lockFileURL??t+"pyodide-lock.json";r.lockFileContents=ot(d),r.packageBaseUrl??=lt(d)}r.indexURL=t,r.packageCacheDir&&(r.packageCacheDir=ae(oe(r.packageCacheDir)));let i={fullStdLib:!1,jsglobals:globalThis,stdin:globalThis.prompt?globalThis.prompt:void 0,args:[],env:{},packages:[],packageCacheDir:r.packageBaseUrl,enableRunUntilComplete:!0,checkAPIVersion:!0,BUILD_ID:"cc7a4bb4c6f36f12592fef0934292b5fddb0e313ca5dc4a5a9519bb7610c67e3"},s=Object.assign(i,r);s.env.HOME??="/home/pyodide",s.env.PYTHONINSPECT??="1";let o=pt(s),l=o.API;if(l.lockFilePromise=Promise.resolve(r.lockFileContents),typeof _createPyodideModule!="function"){let d=`${s.indexURL}pyodide.asm.js`;await se(d)}let f;if(e._loadSnapshot){let d=await e._loadSnapshot;ArrayBuffer.isView(d)?f=d:f=new Uint8Array(d),o.noInitialRun=!0,o.INITIAL_MEMORY=f.length}let _=await _createPyodideModule(o);if(o.exitCode!==void 0)throw new _.ExitStatus(o.exitCode);if(e.pyproxyToStringRepr&&l.setPyProxyToStringMethod(!0),e.convertNullToNone&&l.setCompatNullToNone(!0),l.version!==je&&s.checkAPIVersion)throw new Error(`Pyodide version does not match: '${je}' <==> '${l.version}'. If you updated the Pyodide version, make sure you also updated the 'indexURL' parameter passed to loadPyodide.`);_.locateFile=d=>{throw d.endsWith(".so")?new Error(`Failed to find dynamic library "${d}"`):new Error(`Unexpected call to locateFile("${d}")`)};let g;f&&(g=l.restoreSnapshot(f));let w=l.finalizeBootstrap(g,e._snapshotDeserializer);return l.sys.path.insert(0,""),l._pyodide.set_excepthook(),await l.packageIndexReady,l.initializeStreams(s.stdin,s.stdout,s.stderr),w}a(Fe,"at");p(Fe,"loadPyodide");var bt=String.raw`
 import sys, os, builtins, linecache, traceback, importlib.util, json as _json
 # a worker has no page to draw on (§3.7): Matplotlib's agg backend, set before any learner cell can import it
 os.environ['MPLBACKEND'] = 'agg'
@@ -140,6 +140,207 @@ _SITE = tuple(sorted(set('/' + os.path.normpath(p).lstrip('/') + '/' for p in (_
 def _package_module(m):
     f = getattr(m, '__file__', None)
     return isinstance(f, str) and f.startswith(_SITE)
+
+
+# BCAM-3 (docs/design/BCAM.md §3.4): in the browser IDE a JPEG reaches Python as pixels the browser decoded, as on the
+# desktop, so a program prints the page's numbers (Pyodide's OpenCV decodes JPEG differently: 3.2 % of G10.1's pixels).
+# The worker decodes the folder's .jpg files before a run that imports cv2 (_host.jpeg_prepare, kernelWorker.ts), keyed
+# by the bytes' sha256; cv2.imdecode and cv2.imread are wrapped once the wheel's cv2 is imported (_evn_wrap_cv2). A JPEG
+# with the default IMREAD_COLOR gets the browser's pixels; anything else, and any bytes the browser cannot decode, falls
+# through to OpenCV's own decoder. A JPEG not in the cache (one the program made) is decoded on demand under JSPI
+# (run_sync); without JSPI OpenCV decodes it and one line says its numbers may differ. Bound here, before any cell
+import hashlib as _hashlib
+try:
+    from pyodide.ffi import to_js as _to_js, run_sync as _run_sync, can_run_sync as _can_run_sync
+except ImportError:                                  # an older Pyodide: no on-demand decode
+    _to_js = _run_sync = _can_run_sync = None
+_JPEG_SOI = b'\xff\xd8\xff'
+_JPEG_NOTE = ("Note: this browser cannot decode a JPEG while your program runs (one it made, one past the 64 MB "
+              "of pictures decoded before the run, or one the browser could not read), so OpenCV decodes it: its "
+              "numbers may differ a little from the desktop's.\n")
+_JPEG_STATE = {'noted': False}
+
+
+def _jpeg_pixels(b):
+    """the browser's decode of JPEG bytes b as an (h, w, 3) BGR uint8 array, or None (OpenCV then decodes them)"""
+    f = _host.jpeg_get(_hashlib.sha256(b).hexdigest())
+    if f is None:
+        if _can_run_sync is not None and _can_run_sync():
+            f = _run_sync(_host.jpeg_decode(_to_js(b)))
+        elif not _JPEG_STATE['noted']:
+            _JPEG_STATE['noted'] = True
+            sys.stdout.write(_JPEG_NOTE)
+    if f is None:
+        return None
+    import numpy as _np
+    a = _np.empty((int(f.h), int(f.w), 3), _np.uint8)
+    f.bgr.assign_to(a)
+    return a
+
+
+def _evn_wrap_cv2(cv2):
+    """cv2.imdecode / cv2.imread take a JPEG's pixels from the browser's decode (IMREAD_COLOR only); once per module"""
+    if getattr(cv2.imdecode, '_evn_browser_jpeg', False):
+        return
+    imdecode, imread, color = cv2.imdecode, cv2.imread, cv2.IMREAD_COLOR
+
+    def _flags(args, kw, default):
+        # the flags of a call OpenCV would take as (x, flags) - positional or flags= - else None: any other call (and a
+        # flags value that is no integer) goes to OpenCV as it was made, so its own errors are the learner's (review
+        # bcam_r2_slices C-N1: imdecode(buf) raises cv2.error, not a TypeError of ours)
+        if not args and not kw:
+            f = default
+        elif len(args) == 1 and not kw:
+            f = args[0]
+        elif not args and list(kw) == ['flags']:
+            f = kw['flags']
+        else:
+            return None
+        try:
+            return _index(f)
+        except Exception:
+            return None
+
+    def _imdecode(buf, *args, **kw):
+        if _flags(args, kw, None) == color:
+            try:
+                import numpy as _np
+                if isinstance(buf, _np.ndarray) and buf.dtype == _np.uint8 and buf.size > 3:
+                    b = buf.tobytes()
+                    if b[:3] == _JPEG_SOI:
+                        px = _jpeg_pixels(b)
+                        if px is not None:
+                            return px
+            except KeyboardInterrupt:
+                raise
+            except Exception:
+                pass
+        return imdecode(buf, *args, **kw)
+
+    def _imread(filename, *args, **kw):
+        if _flags(args, kw, color) == color:
+            try:
+                fn = os.fspath(filename)
+                if isinstance(fn, str):              # OpenCV takes no bytes file name (C-N1)
+                    with open(fn, 'rb') as fh:
+                        b = fh.read(3)
+                        if b == _JPEG_SOI:
+                            px = _jpeg_pixels(b + fh.read())
+                            if px is not None:
+                                return px
+            except KeyboardInterrupt:
+                raise
+            except Exception:
+                pass
+        return imread(filename, *args, **kw)
+
+    for f, g in ((_imdecode, imdecode), (_imread, imread)):
+        f._evn_browser_jpeg = True
+        f.__name__, f.__qualname__, f.__doc__ = g.__name__, g.__name__, g.__doc__
+    cv2.imdecode, cv2.imread = _imdecode, _imread
+
+
+# BCAM-3 (docs/design/BCAM.md §4, §5.2): a PC program in the browser IDE. Under JSPI it can pause (run_sync), and its
+# pauses are where the worker's messages are handled: input() waits for the learner's line from the output view,
+# time.sleep waits without spinning, cv2.waitKey waits for a key pressed in the view, and a Stop ends each pause with
+# KeyboardInterrupt (the cooperative stop: the program's finally blocks and the copy-out run). Without JSPI, input()
+# refuses with one line, time.sleep is Pyodide's own, and cv2.waitKey returns -1 at once
+_PC_INPUT_NO_JSPI = ("input() needs a browser that can pause a running program (JSPI), and this one cannot: put the "
+                     "value in the program instead, or use the lesson's saved frame files.")
+import time as _time
+_SLEEP0 = _time.sleep
+
+
+def _pc_can_pause():
+    return _can_run_sync is not None and _can_run_sync()
+
+
+def _pc_resume(v=None):
+    """after a pause: a Stop pressed meanwhile raises KeyboardInterrupt here"""
+    if _host.stopping():
+        raise KeyboardInterrupt
+    return v
+
+
+def _pc_input(prompt=''):
+    if not _pc_can_pause():
+        raise RuntimeError(_PC_INPUT_NO_JSPI)
+    p = str(prompt)
+    sys.stdout.write(p)
+    sys.stdout.flush()
+    line = _pc_resume(_run_sync(_host.ask_input(p)))
+    if line is None:
+        raise EOFError('EOF when reading a line')
+    return str(line)
+
+
+def _pc_sleep(secs):
+    # CPython's own checks (review bcam_rA_runtime N2): a float, else an integer (operator.index's TypeError for a
+    # string); NaN and a negative length are ValueError, one past C's time range OverflowError
+    import operator as _operator
+    s = float(secs) if isinstance(secs, float) else float(_operator.index(secs))
+    if s != s:
+        raise ValueError('Invalid value NaN (not a number)')
+    if s < 0:
+        raise ValueError('sleep length must be non-negative')
+    if s > 9.2e9:
+        raise OverflowError('timestamp too large to convert to C _PyTime_t')
+    if not _pc_can_pause():
+        return _SLEEP0(s)
+    _run_sync(_host.sleep(s * 1000.0))
+    _pc_resume()
+
+
+def _evn_gui_cv2(cv2):
+    """cv2's window calls draw in the PC program's output view (one picture a window name); once per module"""
+    if getattr(cv2.imshow, '_evn_view', False):
+        return
+    imencode = cv2.imencode
+
+    def imshow(winname, mat):
+        import numpy as _np
+        a = _np.asarray(mat)
+        # as OpenCV's own imshow: 16-bit divided by 256, floating point scaled by 255 and rounded (its saturate_cast;
+        # review bcam_rA_runtime N1)
+        if a.dtype in (_np.uint16, _np.int16):
+            a = (a.astype(_np.int32) // 256).clip(0, 255).astype(_np.uint8)
+        elif a.dtype.kind == 'f':
+            a = _np.rint(a * 255.0).clip(0, 255).astype(_np.uint8)
+        elif a.dtype == _np.bool_:
+            a = a.astype(_np.uint8) * 255
+        ok, buf = imencode('.png', a)
+        if not ok:
+            raise cv2.error('imshow: this picture cannot be shown')
+        _host.show(str(winname), _to_js(buf.tobytes()))
+
+    def waitKey(delay=0):
+        d = _index(delay)
+        if not _pc_can_pause():
+            return -1
+        return int(_pc_resume(_run_sync(_host.wait_key(d if d > 0 else 0))))
+
+    def pollKey():
+        if not _pc_can_pause():
+            return -1
+        return int(_pc_resume(_run_sync(_host.wait_key(-1))))
+
+    def destroyWindow(winname):
+        _host.show(str(winname), None)
+
+    def destroyAllWindows():
+        _host.show('', None)
+
+    def _none(*args, **kw):
+        return None
+
+    for f, n in ((imshow, 'imshow'), (waitKey, 'waitKey'), (pollKey, 'pollKey'), (destroyWindow, 'destroyWindow'),
+                 (destroyAllWindows, 'destroyAllWindows')):
+        f._evn_view = True
+        f.__name__ = f.__qualname__ = n
+        setattr(cv2, n, f)
+    for n in ('namedWindow', 'resizeWindow', 'moveWindow', 'setWindowTitle', 'startWindowThread'):
+        if hasattr(cv2, n):
+            setattr(cv2, n, _none)
 
 
 # the interpreter's own library (review nb3_r2 R2-S1): the standard library (its zip, lib/python3.13, lib-dynload) and
@@ -710,6 +911,10 @@ class _EvnKernel:
         builtins.input = self._input
         for name, src in cfg['modules'].items():
             self._preload(name, src)
+        # BCAM-3: the import path a PC program's Run starts from (review bcam_r3_slices P-S2)
+        self._path0 = list(sys.path)
+        # BCAM-3: set by the first PC program run in this kernel (a folder's kernel runs programs only)
+        self.pc = False
 
     @staticmethod
     def _input(prompt=''):
@@ -724,8 +929,65 @@ class _EvnKernel:
         exec(compile(src, '<' + name + '>', 'exec'), m.__dict__)
         sys.modules[name] = m
 
+    def _program(self, path):
+        """BCAM-3: a PC program runs as 'python file.py' would: a fresh __main__ (new globals, __file__, sys.argv), and
+        the modules of its own folder imported again, so an edited helper module is the one that runs. Its globals are
+        sys.modules['__main__']'s (pickle, typing, unittest.main read them there; review bcam_r3_slices P-S1), and each Run
+        starts in the working folder with the import path the kernel started with (P-S2)"""
+        import types
+        os.chdir(self.workdir)
+        sys.path[:] = self._path0
+        folder = path.rsplit('/', 1)[0] + '/'
+        for n, m in list(sys.modules.items()):
+            f = getattr(m, '__file__', None)
+            if isinstance(f, str) and f.startswith(folder):
+                del sys.modules[n]
+        importlib.invalidate_caches()
+        # input(), time.sleep and cv2's window calls as a program's (_pc_input, _pc_sleep, _evn_gui_cv2)
+        self.pc = True
+        builtins.input = _pc_input
+        _time.sleep = _pc_sleep
+        # BCAM-3 (docs/design/BCAM.md §5.2): the transport shim (media/nb/pcshim.py, the web PC kernel's only): urlopen of
+        # the loopback camera URLs, and cv2.VideoCapture of a stream once cv2 is imported (_wrap_cv2 for a later import)
+        shim = sys.modules.get('_evn_pcshim')
+        if shim is not None:
+            shim.install(sys.modules.get('cv2'))
+        m = types.ModuleType('__main__')
+        m.__file__ = path
+        m.__builtins__ = builtins
+        sys.modules['__main__'] = m
+        self.ns = m.__dict__
+        sys.argv = [path]
+
     def _learner_path(self, p):
         return isinstance(p, str) and p.startswith(self.roots)
+
+    def _wrap_cv2(self):
+        """BCAM-3: import the wheel's cv2 (never a learner's cv2.py) and wrap its JPEG decode (§3.4)"""
+        m = sys.modules.get('cv2')
+        if m is None:
+            spec = importlib.util.find_spec('cv2')
+            if spec is None or not isinstance(spec.origin, str) or not spec.origin.startswith(_SITE):
+                return
+            m = importlib.import_module('cv2')
+        if _package_module(m):
+            _evn_wrap_cv2(m)
+            if self.pc:
+                _evn_gui_cv2(m)
+                shim = sys.modules.get('_evn_pcshim')
+                if shim is not None:
+                    shim.install(m)
+
+    def _wrap_cv2_quiet(self):
+        """_wrap_cv2, its own failure swallowed (review bcam_r2_slices C-S4): cv2's import failing here (a learner's
+        sys.modules['numpy'] = None) is shown by the cell's own import, which the learner's code may catch; a Stop
+        still leaves"""
+        try:
+            self._wrap_cv2()
+        except KeyboardInterrupt:
+            raise
+        except Exception:
+            pass
 
     def _learner_frame(self, fn):
         return fn.startswith('<cell') or self._learner_path(fn)
@@ -734,7 +996,8 @@ class _EvnKernel:
         """None, or the plain line that stops the cell; the packages to load go into self.to_load"""
         self.to_load = set()
         self.install = None
-        seen = set()
+        # BCAM-3: the names the scan met (a cell's and its own modules'), so run() knows a cell reaches cv2
+        self.seen = seen = set()
         return self._scan(code, seen)
 
     def _scan(self, code, seen):
@@ -970,7 +1233,14 @@ class _EvnKernel:
         # first instructions now run masked) is the task's exception: the event loop lets it go (_ki_let_go) and the
         # worker replies KeyboardInterrupt (kernelWorker.ts), the kernel kept
         stopped = False
+        program = None
         try:
+            # BCAM-3: the worker sets _host.program before every run() (kernelWorker.ts), a PC program's file or ''
+            program = str(_host.program) or None
+            if program is not None:
+                # BCAM-3: a PC program's frames are its file's (a learner path, so the traceback keeps them)
+                label = program
+                self._program(program)
             linecache.cache[label] = (len(code), None, code.splitlines(True), label)
             stop = self.check_imports(code)
             if stop:
@@ -987,7 +1257,11 @@ class _EvnKernel:
                     except KeyboardInterrupt:
                         continue
                 return _dumps({'ok': False, 'refused': stop, 'install': self.install})
-            if self.to_load:
+            # BCAM-3: a cell that reaches cv2 in the browser IDE has the folder's JPEG files decoded first (§3.4),
+            # masked with the package load (an empty load, when cv2 is loaded already, resolves at once); the worker's
+            # own errors never stop the cell (jpeg_prepare resolves)
+            jpeg = 'cv2' in self.seen and bool(_host.jpeg_ready)
+            if self.to_load or jpeg:
                 import pyodide_js
                 while True:
                     try:
@@ -998,6 +1272,8 @@ class _EvnKernel:
                 try:
                     if not stopped:
                         await pyodide_js.loadPackage(sorted(self.to_load))
+                    if not stopped and jpeg:
+                        await _host.jpeg_prepare()
                 except BaseException:
                     # the loader's own failure (a refused URL, a file it could not read) leaves run() as before, the
                     # worker replying with the loader's text, still masked (review todo-ext-a-1204p r1 S1): a Stop
@@ -1011,6 +1287,8 @@ class _EvnKernel:
                     raise
                 if not stopped and _host.resume():
                     stopped = True
+            if not stopped and jpeg:
+                self._wrap_cv2_quiet()
         except KeyboardInterrupt:
             stopped = True
         if stopped:
@@ -1027,7 +1305,7 @@ class _EvnKernel:
             return _dumps({'ok': False, 'error': {'name': 'KeyboardInterrupt', 'message': '', 'stack': 'KeyboardInterrupt'}, 'figures': []})
         value, error, text, figures = None, None, None, []
         try:
-            value = await _eval_code_async(code, self.ns, filename=label)
+            value = await _eval_code_async(code, self.ns, filename=label, return_mode='none' if program is not None else 'last_expr')
             if value is not None:
                 # the learner's __repr__: still stoppable. ''.join makes an exact str, so a str subclass it returned is
                 # let go here, not when run() returns, under the mask (review nb-runq r1 S3a)
@@ -1041,6 +1319,23 @@ class _EvnKernel:
         except BaseException as e:
             if error is None:
                 error = e
+        # BCAM-3 (review bcam_r3_slices P-B2): a program's SystemExit ends it as 'python file.py' does: a code of None or 0
+        # a clean end; another int a failed end with that code and no traceback; any other value printed to stderr (its
+        # str, stoppable here, before the mask) and the code 1
+        exited = 0
+        if program is not None and isinstance(error, SystemExit):
+            try:
+                code = error.code
+                if code is None:
+                    exited = 0
+                elif type(code) is int or type(code) is bool:
+                    exited = int(code)
+                else:
+                    sys.stderr.write(''.join((str(code),)) + '\n')
+                    exited = 1
+                error = None
+            except BaseException:
+                exited = 0                              # cut by a Stop: the SystemExit stays the error
         # Invariant (review gf5nb_r3 S1, nbstr_r1 S1 / N1 / N2): no learner code runs after the mask. So, before it: the
         # error text (format_error: the learner's __str__), the learner's value and error let go (their __del__, and the
         # cell's frames the traceback holds), and the streams flushed (a learner's sys.stdout.flush). All of that is
@@ -1081,7 +1376,11 @@ class _EvnKernel:
         # earlier cell, the loader's own Python (importlib.invalidate_caches: hasattr, the sys.meta_path finders;
         # _package_loader's unpack: shutil, zipfile, tarfile) or a learner's own pyodide_js.loadPackage - review
         # extide-c r1 S1 and todo-ext-a-1204p r2 N6, not closed, NOTEBOOK_DESIGN §3.8; a learner who rebinds
-        # _evn_nb_host.resume keeps the mask after a load (review extide-c r1 N2, not closed). Also masked (review
+        # _evn_nb_host.resume keeps the mask after a load (review extide-c r1 N2, not closed). BCAM-3 (review
+        # bcam_r2_slices C-S3): a browser IDE cell that reaches cv2 awaits _evn_nb_host.jpeg_prepare in that branch, even
+        # with nothing to load, so a background task runs there too and jpeg_prepare is one more rebindable name called
+        # there; neither changes a Stop: the browser IDE's worker has no interrupt buffer (its mask does nothing, a Stop
+        # ends the worker) and the desktop's never prepares (NOTEBOOK_DESIGN §3.8). Also masked (review
         # todo-ext-a-1204p r2 N5): a failed load's re-raise out of run() - Pyodide prints it (sys.excepthook, traceback /
         # linecache, print to sys.stderr) and _gc_hold's gc.isenabled / gc.disable run after the mask
         failed, failure, cut = error is not None, None, False
@@ -1123,6 +1422,8 @@ class _EvnKernel:
             error = None
         if failure is not None:
             return _dumps({'ok': False, 'error': failure, 'figures': figures})
+        if exited:
+            return _dumps({'ok': False, 'exit': exited, 'figures': figures})
         return _dumps({'ok': True, 'value': text, 'figures': figures})
 
     # ---- the check probes (§3.8) ----------------------------------------------------------------------------------
@@ -1560,6 +1861,10 @@ class _EvnKernel:
             if self.to_load:
                 import pyodide_js
                 await pyodide_js.loadPackage(sorted(self.to_load))
+            # BCAM-3: a check's reference reads a JPEG as the learner's run does (§3.4)
+            if 'cv2' in self.seen and _host.jpeg_ready:
+                await _host.jpeg_prepare()
+                self._wrap_cv2_quiet()
             ns = {'__name__': '__reference__', '__builtins__': builtins}
             for k, v in _json.loads(inputs).items():
                 ns[k] = self._deser(v)
@@ -1568,6 +1873,7 @@ class _EvnKernel:
             return _json.dumps({'ok': True, 'value': self._summary(value)[0], 'stdout': out.getvalue()})
         except BaseException as e:
             return _json.dumps({'ok': False, 'error': {'type': type(e).__name__, 'message': str(e)}, 'stdout': out.getvalue()})
-`;function We(e){return e.startsWith(".")||e==="Submissions"||e==="__pycache__"}l(We,"skippedFolder");var yt=["/evn","/work"];function Ke(e){let t=null,r=null,i=-1,n=!1,s=Promise.resolve(),a=new Map,p=new Map,f=new Map,u=0,h=l(()=>Number(t?._module?.HEAP8?.length??0),"memory"),d=l(o=>{let _=new TextDecoder;return{write(k){let g=_.decode(k,{stream:!0});return g&&i>=0&&e.post({t:o,id:i,text:g}),k.length}}},"streams"),m=l(o=>`${o.size}:${+o.mtime}`,"keyOf"),y,w=new Uint8Array(1),I=l(()=>{y&&t&&t.setInterruptBuffer(y)},"unmask"),A=l(()=>{y&&t&&t.setInterruptBuffer(w)},"mask"),qe=l(()=>!y||!t?!1:Atomics.load(y,0)!==0?!0:(t.setInterruptBuffer(y),!1),"resume"),Ge={ok:!1,error:{name:"KeyboardInterrupt",message:"",stack:"KeyboardInterrupt"}},H=[];function le(o){let _=t.FS,k=[];for(let g of o??[])try{let N=g.path.slice(0,g.path.lastIndexOf("/"));N&&_.mkdirTree(N),_.writeFile(g.path,g.data),typeof g.mtime=="number"&&_.utime(g.path,g.mtime,g.mtime),a.set(g.path,m(_.stat(g.path)))}catch{k.push(g.path)}return H.push(...k),k}l(le,"writeMirror");function He(){let o=t.FS,_=[],k=l(g=>{let N;try{N=o.readdir(g)}catch{return}for(let v of N){if(v==="."||v==="..")continue;let x=`${g}/${v}`,b;try{b=o.stat(x)}catch{continue}if(o.isDir(b.mode)){We(v)||k(x);continue}if(!o.isFile(b.mode))continue;let j=m(b);a.get(x)!==j&&(_.push({path:x,data:o.readFile(x)}),a.set(x,j))}},"walk");for(let g of yt)k(g);return _}l(He,"scanChanged");async function Ye(o){let _=Date.now();o.files&&($?.serve({"pyodide.asm.wasm":{body:o.files.wasm,type:"application/wasm"},"python_stdlib.zip":{body:o.files.stdlib,type:"application/zip"}}),e.loadGlue?.(o.files.asm),$?.closeImportScripts());let k=new Set(Object.values(JSON.parse(o.lock).packages||{}).map(x=>String(x.file_name)));$?.provide(x=>k.has(x)?new Promise((b,j)=>{let O=++u;f.set(O,{resolve:b,reject:j}),e.post({t:"file",req:O,name:x})}):void 0),t=await oe({indexURL:o.indexURL,packageBaseUrl:o.packageDir??o.indexURL,...o.packageDir?{packageCacheDir:o.packageDir}:{},lockFileContents:o.lock,jsglobals:ue(globalThis),stdout:l(()=>{},"stdout"),stderr:l(()=>{},"stderr")});let g=t.loadPackage.bind(t);t.loadPackage=async(x,b={})=>{let j=[],O=await g(x,{...b,messageCallback:b.messageCallback??(()=>{}),errorCallback:l(ce=>{j.push(ce),b.errorCallback?.(ce)},"errorCallback")});if(j.length)throw new Error(j.join(`
-`));return O},t.setStdout(d("stdout")),t.setStderr(d("stderr")),o.interrupt&&(y=new Uint8Array(o.interrupt),t.setInterruptBuffer(y)),n=!!o.mirror,t.registerJsModule("_evn_nb_host",{mask:A,unmask:I,resume:qe,copy_in:l((x,b)=>new Promise(j=>{let O=++u;p.set(O,j),e.post({t:"copyIn",id:i,req:O,path:String(x),cwd:String(b)})}),"copy_in")}),t.runPython(Ue,{filename:"<evn-kernel>"});let N=t.globals.get("_EvnKernel"),v=t.toPy({workdir:o.workdir,roots:o.roots,unvendored:o.unvendored,packages:o.packages,missing:o.missing??[],missing_line:o.missingLine??null,has:o.has,modules:o.modules});r=N(v),v.destroy(),N.destroy(),e.post({t:"ready",ms:Date.now()-_,memory:h()})}l(Ye,"init");async function Je(o,_,k,g,N){i=o,H=[];for(let b of N??[])a.delete(b);let v;try{le(g),A();try{v=JSON.parse(await r.run(_,k))}finally{I()}}catch(b){v=b?.type==="KeyboardInterrupt"?Ge:{ok:!1,error:{name:String(b?.name??"Error"),message:String(b?.message??b),stack:String(b?.message??b)}}}finally{i=-1}let x;if(n)try{x=He()}catch(b){e.post({t:"stderr",id:o,text:`The notebook could not read back the cell's files: ${b?.message??b}
-`})}e.post({t:"done",id:o,ok:!!v.ok,value:v.value??null,error:v.error,refused:v.refused,install:v.install??void 0,memory:h(),changed:x,unwritten:H.length?H:void 0,figures:v.figures&&v.figures.length?v.figures:void 0})}l(Je,"run");let de=l(o=>JSON.stringify({ok:!1,error:{type:String(o?.type??o?.name??"Error"),message:String(o?.message??o)}}),"failReply");e.onMessage(o=>{if(o.t==="init")s=s.then(()=>Ye(o)).catch(_=>e.post({t:"failed",message:String(_?.message??_)}));else if(o.t==="run")s=s.then(()=>r?Je(o.id,o.code,o.label,o.files,o.dirty):e.post({t:"done",id:o.id,ok:!1,error:{name:"KernelError",message:"the notebook's Python did not start",stack:""},memory:0}));else if(o.t==="copyInReply"){let _=p.get(o.req);p.delete(o.req);let k=o.error,g=le(o.files);g.length&&(k=`could not put ${g.join(", ")} into the notebook's copy (a folder there has that name?)`),_?.(JSON.stringify({copied:(o.copied??o.files.map(N=>N.path)).filter(N=>!g.includes(N)),error:k??null}))}else if(o.t==="fileReply"){let _=f.get(o.req);f.delete(o.req),_&&(o.data?_.resolve({body:o.data,type:"application/octet-stream"}):_.reject(new Error(o.error??"the package file could not be read")))}else o.t==="probe"?s=s.then(async()=>{let _;try{if(!r)throw new Error("the notebook's Python did not start");try{o.kind==="call"?_=r.probe_call(o.fn,o.args,o.kwargs):o.kind==="get"?_=r.probe_get(JSON.stringify(o.names)):_=r.probe_ser(JSON.stringify(o.names),o.limit)}finally{I()}}catch(k){_=de(k)}e.post({t:"probeDone",id:o.id,reply:_})}):o.t==="ref"&&(s=s.then(async()=>{let _;try{if(!r)throw new Error("the reference's Python did not start");_=await r.ref_run(o.code,o.inputs)}catch(k){_=de(k)}e.post({t:"refDone",id:o.id,reply:_})}))})}l(Ke,"serveKernel");var ie=globalThis;Ke({post:l(e=>ie.postMessage(e),"post"),onMessage:l(e=>{ie.onmessage=t=>e(t.data)},"onMessage"),loadGlue:l(e=>{let t=URL.createObjectURL(new Blob([e],{type:"text/javascript"}));try{($?.importScripts??ie.importScripts)(t)}finally{URL.revokeObjectURL(t)}},"loadGlue")});})();
+`;function Ce(e){return e.startsWith(".")||e==="Submissions"||e==="__pycache__"}a(Ce,"skippedFolder");function lr(e){return e.length>3&&e[0]===255&&e[1]===216&&e[2]===255}a(lr,"isJpeg");function wt(e){if(!lr(e))return;let t=2;for(;t+3<e.length;){if(e[t]!==255)return;let r=e[t+1];if(r===255){t++;continue}if(r===1||r>=208&&r<=217){t+=2;continue}let i=e[t+2]<<8|e[t+3];if(r>=192&&r<=207&&r!==196&&r!==200&&r!==204){if(t+8>=e.length)return;let s=e[t+5]<<8|e[t+6],o=e[t+7]<<8|e[t+8];return o&&s?{w:o,h:s}:void 0}if(r===218||i<2)return;t+=2+i}}a(wt,"jpegSize");function kt(e){return/\.jpe?g$/i.test(e)}a(kt,"jpegName");function dr(e,t,r){let i=new Uint8Array(t*r*3);for(let s=0,o=0;o<i.length;s+=4,o+=3)i[o]=e[s+2],i[o+1]=e[s+1],i[o+2]=e[s];return i}a(dr,"rgbaToBgr");function vt(e=globalThis){if(!(typeof e.createImageBitmap!="function"||typeof e.OffscreenCanvas!="function"||typeof e.Blob!="function"))return async t=>{let r=await e.createImageBitmap(new e.Blob([t],{type:"image/jpeg"}),{colorSpaceConversion:"none",premultiplyAlpha:"none"});try{let s=new e.OffscreenCanvas(r.width,r.height).getContext("2d",{willReadFrequently:!0});s.drawImage(r,0,0);let o=s.getImageData(0,0,r.width,r.height).data;return{w:r.width,h:r.height,bgr:dr(o,r.width,r.height)}}finally{r.close?.()}}}a(vt,"browserJpegDecoder");async function le(e,t=globalThis){let r=new Uint8Array(await t.crypto.subtle.digest("SHA-256",e)),i="";for(let s of r)i+=s.toString(16).padStart(2,"0");return i}a(le,"sha256Hex");var _e=class{constructor(t=67108864){this.cap=t;this.map=new Map;this.used=0}static{a(this,"JpegCache")}get bytes(){return this.used}get size(){return this.map.size}has(t){return this.map.has(t)}get(t){let r=this.map.get(t);return r&&(this.map.delete(t),this.map.set(t,r)),r}retain(t){for(let[r,i]of[...this.map])t.has(r)||(this.map.delete(r),this.used-=i.bgr.length)}sizeOf(t){return this.map.get(t)?.bgr.length??0}fits(t){return this.used+t<=this.cap}put(t,r){if(r.bgr.length>this.cap)return!1;let i=this.map.get(t);for(i&&(this.used-=i.bgr.length,this.map.delete(t));this.used+r.bgr.length>this.cap&&this.map.size;){let[s,o]=this.map.entries().next().value;this.map.delete(s),this.used-=o.bgr.length}return this.map.set(t,r),this.used+=r.bgr.length,!0}};var cr="this level pads LINK to the frames your program fetches: use `grab()` (frame.jpg)";function St(e){let t=new Map(e.cams.map(r=>[r.id,r.format]));return{port:e.port,token:e.token,requireToken:e.requireToken,run:e.run,formats:t,newest:new Map(e.frames.filter(r=>t.has(r.cam)).map(r=>[r.cam,r])),serial:{},stopped:!1,padActive:e.padActive}}a(St,"snapshotState");function xt(e,t,r){return e.run>t||e.run===t&&e.k>r}a(xt,"newer");function pr(e,t){if(e.length!==t.length)return!1;let r=0;for(let i=0;i<e.length;i++)r|=e.charCodeAt(i)^t.charCodeAt(i);return r===0}a(pr,"sameSecret");var Nt=new TextEncoder,U=a((e,t)=>({status:e,headers:{"Content-Type":"text/plain"},body:Nt.encode(t+`
+`)}),"refusal");function Et(e,t){return{u:new URL(t.url,`http://127.0.0.1:${e.port}`),method:(t.method??"GET").toUpperCase()}}a(Et,"parse");function jt(e,t,r,i){let s=t.headers?.authorization??t.headers?.Authorization??"",o=r.searchParams.get("token")||(s.startsWith("Bearer ")?s.slice(7).trim():"");return e.requireToken&&!pr(o,e.token)?U(401,"token required (see ~/.evn/sim-endpoints.json)"):i!=="GET"&&i!=="HEAD"?U(405,"GET only"):null}a(jt,"gate");function At(e,t,r,i,s){let{u:o,method:l}=Et(e,t),f=jt(e,t,o,l);if(f)return f;if(e.stopped)return U(503,"the simulator panel closed");if(r)return U(499,"the request was abandoned");if(o.pathname==="/meta")return{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"},body:Nt.encode(JSON.stringify({port:e.port,run:e.run,serial:e.serial,cameras:[...e.formats.keys()].map(E=>{let C=e.newest.get(E);return{id:E,frame:C?C.k:null,run:C?C.run:null}})}))};if(o.pathname.startsWith("/lidar/"))return U(404,"no such lidar or path");let _=/^\/cam\/(\d+)\/(stream\.mjpg|frame\.(jpg|png))$/.exec(o.pathname),g=_?Number(_[1]):0;if(!_||!e.formats.has(g))return U(404,"no such camera or path");if(_[2]==="stream.mjpg")return U(400,"stream.mjpg is a stream: open it with cv2.VideoCapture");let w=_[3]==="png"?"image/png":"image/jpeg",d=o.searchParams.get("after"),b=d===null?-1:Number(d),j=Number(o.searchParams.get("wait")??(d===null?0:2e3))||0,N=Math.max(0,Math.min(1e4,j)),O=o.searchParams.get("run"),R=O===null?e.run:Number(O),$=a(()=>{let E=e.newest.get(g);if(!E||d!==null&&!xt(E,R,b))return{status:204,headers:{"X-EVN-Run":String(e.run)},body:new Uint8Array(0)};if(E.mime!==w)return U(406,`camera ${g} is configured for ${E.mime}`);let C=d===null?0:E.run===R?Math.max(0,E.k-b-1):E.k;return l!=="HEAD"&&s(E),{status:200,headers:{"Content-Type":w,"Content-Length":String(E.bytes.length),"Cache-Control":"no-store","X-EVN-Run":String(E.run),"X-EVN-Frame":String(E.k),"X-EVN-Exposure-Us":String(E.tExpUs),"X-EVN-Exposure-Len-Us":String(E.eLenUs),"X-EVN-Available-Us":String(E.tAvailUs),"X-EVN-Dropped":String(C)},body:l==="HEAD"?new Uint8Array(0):E.bytes}},"send"),D=e.newest.get(g);return D&&xt(D,R,b)||N===0||i?$():{cam:g,after:b,clientRun:R,wait:N,send:$}}a(At,"prepareFrame");function Pt(e,t){let{u:r,method:i}=Et(e,t),s=jt(e,t,r,i);if(s)return s;if(e.stopped)return U(503,"the simulator panel closed");let o=/^\/cam\/(\d+)\/stream\.mjpg$/.exec(r.pathname),l=o?Number(o[1]):0;return!o||!e.formats.has(l)?U(404,"no such camera or path"):e.formats.get(l)==="png"?U(406,`camera ${l} is configured for image/png: use frame.png`):e.padActive?U(409,cr):{cam:l}}a(Pt,"streamGate");var Tt=["/evn","/work"],fr=1e3,ur=64;function It(e){let t=null,r=null,i={},s=-1,o=!1,l=Promise.resolve(),f=new Map,_=new Map,g=new Map,w=0,d=new Map,b=[],j=new Set,N=!1,O=a((n,c)=>new Promise(v=>{let y,P=a(u=>{y!==void 0&&clearTimeout(y),j.delete(F),v(u)},"end"),F=a(()=>{if(N){P(void 0);return}let u=c?.();u!==void 0&&P(u)},"check");if(N){setTimeout(()=>P(void 0),0);return}j.add(F),n>=0&&n<=2147483647&&(y=setTimeout(()=>P(void 0),n))}),"pause"),R=a(()=>{for(let n of[...j])n()},"wake"),$=new Map,D=new Map,E=new Map,C,ge,ye="",Oe=a(()=>{if(!t||!ye)return;let n=`${ye}/.evn`,c=`${n}/sim-endpoints.json`;try{ge===void 0?t.FS.analyzePath(c).exists&&t.FS.unlink(c):(t.FS.mkdirTree(n),t.FS.writeFile(c,ge))}catch{}},"writeEndpoints"),Ft=a(()=>{for(let n of $.values())n(void 0);$.clear();for(let n of D.values())n(void 0);D.clear(),E.clear(),C=void 0},"camEnd"),Ct=a(n=>({status:n.status,headers:JSON.stringify(n.headers),body:n.body}),"asAnswer"),Re=a((n,c,v,y)=>{s>=0&&e.post({t:"camServed",id:s,cam:n,run:c,k:v,stamp:y})},"lookServed"),Be=a(()=>Number(t?._module?.HEAP8?.length??0),"memory"),Me=a(n=>{let c=new TextDecoder;return{write(v){let y=c.decode(v,{stream:!0});return y&&s>=0&&e.post({t:n,id:s,text:y}),v.length}}},"streams"),be=a(n=>`${n.size}:${+n.mtime}`,"keyOf"),W,Ot=new Uint8Array(1),we=a(()=>{W&&t&&t.setInterruptBuffer(W)},"unmask"),Ue=a(()=>{W&&t&&t.setInterruptBuffer(Ot)},"mask"),Rt=a(()=>!W||!t?!1:Atomics.load(W,0)!==0?!0:(t.setInterruptBuffer(W),!1),"resume"),Bt={ok:!1,error:{name:"KeyboardInterrupt",message:"",stack:"KeyboardInterrupt"}},H=[],I=new _e,te=new Map,re=new Set,de=new Set,ce={decodes:0,prepared:0,failed:0};async function ke(n,c){if(!(!e.jpegDecode||re.has(c)))try{let v=await e.jpegDecode(n);return ce.decodes++,v}catch{re.add(c),ce.failed++;return}}a(ke,"jpegOne");let pe=new Set;async function Mt(n){if(pe=new Set,!(!n||!e.jpegDecode)){for(let c of n.newest.values())if(c.mime==="image/jpeg")try{let v=await le(c.bytes);if(pe.add(v),I.has(v)||re.has(v))continue;let y=await ke(c.bytes,v);y&&I.put(v,y)}catch{}}}a(Mt,"lookPrepare");async function Ut(){if(!e.jpegDecode)return;let n=t.FS,c=[],v=a(S=>{let B;try{B=n.readdir(S)}catch{return}for(let A of B){if(A==="."||A==="..")continue;let K=`${S}/${A}`,ve;try{ve=n.stat(K)}catch{continue}if(n.isDir(ve.mode)){Ce(A)||v(K);continue}n.isFile(ve.mode)&&kt(A)&&c.push(K)}},"walk");for(let S of Tt)v(S);let y="";try{y=String(n.cwd()).replace(/\/+$/,"")+"/"}catch{}let P=c.filter(S=>y&&S.startsWith(y)).sort(),F=c.filter(S=>!(y&&S.startsWith(y))).sort(),u=[];for(let S of[...P,...F])try{let B=be(n.stat(S)),A=te.get(S);(!A||A.key!==B)&&(A={key:B,sha:await le(n.readFile(S))},te.set(S,A)),u.push({p:S,sha:A.sha})}catch{}let m=new Set(c);for(let S of[...te.keys()])m.has(S)||te.delete(S);let h=I.cap;for(let S of pe)h-=I.sizeOf(S);let k=new Set(pe),x=[];for(let S of u){if(k.has(S.sha)||re.has(S.sha)||de.has(S.sha))continue;let B=I.sizeOf(S.sha);if(!B){try{let A=wt(n.readFile(S.p));if(A&&(B=A.w*A.h*3,B>I.cap)){de.add(S.sha);continue}}catch{continue}x.push(S)}B>h||(k.add(S.sha),h-=B)}I.retain(k);for(let S of x)if(k.has(S.sha))try{let B=n.readFile(S.p),A=await le(B);if(A!==S.sha&&te.delete(S.p),I.has(A)||re.has(A)||de.has(A))continue;let K=await ke(B,A);if(!K)continue;if(K.bgr.length>I.cap){de.add(A);continue}if(!I.fits(K.bgr.length))continue;I.put(A,K),ce.prepared++}catch{}}a(Ut,"jpegPrepare");function De(n){let c=t.FS,v=[];for(let y of n??[])try{let P=y.path.slice(0,y.path.lastIndexOf("/"));P&&c.mkdirTree(P),c.writeFile(y.path,y.data),typeof y.mtime=="number"&&c.utime(y.path,y.mtime,y.mtime),f.set(y.path,be(c.stat(y.path)))}catch{v.push(y.path)}return H.push(...v),v}a(De,"writeMirror");function $e(){let n=t.FS,c=[],v=a(y=>{let P;try{P=n.readdir(y)}catch{return}for(let F of P){if(F==="."||F==="..")continue;let u=`${y}/${F}`,m;try{m=n.stat(u)}catch{continue}if(n.isDir(m.mode)){Ce(F)||v(u);continue}if(!n.isFile(m.mode))continue;let h=be(m);f.get(u)!==h&&(c.push({path:u,data:n.readFile(u)}),f.set(u,h))}},"walk");for(let y of Tt)v(y);return c}a($e,"scanChanged");async function Dt(n){let c=Date.now();n.files&&(X?.serve({"pyodide.asm.wasm":{body:n.files.wasm,type:"application/wasm"},"python_stdlib.zip":{body:n.files.stdlib,type:"application/zip"}}),e.loadGlue?.(n.files.asm),X?.closeImportScripts());let v=new Set(Object.values(JSON.parse(n.lock).packages||{}).map(u=>String(u.file_name)));X?.provide(u=>v.has(u)?new Promise((m,h)=>{let k=++w;g.set(k,{resolve:m,reject:h}),e.post({t:"file",req:k,name:u})}):void 0),t=await Fe({indexURL:n.indexURL,packageBaseUrl:n.packageDir??n.indexURL,...n.packageDir?{packageCacheDir:n.packageDir}:{},lockFileContents:n.lock,jsglobals:Ke(globalThis),stdout:a(()=>{},"stdout"),stderr:a(()=>{},"stderr")});let y=t.loadPackage.bind(t);t.loadPackage=async(u,m={})=>{let h=[],k=await y(u,{...m,messageCallback:m.messageCallback??(()=>{}),errorCallback:a(x=>{h.push(x),m.errorCallback?.(x)},"errorCallback")});if(h.length)throw new Error(h.join(`
+`));return k},t.setStdout(Me("stdout")),t.setStderr(Me("stderr")),n.interrupt&&(W=new Uint8Array(n.interrupt),t.setInterruptBuffer(W)),o=!!n.mirror,t.registerJsModule("_evn_nb_host",i={program:"",mask:Ue,unmask:we,resume:Rt,jpeg_ready:!!e.jpegDecode,jpeg_prepare:a(()=>Ut().catch(()=>{}),"jpeg_prepare"),jpeg_get:a(u=>I.get(String(u)),"jpeg_get"),jpeg_decode:a(async u=>{let m=new Uint8Array(u),h=await le(m),k=I.get(h);if(k)return k;let x=await ke(m,h);return x&&I.put(h,x),x},"jpeg_decode"),jpeg_stats:a(()=>JSON.stringify({...ce,cached:I.size,bytes:I.bytes}),"jpeg_stats"),stopping:a(()=>{let u=N;return N=!1,u},"stopping"),ask_input:a(u=>new Promise(m=>{if(N||s<0){m(void 0);return}let h=++w;d.set(h,m),e.post({t:"ask",id:s,req:h,prompt:String(u)})}),"ask_input"),sleep:a(u=>O(Math.max(0,Number(u)||0)).then(()=>{}),"sleep"),wait_key:a(async u=>{let m=Number(u)||0;return await O(b.length||m<0?0:m>0?m:-1,()=>b.shift())??b.shift()??-1},"wait_key"),show:a((u,m)=>{if(s<0)return;if(m==null){e.post({t:"show",id:s,name:String(u),close:!0});return}let h=m.toJs?m.toJs():m;e.post({t:"show",id:s,name:String(u),png:new Uint8Array(h)})},"show"),cam_request:a((u,m,h)=>new Promise(k=>{if(N||s<0){k(void 0);return}let x=++w;$.set(x,k),e.post({t:"cam",id:s,req:x,method:String(u),url:String(m),headers:String(h)})}),"cam_request"),cam_now:a((u,m,h)=>{if(!C||s<0)return;let k=At(C,{method:String(u),url:String(m),headers:JSON.parse(String(h)||"{}")},!1,!0,x=>Re(x.cam,x.run,x.k,!0));return Ct("status"in k?k:k.send())},"cam_now"),cam_open:a((u,m)=>new Promise(h=>{if(N||s<0){h(void 0);return}let k=++w;D.set(k,h),e.post({t:"camOpen",id:s,req:k,url:String(u),headers:String(m)})}),"cam_open"),cam_next:a(async u=>{let m=E.get(Number(u));if(!m)return;let h=a(()=>m.held?m.held:m.ended?null:void 0,"take"),k=h()??await O(-1,h);if(k)return m.held=void 0,e.post({t:"camReady",sid:Number(u)}),k},"cam_next"),cam_close:a(u=>{E.delete(Number(u))&&e.post({t:"camClose",sid:Number(u)})},"cam_close"),cam_stream_now:a((u,m)=>{if(!C||s<0)return;let h=Pt(C,{url:String(u),headers:JSON.parse(String(m)||"{}")});if("status"in h)return{status:h.status,body:h.body};let k=C.newest.get(h.cam);return!k||k.mime!=="image/jpeg"?{status:204,body:new Uint8Array(0)}:(Re(k.cam,k.run,k.k,!1),{status:200,body:k.bytes})},"cam_stream_now"),copy_in:a((u,m)=>new Promise(h=>{let k=++w;_.set(k,h),e.post({t:"copyIn",id:s,req:k,path:String(u),cwd:String(m)})}),"copy_in")}),ye=String(t.runPython('__import__("os").path.expanduser("~")')),Oe(),t.runPython(bt,{filename:"<evn-kernel>"});let P=t.globals.get("_EvnKernel"),F=t.toPy({workdir:n.workdir,roots:n.roots,unvendored:n.unvendored,packages:n.packages,missing:n.missing??[],missing_line:n.missingLine??null,has:n.has,modules:n.modules});r=P(F),F.destroy(),P.destroy(),e.post({t:"ready",ms:Date.now()-c,memory:Be(),jspi:typeof WebAssembly.Suspending=="function"})}a(Dt,"init");async function $t(n,c,v,y,P,F,u){s=n,C=F&&u?St(u):void 0,H=[],N=!1,b.length=0;let m=F&&o?setInterval(()=>{if(s===n)try{let x=$e();x.length&&e.post({t:"files",id:n,changed:x,unwritten:H.length?[...H]:void 0})}catch{}},fr):void 0;for(let x of P??[])f.delete(x);let h;try{De(y),await Mt(C),i.program=F||"",Ue();try{h=JSON.parse(await r.run(c,v))}finally{we()}}catch(x){h=x?.type==="KeyboardInterrupt"?Bt:{ok:!1,error:{name:String(x?.name??"Error"),message:String(x?.message??x),stack:String(x?.message??x)}}}finally{s=-1,m!==void 0&&clearInterval(m);for(let x of d.values())x(void 0);d.clear(),Ft(),N=!1,R()}let k;if(o)try{k=$e()}catch(x){e.post({t:"stderr",id:n,text:`The notebook could not read back the cell's files: ${x?.message??x}
+`})}e.post({t:"done",id:n,ok:!!h.ok,value:h.value??null,error:h.error,refused:h.refused,install:h.install??void 0,exit:h.exit||void 0,memory:Be(),changed:k,unwritten:H.length?H:void 0,figures:h.figures&&h.figures.length?h.figures:void 0})}a($t,"run");let Le=a(n=>JSON.stringify({ok:!1,error:{type:String(n?.type??n?.name??"Error"),message:String(n?.message??n)}}),"failReply");e.onMessage(n=>{if(n.t==="init")l=l.then(()=>Dt(n)).catch(c=>e.post({t:"failed",message:String(c?.message??c)}));else if(n.t==="run")l=l.then(()=>r?$t(n.id,n.code,n.label,n.files,n.dirty,n.program,n.cam):e.post({t:"done",id:n.id,ok:!1,error:{name:"KernelError",message:"the notebook's Python did not start",stack:""},memory:0}));else if(n.t==="copyInReply"){let c=_.get(n.req);_.delete(n.req);let v=n.error,y=De(n.files);y.length&&(v=`could not put ${y.join(", ")} into the notebook's copy (a folder there has that name?)`),c?.(JSON.stringify({copied:(n.copied??n.files.map(P=>P.path)).filter(P=>!y.includes(P)),error:v??null}))}else if(n.t==="answer"){let c=d.get(n.req);d.delete(n.req),c?.(n.text??void 0)}else if(n.t==="stop"){if(s>=0){N=!0;for(let c of d.values())c(void 0);d.clear();for(let c of $.values())c(void 0);$.clear();for(let c of D.values())c(void 0);D.clear(),R()}}else if(n.t==="camAnswer"){let c=$.get(n.req);$.delete(n.req),c?.(n.status===void 0?void 0:{status:n.status,headers:n.headers??"{}",body:n.body??new Uint8Array(0)})}else if(n.t==="camOpened"){let c=D.get(n.req);D.delete(n.req),c&&n.status===200&&!E.has(n.req)&&E.set(n.req,{ended:!1}),(!c||n.status!==200)&&E.delete(n.req),c?.(n.status===void 0?void 0:{status:n.status,sid:n.req,refusal:n.refusal??""})}else if(n.t==="camPart"){!E.has(n.sid)&&D.has(n.sid)&&E.set(n.sid,{ended:!1});let c=E.get(n.sid);c&&(n.bytes?c.held=n.bytes:c.ended=!0,R())}else if(n.t==="camEndpoints")ge=n.json,Oe();else if(n.t==="key")s>=0&&(b.push(Number(n.code)),b.length>ur&&b.shift(),R());else if(n.t==="fileReply"){let c=g.get(n.req);g.delete(n.req),c&&(n.data?c.resolve({body:n.data,type:"application/octet-stream"}):c.reject(new Error(n.error??"the package file could not be read")))}else n.t==="probe"?l=l.then(async()=>{let c;try{if(!r)throw new Error("the notebook's Python did not start");try{n.kind==="call"?c=r.probe_call(n.fn,n.args,n.kwargs):n.kind==="get"?c=r.probe_get(JSON.stringify(n.names)):c=r.probe_ser(JSON.stringify(n.names),n.limit)}finally{we()}}catch(v){c=Le(v)}e.post({t:"probeDone",id:n.id,reply:c})}):n.t==="ref"&&(l=l.then(async()=>{let c;try{if(!r)throw new Error("the reference's Python did not start");c=await r.ref_run(n.code,n.inputs)}catch(v){c=Le(v)}e.post({t:"refDone",id:n.id,reply:c})}))})}a(It,"serveKernel");var me=globalThis;It({post:a(e=>me.postMessage(e),"post"),onMessage:a(e=>{me.onmessage=t=>e(t.data)},"onMessage"),loadGlue:a(e=>{let t=URL.createObjectURL(new Blob([e],{type:"text/javascript"}));try{(X?.importScripts??me.importScripts)(t)}finally{URL.revokeObjectURL(t)}},"loadGlue"),jpegDecode:vt(me)});})();

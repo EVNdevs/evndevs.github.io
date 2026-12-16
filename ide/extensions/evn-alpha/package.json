@@ -2,7 +2,7 @@
   "name": "evn-alpha-micropython",
   "displayName": "EVN ALPHA MicroPython",
   "description": "Early-access tooling for the EVN ALPHA robotics controller: flash the MicroPython firmware, run programs, open the REPL, autocomplete for the evn motor API, and a Blockly block editor that generates MicroPython.",
-  "version": "0.2.81",
+  "version": "0.2.82",
   "publisher": "evn-alpha",
   "license": "MIT",
   "preview": true,
@@ -625,6 +625,17 @@
         "icon": "$(arrow-swap)"
       },
       {
+        "command": "evn.pc.run",
+        "title": "Run PC program",
+        "category": "EVN",
+        "icon": "$(run)"
+      },
+      {
+        "command": "evn.pc.warmUp",
+        "title": "Get the camera lessons ready to use offline",
+        "category": "EVN"
+      },
+      {
         "command": "evn.nb.restartKernel",
         "title": "Restart notebook kernel",
         "category": "EVN",
@@ -848,6 +859,11 @@
           "group": "navigation@-3"
         },
         {
+          "command": "evn.pc.run",
+          "when": "isWeb && resourceExtname == .py",
+          "group": "navigation@-1"
+        },
+        {
           "command": "evn.uploadMain",
           "when": "resourceLangId == python",
           "group": "navigation@-2"
@@ -925,6 +941,14 @@
         {
           "command": "evn.nb.restartKernel",
           "when": "notebookType == jupyter-notebook"
+        },
+        {
+          "command": "evn.pc.run",
+          "when": "isWeb && resourceExtname == .py"
+        },
+        {
+          "command": "evn.pc.warmUp",
+          "when": "isWeb"
         },
         {
           "command": "evn.nb.checkCell",

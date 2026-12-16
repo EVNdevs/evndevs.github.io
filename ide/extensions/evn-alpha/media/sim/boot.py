@@ -28,6 +28,49 @@ import errno as _cerrno
 
 import _evnsim
 import gc as _gc
+
+# BTIME (runtime.ts RuntimeHost.btime, the panel's Board time box; on only when `_evnsim` has btime): the program's line charge not yet handed over (us).
+# Every `_evnsim` call hands it over first (_evnsim.btime_pend: tick() adds it to the call's own cost, and btime_pend
+# ticks itself once 1 ms is pending, for calls and prints that do not tick; review btime fold S1), so a board call
+# sees the Python time before it, as SIMULATOR_FIDELITY §4 says (review btime r1 S2); wrapped here, before this file or
+# evn.py binds any of them. Off: nothing is wrapped.
+_BT_ACC = [0.0]
+if hasattr(_evnsim, "btime_pend"):
+    def _bt_wrap_all(m, acc):
+        pend = m.btime_pend
+
+        def wrap(f):
+            def call(*a):
+                p = acc[0]
+                if p:
+                    acc[0] = 0.0
+                    pend(p)
+                return f(*a)
+            return call
+        for k in list(vars(m)):
+            f = getattr(m, k)
+            if not k.startswith("_") and k not in ("btime", "btime_line", "btime_pend") and callable(f):
+                setattr(m, k, wrap(f))
+    _bt_wrap_all(_evnsim, _BT_ACC)
+    del _bt_wrap_all
+
+    # print() too hands the pending charge over first: its USB charge (runtime.ts btimePrint) starts after the Python time
+    # before it (review btime r2 N1). builtins.print, before any program runs
+    def _bt_print_wrap(p0, pend, acc):
+        def print(*a, **k):     # noqa: A001 - the builtin's own name (repr reads `<function print ...>`, not the board's)
+            p = acc[0]
+            if p:
+                acc[0] = 0.0
+                pend(p)
+            return p0(*a, **k)
+        try:
+            import functools
+            functools.update_wrapper(print, p0)     # help(print) / its name read as the builtin's (review btime fold S2)
+        except Exception:
+            pass
+        return print
+    builtins.print = _bt_print_wrap(builtins.print, _evnsim.btime_pend, _BT_ACC)
+    del _bt_print_wrap
 import weakref as _weakref
 from array import array as _jr_array
 
@@ -1314,7 +1357,179 @@ def _run_traced(src, jr, take, hold=None, park=False):
             pass
 
 
-def run(src, jr=None, take=None, hold=None, park=False):
+# ---------------------------------------------------------------- BTIME: the program's own lines on its clock
+# docs/SIMULATOR_FIDELITY.md §4 (lane btime-1211c): opt-in, off by default (owner 2026-12-11; the panel's Board time box, runtime.ts RuntimeHost.btime, owner 2026-12-12). Off,
+# `_evnsim` has no `btime` and nothing here runs. On, sys.monitoring tool 4 (JR_J4_TRACE.md keeps 4 for BTIME; the Junior
+# trace is 3) takes LINE events: a code object of the program (<stdin>, /flash/...) charges each event its line's
+# max(0, a + b x n), n the line's static bytecode count (dis, as tools/sim_cost_count.js counts the bench); any other code
+# returns DISABLE at its first event. The sum goes to _evnsim.btime(us) each 1 ms of charge and at the program's end.
+_BT_TOOL = 4
+_BT_NAME = "evn-btime"
+_BT_FLUSH_US = 1000.0
+# test-only mutants (scripts/test_btime.js; never set by the product): noEnd drops the charge left under 1 ms at the end;
+# noDisable charges library code's lines too (the filename filter gone); noStop skips one run's teardown (a leak's stand-in);
+# noTakeover leaves a held tool 4 alone at the next run's start. A program can set them through
+# sys.modules["_evnboot"], as it can rebind any of this module's names: that only mis-charges its own run's Python time
+# (BTIME is off in scored runs; review r1's nit, accepted)
+_BT_MUTANT = {"noEnd": False, "noDisable": False, "noStop": False, "noTakeover": False, "noJump": False, "noFree": False, "noSeen": False, "seenPerCode": False}
+
+
+def _bt_start():
+    """the line tool installed for one run: (charge, acc), or None (off, refused by a wall, or tool 4 taken: uncharged)"""
+    charge = getattr(_evnsim, "btime", None)
+    if charge is None:
+        return None
+    try:
+        a, b, km = _evnsim.btime_line()
+        a = float(a)
+        b = float(b)
+        km = float(km)
+    except Exception:
+        return None
+    M = sys.monitoring
+    cur = M.get_tool(_BT_TOOL)
+    if cur == _BT_NAME and not _BT_MUTANT["noTakeover"]:
+        # a run's teardown cut short (an interrupt at _bt_stop's entry; review btime r2 S3) left the tool held: take it
+        # over: the one callback slot is cleared before this run registers its own, and _BT_ACC is reset below, so no event
+        # is charged twice (review btime takeover N2)
+        for step in (lambda: M.set_events(_BT_TOOL, 0), lambda: M.register_callback(_BT_TOOL, M.events.LINE, None),
+                     lambda: M.register_callback(_BT_TOOL, M.events.JUMP, None),
+                     lambda: M.free_tool_id(_BT_TOOL)):
+            try:
+                step()
+            except Exception:
+                pass
+    elif cur is not None:
+        return None
+    import dis
+    # one record a code object of the program, found by id(code) (review btime jumpfix S2: hashing a code object costs
+    # its size in CPython 3.13, and an event made three such lookups). The record holds its code object for the run (`recs`
+    # lives in the callbacks' closures until _bt_stop), so no recorded id is freed and reused within a run: that hold is the
+    # guard, and the identity check below a backstop should the hold ever be weakened or pruned (review btime idfix N1):
+    # [code, per-line charge, per-line LINE events so far, back-edges {src: [charge, line]},
+    # their last pass {src: LINE events of their line then}, instructions, module factor, instructions by offset]
+    recs = {}
+    acc = _BT_ACC
+    acc[0] = 0.0
+    DISABLE = M.DISABLE
+
+    def record(code):
+        """this code object's record, made at its first event; None for code that is not the program's"""
+        fn = code.co_filename
+        if not (fn == "<stdin>" or fn.startswith("/flash/")) and not _BT_MUTANT["noDisable"]:
+            return None
+        ins = list(dis.get_instructions(code))   # listed once a code object (review btime jump S3)
+        n = {}
+        for x in ins:
+            p = x.positions
+            if p is not None and p.lineno is not None:
+                n[p.lineno] = n.get(p.lineno, 0) + 1
+        # module-level code (the program's top level, a /flash module's body) is charged the bench's module factor
+        # (runtime.ts BTIME_MODULE_K: LOAD_NAME / STORE_NAME cost more than their counts say)
+        f = km if code.co_name == "<module>" else 1.0
+        r = [code, {k: max(0.0, a + b * v) * f for k, v in n.items()}, {}, {}, {}, ins, f, {x.offset: x for x in ins}]
+        recs[id(code)] = r
+        return r
+
+    def line(code, ln):
+        r = recs.get(id(code))
+        if r is None or r[0] is not code:
+            r = record(code)
+            if r is None:
+                return DISABLE
+        s = r[2]
+        s[ln] = s.get(ln, 0) + 1
+        acc[0] += r[1].get(ln, 0.0)
+        if acc[0] >= _BT_FLUSH_US:
+            us = acc[0]
+            acc[0] = 0.0
+            charge(us)
+
+    # a loop on one line (`for i in r: y = i`, `while i < n: i += 1`, a comprehension, a generator expression) fires one
+    # LINE event in all, not one a pass: its passes are charged at its back-edge, a JUMP from a line to an earlier offset
+    # of the same line, the fit on the instructions the pass runs (the jump's target to the jump). Every other jump (a
+    # multi-line loop's back-edge crosses lines, so its passes have their LINE events; a forward jump) is DISABLEd at its
+    # first event: its source and target never change. A back-edge pass is charged only when its line fired no LINE event
+    # since that back-edge's last pass (review btime jump S2; per line, not per code object: jumpfix S1, a recursive call
+    # firing LINE events elsewhere in the code): a one-line loop whose body wraps onto a second line fires LINE events
+    # every pass, which charge it; and a loop's first pass after its entry is in its line's own event, when it fires one
+    def jump(code, src, dst):
+        r = recs.get(id(code))
+        if r is None or r[0] is not code:
+            r = record(code)
+            if r is None:
+                return DISABLE
+        e = r[3].get(src)
+        if e is None:
+            ins, at = r[5], r[7]
+            li = (lambda o: at[o].positions.lineno if o in at and at[o].positions is not None else None)
+            if dst >= src or li(src) is None or li(src) != li(dst):
+                return DISABLE
+            nb = sum(1 for x in ins if dst <= x.offset <= src)
+            e = r[3][src] = [max(0.0, a + b * nb) * r[6], li(src)]
+        n = sum(r[2].values()) if _BT_MUTANT["seenPerCode"] else r[2].get(e[1], 0)
+        if r[4].get(src) != n and not _BT_MUTANT["noSeen"]:
+            r[4][src] = n
+            return None
+        acc[0] += e[0]
+        if acc[0] >= _BT_FLUSH_US:
+            us = acc[0]
+            acc[0] = 0.0
+            charge(us)
+
+    M.use_tool_id(_BT_TOOL, _BT_NAME)
+    M.register_callback(_BT_TOOL, M.events.LINE, line)
+    ev = M.events.LINE
+    if not _BT_MUTANT["noJump"]:
+        M.register_callback(_BT_TOOL, M.events.JUMP, jump)
+        ev |= M.events.JUMP
+    M.set_events(_BT_TOOL, ev)
+    return (charge, acc)
+
+
+def _bt_stop(bt):
+    """the tool's teardown, each step on its own, never raising; the charge left under 1 ms applied last"""
+    if bt is None:
+        return
+    if _BT_MUTANT["noStop"]:
+        _BT_MUTANT["noStop"] = False
+        return
+    M = sys.monitoring
+    # three tries, as _jr_stop's caller: a KeyboardInterrupt on the loop's own back-edge must not leave tool 4 taken with
+    # its callback live (review btime r1 S3); each step is idempotent
+    for _ in range(3):
+        try:
+            for step in (lambda: M.set_events(_BT_TOOL, 0), lambda: M.register_callback(_BT_TOOL, M.events.LINE, None),
+                         lambda: M.register_callback(_BT_TOOL, M.events.JUMP, None),
+                         lambda: M.get_tool(_BT_TOOL) == _BT_NAME and not _BT_MUTANT["noFree"] and M.free_tool_id(_BT_TOOL)):
+                try:
+                    step()
+                except BaseException:       # noqa: B036 - a KeyboardInterrupt here must not leave the tool half torn down
+                    pass
+            break
+        except BaseException:       # noqa: B036
+            pass
+    # always handed over, also at 0 us: the run's last line charge may already sit in the runtime's pending (a last board
+    # call that did not tick: led(), version(); review btime r2 B3), and btime() ticks when either is non-zero
+    us = bt[1][0]
+    bt[1][0] = 0.0
+    if not _BT_MUTANT["noEnd"]:
+        try:
+            bt[0](us)
+        except BaseException:       # noqa: B036
+            pass
+
+
+def _run_bt(src, jr=None, take=None, hold=None, park=False):
+    """run() with BTIME on: the line tool around the run"""
+    bt = _bt_start()
+    try:
+        return _run_plain(src, jr, take, hold, park)
+    finally:
+        _bt_stop(bt)
+
+
+def _run_plain(src, jr=None, take=None, hold=None, park=False):
     """One paste at the raw REPL; '' when it ended normally, else the traceback. `jr`: the Junior block trace's table
     (JR_J4_TRACE.md §3; `take(ST)` hands the host the live state once, at the start; `hold` / `park` the step, §4);
     None: today's run, untouched."""
@@ -1334,5 +1549,10 @@ def run(src, jr=None, take=None, hold=None, park=False):
         except Exception:
             pass
 
+
+
+# run(): chosen once at import (review btime r1 S1): with BTIME off `_evnsim` has no btime and run is the plain body,
+# frame for frame today's; on, the line tool wraps it
+run = _run_bt if hasattr(_evnsim, "btime") else _run_plain
 
 reset()

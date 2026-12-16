@@ -38,16 +38,20 @@
     'use strict';
 
     const JR_START = junior.JR_START;
+    /** TODO 2326 / 2508 (JD-14): every word this file shows or speaks is the string table's (src/junior/strings.js, carried
+     *  by junior.js as STRINGS), read by key - a face's words (face.<type>, unit.<word>), the group words (group.<id>), the
+     *  pad's names (pad.*) and the start block's word; test_junior.js lints the file for none of them written here */
+    const W = (key) => junior.STRINGS.text(key);
+    const F = (type) => W('face.jr_' + type), U = (word) => W('unit.' + word);
     const NOT_RUN = 'EVN_JR_NOT_RUN';
     const PAD_FIELD = 'field_jr_pad';
     const PICTURE_SIZE = 36;
 
     /** a toolbox group -> its block style and category (evn_blocks.js PALETTE's names) and the category's word */
     const GROUPS = [
-        ['move', 'evn_motor', 'Move'], ['turn', 'evn_motor', 'Turn'], ['speed', 'evn_motor', 'Speed'],
-        ['light', 'evn_output', 'Light'], ['time', 'evn_time', 'Wait'], ['loop', 'loop', 'Repeat'],
-        ['sense', 'evn_sense', 'Sensing'], ['logic', 'logic', 'Logic'],
-    ];
+        ['move', 'evn_motor'], ['turn', 'evn_motor'], ['speed', 'evn_motor'], ['light', 'evn_output'], ['time', 'evn_time'],
+        ['loop', 'loop'], ['sense', 'evn_sense'], ['logic', 'logic'],
+    ].map(([g, s]) => [g, s, W('group.' + g)]);
     const STYLE = Object.fromEntries(GROUPS.map(([g, s]) => [g, s]));
 
     /** Each Junior block's face, left to right: 'pic' (its picture), a field name, an input name, or words. G1's
@@ -56,17 +60,17 @@
     const FACE = {
         jr_forward: ['pic', 'N'], jr_back: ['pic', 'N'], jr_nudge: ['pic'], jr_nudge_back: ['pic'],
         jr_turn_right: ['pic'], jr_turn_left: ['pic'], jr_star_turn: ['pic'], jr_light_on: ['pic'], jr_light_off: ['pic'],
-        jr_wait: ['pic', 'N'], jr_slow: ['pic'], jr_fast: ['pic'], jr_normal: ['pic', 'normal'], jr_wait_button: ['pic'],
+        jr_wait: ['pic', 'N'], jr_slow: ['pic'], jr_fast: ['pic'], jr_normal: ['pic', F('normal')], jr_wait_button: ['pic'],
         jr_repeat: ['pic', 'N', 'DO'], jr_drive: ['pic'], jr_stop: ['pic'],
-        jr_drive_cm: ['pic', 'drive forward', 'CM', 'cm'], jr_back_cm: ['pic', 'back', 'CM', 'cm'],
-        jr_wheel_turns: ['pic', 'wheels turn', 'TURNS', 'times'], jr_wheel_turns_back: ['pic', 'wheels turn back', 'TURNS', 'times'],
-        jr_turn_part: ['pic', 'turn', 'DIR', 'a', 'PART'],
-        jr_dice_turn: ['pic', 'turn a dice amount'], jr_steer_left: ['pic', 'steer left'], jr_steer_right: ['pic', 'steer right'],
-        jr_forever: ['pic', 'forever', 'DO'], jr_wait_until: ['pic', 'wait until', 'COND'], jr_wait_part: ['pic', 'wait a', 'BIT', 'of a second'],
-        jr_bumper: ['pic', 'bumper pressed?'], jr_sees: ['pic', 'sees', 'COLOR', '?'], jr_colour: ['pic', 'colour'],
-        jr_brightness: ['pic', 'brightness'], jr_robot_distance: ['pic', 'robot distance (cm)'],
-        jr_set_led: ['pic', 'set LED to', 'ON'], jr_toggle_light: ['pic', 'toggle light'], jr_stalled: ['pic', 'robot is stalled?'],
-        jr_end: ['pic', 'end'],
+        jr_drive_cm: ['pic', F('drive_cm'), 'CM', U('cm')], jr_back_cm: ['pic', F('back_cm'), 'CM', U('cm')],
+        jr_wheel_turns: ['pic', F('wheel_turns'), 'TURNS', U('times')], jr_wheel_turns_back: ['pic', F('wheel_turns_back'), 'TURNS', U('times')],
+        jr_turn_part: ['pic', F('turn_part'), 'DIR', U('a'), 'PART'],
+        jr_dice_turn: ['pic', F('dice_turn')], jr_steer_left: ['pic', F('steer_left')], jr_steer_right: ['pic', F('steer_right')],
+        jr_forever: ['pic', F('forever'), 'DO'], jr_wait_until: ['pic', F('wait_until'), 'COND'], jr_wait_part: ['pic', F('wait_part'), 'BIT', U('of a second')],
+        jr_bumper: ['pic', F('bumper')], jr_sees: ['pic', F('sees'), 'COLOR', U('?')], jr_colour: ['pic', F('colour')],
+        jr_brightness: ['pic', F('brightness')], jr_robot_distance: ['pic', F('robot_distance')],
+        jr_set_led: ['pic', F('set_led'), 'ON'], jr_toggle_light: ['pic', F('toggle_light')], jr_stalled: ['pic', F('stalled')],
+        jr_end: ['pic', F('end')],
     };
     /** the number fields: their largest value and their step (junior.js's ranges: the pad 0-99, centimetres 0-500, wheel
      * turns in quarters 0-99, OQ 1561 (a)) */
@@ -135,7 +139,7 @@
                 // big targets for small fingers (the page's own CSS is the standard editor's: the pad styles itself)
                 Object.assign(pad.style, { display: 'grid', gridTemplateColumns: 'repeat(3, 48px)', gap: '6px', padding: '6px' });
                 pad.setAttribute('role', 'group');
-                pad.setAttribute('aria-label', 'number pad');
+                pad.setAttribute('aria-label', W('pad.name'));
                 const shown = document.createElement('output');
                 shown.className = 'jrPadShown';
                 shown.setAttribute('aria-live', 'polite');
@@ -177,12 +181,12 @@
                 const done = () => { this.setValue(current()); Blockly.DropDownDiv.hideIfOwner(this, true); };
                 for (const d of [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]) { press(String(d), String(d), () => digit(String(d))).className = 'jrPadDigit'; }
                 if (this.padStep < 1) {
-                    for (let q = 1; q <= 3; q++) { press(QUARTERS[q], ['a quarter', 'a half', 'three quarters'][q - 1], () => { fresh = false; if (ok(Number(typed || '0') + q / 4)) { quarter = q; } }); }
+                    for (let q = 1; q <= 3; q++) { press(QUARTERS[q], W('pad.quarter.' + q), () => { fresh = false; if (ok(Number(typed || '0') + q / 4)) { quarter = q; } }); }
                 }
-                press('⌫', 'delete', back);
-                press('−', 'one less', () => step(-1));
-                press('+', 'one more', () => step(1));
-                press('OK', 'OK', done).className = 'jrPadOk';
+                press('⌫', W('pad.delete'), back);
+                press('−', W('pad.less'), () => step(-1));
+                press('+', W('pad.more'), () => step(1));
+                press(W('pad.ok'), W('pad.ok'), done).className = 'jrPadOk';
                 // the keyboard: digits, Backspace, the arrows step, Enter is OK, Escape leaves the value as it was
                 pad.addEventListener('keydown', (e) => {
                     if (e.ctrlKey || e.metaKey || e.altKey) { return; }
@@ -318,7 +322,7 @@
         definePad();
         installFaceAlign();
         const defs = [{
-            type: JR_START, message0: '%1 start', args0: [{ type: 'field_image', src: pictureUri('start-flag'), width: PICTURE_SIZE, height: PICTURE_SIZE, alt: 'start' }],
+            type: JR_START, message0: '%1 ' + W('face.jr_start'), args0: [{ type: 'field_image', src: pictureUri('start-flag'), width: PICTURE_SIZE, height: PICTURE_SIZE, alt: W('say.jr_start') }],
             nextStatement: null, style: 'evn_start_blocks', tooltip: 'The program starts here: blocks under it run, top to bottom.',
         }];
         for (const c of junior.CATALOGUE) {
@@ -361,7 +365,7 @@
     }
 
     /** the category a standard type outside the catalogue goes in, above FLAT_MAX (G2.4's cut toolbox, JD-3) */
-    const OTHER = ['other', 'evn_motor', 'Blocks'];
+    const OTHER = ['other', 'evn_motor', W('group.other')];
     /** a toolbox of at most this many entries is one flat flyout (JR_DESIGN.md JD-3; src/junior/manifest.js FLAT_MAX) */
     const FLAT_MAX = 12;
 

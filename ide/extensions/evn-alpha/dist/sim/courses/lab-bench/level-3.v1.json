@@ -1,0 +1,143 @@
+{
+ "format": "evn-course/1",
+ "id": "lab-bench-3",
+ "challenge": "lab-bench",
+ "level": 3,
+ "version": 1,
+ "module": "G11.2",
+ "title": "LAB bench · Level 3: The cart on its rail",
+ "brief": "A LAB bench of G11 (a rig, not the class robot), on the floor of an empty arena. Your program drives and reads the bench's motors (dc(), hold(), stop() to coast, angle(), speed(), every call); no script drives them and the run is not scored. The cart: a 500 g box on a straight rail along x, +-300 mm, driven by an EV3 Large on port 3 through a 20 mm pinion on a rack (gear 50: 50 motor radians a metre). The motor's own inertia reflected through the pinion adds 2.84 kg, so the cart's M is about 3.34 kg; its back-EMF damps the cart. Drive it with Motor(3).dc() and read x from Motor(3).angle() (x = angle in radians / 50 m). The run is not scored.",
+ "field": {
+  "random": [],
+  "arena": {
+   "size": [
+    2000,
+    2000
+   ],
+   "startBox": [
+    800,
+    800,
+    1200,
+    1200
+   ],
+   "goal": null,
+   "obstacles": [],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 60
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "rig": {
+   "format": "evn-rig/1",
+   "name": "cart",
+   "version": 1,
+   "base": "floor",
+   "bodies": [
+    {
+     "name": "cart",
+     "shape": {
+      "box": [
+       100,
+       60,
+       40
+      ]
+     },
+     "massG": 500,
+     "at": [
+      0,
+      0,
+      100
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "kind": "slider",
+     "a": "world",
+     "b": "cart",
+     "at": [
+      0,
+      0,
+      100
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "limits": [
+      -300,
+      300
+     ],
+     "motor": {
+      "port": 3,
+      "model": "EV3 Large",
+      "gear": 50
+     }
+    }
+   ],
+   "sensors": [
+    {
+     "kind": "encoder",
+     "port": 3
+    }
+   ]
+  }
+ },
+ "start": {
+  "nominal": {
+   "x": 1000,
+   "y": 1000,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 10
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 60,
+  "goal": "footprintInside",
+  "end": "afterProgram",
+  "still": {
+   "s": 1,
+   "dps": 5,
+   "mms": 3
+  },
+  "final": "runEnd"
+ },
+ "constants": {},
+ "score": {
+  "run": "0",
+  "summary": "0"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G11.md",
+   "where": "G11.2.3 the deepen: the cart (its M with the reflected 2.84 kg)"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/SIMULATOR_LAB_DIST_CUT_DESIGN.md",
+   "where": "2.8 Pendulum and cart (LB-5)"
+  },
+  {
+   "doc": "docs/design/LAB_CART_POLE_COURSE.md",
+   "where": "D1, D2 (lane plan27-1211c)"
+  },
+  {
+   "doc": "vscode-evn-alpha/src/sim/engine/rig.ts",
+   "where": "BODY_RIGS cart"
+  }
+ ]
+}

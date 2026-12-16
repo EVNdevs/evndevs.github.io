@@ -4,7 +4,7 @@
 
 ### MicroPython for the EVN ALPHA robotics controller, and the VS Code extension that runs your programs on it
 
-[![Extension 0.2.81, early access](https://img.shields.io/badge/extension-0.2.81%20%C2%B7%20early%20access-a8977b?style=flat-square&labelColor=111518)](https://evn.coresg.tech/#/changelog)
+[![Extension 0.2.82, early access](https://img.shields.io/badge/extension-0.2.82%20%C2%B7%20early%20access-a8977b?style=flat-square&labelColor=111518)](https://evn.coresg.tech/#/changelog)
 [![VS Code 1.106 or newer](https://img.shields.io/badge/VS%20Code-1.106%2B-a8977b?style=flat-square&labelColor=111518&logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com/)
 [![MicroPython on RP2040](https://img.shields.io/badge/MicroPython-RP2040-a8977b?style=flat-square&labelColor=111518&logo=micropython&logoColor=white)](https://micropython.org/)
 [![Documentation at evn.coresg.tech](https://img.shields.io/badge/docs-evn.coresg.tech-a8977b?style=flat-square&labelColor=111518)](https://evn.coresg.tech)
@@ -39,7 +39,7 @@ peripherals bench-validated.
 <!-- The extension and firmware versions on this page (the badge, the VSIX file name, the Downloads rows) are stamped by scripts/publish_public.py (stamp_readme) with the versions being published; keep them equal to package.json and firmware/BUILD.txt here so the source reads right too. -->
 
 1. **Install the extension.** Download
-   [`evn-alpha-micropython-0.2.81.vsix`](https://evn.coresg.tech/vsix/evn-alpha-micropython-0.2.81.vsix),
+   [`evn-alpha-micropython-0.2.82.vsix`](https://evn.coresg.tech/vsix/evn-alpha-micropython-0.2.82.vsix),
    then in VS Code (1.106 or newer): *Extensions* view → the `...` menu → **Install from VSIX…** → pick the file.
 2. **Set the board up.** Run **EVN: Install mpremote** once, then **EVN: Flash MicroPython firmware** with
    the board plugged in. The firmware travels inside the extension; a board in UF2 (BOOTSEL) mode is
@@ -49,14 +49,14 @@ peripherals bench-validated.
    **Minimal · Python**, plug a motor into port 1, and press **Ctrl+F5**.
 
 The written guide is [Getting started](https://evn.coresg.tech/#/getting-started); the extension also has
-a six-step walkthrough (**EVN: Getting started walkthrough**).
+a five-step walkthrough (**EVN: Getting started walkthrough**; four steps when no Python is found).
 
 ## Downloads
 
 | | Version | Download | Notes |
 | :--- | :--- | :--- | :--- |
-| **VS Code extension** | 0.2.81 | [`.vsix`](https://evn.coresg.tech/vsix/evn-alpha-micropython-0.2.81.vsix) | [Changelog](https://evn.coresg.tech/#/changelog) |
-| **MicroPython firmware** | 0.2.81 | [`.uf2`](https://evn.coresg.tech/firmware/EVN_ALPHA_MicroPython.uf2) | [BUILD.txt](firmware/BUILD.txt) |
+| **VS Code extension** | 0.2.82 | [`.vsix`](https://evn.coresg.tech/vsix/evn-alpha-micropython-0.2.82.vsix) | [Changelog](https://evn.coresg.tech/#/changelog) |
+| **MicroPython firmware** | 0.2.82 | [`.uf2`](https://evn.coresg.tech/firmware/EVN_ALPHA_MicroPython.uf2) | [BUILD.txt](firmware/BUILD.txt) |
 
 The extension carries the firmware and flashes it for you, so the UF2 is only needed without it: with the
 board switched on, hold **BOOTSEL** while you press and release RESET (or while you plug USB back in) and copy the
@@ -67,7 +67,7 @@ file onto the drive that appears.
 
 | Path | What it is |
 | :--- | :--- |
-| [`docs/`](docs/) | The Markdown the site renders: `GETTING_STARTED.md` and its guides (`PROGRAMS.md`, `BOARD_VIEW.md`, `DATA_LOGGER.md`, `MAIN_PY.md`, `BLUETOOTH.md`, `COMMANDS.md`, `BOARD.md`, `TROUBLESHOOTING.md`), `CALIBRATION.md`, `API.md` (the API reference's index) with its parts `API_*.md`, `BLOCKS.md`, `CHANGELOG.md`. |
+| [`docs/`](docs/) | The Markdown the site renders: `GETTING_STARTED.md` and its guides (`PROGRAMS.md`, `BOARD_VIEW.md`, `DATA_LOGGER.md`, `NOTEBOOK.md`, `MAIN_PY.md`, `BLUETOOTH.md`, `SIMULATOR.md`, `COMMANDS.md`, `BOARD.md`, `TROUBLESHOOTING.md`), `CALIBRATION.md`, `API.md` (the API reference's index) with its parts `API_*.md`, `BLOCKS.md`, `REPL.md`, `KNOWN_LIMITATIONS.md`, `WHATS_NEW.md`, `CHANGELOG.md`. |
 | [`examples/`](examples/) | The bundled example programs: one folder per object of the API (the board, the motor, the robot, the pose, every standard peripheral, UART, I2C, files, the data log, the controllers, and an *Extended Peripherals* group with a folder per device), each with a minimal and a complete program, in Python and, where the object has blocks, for the block editor. |
 | [`firmware/`](firmware/) | `EVN_ALPHA_MicroPython.uf2` and `BUILD.txt`, the build record of that firmware. |
 | [`vsix/`](vsix/) | The packaged VS Code extension: the current VSIX and the previous release's, served by Pages; every older version is the asset of a GitHub release `vsix-<version>` of this repository, all of them listed on the [versions page](https://evn.coresg.tech/vsix/) (`vsix/index.html`, from `vsix/versions.json`). |

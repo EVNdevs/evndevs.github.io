@@ -182,7 +182,8 @@ upstream file named:
 ## The notebook's packages (the browser IDE's notebook)
 
 The notebook (`docs/NOTEBOOK_DESIGN.md`) loads Pyodide 0.28.3's own builds of NumPy, SciPy, Matplotlib and the packages
-they need, and Pyodide's unvendored standard-library modules, each wheel exactly as Pyodide publishes it (its sha256 is the
+they need, in the browser IDE also OpenCV (BCAM-2, `docs/design/BCAM.md` §3: the desktop never downloads it, OQ 694),
+and Pyodide's unvendored standard-library modules, each wheel exactly as Pyodide publishes it (its sha256 is the
 one in `pyodide-lock.json`). They ship in the browser IDE in `media/pyodide/`, with these licence texts beside them in
 `media/pyodide/nb-licenses/` (from `licenses/nb/`, each copied verbatim from the file named). The VS Code extension
 (the VSIX) does not carry the packages: by the owner's ruling on OQ 88 (c) the desktop downloads the same files from
@@ -244,6 +245,9 @@ the site on first use (NB-6). It does carry these licence texts, in its own `lic
 | python-dateutil 2.9.0.post0 | Apache-2.0 and BSD-3-Clause | `LICENSE-python-dateutil.txt` | its wheel's `.dist-info/LICENSE` |
 | pytz 2025.2 | MIT | `LICENSE-pytz.txt` | its wheel's `.dist-info/LICENSE.txt` |
 | six 1.17.0 | MIT | `LICENSE-six.txt` | its wheel's `.dist-info/LICENSE` |
+| OpenCV 4.11.0 in opencv-python 4.11.0.86 (the browser IDE only, BCAM-2): OpenCV itself; opencv-python's packaging | Apache-2.0 (OpenCV); MIT (opencv-python) | `LICENSE-opencv-python.txt`, `LICENSE-opencv-python-3RD-PARTY.txt` | the wheel's `opencv_python-4.11.0.86.dist-info/LICENSE.txt` and `LICENSE-3RD-PARTY.txt` (the same bytes as `cv2/LICENSE.txt` and `cv2/LICENSE-3RD-PARTY.txt`); the second holds OpenCV's Apache-2.0 text and the texts of what opencv-python bundles |
+| opencv-python bundles: FFmpeg 4.4.1, statically linked into `cv2/cv2.so` (`Lavc58.134.100`, `Lavf58.76.100`) | LGPL-2.1-or-later | its text in `LICENSE-opencv-python-3RD-PARTY.txt` ("FFmpeg is redistributed within all opencv-python packages"); `LICENSE-opencv-python-FFMPEG-SOURCE.txt`: LGPL 2.1 §6's corresponding source, how to relink, and the written offer (owner, 2026-12-12, OQ 7862 (a); whether this meets §6 is a legal reading for whoever the owner asks) | written by the EVN project from Pyodide's recipes `packages/libffmpeg/meta.yaml` (FFmpeg n4.4.1, sha256 `82b43cc6…a6666`) and `packages/opencv-python/meta.yaml` in pyodide/pyodide-recipes |
+| opencv-python bundles (Pyodide's build): libtiff 4.4.0 (the wheel's build information: `TIFF: …/libtiff.a (ver 42 / 4.4.0)`), named in `LICENSE-opencv-python-3RD-PARTY.txt`'s TIFF section; `-LIBTIFF.txt` is the 4.4.0 source's own COPYRIGHT | the libtiff licence (BSD-like) | `LICENSE-opencv-python-LIBTIFF.txt` | libtiff 4.4.0's source release (`download.osgeo.org/libtiff/tiff-4.4.0.tar.gz`): `COPYRIGHT` |
 | OpenSSL 1.1.1w (`libopenssl`, for `ssl` and `hashlib`) | OpenSSL License and the original SSLeay License | `LICENSE-libopenssl.txt` | OpenSSL's `LICENSE` at tag `OpenSSL_1_1_1w` (the archive carries none) |
 | `sqlite3`, `lzma`, `hashlib`, `ssl`, `pydecimal`, `pydoc-data` (CPython 3.13's own modules, built apart) | PSF License Agreement; the libraries they link: SQLite (public domain) and liblzma (xz: public domain before 5.6, 0BSD from 5.6) | `LICENSE-CPython.txt`, `LICENSE-CPython-incorporated.txt` beside Pyodide's core | as under "Pyodide" above |
 

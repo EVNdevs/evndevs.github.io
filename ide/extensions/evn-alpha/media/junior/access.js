@@ -2,7 +2,7 @@
  * note: docs/session/2026-11-22_s1122c/jr-a/DESIGN_NOTE.md). Best effort (OD-07): no conformance claim.
  *
  * A module of the Junior page (media/junior/page.js, JR2a): it reads the page only through page.js' exports (on(),
- * scanOrder(), scanPick(), post()) and the layout's ids, and writes no rule of the page's.
+ * scanOrder(), scanPick(), scanLit(), post()) and the layout's ids, and writes no rule of the page's.
  *
  *  - **The switch scan (one switch):** a short press of the switch moves the highlight to the next thing the child can
  *    press, in page.js' scanOrder() (each toolbox block, the held block's markers, Run, Stop, the child's other buttons;
@@ -15,7 +15,10 @@
  *    (the teacher's, by pointer). A lit control of the page takes the focus; a lit part of Blockly (a toolbox block, a
  *    category row) never does, since Blockly 13 opens a category on its row's focus and closes it on the blur
  *    (review jr-a_r1 B1); a category row's select goes on at its first block, as a held block's goes on at its first
- *    marker.
+ *    marker. With nothing held, the program's own blocks are in the order too (TODO 2496): a select picks one up, the
+ *    scan going on at its first marker (move it) or, with none, the bin (remove it). A lit block (the toolbox's or the
+ *    program's) is heard instead of focused (TODO 2495, page.js scanLit: voice.js says its name and captions it, the
+ *    caption a live region), so a child who cannot read the block hears it before selecting it.
  *  - **Focus:** the gear leaves the Tab order (it takes only a pointer, JD-13 / review r1 S12); an overlay that opens
  *    takes the focus (the pair picker, the PIN pad: their first key; the teacher pane: its Done), keeps it when it is
  *    drawn again (the PIN pad is redrawn at every digit), and gives it back when it closes; the teacher pane (not modal)
@@ -167,6 +170,9 @@
         // focus leaves the last control (one mark on the screen, never two)
         const blockly = $('jrBlockly'), act = A.doc.activeElement;
         if (x instanceof A.win.HTMLElement && !(blockly && blockly.contains(x))) { focus(x); } else if (act && act !== A.doc.body && act.blur && !(blockly && blockly.contains(act))) { act.blur(); }
+        // TODO 2495: a lit block (the toolbox's, or the program's: TODO 2496), with no focus to name it, is heard (page.js
+        // scanLit: its name said and captioned)
+        if (x.getAttribute && (x.getAttribute('data-jr-type') !== null || x.getAttribute('data-jr-placed') !== null) && typeof A.page.scanLit === 'function') { A.page.scanLit(x); }
     }
     function unlight() { if (A.lit) { A.lit.classList.remove('jr-scan-on'); } A.lit = null; A.scan.reset(); }
     function step() { light(A.scan.step(A.page.scanOrder())); }
@@ -174,15 +180,22 @@
         const order = A.page.scanOrder();
         const fi = A.scan.find(order), x = fi >= 0 ? order[fi] : null;
         if (!x) { step(); return; }
-        const held = x.getAttribute('data-jr-type') !== null;
+        const placedPick = x.getAttribute('data-jr-placed') !== null;
+        const held = x.getAttribute('data-jr-type') !== null || placedPick;
         const cat = x.getAttribute('data-jr-cat') !== null;
         const placed = x.classList.contains('jr-marker');
         if (!A.page.scanPick(x)) { return; }
         const after = A.page.scanOrder();
-        if (held) {
+        // review b1_r2 S1: a picked block selected again is let go (page.js scanPick): nothing held, so the scan stays on it
+        // (never on to the bin, whose select would take a block a pointer left selected)
+        const still = typeof A.page.holding === 'function' ? A.page.holding() : true;
+        if (held && still) {
             // a block is held: the scan goes on at its first marker (the places it can go)
             const m = after.find((y) => y.classList.contains('jr-marker'));
             if (m) { light(A.scan.at(after, m)); return; }
+            // TODO 2496: a block of the program picked that can go nowhere else goes on at the bin (page.js puts it next)
+            const bin = placedPick ? after.find((y) => y.id === 'jrBin') : null;
+            if (bin) { light(A.scan.at(after, bin)); return; }
         }
         if (cat) {
             // a category opened: the scan goes on at its first block

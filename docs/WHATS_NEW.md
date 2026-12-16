@@ -4,6 +4,15 @@ The main changes of each release, in a few lines. The [full changelog](../CHANGE
 the tools and the measurements behind each release. What is not tested yet is on
 [Known limitations and help us test](KNOWN_LIMITATIONS.md).
 
+## 0.2.82 (2026-12-17)
+
+- **Save submission works.** A learner's hand-in is sealed, and the teacher opens it.
+- **Teachers** can open a class's hand-ins as one table, reply to a hand-in, and set up the class's computers with a link.
+- **Run PC programs in the browser IDE**, camera lessons included, and get those lessons ready to use offline.
+- **The [Simulator](SIMULATOR.md) follows the board more closely:** `dc(0)` coasts the motor, a geared drive base keeps to
+  its wheels' limits, and a ball resting on a tray is no load for the claw.
+- **Junior mode** has a **Find my program** button.
+
 ## 0.2.81 (2026-12-15)
 
 - **The console comes back by itself after a reset**, and a board that is plugged in but not answering is named as that, not

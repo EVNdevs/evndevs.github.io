@@ -24,8 +24,8 @@ stops everything. Keep the wheels off the ground while you try things out.
 
 ## Making it start by itself
 
-**Upload as main.py** copies the program onto the board as `main.py`. From then on it runs every time
-the board is powered on - no computer needed. You can choose to reset the board and start it right away.
+**Upload as main.py** copies the program onto the board as `main.py`. After every power-on the board
+waits, LED double-blinking, and a press of the user button starts the program - no computer needed. You can choose to reset the board and start it right away.
 
 Three ways out if `main.py` misbehaves: hold the **user button while powering on** to skip it once,
 **Ctrl+Shift+F5** to interrupt it from VS Code, or *EVN: Remove main.py from the board* to delete it.

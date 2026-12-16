@@ -2916,9 +2916,13 @@
     /* BUTTON_WAIT_END, when a caller sets it, follows a *wait for the button* once the press is let go: only uploadPython
      * does, `time_limit.reset()` (the owner, 2026-12-07, review leftsim r1 S1: "Restart at each press" - the 60 s count
      * starts again at each press). Unset, every generation is byte for byte as before */
-    function waitBody() {
+    /* BUTTON_WAIT_TRAP, when a caller sets it, replaces WAIT_LOOP_TRAP in a *wait for the button*'s two loops: only
+     * uploadPython does (the owner, 2026-12-12, lane bk-junior-1212: "Pause while idle-waiting (Recommended)" - the limit
+     * does not end a program that waits for the press with no motor running). Unset, the button's loops take WAIT_LOOP_TRAP */
+    function waitBody(trap) {
         const body = generator.INDENT + 'wait(10)\n';
-        return generator.WAIT_LOOP_TRAP ? generator.prefixLines(generator.WAIT_LOOP_TRAP, generator.INDENT) + body : body;
+        const t = trap === undefined ? generator.WAIT_LOOP_TRAP : trap;
+        return t ? generator.prefixLines(t, generator.INDENT) + body : body;
     }
     generator.forBlock['evn_wait_until'] = function (block) {
         use('wait');
@@ -3051,9 +3055,10 @@
     };
     generator.forBlock['evn_wait_for_button'] = function () {
         use('button'); use('set_stop_button'); use('wait');
+        const trap = generator.BUTTON_WAIT_TRAP || generator.WAIT_LOOP_TRAP;
         return WAIT_STOP_OFF + '\n' +
-            'while not button.pressed():\n' + waitBody() +
-            'while button.pressed():\n' + waitBody() +
+            'while not button.pressed():\n' + waitBody(trap) +
+            'while button.pressed():\n' + waitBody(trap) +
             (generator.BUTTON_WAIT_END || '') + WAIT_STOP_ON + '\n';
     };
     generator.forBlock['evn_battery_voltage'] = function () {

@@ -637,7 +637,7 @@ They work like the sensors above: one object per port, named after it, a sub-cat
 
 ![The Math category: number, arithmetic, functions, rounding, random](images/blocks/blocks-math.png)
 
-![The Text category: text, join, length](images/blocks/blocks-text.png)
+![The Text category: text, join, print](images/blocks/blocks-text.png)
 
 ![The Variables category with one variable, count: create variable, set, change, read](images/blocks/blocks-variables.png)
 
@@ -663,7 +663,7 @@ Blockly's list blocks, which write Python lists. They count from **0**, as Pytho
 
 ### Advanced
 
-![The Advanced category: comment, calibrate motor, motor is calibrated, motor limit, duty, track target, control law, and the two Python blocks](images/blocks/blocks-advanced.png)
+![The Advanced category: comment, calibrate motor, motor is calibrated, motor limit, duty, track target, and the two Python blocks](images/blocks/blocks-advanced.png)
 
 | Block | Python |
 | :--- | :--- |

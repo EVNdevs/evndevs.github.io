@@ -1,0 +1,181 @@
+{
+ "format": "evn-course/1",
+ "id": "lab-bench-4",
+ "challenge": "lab-bench",
+ "level": 4,
+ "version": 1,
+ "module": "G11.2",
+ "title": "LAB bench · Level 4: The pendulum on the cart, upright from 5 deg",
+ "brief": "A LAB bench of G11 (a rig, not the class robot), on the floor of an empty arena. Your program drives and reads the bench's motors (dc(), hold(), stop() to coast, angle(), speed(), every call); no script drives them and the run is not scored. The pendulum on a cart: level 3's cart (a 500 g box on a rail along x that stops it at +-300 mm from its start, its top 350 mm above the floor, EV3 Large on port 3 through a 20 mm pinion, gear 50) with a 200 g bob (a 40 mm sphere) 300 mm above a hinge on the cart's top, read by a coasting EV3 Medium on port 4 riding on the cart. The bob is laid 5 deg forward of upright and released at the Run; Motor(4) reads 0 there, so theta from upright is 5 deg plus its reading. Log Motor(3) (the cart's x) and Motor(4) (theta) while you drive the cart: which one alone tells you all four states? A coasting cart does not move while the bob falls to about 50 deg (the drive's friction holds it), so drive it. The run is not scored.",
+ "field": {
+  "random": [],
+  "arena": {
+   "size": [
+    2000,
+    2000
+   ],
+   "startBox": [
+    800,
+    800,
+    1200,
+    1200
+   ],
+   "goal": null,
+   "obstacles": [],
+   "wallH": 100,
+   "wallT": 20,
+   "obstacleH": 60
+  }
+ },
+ "robot": {
+  "rule": "fixed",
+  "rig": {
+   "format": "evn-rig/1",
+   "name": "cart-pole",
+   "version": 1,
+   "base": "floor",
+   "bodies": [
+    {
+     "name": "cart",
+     "shape": {
+      "box": [
+       100,
+       60,
+       40
+      ]
+     },
+     "massG": 500,
+     "at": [
+      0,
+      0,
+      330
+     ]
+    },
+    {
+     "name": "bob",
+     "shape": {
+      "sphere": {
+       "d": 40
+      }
+     },
+     "massG": 200,
+     "at": [
+      26.15,
+      0,
+      648.86
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "kind": "slider",
+     "a": "world",
+     "b": "cart",
+     "at": [
+      0,
+      0,
+      330
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "limits": [
+      -300,
+      300
+     ],
+     "motor": {
+      "port": 3,
+      "model": "EV3 Large",
+      "gear": 50
+     }
+    },
+    {
+     "kind": "hinge",
+     "a": "cart",
+     "b": "bob",
+     "at": [
+      0,
+      0,
+      350
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "motor": {
+      "port": 4,
+      "model": "EV3 Medium",
+      "gear": 1
+     }
+    }
+   ],
+   "sensors": [
+    {
+     "kind": "encoder",
+     "port": 3
+    },
+    {
+     "kind": "encoder",
+     "port": 4
+    }
+   ]
+  }
+ },
+ "start": {
+  "nominal": {
+   "x": 1000,
+   "y": 1000,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 0,
+   "heading": 0
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 10
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 60,
+  "goal": "footprintInside",
+  "end": "afterProgram",
+  "still": {
+   "s": 1,
+   "dps": 5,
+   "mms": 3
+  },
+  "final": "runEnd"
+ },
+ "constants": {},
+ "score": {
+  "run": "0",
+  "summary": "0"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/curriculum/G11.md",
+   "where": "G11.2.3 the deepen: the pendulum on a cart, linearised about upright"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/SIMULATOR_LAB_DIST_CUT_DESIGN.md",
+   "where": "2.8 Pendulum and cart (LB-5)"
+  },
+  {
+   "doc": "docs/design/LAB_CART_POLE_COURSE.md",
+   "where": "D1, D2 (lane plan27-1211c)"
+  },
+  {
+   "doc": "vscode-evn-alpha/src/sim/engine/rig.ts",
+   "where": "BODY_RIGS cart-pole"
+  }
+ ]
+}

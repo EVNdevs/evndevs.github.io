@@ -20,7 +20,7 @@ The board itself does the recording. Its firmware samples each source at the rat
 
 Tick what to record and choose each source's **rate**:
 
-- **max** records every new reading, and never the same reading twice. A motor gives one every millisecond (1 kHz), an IMU 200 a second, a compass 75, the battery 25.
+- **max** records every new reading, and never the same reading twice. A motor gives up to 1000 a second (its engine's tick; about 820 on a board, about 460 with an IMU on the bus), an IMU 200 a second, a compass 75, the battery 25.
 - **1000 Hz down to 1 Hz** otherwise. A rate above the source's own gives the source's.
 - Over Bluetooth every reading is held to 50 Hz.
 
@@ -33,7 +33,7 @@ Right-click a motor, the battery or a device in the *Board* view and choose **Ad
 **Record** starts a new file and **Stop** ends it. The status bar shows `0:12 logging` while it runs, even with the logger's tab closed.
 
 - **A light set**, up to 100 values a second (the note under the list says), goes into the file as it is measured.
-- **A heavier set** (a motor at **max** is 1000 values a second) is kept in the board's memory while it records. The chart shows a preview meanwhile. The USB link is not made to carry a stream of samples while motors drive.
+- **A heavier set** (a motor at **max** is up to 1000 values a second) is kept in the board's memory while it records. The chart shows a preview meanwhile. The USB link is not made to carry a stream of samples while motors drive.
 
 The note says how long the memory lasts at full rate: about 10 s for one reading at max, longer at lower rates. When a reading's share is full, the board keeps every second sample and **halves its rate**. The recording never stops by itself; a long run comes back evenly thinned, and the file says where (`# rate halved: ...`).
 

@@ -6,7 +6,7 @@ How to run, stop and organise your programs, in Python or in blocks, and how the
 
 Open the **EVN ALPHA** tab in the activity bar (the ℕ icon). It has three sections:
 
-- **Start**: **New Python program**, **New blocks program**, **Board panel**, **Documentation** and **Getting started**, then the [update row](COMMANDS.md#updates). The extension's version is beside the title; quote it in a bug report.
+- **Start**: **New Python program**, **New blocks program**, **Board panel**, **Simulator**, **Documentation** and **Getting started**, then the [update row](COMMANDS.md#updates). The extension's version is beside the title; quote it in a bug report.
 - **My projects**: your own programs.
 - **Examples**: one row for every part of the API (only the *Extended Peripherals* group is a folder to open). Click a row to choose its minimal or complete example, in Python or in blocks.
 
@@ -61,7 +61,7 @@ A Python program cannot be named `something.evnblocks` (or `.evnblocks.py`). Tha
 
 ## Examples
 
-*Examples* has one folder per part of the API. They cover the board, the motor, the robot, the pose, the serial and I2C ports, files, the data log, the controllers (`PID`, `ADRC`) and every standard peripheral. The *Extended Peripherals* group has one folder per device.
+*Examples* has one row per part of the API (one folder on disk). They cover the board, the motor, the robot, the pose, the serial and I2C ports, files, the data log, the controllers (`PID`, `ADRC`) and every standard peripheral. The *Extended Peripherals* group has one folder per device.
 
 Each has a `…_minimal` program (the few lines you need) and a `…_complete` one (every call of that object), in Python and in blocks. Each is one row: click it and choose *Minimal* or *Complete*, in *Python* or *Blocks*. The language you picked last comes first. **Run** and **Save as my program** on the row ask the same.
 

@@ -444,7 +444,7 @@
             } else {
                 if (!fromJunior) { throw new Error('this file was not made from a Junior program'); }
                 const std = evnBlocks.documentOf(workspace, lastDoc, FILE_FORMAT, FILE_VERSION);
-                doc = JR.fromStandard(std, { robot: fromJunior.robot, robotId: fromJunior.robotId || undefined, speed: fromJunior.speed || undefined }, deps());
+                doc = JR.fromStandard(std, { robot: fromJunior.robot, robotId: fromJunior.robotId || undefined, speed: fromJunior.speed || undefined, toolbox: fromJunior.toolbox || undefined }, deps());
             }
         } catch (e) {
             setStatus('No copy made: ' + (e && e.message ? e.message : e) + '.', true);

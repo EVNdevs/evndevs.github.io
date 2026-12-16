@@ -20,7 +20,7 @@ The reads of the `IMU` and the `Compass` come out of the other devices' turns an
 - With nine devices open and the DMP, 0.2.59 against 0.2.58: a loop that read every device, with a display frame every 10th pass, ran about 1.5× slower (27 → 40 ms an iteration). A colour sensor's largest age about doubled (11 → 21 ms, 20 → 41 ms).
 - Part of this is the display's and the getters' own longer time, and the IMU's own higher cost on 0.2.59. Serving the IMU and the compass first, by itself, cost a plain loop about 1–4 % and a loop of `age()` calls about 13 %. Meanwhile the IMU's age fell from 110–379 ms to 10–14 ms.
 - With nothing else open, a plain loop beside the `IMU` alone in DMP mode runs about a quarter slower on 0.2.59 than on 0.2.58. That is about 41 % of its nothing-open speed against 55 %.
-- A plain loop beside an `evn.Pose` over the IMU and the compass runs 25 % slower, a cost still being traced.
+- A plain loop beside an `evn.Pose` over the IMU and the compass runs 25 % slower on 0.2.59 than on 0.2.58.
 - A raw `IMU` at 1 kHz, by itself, left a busy loop only about 12–14 % of its speed on the board (12.8 % on 0.2.59): see `imu.sample_rate()`.
 
 </details>
@@ -166,7 +166,7 @@ Every setter here returns only once the first sample under the new setting exist
 
 **Every `IMU(port)` afterwards starts with the stored calibration**. The gyro is corrected from the first sample, so `ready()` comes as soon as the robot is still instead of 8..25 s later. `tilt()` reads 0 in the pose it was calibrated in.
 
-On an IMU already running, `calibrate()` applies at once. It drops the gyro bias that the IMU's DMP had learnt under the old calibration. This should keep `tilt()` steady and bring `ready()` back within about a second; the board check is still to come. (It used to swing `tilt()` by up to ~18° and hold `ready()` False for ~11 s.)
+On an IMU already running, `calibrate()` applies at once. It drops the gyro bias that the IMU's DMP had learnt under the old calibration. In the host model this keeps `tilt()` steady and brings `ready()` back within about a second. (It used to swing `tilt()` by up to ~18° and hold `ready()` False for ~11 s.)
 
 | Call | Notes |
 | :--- | :--- |

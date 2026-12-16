@@ -21,9 +21,10 @@
     "Done for 0.2.79 (2026-12-04, agentitems-1204p): released set (0.2.79 published 2026-12-03); it had no release items.",
     "Done for 0.2.80 (2026-12-07, s1207p): released set with the release; it had no release items.",
     "Done for 0.2.81 (relprep-1214): released set with the release; it had no release items.",
+    "Done for 0.2.82 (relmerge-1216): released set with the release; it had no release items.",
     "A 'Coming soon' item the owner strikes (docs/session/2026-11-10_site76/owner_items.md) is deleted here."
   ],
-  "released": "0.2.81",
+  "released": "0.2.82",
   "audiences": [
     { "id": "students", "title": "Students",
       "line": "Learn to program a robot, in blocks or in Python.",

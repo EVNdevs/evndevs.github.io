@@ -443,6 +443,8 @@ void main() {
             this.showCams = !!opts.showCams;
             this.gl2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
             this.mip = !!opts.mip;
+            // LIDAR-3's test switch (scripts/test_lidar3_engine.js view3d, like sim.js' cfg.lidarMutant): the lidars not drawn
+            this.lidarMutant = opts.lidarMutant || {};
             // the paint's pieces that continue one another stroked as one path (pieceEnds above); false: each piece on its
             // own, as before review rcjcam r1 (scripts/test_camera.js compares that with the old view3d.js)
             this.joinPaint = opts.joinPaint !== false;
@@ -1495,6 +1497,16 @@ void main() {
             // inside the 5 mm near plane: a camera never sees its own housing)
             const mounts = (hw.cameras || []).map((c) => [c, M4.chain(base, M4.trans(c.forward, c.left, c.height), M4.rz(c.yaw * D2R), M4.ry(c.tilt * D2R), M4.rx(c.roll * D2R))]);
             for (const [, mt] of mounts) { this.draw(vp, M4.chain(mt, M4.trans(-6, 0, 0), M4.scale(10, 25, 24)), hex('#1f6f43')); }
+            // the lidars (LIDAR-3, LIDAR_SCAN.md §8.7; ld06Sim.ts LidarMount): an LD06's turning head, a disc 38 mm across and
+            // 12 mm tall centred on the scan plane (`height`), on a 38 mm square base under it down to the floor at most, and a
+            // tick from the middle to where its 0 degrees looks (`yaw`); drawn before the camera guard, so a camera sees it
+            // (it would on the bench). Only a robot with lidars draws anything (test_simulator R14 pins the calls without)
+            for (const l of this.lidarMutant.drawOff3d ? [] : hw.lidars || []) {
+                const lo = Math.max(0, l.height - 26), hi = l.height - 6;
+                if (hi - lo > 1) { part(l.forward, l.left, (lo + hi) / 2, 38, 38, hi - lo, '#2a2f34'); }
+                part(l.forward, l.left, l.height, 19, 19, 12, '#7a4fb5', this.cyl);
+                part(l.forward, l.left, l.height + 6.5, 16, 3, 1, '#e8e8e8', undefined, [M4.rz(l.yaw * D2R), M4.trans(8, 0, 0)]);
+            }
             if (!this.showCams) { return; }   // a camera sees neither the beams nor the frusta
             this.wsDraw(vp, base, s);   // ARM-4: the workspace overlay, after the guard (V-3b): no camera frame holds it
             // the distance sensors' beams; a cone sensor's rays first (TC-3: the snapshot's `rays`, each a thin box from the

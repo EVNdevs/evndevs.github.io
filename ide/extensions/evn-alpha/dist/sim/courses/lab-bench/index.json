@@ -1,0 +1,76 @@
+{
+ "format": "evn-course-index/1",
+ "generated": "node scripts/course_index.js --write; do not edit",
+ "levels": [
+  {
+   "file": "lab-bench/level-1.v1.json",
+   "id": "lab-bench-1",
+   "version": 1,
+   "sha256": "95544d11a299282491285c946f0bfd6bc2a7261d42dd68e2279007ee33225152",
+   "current": true,
+   "title": "LAB bench · Level 1: The pendulum, hanging, laid at 20 deg",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "lab-bench/level-2.v1.json",
+   "id": "lab-bench-2",
+   "version": 1,
+   "sha256": "36aa3c2f58acdaf45c8319b384ae129496c7b672e418eaa805a46c01090ac06a",
+   "current": true,
+   "title": "LAB bench · Level 2: The pendulum, upright, released at 10 deg",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "lab-bench/level-3.v1.json",
+   "id": "lab-bench-3",
+   "version": 1,
+   "sha256": "1e93d7cc8f1d5f0e9eee2deae34c8ebfb2352e969b38973d0cbab46b179504bb",
+   "current": true,
+   "title": "LAB bench · Level 3: The cart on its rail",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "lab-bench/level-4.v1.json",
+   "id": "lab-bench-4",
+   "version": 1,
+   "sha256": "8c0c36f193e24c38b3e5bd21b6e7d5adaad0dbb80fafd5c15329bbcebcc09f5e",
+   "current": true,
+   "title": "LAB bench · Level 4: The pendulum on the cart, upright from 5 deg",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  },
+  {
+   "file": "lab-bench/level-5.v1.json",
+   "id": "lab-bench-5",
+   "version": 1,
+   "sha256": "be2dc3808979e9fab3a97f3052959d1a7d1049e515b19079064645adacb52fa9",
+   "current": true,
+   "title": "LAB bench · Level 5: The pendulum on the cart, hanging",
+   "limit": 60,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   },
+   "bodyRig": true
+  }
+ ]
+}

@@ -17,10 +17,10 @@
  *   'teacher-class-key' (JR3), 'teacher-read-aloud', 'teacher-sounds' (JR5), 'teacher-record' (JR7) inside the teacher pane;
  *   'measure' and 'teacher-checks' (jrjunior-1211c: TR-J and CHK-J, media/junior/measure.js).
  * Hooks: on(event, fn) for 'open', 'close', 'program' (a program loaded), 'change' (the program edited), 'run' ({ source,
- * jr }), 'done' ({ err }), 'pairs' (the class's pairs, changed behind the gear: jrjunior-1211c), 'message' (a junior-* message this file does not take: a later lane's, JR7's junior-record-*);
+ * jr }), 'done' ({ err }), 'pairs' (the class's pairs, changed behind the gear: jrjunior-1211c), 'teacher' (the teacher pane on / off: bk-junior-1212), 'message' (a junior-* message this file does not take: a later lane's, JR7's junior-record-*);
  * setCue(fn) (JR5: JD-9's cue(name, arg), nothing drawn or played until then); scanOrder() (JR-A: the switch scan's
  * order, never the teacher's gear). JR5's (media/junior/voice.js): 'inject' (Blockly's pieces, before the workspace is
- * made), 'tap' (a toolbox block tapped), 'note' ({ key, text, el }), 'cards' (the step card drawn), 'settings'
+ * made), 'tap' (a toolbox block tapped), 'scan-lit' (the switch scan's highlight on a toolbox block: TODO 2495), 'note' ({ key, text, el }), 'cards' (the step card drawn), 'settings'
  * (junior-settings: the device's read-aloud and sounds), 'robot' ({ wheels, led }: sim.js' robot(), each snapshot and
  * LED change while the layout is open); post(m) (a message to the host), text(key, values) (strings.js), note(icon,
  * key) (a refusal in place: an icon name of this file's or an <svg> of the caller's); cue(name, arg) for the lanes
@@ -375,6 +375,8 @@
         house: '<path d="M3 11.5L12 4l9 7.5V20h-6v-5.5H9V20H3z" fill="#f4f5f6" stroke="#111518" stroke-width="1.4" stroke-linejoin="round"/>',
         turn: '<rect x="9" y="8" width="6" height="8" rx="1" fill="#f4f5f6" stroke="#111518"/><path d="M12 3.5a8.5 8.5 0 1 1-8.2 6.3" fill="none" stroke="#111518" stroke-width="1.8"/><path d="M1.6 8.2l2.4 3.2 3-2.6" fill="none" stroke="#111518" stroke-width="1.8" stroke-linejoin="round"/>',
         undo: '<path d="M9 7H15a5 5 0 0 1 0 10H8" fill="none" stroke="#111518" stroke-width="2"/><path d="M10 3L5.5 7 10 11" fill="none" stroke="#111518" stroke-width="2" stroke-linejoin="round"/>',
+        // TODO 2395 (JD-15 "tidy"): the program framed: a block between the view's four corners
+        tidy: '<rect x="8" y="9.5" width="8" height="5" rx="1.2" fill="#3fa34d" stroke="#111518" stroke-width="1.2"/><path d="M3.5 8V3.5H8M16 3.5h4.5V8M20.5 16v4.5H16M8 20.5H3.5V16" fill="none" stroke="#111518" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
         bin: '<path d="M5 7h14l-1.3 13H6.3z" fill="#f4f5f6" stroke="#111518" stroke-width="1.4"/><path d="M3.5 7h17M9 7V4h6v3M10 10v7M14 10v7" fill="none" stroke="#111518" stroke-width="1.4"/>',
         gear: '<path d="M12 2.5l1.6 2.6 3-.7.6 3 2.7 1.4-1.3 2.8 1.3 2.8-2.7 1.4-.6 3-3-.7L12 21.5l-1.6-2.6-3 .7-.6-3-2.7-1.4L5.4 12 4.1 9.2l2.7-1.4.6-3 3 .7z" fill="#c9ccd1" stroke="#111518" stroke-width="1"/><circle cx="12" cy="12" r="3.2" fill="#f4f5f6" stroke="#111518"/>',
         python: '<rect x="4" y="3" width="16" height="18" rx="1.5" fill="#f4f5f6" stroke="#111518" stroke-width="1.3"/><path d="M7.5 9l3 2.5-3 2.5M12 15h4.5" fill="none" stroke="#111518" stroke-width="1.6"/>',
@@ -545,7 +547,7 @@
         const work = el('div', { class: 'jr-work' },
             el('div', { id: 'jrBlockly', class: 'jr-blockly', role: 'region', 'aria-label': T('page.program') }),
             el('div', { id: 'jrSlots', class: 'jr-slots' }),
-            el('div', { class: 'jr-work-tools' }, picBtn('jrUndo', 'undo', 'control.undo', undo), picBtn('jrBin', 'bin', 'control.bin', bin)));
+            el('div', { class: 'jr-work-tools' }, picBtn('jrTidy', 'tidy', 'control.tidy', tidy), picBtn('jrUndo', 'undo', 'control.undo', undo), picBtn('jrBin', 'bin', 'control.bin', bin)));
         const robot = el('div', { class: 'jr-robot', id: 'jrRobot' },
             el('div', { class: 'jr-stage', id: 'jrStage' }),
             el('div', { class: 'jr-robot-tools' },
@@ -596,6 +598,10 @@
             if (api.pen) { api.pen(!!P.show.path); }
         }
         S.doc.addEventListener('keydown', onKey, true);
+        // TODO 2397 (jr2a): the panel closed from its tab (the webview's document goes: pagehide) or hidden (another tab in
+        // front: visibilitychange) - the edits of the last SAVE_MS go to the file now, never lost with the timer
+        if (S.win) { S.win.addEventListener('pagehide', saveNow); }
+        S.doc.addEventListener('visibilitychange', saveNow);
         inject();
         if (S.open.why) { S.teacherError = S.open.why; }
         // the blocks did not load: the child is told, the teacher sees why (S8)
@@ -618,6 +624,8 @@
         const body = S.doc.body;
         for (const c of Array.from(body.classList)) { if (c === 'junior' || c.startsWith('jr-')) { body.classList.remove(c); } }
         S.doc.removeEventListener('keydown', onKey, true);
+        if (S.win) { S.win.removeEventListener('pagehide', saveNow); }
+        S.doc.removeEventListener('visibilitychange', saveNow);
         if (api) {
             if (api.set3d) { api.set3d(!!k.in3d); }
             if (api.follow) { api.follow(!!k.follow); }
@@ -842,7 +850,9 @@
         }
         drawPrograms();
         showPairs(false);
-        if (m.pick) { showPairs(true); return; }
+        // review b1_r2 S2: the picker up (pairs set, or the pair shown removed) is heard (record.js: no pair shown, its add
+        // stops); not 'program', whose listeners keep a pair's own state when the same pair is picked again
+        if (m.pick) { showPairs(true); emit('pick', m); return; }
         const B = S.B, ws = S.ws;
         S.last = null;
         if (m.text === null || m.text === undefined) { note('no', 'page.note.no-program'); return; }
@@ -851,6 +861,9 @@
         S.last = Object.assign({}, doc);
         delete S.last.workspace; delete S.last.speed;
         if (B && ws) {
+            // review b1_r1 N4: a held block (a toolbox block, or one picked from the program, TODO 2496) is let go before the
+            // program goes: its markers and the bin never act on a block cleared away
+            if (S.held) { letGo(); }
             S.loadingProgram = true;
             try {
                 B.Blockly.Events.disable();
@@ -953,6 +966,10 @@
         emit('change');
     }
 
+    /** a save the timer still holds, sent now (pagehide, visibilitychange: TODO 2397) */
+    function saveNow() {
+        if (S.saveTimer) { clearTimeout(S.saveTimer); S.saveTimer = null; flushSave(); }
+    }
     /** the program to the extension (autosave, JD-15): the file the page was given */
     function flushSave() {
         if (!S.program || S.program.text === null || !S.api || !S.ws) { return; }
@@ -997,7 +1014,11 @@
         if (!layer || !S.held || !S.ws) { return; }
         const B = S.B, ws = S.ws;
         const box = layer.getBoundingClientRect();
-        const slots = slotsOf(startBlock(), S.held.kind).filter((s) => !(S.held.block && (s.block === S.held.block || s.block.getRootBlock() === S.held.block)));
+        // review b1_r1 B1 (TODO 2496): a block picked from the program is still in it, its stack below it - no slot on the held
+        // block or any block it carries (its descendants: its inputs and the blocks under it), else placeAt connects it
+        // under its own tail (a parent cycle: blocks lost, the page frozen); a loose block is its own root, as before
+        const carried = S.held.block ? new Set(S.held.block.getDescendants(false)) : null;
+        const slots = slotsOf(startBlock(), S.held.kind).filter((s) => !(carried && (carried.has(s.block) || s.block.getRootBlock() === S.held.block)));
         layer.replaceChildren();
         S.markers = slots.map((s, i) => {
             const at = B.Blockly.utils.svgMath.wsToScreenCoordinates(ws, new B.Blockly.utils.Coordinate(s.conn.x, s.conn.y));
@@ -1021,6 +1042,15 @@
     }
 
     function undo() { if (S.ws) { letGo(); S.ws.undo(false); } }
+    /** TODO 2395 (JD-15: "the workspace cannot be scrolled to where the program is not ('tidy' puts the strip back)"):
+     *  Blockly keeps some of the program in view, but a drag of the workspace can leave it at an edge; *Find my program*
+     *  puts the view back where the program opened (the open path's own placing). A block held stays held: the view's
+     *  change re-lays its markers (the workspace listener's UI branch) */
+    function tidy() {
+        const ws = S.ws;
+        if (!ws) { return; }
+        if (S.junior) { ws.scrollCenter(); keepStartInView(); } else { scrollToStart(); }
+    }
     function bin() {
         const B = S.B;
         if (!B || !S.ws) { return; }
@@ -1042,7 +1072,7 @@
     function runWith(extra) {
         // a program card's pick in flight: its program replaces this one in a moment (review jr-starters r1 S6); a Run
         // challenge holds it unless a Junior round waits for its go (jr-rounds chHolds)
-        if (S.running || chHolds() || S.picking) { return false; }
+        if (S.running || chHolds() || S.picking || pickerUp()) { return false; }
         // jr-starters r2 N5: past PICK_MS (a slow projects folder) the pick still owes its program: Run waits, with a note
         if (S.pickOwed && !S.picking) { note('no', 'page.note.opening'); return false; }
         const r = currentRun();
@@ -1060,8 +1090,13 @@
     }
     function stop() { if (S.running && S.api) { S.stopped = true; S.api.post({ type: 'stop' }); cue('stop'); } }
     function runEnded(m) {
+        // TODO 2398 (review jr2a_r1): a done with no Run of this page's in flight (the last lesson's run, ended by this
+        // open's robot change) is not this lesson's: no error note, no cue. Its listeners still hear it (int6junior-1214:
+        // measure.js and step.js keep their own run state; measure.js judges only a run it saw start)
+        const mine = S.running;
         S.running = false;
         updateButtons();
+        if (!mine) { emit('done', m); return; }
         // JR2b: a Stop's own KeyboardInterrupt is no error the child is told of
         if (m.err && !(S.stopped && /KeyboardInterrupt/.test(String(m.err)))) { S.teacherError = String(m.err); note('no', 'page.note.run-error'); }
         cue('ended');
@@ -1070,13 +1105,16 @@
     /** a Run challenge holds the robot (JR3: its runs are the panel's challenge worker's), except in a rounds level's window:
      *  a round shown, before its Ready (jr-rounds: the child tries the program on the round's board; Ready stops that run) */
     function chHolds() { return !!(S.ch && S.ch.busy) && !(S.round && !S.round.going && !S.round.ran); }
+    /** TODO 2398 (review jr2a_r2 N5): the pair picker up - no pair picked yet, so Run and Check wait (the workspace under
+     *  it is no pair's) */
+    function pickerUp() { const o = $('#jrPairs'); return !!o && !o.hidden; }
     function updateButtons() {
         const r = $('#jrRun'), s = $('#jrStop'), c = $('#jrCheck');
         // JR3: Run waits while a Run challenge runs (its runs are the panel's challenge worker's, not this robot's)
-        if (r) { r.disabled = S.running || chHolds(); }
+        if (r) { r.disabled = S.running || chHolds() || pickerUp(); }
         if (s) { s.disabled = !S.running; }
         // jr-code7: Check waits for a Run, a Run challenge and its own answer
-        if (c) { c.disabled = S.running || chHolds() || S.checking; }
+        if (c) { c.disabled = S.running || chHolds() || S.checking || pickerUp(); }
     }
 
     /* ---- jr-code7 (JR6's face; JR_DESIGN.md JD-4 `check`, JD-16 "checks in Junior"): *Check* judges the program on the page
@@ -1085,7 +1123,7 @@
      * (checkHost.ts checkJunior), and the answer is a face (check.js face(): happy, sad, or none when it could not run, never
      * a happy one) with its caption said; the check's own lines are the teacher's (behind the toggle, S.teacherError) ---- */
     function checkRun() {
-        if (S.checking || !S.plan || !S.plan.check) { return; }
+        if (S.checking || !S.plan || !S.plan.check || pickerUp()) { return; }
         if (S.running || chHolds() || (S.api.running && S.api.running())) { note('no', 'page.note.running'); return; }
         const C = S.B && S.B.check, doc = currentDoc(), o = S.open;
         if (!C || !doc || !o) { S.teacherError = S.loadError || 'the check module is not loaded'; note('no', 'page.note.cannot-run'); return; }
@@ -1205,7 +1243,9 @@
         const pre = $('#jrPy');
         if (!pre || pre.hidden) { return; }
         const r = currentRun();
-        pre.textContent = r.source || '';
+        // TODO 8254 (jr-l13-prod review r1 N8): a program the page cannot run says so in the pane, as Python comments - the
+        // child's words (Run's own note), then the reason for the teacher - never a blank pane
+        pre.textContent = r.source || ['# ' + T('page.note.cannot-run')].concat(r.why ? String(r.why).split('\n').map((l) => '# ' + l) : []).join('\n') + '\n';
     }
 
     /* ---- the step cards (OQ 1345 (a): only with `cards: true`) ---- */
@@ -1320,6 +1360,7 @@
         if (!o) { return; }
         o.hidden = !on;
         if (on) { drawPairs(); }
+        updateButtons();
     }
     function drawPairs() {
         const o = $('#jrPairs');
@@ -1373,12 +1414,16 @@
         }
         closePin();
         setTeacher(true);
+        // TODO 2398: a Start fresh kept from an earlier open of this lesson (the host's lastFresh) is offered again
+        const u = $('#jrFreshUndo');
+        if (u && m.undo !== undefined) { u.hidden = !m.undo; }
     }
     function setTeacher(on) {
         S.teacher = !!on;
         const p = $('#jrTeacher');
         if (p) { p.hidden = !on; }
         S.doc.body.classList.toggle('jr-teacher', !!on);
+        emit('teacher', !!on);     // TODO 2629: record.js drops an open Delete ask when the pane shuts
         if (!on) { setTools(false); if (S.api) { S.api.post({ type: 'junior-teacher-off' }); } return; }
         drawTeacherPairs();
         const why = $('#jrTeacherWhy');
@@ -1834,7 +1879,19 @@
             for (const b of fl.getWorkspace().getTopBlocks(false)) { const r = b.getSvgRoot && b.getSvgRoot(); if (r) { r.setAttribute('data-jr-type', b.type); raw.push(r); } }
         }
         S.markers.forEach((m) => raw.push(m.el));
-        for (const id of ['jrRun', 'jrStop', 'jrRobotBtn', 'jrHome', 'jrTurn', 'jrUndo', 'jrBin', 'jrPyBtn', 'jrCardPrev', 'jrCardNext', 'jrCardSpeak', 'jrCaptionSpeak', 'jrNoteSpeak']) { const x = $('#' + id); if (x) { raw.push(x); } }
+        // TODO 2496 (jr-a): a placed block held (picked from the program, below) has the bin right after its markers: the
+        // switch child's two ways on with it are a marker (move it) and the bin (remove it)
+        const pickedPlaced = !!(S.held && S.held.picked);
+        if (pickedPlaced) { const x = $('#jrBin'); if (x) { raw.push(x); } }
+        // review b1_r1 S1: and the picked block itself after the bin - selected again, it is let go where it was (scanPick)
+        if (pickedPlaced && S.held.block && S.held.block.getSvgRoot) { const r = S.held.block.getSvgRoot(); r.setAttribute('data-jr-placed', S.held.block.id); raw.push(r); }
+        for (const id of ['jrRun', 'jrStop', 'jrRobotBtn', 'jrHome', 'jrTurn', 'jrTidy', 'jrUndo', 'jrBin', 'jrPyBtn', 'jrCardPrev', 'jrCardNext', 'jrCardSpeak', 'jrCaptionSpeak', 'jrNoteSpeak']) { const x = $('#' + id); if (x && !(pickedPlaced && id === 'jrBin')) { raw.push(x); } }
+        // TODO 2496 (jr-a): with nothing held, the program's own blocks, in its order (each stack top to bottom), so a switch
+        // child can pick a placed block - never the start block or a hat, which stay - and move it or bin it
+        if (!S.held) { placedBlocks().forEach((b) => { const r = b.getSvgRoot(); r.setAttribute('data-jr-placed', b.id); raw.push(r); }); }
+        // TODO 2512 (JR7 r1 N3): the recorded answer's controls (media/junior/record.js: Record or Stop, Hear it, or the
+        // teacher's route), so a switch child records and hears as a pointer child does
+        S.doc.querySelectorAll('#jrRecord button').forEach((x) => raw.push(x));
         // the program cards (OQ 1531 (c)), in their order
         S.doc.querySelectorAll('#jrPrograms button').forEach((x) => raw.push(x));
         // jrjunior-1211c (media/junior/measure.js): the measure and check controls, in their order
@@ -1844,13 +1901,66 @@
         const out = raw.filter(usable);
         return out.filter((x) => !x.hasAttribute('data-noscan'));
     }
+    /** the program's blocks a child may pick up (TODO 2496): every block on the workspace in stack order, but the start
+     *  block, the hats, shadows and a block the lesson locks (not deletable or not movable) */
+    function placedBlocks() {
+        const B = S.B, ws = S.ws;
+        if (!B || !ws || !ws.getTopBlocks) { return []; }
+        const fixed = [B.jrb.JR_START, B.evn.PROGRAM_HAT, B.evn.SETUP_HAT];
+        const out = [];
+        for (const top of ws.getTopBlocks(true)) {
+            for (const b of top.getDescendants(true)) {
+                if (fixed.indexOf(b.type) >= 0 || b.isShadow() || (b.isDeletable && !b.isDeletable()) || (b.isMovable && !b.isMovable()) || !b.getSvgRoot || !b.getSvgRoot()) { continue; }
+                out.push(b);
+            }
+        }
+        return out;
+    }
+    /** the toolbox (flyout) block whose SVG root is `x` (scanOrder()'s `data-jr-type` element), or null */
+    function flyoutBlockOf(x) {
+        const fl = S.ws && S.ws.getFlyout && S.ws.getFlyout();
+        return fl ? fl.getWorkspace().getTopBlocks(false).find((b) => b.getSvgRoot && b.getSvgRoot() === x) || null : null;
+    }
+    /** JR-A's highlight landing on an element of scanOrder() (TODO 2495): a lit toolbox block takes no focus (access.js
+     *  light()), so it is heard as a tap's is ('scan-lit': voice.js says its name and shows it in the caption, a live
+     *  region a screen reader reads), so a switch child hears the block before choosing it; a lit block of the program
+     *  (TODO 2496) too. Nothing for anything else */
+    function scanLit(x) {
+        if (!S.mounted || !x || !x.getAttribute) { return false; }
+        const placed = x.getAttribute('data-jr-placed');
+        if (x.getAttribute('data-jr-type') === null && placed === null) { return false; }
+        const blk = placed !== null ? (S.ws && S.ws.getBlockById(placed)) : flyoutBlockOf(x);
+        // review b1_r1 S4: a program block lit is scrolled into the program's view (a tall program's lower blocks), so the
+        // child sees the highlight it hears
+        if (blk && placed !== null && S.ws.scrollBoundsIntoView && blk.getBoundingRectangle) { try { S.ws.scrollBoundsIntoView(blk.getBoundingRectangle()); } catch (e) { /* not drawn */ } }
+        if (blk) { emit('scan-lit', blk); }
+        return !!blk;
+    }
     /** JR-A's select (a switch's long press) on an element of scanOrder(): a toolbox block is held (tap-to-place's first
      *  tap), a category row opens its flyout (an open one stays open: Blockly's setSelectedItem would close it, review
      *  jr-a_r1 B1), a button is pressed. False when there is nothing to do */
     function scanPick(x) {
         if (!S.mounted || !x || !x.getAttribute) { return false; }
         const type = x.getAttribute('data-jr-type');
-        if (type) { holdType(type); return true; }
+        if (type) {
+            // TODO 998 (jr5pagefix r1 S3): the scan's select is a tap on the toolbox block - held, and heard as a tap is
+            // ('tap': voice.js says the block's name with read aloud on), so a switch child hears it before placing it
+            const blk = flyoutBlockOf(x);
+            holdType(type);
+            if (blk) { emit('tap', blk); }
+            return true;
+        }
+        const placed = x.getAttribute('data-jr-placed');
+        if (placed !== null) {
+            // TODO 2496 (jr-a): a block of the program picked: held as a category's loose block is (its markers move it,
+            // the bin removes it: bin() takes the held block), and heard as a tap. Picked again, it is let go
+            const b = S.ws && S.ws.getBlockById(placed);
+            if (!b || placedBlocks().indexOf(b) < 0) { return false; }
+            if (S.held && S.held.block === b) { letGo(); return true; }
+            hold({ block: b, picked: true });
+            emit('tap', b);
+            return !!S.held;
+        }
         const cat = x.getAttribute('data-jr-cat');
         if (cat) { const tb = S.ws && S.ws.getToolbox(); const it = tb && tb.getToolboxItemById(cat); if (it && tb.getSelectedItem() !== it) { tb.setSelectedItem(it); } return !!it; }
         if (typeof x.click === 'function' && !x.disabled) { x.click(); return true; }
@@ -1872,15 +1982,20 @@
     function setCue(f) { S.cue = typeof f === 'function' ? f : null; }
     /** the robot now, from sim.js (JR5's motor hum and flashes): handed on only while the layout is open */
     function robot(st) { if (S.mounted) { emit('robot', st); } }
+    /** TODO 2510: the robot on screen began (true) or ceased (false) to stand still in a run, from step.js: a Step's hold,
+     *  a film's cursor waiting (not hold(h), the held block's) */
+    function stepStill(on) { if (S.mounted) { emit('step-still', !!on); } }
 
     return {
         ZOOM, PICTURE_SIZE, PICTURE_MIN, BLOCK_MIN, TARGET_MIN, MAX_COLS, FLYOUT_GAP, PROGRAM_MIN, ROBOT_MIN, FLYOUT_SCALE_MIN, FLYOUT_SCALE_LEAST, TYPED_PYTHON, GEAR_MS, PIN_LENGTH, SAVE_MS, SHOW_TOOLS, PAIR_PICTURES,
         plan, gridPlan, catPlan, typedPython, Gear, PinEntry, kindOf, slotsOf, placeAt, docOf, runOf, bindOf, pairPicture, challengePlan, faceSvg,
-        boot, message, slot, on, setCue, scanOrder, robot, cue,
+        boot, message, slot, on, setCue, scanOrder, robot, stepStill, cue,
         /** JR2b (media/junior/step.js): a Run with a Step's marks, the workspace, the panel's api, a note */
         runWith, workspace: () => S.ws, api: () => S.api, note, quietEnd: () => { S.stopped = true; },
-        /** JR-A (media/junior/access.js): the switch scan's select, the extension's post */
-        scanPick, post,
+        /** JR-A (media/junior/access.js): the switch scan's select and highlight, the extension's post */
+        scanPick, scanLit, post,
+        /** review b1_r2 S1: a block is held (access.js: a picked block selected again is let go, so its scan stays put) */
+        holding: () => !!S.held,
         /** jr-rounds (media/sim/sim.js): the round shown (round(view)), the page's program for a round's go */
         round, roundSource,
         /** JR7 (media/junior/record.js): the page's strings */

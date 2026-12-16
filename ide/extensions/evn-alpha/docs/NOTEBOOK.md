@@ -62,8 +62,8 @@ You can also read files with plain Python: `open()`, the `csv` module, `os.listd
     notebook you saved and opened again too.
   - `evn_nb.table()` prints the table of the last chart in the cell's output.
 - **Check this cell** (in the cell's `...` menu) runs a lesson's check on a cell that has one and writes the verdict,
-  `PASS ...` or `FAIL ...`, under the cell. Lesson checks come in a later version: until then the command tells you that
-  the check cannot run yet.
+  `PASS ...` or `FAIL ...`, under the cell. Checks ship for some lessons; for a check this version does not have, the
+  command tells you so.
 
 pandas, OpenCV and scikit-learn are not in the notebook. A cell that imports one says so in one line.
 

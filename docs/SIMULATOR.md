@@ -107,6 +107,12 @@ sensor for the obstacle, the IMU's pitch for the ramp) is the next step.
   under *Your maps*.
 - **Speed**: how fast simulated time runs against the clock (¼× to 4×). Your program's clock - `wait()`,
   `StopWatch`, `time.ticks_ms()` - is the simulated one, so a program behaves the same at every speed.
+- **Board time** (off unless you tick it; remembered): Python's own time counts on that clock too, as on the board -
+  each line of your program and each `print()` take about the time the board takes (an approximation from bench
+  measurements). Off, only the board's calls (motors, sensors, `wait()`) take time and Python runs at your computer's
+  speed. Changing it restarts the simulated board (a few seconds; the robot stays where it is, a WRO card's last score
+  is cleared), so it cannot be changed while a program, a challenge or a refereed WRO run runs. A challenge is always scored with it off: a practice Run with it ticked says "no
+  score", and a refereed run's score is marked "Board time on".
 - **Back to start** puts the robot back on the course's start. **Drag the robot** to put it anywhere, and its
   handle (the dot in front of it) to turn it (Shift: 15° steps). The robot can be moved when no program runs.
 - **Follow** keeps the robot in the middle of the view; drag the floor to pan, scroll to zoom.
@@ -305,6 +311,19 @@ open, so a Run made with it shut leaves it empty, and it says so. To compare two
   `printed line`, `printed time_s` or `printed run`. Samples that cross a Run (one came while paused) get a `run` column, 1 the
   oldest, as each Run reads from its own zeros. In the browser IDE, **Save CSV** writes to that browser's own store of projects, not
   to your disk; there **Copy CSV** is the way to a spreadsheet.
+- **Listen** plays the first ticked trace (the channel list's order) as a tone: the higher the value, the higher the note,
+  its lowest value 220 Hz and its highest two octaves up (880 Hz), the pitch exponential in the value (equal steps of value,
+  equal musical steps; a trace the axis rules as one value plays one note, 440 Hz). A robot channel, and a printed one the
+  pane draws against time, plays on its own clock: each sample lasts to the next, lines printed at one time share the
+  time to the next sample evenly (a frame, 1/30 s, when a break or the end comes next), and the sample before a break or
+  the end is held 0.1 s. No reading (None) is silence: a run of None is one silence of its own length, at least 0.05 s
+  (less when there are so many that 0.05 s each would take over half the time the trace has). A break (a pause, the pane shut, a Run challenge) is a quarter second of silence
+  with its own length cut out. Against a printed line or value (a log printed at once) each line is a quarter second. A
+  trace longer than 20 s is sped up by the least that fits it in 20 s (a break's silence and the holds are not sped up);
+  with more than 10 s of breaks and their holds the trace still gets 10 s, so it plays longer. The words say the time, the speed and a
+  silence's shortest. Press it again (**Stop sound**), **Clear**,
+  shutting the pane, or a Run that starts the plot again stops it. A program never hears it. (G8.1.7's Deepen: the outer
+  wheel's speed as a pitch that stops rising at the motor's limit.)
 
 Each channel keeps its last 6000 samples (200 s of frames), and at most 32 printed names are read: the pane says what went.
 A program never sees the plot, and **the plot shows only what a program could print**: never the true pose, the course's
@@ -847,7 +866,8 @@ Ctrl+F5 and watch it, as often as you like.
 
 The **Course** list holds these challenges; the table gives the module each comes from. A level marked practice has no
 pass rule: its runs are never PASS or FAIL. A *bench* challenge is a task set up for a lesson page's bench (a stand-in
-camera, an arm, a fall stand, a flywheel), and is practice. Each level's description in the Course list says what it asks; a few levels with a pass rule
+camera, an arm, a fall stand, a flywheel, a pendulum and cart), and is practice. A challenge whose levels come from two
+modules names both. Each level's description in the Course list says what it asks; a few levels with a pass rule
 say there that they are practice until a later version; today their runs are graded PASS or FAIL like any other level's.
 
 | Challenge | Module | Levels |
@@ -901,6 +921,7 @@ say there that they are practice until a later version; today their runs are gra
 | *Digital twin* | G11.1 | 1 *Predict a scripted drive*, 2 *A hidden payload*, 3 *An unseen robot* |
 | *See the unseen* | G11.2 | 1 *The speed from the angle*, 2 *The hidden weight*, 3 *The changing load* |
 | *Flywheel bench* | G11.2 | 1 *The bare disc*, 2 *A 200 g weight on the pulley*: all practice |
+| *LAB bench* | G11.1, G11.2 | 1 *The pendulum, hanging, laid at 20 deg*, 2 *The pendulum, upright, released at 10 deg*, 3 *The cart on its rail*, 4 *The pendulum on the cart, upright from 5 deg*, 5 *The pendulum on the cart, hanging*: all practice |
 | *Keep track* | G11.3 | 1 *Odometry and gyro on a slippery patch*, 2 *Landmark fixes from the camera* (practice), 3 *A sensor fails* (practice) |
 | *Disturbance gauntlet* | G11.4 | 1 *Hold 300 deg/s*, 2 *Hold the arm level*, 3 *Twenty plants, one tuning* (practice) |
 | *Autonomous courier* | G12.1 | 1 *The known map*, 2 *Boxes not on the map*, 3 *Drops and a person* |
@@ -967,7 +988,7 @@ draw from the run's seed. A program that reads the computer's clock (`datetime.n
 (`import js`) can differ from run to run, and then does not verify: use `StopWatch` or `time.ticks_ms()`, which follow
 simulated time.
 
-**Levels in rounds** (P0c-2r; no bundled level uses them yet). Such a level runs in rounds: in each, the panel shows
+**Levels in rounds** (P0c-2r; *Neighbourhood delivery* level 3 and *Perfect parking* level 3 use them). Such a level runs in rounds: in each, the panel shows
 the round's value (a house's number; on a level that shows it only on the field, no number), and the time left as a
 disc that drains. Change your program in that time, then press **Ready** (or let the time run out): the round's runs
 use the program in the editor at that moment, and the practice board is drawn with the round's value. **Next round**
@@ -1478,7 +1499,10 @@ team, an area's boundary line part of it, an object held by the claw scoring not
     what a fixed sensor at that place and look would. A pan servo drives no mechanism and can't be a `geekservo_cr`;
     two sensors on one servo (a front and a back look) are fine. The body grows to hold the sensor at every pan (front
     at least forward + arm + 10, rear and width likewise), so a robot nosed against a wall reads `min range fail`
-    rather than through it; a pan behind the axle moves the automatic caster back with the rear. The 2D and 3D views
+    rather than through it; a pan behind the axle moves the automatic caster back with the rear. The grown body is the
+    robot's body everywhere: a long arm also turns the robot with more yaw inertia (the inertia is the body's length and
+    width) and, on a map's or a WRO table's start, puts it down further back in its start box, as a switch's feeler
+    does. The 2D and 3D views
     draw the sensor on the horn, *arm* out from the axis and turned with the pan: at the look of its last sample, the
     one its drawn beam was measured from, so the box and the beam always agree (while the horn sweeps, the box trails
     it by up to one sample period - 33 ms at the sensor's default timing budget - and a tick; a cone's faint rays are
@@ -1684,7 +1708,9 @@ panel and the simulation; capturing a frame's scene and handing it to the panel 
 where a tick costs about 4.3 µs; none without a camera). A pixel of the picture is where the pinhole above puts it: a floor marker lands within
 0.3 px, a line's centre within 0.1 px; a line's edge is about 2.6 px wide (10-90 %) 150 mm away and 1.7 px a metre away.
 
-Not yet: lens distortion, noise, motion blur and the rolling shutter's skew (all to come);
+A level's frames can carry a radial lens (k1 as `robot.set` / `robot.draw` `cameraK1`, lane camfx-1211c): the camera
+worker remaps a frame as OpenCV's `undistortPoints` + `remap` would (docs/design/CHALLENGE_CAMERA.md §6.2). A robot's own
+cameras have none. Not yet: a robot camera's lens distortion, noise, motion blur and the rolling shutter's skew (all to come);
 raw frames (`frame.raw`); cameras in the browser IDE (a web page cannot open a port: a relay you run will carry them);
 a camera draws whether or not anything reads it. Exposure and white balance vary only on a challenge level that declares
 them (CAMFX-1: `dist.camera` on a `link: true` level whose fixed robot has a camera, `src/sim/course/load.ts`): drawn
@@ -1739,16 +1765,19 @@ id, new each time VS Code starts it, when run numbers start again from 1: send i
 client of an earlier server is answered at once). The endpoints file lists the
 lidars (`"lidars": [{"id": 1, "model": "LD06"}]`), and so does `/meta`.
 
-**The robot's lidar, once the engine's hook lands** (`"lidars"` in the robot's JSON, up to four; the simulator ignores the
-key today): `id` 1-4, `forward` / `left` / `height` (the device's centre, mm; 0 / 0 / 100), `yaw` (where its 0 mark looks,
+**The robot's lidar** (the configurator's *Lidars* section, + Add a lidar, then Apply; `"lidars"` in the robot's JSON, up
+to four): `id` 1-4, `forward` / `left` / `height` (the device's centre, mm; 0 / 0 / 100), `yaw` (where its 0 mark looks,
 degrees left of ahead; 0) and `hz` (5-13; 10). Point *n* is ranged at *n* / 4500 s of simulated time as the head turns
 (it sees the world of the first 1 ms tick at or after that instant), the head at its 0 mark when the run starts, and its
 packet is sent once its 12th point is ranged and on the wire (230400 baud); a range under 20 mm or over 12 m, or nothing
-hit, is a 0 / 0 point; a hit's intensity is 200 (the simulator does not model the surface).
+hit, is a 0 / 0 point; a hit's intensity is 200 (the simulator does not model the surface). The device is fixed to the
+chassis: on a slope its scan tips with the robot (and can meet the floor). Each Run, the end of its program and Back to start begin a
+new run of the stream: turns count from 1 again and the head is back at its 0 mark. A robot with a lidar and no camera
+starts the stream's server too (VS Code on the desktop; a browser page cannot open a port, and its Lidars section says so).
 
-Not yet: the simulated lidar's points are made in the simulation worker by an engine hook that is queued (the panel does
-not offer a lidar yet; LIDAR_SCAN.md §8.5): today the endpoint, the helper, the device path and the simulated device's
-packets are built and tested. The LD06 manual's own figures (which way the angle grows - clockwise, as assumed here -,
+The 2D view draws each lidar as a purple disc with a tick to its 0 mark and its label (L1...). The 3D view draws its
+turning head (a purple disc 38 mm across on the scan plane) on a dark base, with a white tick to its 0 mark; a camera
+that looks at it sees it (LIDAR_SCAN.md §8.8). The LD06 manual's own figures (which way the angle grows - clockwise, as assumed here -,
 the range limits, the accuracy, the timestamp's wrap) were not readable when this was built and are to be checked
 against it (LIDAR_SCAN.md §8.6).
 
@@ -2055,8 +2084,7 @@ halving, the rows), compiled to WebAssembly (`src/sim/engine/datalog.ts`; `docs/
 sampling after every world tick a `Motor`'s `angle` / `speed` / `load` / `stalled`, `evn.battery` and `evn.button`, and
 the program's `log()` rows; `save()` writes the board's CSV to `/data` (the simulator's `/flash/data`), and a recording
 log is stopped and autosaved at the soft reset. A sensor channel (an IMU, a colour or distance sensor, a touch array, an
-ADC) raises `OSError` in this version. Until a PC builds the module with the pinned wasi-sdk 34, the extension carries
-none and `DataLog()` raises `OSError`.
+ADC) raises `OSError` in this version.
 
 **`evn.ADRC` and `evn.PID`** are the board's own: the firmware's `motion/user_ctrl.c`, compiled to WebAssembly and run by
 the simulator (`src/sim/engine/ctrl.ts`; `docs/curriculum/SIMAPI_DESIGN.md` SA-1, SA-2), with the board's arguments,
@@ -2145,7 +2173,8 @@ ramps and the profiled moves, a mirrored motor's sign. What it leaves out:
   bump or fly off a crest), a body scraping the floor drags a little but does not wedge, and a pushed obstacle slides
   without tipping;
 - a call into the board takes a fixed small time (tens of µs, as the board's do), but Python itself runs at your
-  computer's speed, not the board's;
+  computer's speed, not the board's (unless **Board time** is ticked: then each line and `print()` take about the board's
+  time, an approximation);
 - the sensors read a perfect floor through their calibration (no room light, no shadows, no mains flicker), with
   0.8 % noise, one draw shared by a colour sample's four channels: an assumption, not a measurement, so a dark reading
   may hold its hue better here than on a real chip;

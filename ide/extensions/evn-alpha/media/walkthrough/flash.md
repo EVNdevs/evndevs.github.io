@@ -6,8 +6,8 @@ extension carries a matching firmware file (a `.uf2`), and **Flash the firmware*
 board.
 
 You do this once with a new board, and again whenever a new version of the extension brings a newer
-firmware. The Board section of the EVN ALPHA sidebar shows which version is bundled and which one the
-board is running.
+firmware. The **Board** view (in the secondary side bar, on the right) shows which version is bundled and
+which one the board is running.
 
 ## Two ways in
 

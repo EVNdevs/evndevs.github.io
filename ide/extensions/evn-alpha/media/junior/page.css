@@ -18,8 +18,14 @@ body.junior.jr-loading::after { content: ''; position: fixed; inset: 0; backgrou
 .jr-work { position: relative; min-width: 0; min-height: 0; border-right: 1px solid var(--border); }
 .jr-blockly { position: absolute; inset: 0; }
 .jr-slots { position: absolute; inset: 0; pointer-events: none; z-index: 50; }
+/* jrg24tb Left (TODO 2519): while a block is held the markers lie over an open drawer (60), so one under it is still
+   tapped; the layer itself takes no pointer, so the drawer's own controls between the markers still work */
+body.jr-holding .jr-slots { z-index: 65; }
 .jr-slots .jr-marker { position: absolute; pointer-events: auto; transform: translate(-6px, -22px); width: 44px; height: 44px; padding: 0; border-radius: 50%; }
 .jr-work-tools { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 12px; z-index: 50; }
+/* the tools take presses only on their buttons: the gaps between them are the program's (review g_r1 S2) */
+.jr-work-tools { pointer-events: none; }
+.jr-work-tools > * { pointer-events: auto; }
 .jr-robot { display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto auto; min-width: 0; min-height: 0; }
 .jr-stage { position: relative; min-height: 0; display: flex; }
 .jr-stage > .stage { flex: 1; }
@@ -179,6 +185,9 @@ body.junior #jrBlockly .jr-count text { font: bold 18px sans-serif; fill: #11151
 .jr-led.jr-led-on > svg path:first-child { fill: #ffd400; }
 .jr-led.jr-led-on { box-shadow: 0 0 0 4px #111518; border-radius: 50%; }
 .jr-step { width: 64px; height: 64px; }
+/* a short window (jrfit r1 check 6, TODO 2517): the Step button 48 px, inside the 56 px top bar (after the rule above, so
+   it wins there) */
+@media (max-height: 560px) { .jr-step { width: 48px; height: 48px; } }
 
 /* ---- JR3 (JR_DESIGN.md JD-10): Run challenge, the run count, the level chooser, the faces, the score, the hand-in ---- */
 #jrChallenge:not(:empty) { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--border); }
@@ -247,9 +256,21 @@ body.junior.jr-captions .jr-bottom { display: flex; min-height: 60px; }
    153 px of program) */
 @media (max-height: 560px) { body.junior.jr-captions .jr-bottom { min-height: 49px; } }
 #jrCaption { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 45%; font-size: 18px; }
+/* with step cards the caption's share of the bar is fixed, whatever its text (TODO 998): a longer caption never narrows
+   the step card beside it, whose own words would then wrap and make the bar taller; 30 % in a narrow window, where 45 %
+   would wrap the card at any caption (640 x 408: the bar 49 -> 110 px). Without cards the caption keeps its text's
+   width: a fixed 30 % there cut the blocks' own labels at 640 px (review e_r2 B1) */
+body.jr-cards #jrCaption { flex: 0 0 45%; }
+@media (max-width: 760px) { body.jr-cards #jrCaption { flex-basis: 30%; max-width: 30%; } }
 #jrCaption:empty { display: none; }
 .jr-caption-pic > img { display: block; width: 40px; height: 40px; }
-.jr-caption-text { min-width: 0; overflow-wrap: anywhere; }
+/* at most two 20 px lines (40 px: inside the bar's 43 px, 60 less its padding and border, and the short window's 44), so
+   a long label never makes the bar taller and the toolbox never lays again (jr5pagefix r1 S2, TODO 998); the whole
+   text stays in the caption, its speaker reads it all. overflow: clip with a 2 px margin, not hidden alone: where the
+   page falls back to Segoe UI (Windows) 18 px text is taller than its 20 px line, and the tails of g, p, y and j were
+   cut off at the bottom (int8fix-cms-1216); the margin draws them and takes no room. hidden first, for a browser
+   without clip */
+.jr-caption-text { min-width: 0; overflow-wrap: anywhere; line-height: 20px; max-height: 40px; overflow: hidden; overflow: clip; overflow-clip-margin: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .jr-speak.jr-novoice { border-style: dashed; }
 .jr-switch { display: grid; gap: 4px; padding: 4px 0; }
 .jr-switch-state { margin-left: 10px; font-weight: 700; }

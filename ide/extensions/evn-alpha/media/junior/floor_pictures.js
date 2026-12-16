@@ -104,7 +104,10 @@
             { p: 'M46 58L54 58L50 62Z', f: INK, s: 0 }],
         giraffe: [{ p: 'M44 92L44 30L72 18L74 30L56 36L56 92Z', f: '#f2b45a' }, { c: [50, 56, 4], f: '#9a5b1c', s: 0 }, { c: [50, 74, 4], f: '#9a5b1c', s: 0 },
             { c: [63, 26, 2], f: INK, s: 0 }],
-        elephant: [{ e: [46, 52, 32, 26], f: GREY }, { p: 'M74 50Q90 62 82 90', s: 7, k: GREY }, { e: [40, 46, 12, 14], f: '#e0e0e0' },
+        // TODO 7966 (bk-junior-1212): the grey trunk (2.03:1 on yellow) cased in INK, 2 units wider each side, as the paper
+        // casing does (jr_printables_sheets.js casing, OQ 2590 (a)), so the simulator's floor meets the owner's 3:1 too; the
+        // casing first, under the head (review b2_r1 N1: drawn after it, its edge and cap showed over the grey head)
+        elephant: [{ p: 'M74 50Q90 62 82 90', s: 11 }, { e: [46, 52, 32, 26], f: GREY }, { p: 'M74 50Q90 62 82 90', s: 7, k: GREY }, { e: [40, 46, 12, 14], f: '#e0e0e0' },
             { c: [66, 44, 2.5], f: INK, s: 0 }],
         penguin: [{ e: [50, 52, 24, 38], f: INK }, { e: [50, 58, 15, 28], f: '#ffffff', s: 0 }, { p: 'M45 30L55 30L50 37Z', f: ORANGE, s: 0 },
             { c: [44, 24, 2.5], f: '#ffffff', s: 0 }, { c: [56, 24, 2.5], f: '#ffffff', s: 0 }],

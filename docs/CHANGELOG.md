@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.2.82 (2026-12-17)
+
+### Simulator
+- **`dc(0)` now coasts the motor, as on the board.** Before, the simulated motor was held, driven at 0. Some
+  lesson figures moved with it, and the lesson pages quote the new ones.
+- **A drive base with gears keeps to its wheels' limits.** Its default speeds and what `settings()` allows are now in
+  wheel units, as on the board.
+- **A ball that rests on a tray or the floor is no load.** The claw only carries the weight of a ball it really lifts,
+  and a scoop or bin counts only the balls inside it.
+
+### Browser IDE
+- **Run a PC program in the browser.** **EVN: Run PC program** runs the open `.py` file as `python file.py` would. Its
+  output view shows what it prints, asks for `input()`, and shows `cv2.imshow` pictures; its Stop stops the program. A
+  program's camera is the simulator's.
+- **EVN: Get the camera lessons ready to use offline** keeps OpenCV and NumPy in the browser, so the camera lessons' PC
+  programs run offline. Opening a Python file that imports `cv2` starts it too.
+
+### Junior mode
+- **Find my program** puts the view back where the program is.
+- While the robot stands still during a run or a Step, its motor hum and glow stop.
+- The teacher's pane says why recordings were not added (too many at once, the pair changed, the pane closed, or the
+  last files still being added).
+
+### For teachers
+- **Save submission works.** A learner's *Save submission* in the Simulator now seals the hand-in (the challenges'
+  master key is in the extension), so a teacher can open it with **EVN: Open a challenge submission**. When this
+  version was built, only automated tests had checked this; no teacher had tried it by hand yet.
+- **See a whole class's hand-ins in one table**: **EVN: Open a class folder (the class view of hand-ins)**.
+  Choose the folder and your teacher key; each row can be verified, or all of them, and the table saved as a CSV
+  file. Nothing is sent anywhere.
+- **Reply to a hand-in.** **Reply** on a row of the class view saves a small file for the learner, who opens it with
+  **EVN: Open a teacher's reply** on the computer that saved the hand-in. It works for hand-ins saved with this
+  version or later, not for Junior ones.
+- **Set up the class's computers with a link.** The class view and the Junior page's teacher pane copy a class link. Opened on
+  a class computer, it keeps your class key there once you type your teacher PIN.
+- The challenge report has a title and names its language, for screen readers.
+- **Attest**, on the challenge report and in the class view, is hidden until badges open.
+
+### Lessons
+- Many lesson pages have clearer wording, and many have new pictures.
+
 ## 0.2.81 (2026-12-15)
 
 ### Firmware
@@ -1888,7 +1929,7 @@
 ## 0.2.18 (2026-09-18)
 
 - **Firmware 0.2.18: a `DistanceSensor` setting change during a long range no longer raises.** `timing_budget(1000)` followed by `timing_budget(33)` (or any setter while a long range was in flight) raised `OSError: distance sensor on port n gave no measurement under the new setting`, because the chip finishes the range in progress before it restarts and the wait was sized from the new setting alone. The wait now covers the previous period, so the call returns after about one second instead of failing. Found by re-benching the VL53L0X after the 2026-09-18 audit (45 of 45 checks without a target, 58 of 58 with one). This is also the first packaged firmware with `evn.Pose` (the pose estimator begun in 0.2.16's notes; the 0.2.15 build did not carry it).
-- **The loaded rig validated** (two EV3 Medium motors driving wheels off the ground on ports 3 and 4, two free EV3 Large on 1 and 2, the IMU, the compass moved away from the motors, a VL53L0X, a Bluetooth module on Serial 2, LED strips on servo ports 1 and 4; `docs/resume/2026-09-18_loaded_rig_validation.md`): the same move set before and after `calibrate()` with the wheels on lands every one of 64 positioning moves within a degree with no overshoot in both runs, so the retune corrects `full_speed()` and the Mediums' `load()` reading but positioning was already at the profile's limit; the rig does not tilt measurably under the motors (the accelerometer sees the wheel motors as vibration of up to 3.5 m/s²); the compass in its new place deviates by at most 0.015 G with the motors running; `mpy_mpu6500.py` 106/106, `mpy_rgbled.py` 76/76 and 77/77 on servo ports 1 and 4 (two of its expectations brought up to the audit: a second `RGBLED` on an open port is refused, an LED re-exposed by a larger `count()` is off until set), `Bluetooth(2)` attaches and is ready. One finding left open: right after `run(0)` a wheel-loaded Medium's `speed()` and `load()` wander for up to half a second while the shaft is still.
+- **The loaded rig validated** (two EV3 Medium motors driving wheels off the ground on ports 3 and 4, two free EV3 Large on 1 and 2, the IMU, the compass moved away from the motors, a VL53L0X, a Bluetooth module on Serial 2, LED strips on servo ports 1 and 4; `docs/session/2026-09-18_loaded_rig_validation.md`): the same move set before and after `calibrate()` with the wheels on lands every one of 64 positioning moves within a degree with no overshoot in both runs, so the retune corrects `full_speed()` and the Mediums' `load()` reading but positioning was already at the profile's limit; the rig does not tilt measurably under the motors (the accelerometer sees the wheel motors as vibration of up to 3.5 m/s²); the compass in its new place deviates by at most 0.015 G with the motors running; `mpy_mpu6500.py` 106/106, `mpy_rgbled.py` 76/76 and 77/77 on servo ports 1 and 4 (two of its expectations brought up to the audit: a second `RGBLED` on an open port is refused, an LED re-exposed by a larger `count()` is off until set), `Bluetooth(2)` attaches and is ready. One finding left open: right after `run(0)` a wheel-loaded Medium's `speed()` and `load()` wander for up to half a second while the shaft is still.
 - **The browser build's board protocol checked against the real board**: `node scripts/test_protocol.js --port COM7` passes every check (raw REPL, files, the console agent at 4 frames a second with the device list). The browser's own port chooser needs a click; the owner did that step in Edge at <https://evn.coresg.tech/ide/> and saw firmware 0.2.18 and the battery updating live.
 - New bench scripts: `tools/bench/mpy_loaded_moves.py` (a positioning and speed-step set sampled with the IMU and compass at 200 Hz) and `tools/bench/loaded_moves_metrics.py` (rise, overshoot, settle, final error, speed-step metrics, IMU and compass deviation, before/after tables).
 
