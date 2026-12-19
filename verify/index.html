@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://learn.coresg.tech; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check an EVN badge · EVN ALPHA</title>
+<meta name="description" content="Check that an EVN badge is genuine: its signature, EVN's register and whether it has been revoked, in your browser.">
+<!--
+  The badge verify page (docs/design/LMS_DESIGN.md §6.5 "The verify page"; docs/session/2026-12-13_lmslaunch/PLAN.md C1).
+  Static: this file, verify.css and verify.js, which scripts/build_verify_page.js builds from scripts/verify_page_entry.js
+  and src/badge/ (the keys are pinned in that code, never read from a fetched file). No inline script or style, so the
+  policy above allows no inline code at all; img-src and font-src 'self' serve the site's own logo and Jost typeface
+  (assets/), nothing else. The verdict is drawn into #verdict, which no credential field writes. The page makes no
+  request but its own files and the two signed lists on learn.coresg.tech/badges/. Not linked from the site until
+  the first real issuer and list keys are pinned (PLAN.md C1 "Done when").
+  The address is the owner's (2026-12-18: "Yes, evn.coresg.tech/verify/"). The policy meta comes before every link and
+  script, as a meta policy covers only what follows it; require-trusted-types-for refuses any HTML sink (the page uses
+  none). frame-ancestors cannot be set by a meta policy, and GitHub Pages sends no header of the site's choosing, so
+  the page can be framed (review lmsC1 r1 N2: no harm beyond a look-alike page).
+-->
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://evn.coresg.tech/verify/">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="verify.css">
+<script src="verify.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="EVN ALPHA MicroPython, home">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M17.48 5.66Q17.48 4.56 17.41 4.15Q17.35 3.73 17.22 3.49Q17.08 3.25 16.82 3.08Q16.56 2.91 15.84 2.72V2H21.13V2.72Q20.47 2.89 20.2 3.04Q19.93 3.19 19.76 3.42Q19.59 3.66 19.5 4.12Q19.41 4.59 19.41 5.66V22H14.74L8.47 11.23Q7.18 9.02 6.51 7.6H6.37Q6.52 10.75 6.52 14.25V18.34Q6.52 19.52 6.63 20.03Q6.74 20.53 7.07 20.8Q7.4 21.06 8.23 21.28V22H2.87V21.28Q3.78 21.05 4.09 20.76Q4.4 20.48 4.49 19.95Q4.59 19.42 4.59 18.34V5.66Q4.59 4.65 4.51 4.19Q4.44 3.73 4.27 3.47Q4.1 3.22 3.82 3.06Q3.55 2.91 2.87 2.72V2H9.66L14.77 10.85Q15.21 11.61 16 13.09Q16.79 14.57 17.41 15.89H17.64Q17.48 12.39 17.48 8.24ZM17.79 20.71V19.23L8.54 3.29H6.21V4.14L15.82 20.71Z"/></svg>
+      </span>
+      <span class="words">
+        <span class="word-1">EVN ALPHA</span>
+        <span class="word-2">Badges</span>
+      </span>
+    </a>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap verify-wrap">
+    <h1>Check an EVN badge</h1>
+    <p>An EVN badge is a small signed file that says what a learner showed: the module, the level and the score, and
+       who assessed it. EVN gives one after a re-test on its platform, or on a teacher's signed word. This page tells you
+       whether a badge is genuine.</p>
+    <ol class="verify-steps">
+      <li>Paste the badge into the box, or choose its file.</li>
+      <li>Press <strong>Check</strong>.</li>
+    </ol>
+    <p class="verify-how">The check runs in your browser. It tests the badge's signature against EVN's keys, then reads
+       two public lists from learn.coresg.tech: EVN's register of the badges it gave, and the list of the ones it has
+       revoked. The badge itself is not sent anywhere, and this page keeps nothing.</p>
+
+    <div class="verify-input">
+      <label for="badge">The badge</label>
+      <textarea id="badge" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <label for="file">Or choose the badge's file</label>
+      <input id="file" type="file">
+      <p><button class="btn btn-primary" id="check" type="button">Check</button></p>
+    </div>
+
+    <h2>The result</h2>
+    <div id="verdict" class="verify-verdict" aria-live="polite"></div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="f-legal">
+    <a href="../">EVN ALPHA</a>, a Centre of Robotics Excellence project, Singapore. LEGO&reg;, Technic&trade; and
+    MINDSTORMS&reg; are trademarks of the LEGO Group, which does not sponsor, authorise or endorse this project.
+  </div>
+</footer>
+</body>
+</html>

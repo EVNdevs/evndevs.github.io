@@ -1,0 +1,44 @@
+/* The badge verify page (site/verify/index.html; docs/design/LMS_DESIGN.md §6.5): its own rules on top of
+   ../assets/site.css's tokens. The verdict's classes are renderVerdict's (src/badge/verify.ts): evn-verdict,
+   evn-verdict-<kind>, evn-verdict-reason, evn-verdict-lines, evn-verdict-label, evn-verdict-value, evn-verdict-note. */
+
+.verify-wrap { max-width: 760px; padding-top: 40px; padding-bottom: 56px; }
+.verify-wrap h1 { font-size: 2rem; margin: 0 0 16px; }
+.verify-wrap h2 { font-size: 1.25rem; margin: 32px 0 12px; }
+.verify-steps { padding-left: 1.4em; }
+.verify-how { color: var(--muted); }
+
+.verify-input { display: grid; gap: 8px; margin-top: 24px; }
+.verify-input label { color: var(--heading); font-weight: 600; }
+.verify-input textarea {
+  width: 100%; box-sizing: border-box; min-height: 8em; padding: 10px 12px; resize: vertical;
+  font: 0.9rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius);
+}
+.verify-input textarea:focus, .verify-input input:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.verify-input input[type="file"] { color: var(--text); }
+.verify-input button:disabled { opacity: .6; cursor: progress; }
+
+.verify-verdict {
+  min-height: 3em; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-lg);
+  background: var(--surface); overflow-wrap: anywhere;
+}
+.verify-verdict:empty { display: none; }
+.evn-verdict { margin: 0 0 6px; font-size: 1.35rem; font-weight: 600; color: var(--heading); }
+.evn-verdict::before { display: inline-block; width: 1.4em; font-weight: 700; }
+.evn-verdict-verified::before { content: "\2713"; color: #1a7f37; }
+.evn-verdict-revoked::before, .evn-verdict-invalid::before { content: "\2715"; color: #c2251c; }
+.evn-verdict-not-confirmed::before, .evn-verdict-status-unknown::before { content: "?"; color: var(--accent-deep); }
+.evn-verdict-reason { margin: 0 0 12px; color: var(--muted); }
+.evn-verdict-lines { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; }
+.evn-verdict-label { grid-column: 1; color: var(--muted); }
+.evn-verdict-value { grid-column: 2; margin: 0; color: var(--text); white-space: pre-wrap; }
+.evn-verdict-note { grid-column: 2; margin: 0 0 4px; color: var(--muted); font-size: 0.9em; font-style: italic; }
+@media (prefers-color-scheme: dark) {
+  .evn-verdict-verified::before { color: #3fb950; }
+  .evn-verdict-revoked::before, .evn-verdict-invalid::before { color: #ff7b72; }
+}
+@media (max-width: 560px) {
+  .evn-verdict-lines { grid-template-columns: minmax(0, 1fr); }
+  .evn-verdict-label, .evn-verdict-value, .evn-verdict-note { grid-column: 1; }
+}

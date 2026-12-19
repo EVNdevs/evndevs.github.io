@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- /buy/ (LMS_DESIGN.md §7.1 "Buying"; docs/session/2026-12-13_lmslaunch/PLAN.md B5). A plain file mirrored to the site's
+     root by scripts/publish_public.py (NOT_ROUTE_DIRS: never a route page); its header and footer are site/index.html's
+     one folder down, kept equal by scripts/buy_pages.js (node scripts/buy_pages.js --write-chrome rewrites them).
+     No inline script or style: the policy below allows only this site's files and the one call to learn.coresg.tech. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://learn.coresg.tech; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Buy a re-test or a badge · EVN ALPHA</title>
+<meta name="description" content="Buy an EVN re-test or badge. You get a code to paste into the EVN extension.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/pay.css">
+<script src="../assets/pay.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../#/" aria-label="EVN ALPHA MicroPython, home">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M17.48 5.66Q17.48 4.56 17.41 4.15Q17.35 3.73 17.22 3.49Q17.08 3.25 16.82 3.08Q16.56 2.91 15.84 2.72V2H21.13V2.72Q20.47 2.89 20.2 3.04Q19.93 3.19 19.76 3.42Q19.59 3.66 19.5 4.12Q19.41 4.59 19.41 5.66V22H14.74L8.47 11.23Q7.18 9.02 6.51 7.6H6.37Q6.52 10.75 6.52 14.25V18.34Q6.52 19.52 6.63 20.03Q6.74 20.53 7.07 20.8Q7.4 21.06 8.23 21.28V22H2.87V21.28Q3.78 21.05 4.09 20.76Q4.4 20.48 4.49 19.95Q4.59 19.42 4.59 18.34V5.66Q4.59 4.65 4.51 4.19Q4.44 3.73 4.27 3.47Q4.1 3.22 3.82 3.06Q3.55 2.91 2.87 2.72V2H9.66L14.77 10.85Q15.21 11.61 16 13.09Q16.79 14.57 17.41 15.89H17.64Q17.48 12.39 17.48 8.24ZM17.79 20.71V19.23L8.54 3.29H6.21V4.14L15.82 20.71Z"/></svg>
+      </span>
+      <span class="words">
+        <span class="word-1">EVN ALPHA</span>
+        <span class="word-2">MicroPython</span>
+      </span>
+    </a>
+    <nav class="site-nav" id="nav" aria-label="Documentation">
+      <!-- No entry is the home page (the brand is), so nothing is lit there; "Docs" is lit on every document
+           (its one entry point, #/documentation). What's new is in the footer and beside each download. -->
+      <a href="../#/start" data-doc="start">Get started</a>
+      <a href="../#/documentation" data-doc="documentation">Docs</a>
+      <a href="../examples/">Examples</a>
+      <a href="../#/downloads" data-doc="downloads">Downloads</a>
+      <a href="../ide/" target="_blank" rel="noopener">Browser IDE</a>
+      <a href="../#/troubleshooting/reporting-problems">Help</a>
+      <a href="https://github.com/EVNdevs/evndevs.github.io" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <div class="header-tools">
+      <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch between the light and the dark colour scheme">
+        <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+      </button>
+      <button class="icon-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap pay-main">
+    <h1>Buy a re-test or a badge</h1>
+    <p class="pay-lead">You pay on Stripe's secure page. Stripe then brings you back to EVN, where you get a <strong>code</strong>
+      to paste into the EVN extension. Finish the purchase in <strong>this browser</strong>: the code can be shown only here.</p>
+    <p class="pay-lead">A re-test is sent from the EVN extension with an EVN licence key: without one (in the free period or the
+      free trial) the extension cannot send it.</p>
+    <p class="pay-lead">EVN learns nothing here about the learner, the licence or the computer the extension runs on.
+      A school buying for many learners pays by invoice instead: ask EVN for vouchers.</p>
+    <div id="buy-pending" aria-live="polite"></div>
+    <div id="buy-choices" class="pay-cards"></div>
+    <noscript><p class="notice">This page needs JavaScript to make your code.</p></noscript>
+    <p><a href="../paid/">Already bought? See your codes</a></p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="f-brand">
+      <span class="f-logo"><img src="../assets/core-logo.webp" alt="" width="48" height="48"></span>
+      <span>
+        <strong>EVN ALPHA</strong>
+        <span>A Centre of Robotics Excellence project.<br>Singapore.</span>
+        <span class="f-credit">EVN was created by
+          <a href="https://www.linkedin.com/in/kc-robotics/" target="_blank" rel="noopener">Kenneth Chow</a> and
+          <a href="https://www.linkedin.com/in/heng-teng-yi/" target="_blank" rel="noopener">Heng Teng Yi</a> &middot;
+          <a href="https://www.kickstarter.com/projects/thenaturalevolution/evn-the-natural-evolution-of-the-lego-mindstorms-system" target="_blank" rel="noopener">The story on Kickstarter</a>
+        </span>
+      </span>
+    </div>
+    <div class="f-col">
+      <h2>Documentation</h2>
+      <ul>
+        <li><a href="../#/start">Get started</a></li>
+        <li><a href="../#/documentation">All the docs</a></li>
+        <li><a href="../#/getting-started">Getting started, step by step</a></li>
+        <li><a href="../#/calibration/">Calibrating your robot</a></li>
+        <li><a href="../#/api/">API reference</a></li>
+        <li><a href="../#/blocks/">Blocks reference</a></li>
+        <li><a href="../#/repl">Using the REPL</a></li>
+        <li><a href="../#/known-limitations">Known limitations</a></li>
+        <!-- SITE-09: reports go to the site repository's issues, through its report-a-problem form (site.js REPORT_URL);
+             for teachers and adults, learners ask their teacher (OQ 773 (a), ruled 2026-12-02) -->
+        <li><a href="https://github.com/EVNdevs/evndevs.github.io/issues/new?template=report-a-problem.yml" target="_blank" rel="noopener" title="For teachers and adults (a public GitHub issue, users 13 or older); learners ask their teacher">Report a problem</a></li>
+        <li><a href="../#/changelog">What's new</a></li>
+      </ul>
+    </div>
+    <div class="f-col">
+      <h2>Downloads</h2>
+      <ul>
+        <li><a href="../#/downloads">VS Code extension</a></li>
+        <li><a href="../#/downloads">Firmware (UF2)</a></li>
+        <li><a href="../examples/">Example programs</a></li>
+      </ul>
+    </div>
+    <div class="f-col">
+      <h2>EVN</h2>
+      <ul>
+        <li><a href="https://coresg.tech/evn" target="_blank" rel="noopener">The EVN ALPHA controller</a></li>
+        <li><a href="https://github.com/EVNdevs" target="_blank" rel="noopener">GitHub organisation</a></li>
+        <li><a href="https://github.com/EVNdevs/EVN-arduino" target="_blank" rel="noopener">Arduino library</a></li>
+        <li><a href="https://edu.coresg.tech/" target="_blank" rel="noopener">Centre of Robotics Excellence</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="f-legal">
+    MIT licensed. LEGO&reg;, Technic&trade; and MINDSTORMS&reg; are trademarks of the LEGO Group, which does
+    not sponsor, authorise or endorse this project.
+  </div>
+</footer>
+
+<script src="links.js"></script>
+<script src="buy.js"></script>
+</body>
+</html>

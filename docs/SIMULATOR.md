@@ -159,15 +159,33 @@ also said through a live region, so a screen reader announces it (the panel's ro
   drag, the fields), up to 10: run, put it back, run again, and the runs fan out on the floor (G7.4.3). The line under
   it says how many are kept and how far apart their ends are at most. Unticking it, a new course, a new robot or a
   restarted simulator (Stop where the worker is started again) clears them.
+  **Fans** (on by default) draws each run of your last two **Run challenge** batches (a Practice and a round's runs
+  too) on the challenge's own course, in a layer of their own (docs/design/BATCH_TRAILS.md D3): the newest batch full,
+  the one before faint, each run a thin line numbered at its end, dashed where it did not reach the goal (on a level
+  with no goal every run is solid), with a box at each run's start. It is not Keep earlier trails: unticking that leaves
+  the fans. A batch on another level replaces them; a new course or a new robot clears them; unticking Fans hides them.
+  The line under it says what is drawn. A teacher's Verify draws nothing here (its paths go to the report). The card
+  under the runs says the fan in words: "Fan: the ends 62 mm apart at the widest, headings within 9.4° over 10 runs."
 - **The errors** show after each run as one line, said by a screen reader too, and with **Print these to the output
   when a run ends** ticked they go to the output as well (off by default, so a program's output stays what the board
   would print). They read the simulator's true pose:
   - the **end-point error** is the gap from the robot to the **target** (typed here, or `simtrail.target()`; with no
     target, the run's start);
   - the **closing error** is the gap between the two ends of the last stroke, from where the pen went down to where it
-    came up (no stroke: from the run's start), with the heading faced off beside it;
+    came up (no stroke: from the run's start), with the heading faced off beside it. On a level that scores the two as
+    one number (its constant `headW`, mm a degree: *Translate and beat*, Grade 5's closing error) the line adds that
+    number, from the two it shows: *Closing error 5.0 mm, 3.0° faced off: as one number, 5.0 + 2 × 3.0 = 11.0 mm*; on
+    every other course (Empty floor, Shape artist, which score the gap alone) it does not;
   - the **true heading error** is the robot's heading less the target's (no heading given: the run's start's), the
     smaller way round, + to the left.
+  - **wheels travelled** is each wheel's true contact path since the Run's start:
+    the left and right contact points (the middle +- the axle track / 2, the Wheels too pens' points) summed every
+    physics tick from the Run's start to the program's end, so a spin on the spot reads pi x the axle track for each
+    wheel (559.2 mm on 178 mm). It is not the encoders: a slipping wheel turns further than it travels, and a program
+    reads its encoders itself. A robot moved by hand after the program is not counted (`trailState.ts` `wheelStep`), nor
+    is a placement during the Run (the referee's lack of progress, the LoP button: `World.placeGen`). The length is the
+    floor plan's (x and y): on a ramp of pitch p the rolled path is longer by 1 / cos p. A program run outside a Run
+    (the REPL) leaves the last Run's lengths shown.
 
   A Run, a robot put down and a new course start the measuring again. After Stop on a computer that has to end the
   worker to stop a program, measuring starts again from where the robot stands.
@@ -188,6 +206,24 @@ also said through a live region, so a screen reader announces it (the panel's ro
   up"; out of reach: "the hand cannot reach above it"). A
   chain the overlay cannot draw (an arm that leaves its plane, more than two arm joints, an arm riding on a scoop) turns
   the box off and says why. A page can tick it too (`workspace(true)` beside `grid()`).
+- **Hand path** (off by default; greyed out, with the reason as its tip and its text, on a robot with no hand: no arm, or
+  no arm on a servo or a motor) draws the hand's path - the same hand as the Workspace's - seen from the side, in the
+  arm's own plane: s forward from the turntable's axis (no turntable: from the middle of the axle), z up from the floor.
+  The plane turns with the turntable, so a turn moves nothing in the view; the text says the turn instead. The simulator
+  takes a point every 10 ms of simulated time from each Run's start to its program's end (never while the robot idles
+  after it), at the same moments at any Speed, while the pen is down: each pen-down starts a new stroke, so lift the pen
+  while homing (a stroke stops at 6000 points, 60 s, and says so). The view is fitted to this Run's path at one scale for
+  s and z, so a 1 mm bow on a 66 mm move shows; **Fit all** fits the kept paths too. It draws the floor line when it is
+  in view, the shoulder's pivot as a dot with a cross, each stroke solid with a ring at its start and a square at its
+  end, the straight line from start to end dashed, and the bow - from the stroke's farthest point square to that line.
+  With **Keep earlier trails** on, each Run keeps the path before it (and a put-down keeps it, once), faint and
+  dash-dot, up to 10; unticking Keep, a new course or a new robot clears them. With **Workspace** on, the cells the hand
+  reaches are shaded behind. The line under the view is said once, when a stroke or the Run ends, e.g.
+  `Hand path: stroke 2: 115 mm long, 103 mm start to end; it bows 10.1 mm off the straight line (at 0.24 s, below);
+  out of the arm's plane up to 0.0 mm; 1.49 s.` (a stroke under 10 points is "too fast to trace"; one that ends within
+  5 mm of its start "barely moved", or "back to within ... of where it began"). **Copy hand path as CSV** copies
+  `t_s,s_mm,z_mm,d_mm` lines (d: mm left of the plane), a blank line between strokes. It is for looking only: no
+  program reads it and no score uses it, and with the box off the simulator does nothing extra each tick.
 - **The ruler** and **the protractor** take typed coordinates: the ruler two points, the protractor a vertex and two
   arms. **Measure** (or Enter in a field) draws them on the 2D view and states the value:
   `Ruler: 500.0 mm from (0, 0) to (300, 400), bearing 53.1°.`,
@@ -287,7 +323,11 @@ open, so a Run made with it shut leaves it empty, and it says so. To compare two
 - **Traces** are told apart by their line (solid, dashed, dotted and so on), their marker, and a label at the end of the
   line, which sits beside the trace's marker. The list under the plot gives each trace's look and its lowest, highest and
   latest value in words. Six at most. Values closer than a millionth of a millionth of their size are ruled as one value.
-  **Each trace on its own scale** fits each one to the height of the plot, for channels of different sizes.
+  **Each trace in its own strip, on its own scale** gives each trace a strip of its own, stacked over the one x axis
+  (time, or what **Against** chooses), for channels of different sizes: each strip states its own lowest and highest
+  value at their heights (where both will not fit, the highest as how much more it is, `+0.0003`), so traces on
+  different scales never cross or touch. Up to three strips fit the usual plot; four to six make it taller, and the pane
+  scrolls. The grid is lighter than the axes, so the traces are the strongest lines on the plot.
 - **Pause** stops taking samples so that you can read them: the run goes on, and the line has a gap when you resume. A Run
   that comes while paused has no start here, and the pane says so.
   **Clear** throws the samples away.
@@ -958,6 +998,11 @@ and *Wall board*.
    obstacles; at most 99 % on a miss, and 0 % when it ended further away. It is worked out after the run, from where
    the run started and ended: it is not part of the score, is not saved in a submission and no program can read it.
    The teacher's report shows the same line under each re-run and re-test run, from that run's own end.
+   On a level scored in three parts, 50 for the job, up to 40 for how well and 10 for the bonus (Grades 1 to 6 and
+   Weightlifter; what each part is for is in the level's description), each run has a bar of three boxes under it,
+   each filled to what the run earned, and the same in words: *The job 50 of 50 + how well 31.3 of 40 + the bonus 0 of
+   10 = 81.3 points*. The parts are worked out from the level's own points rule (`src/sim/course/scoreParts.ts`) and
+   are shown only when they add up to the run's points.
    **Read aloud** on the card reads it with a voice built into your computer (never a voice on a server): the title,
    the line, each run as *Run: 2; Start: ...; Result: goal; ...*, then the summary, without the buttons, outlining each
    part as it is said. Press it again, or Escape, to stop; Close, a new run and hiding the panel stop it too. On a
@@ -1791,6 +1836,10 @@ and errors:
   voltage, as on the board), `control.target_tolerances()` / `stall_tolerances()`, `gears=`, `speed_unit=`,
   `full_speed()` (and `full_speed(deg_s)`), `settings()`; a second `Motor(port)` takes the port over, as on the board.
   A port without a wheel has a free motor of the default model on it (EV3 Large on 1-2, EV3 Medium on 3-4).
+  `dc(0)` coasts the shaft, as the board's does (`hal_motor_set(id, 0)` leaves both bridge inputs low): it turns down as
+  after `stop()`, and `battery.voltage()` reads no driven motor's sag for it (about 45 mV for each motor driven at any
+  other duty, held or running); for the rest the motor stays in `dc()` as on the board (a move given next carries its
+  measured speed on, and the flash refuses writes while it drives, below).
   `run_time(speed, time)` goes the distance the firmware gives it - the one a run from rest at that speed would cover in
   the time - from wherever the motor is, at whatever speed it turns (a motor already turning too fast to stop within
   that distance is braked as hard as the motor can and brought back), and is done at `time`; with `then=Stop.NONE` the

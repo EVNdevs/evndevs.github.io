@@ -1,6 +1,7 @@
 # Commands and updates
 
-Every command of the extension is in the command palette (**Ctrl+Shift+P**); type `EVN:` to list them.
+The extension's commands are in the command palette (**Ctrl+Shift+P**); type `EVN:` to list them. A row's own actions
+(Run, Rename, Delete on a program in *My projects*, for example) are on that row's menu, not in the palette.
 
 ![The command palette with EVN: typed: the EVN commands listed, from Open a data log and Open data logger to Calibrate all motors, Calibrate colour sensors and Check for extension and firmware updates](images/commands-palette.png)
 
@@ -32,6 +33,8 @@ The main ones; type `EVN:` in the palette to see every one.
 | Open lessons | the lessons site in your browser, signed in with the licence key you entered when that key unlocks the lessons; otherwise its sign-in page and free preview ([Simulator](SIMULATOR.md#lessons)) |
 | Check this program | run the program in the editor against the lesson check its `# check: <name>` line names, in the Simulator panel, and see PASS or FAIL line by line; the field and the board are left alone (checks ship for some lessons; more come later) ([Simulator](SIMULATOR.md#lesson-checks)) |
 | Say the robot's position | with the Simulator panel active (Ctrl+Alt+P; on a Mac Cmd+Alt+P): the robot's x, y and heading, and on a challenge course the nearest named item and its side, said by a screen reader; nothing reaches your program ([Simulator](SIMULATOR.md#the-tools-pane)) |
+| Open an own floor file... | open a class's own floor (a `.evnfloor.json` file) in the Simulator panel; it opens from its file each time |
+| New own floor file... | write a starter own floor file where you choose and open it in the editor, to change its squares and share it |
 | Save a challenge submission | seal the last challenge you ran (Run challenge in the Simulator panel) for your teacher and EVN, as a `.evnsub` file to hand in ([Simulator](SIMULATOR.md#handing-it-in)) |
 | Make a teacher key (for challenge submissions) | for teachers: your key file (keep it to yourself) and the teacher code to give your class ([Simulator](SIMULATOR.md#for-teachers)) |
 | Open a challenge submission | for teachers: open a student's `.evnsub` with your key, re-run it in the simulator and see whether it is verified ([Simulator](SIMULATOR.md#for-teachers)) |

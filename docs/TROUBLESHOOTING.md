@@ -32,7 +32,7 @@ On recent Debian and Ubuntu, `pip` refuses to install into the system's Python (
     python3 -m venv ~/evn-python
     ~/evn-python/bin/python -m pip install mpremote
 
-Set the `evn.pythonPath` setting to that Python's full path, for example `/home/you/evn-python/bin/python`.
+Set the `evn.pythonPath` setting to that Python's full path, for example `/home/you/evn-python/bin/python`, in your **User** settings: a folder's `.vscode/settings.json` cannot set it, because the extension runs that program as soon as VS Code starts.
 
 ## Linux: no RPI-RP2 drive during a flash
 

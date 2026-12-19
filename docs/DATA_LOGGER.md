@@ -20,7 +20,7 @@ The board itself does the recording. Its firmware samples each source at the rat
 
 Tick what to record and choose each source's **rate**:
 
-- **max** records every new reading, and never the same reading twice. A motor gives up to 1000 a second (its engine's tick; about 820 on a board, about 460 with an IMU on the bus), an IMU 200 a second, a compass 75, the battery 25.
+- **max** records every new reading, and never the same reading twice. A motor gives up to 1000 a second (its engine's tick; measured on a board, 2026-09-26: about 820 with nothing on I2C, about 460 with an IMU on the bus), an IMU 200 a second, a compass 75, the battery 25.
 - **1000 Hz down to 1 Hz** otherwise. A rate above the source's own gives the source's.
 - Over Bluetooth every reading is held to 50 Hz.
 
