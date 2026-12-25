@@ -16,12 +16,21 @@ def pen_up() -> None:
 @overload
 def target() -> None: ...
 @overload
+# units: x mm; y mm; heading deg
 def target(x: float, y: float, heading: Optional[float] = None) -> None:
     """Where the run should end: x and y in mm on the floor, with a heading in degrees if wanted; no arguments: the run's start again. Anything else raises ValueError."""
+
+@overload
+def believed() -> None: ...
+@overload
+# units: x mm; y mm; heading deg
+def believed(x: float, y: float, heading: Optional[float] = None, truth: Optional[tuple] = None) -> None:
+    """Where the program thinks the robot is: x and y in mm, with a heading in degrees if wanted, drawn as a second trail beside the true one. `truth`: a true point the program knows itself, `(x, y)` or `(x, y, heading)`. No arguments: the trail breaks here. It draws only."""
 
 def end_error() -> float:
     """The gap in mm from the robot to the target (none set: to the run's start)."""
 
+# units: per_degree mm
 def closing_error(per_degree: float = 0) -> float:
     """The gap in mm between the ends of the last stroke, plus per_degree mm for each degree between them. The last stroke is the run only while the pen stays down."""
 

@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 10–11 · Hello, Python",
+ "order": 5010,
  "levels": [
   {
    "file": "translate-beat/level-1.v1.json",

@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 12–13 · Measurement and uncertainty",
+ "order": 7010,
  "levels": [
   {
    "file": "precision-stop/level-1.v1.json",
@@ -46,6 +48,19 @@
    "id": "precision-stop-3",
    "version": 2,
    "sha256": "aa80c6aec58bd712bd43d8dbc0e6a4283ad852dbef763ebe5a16941681cef15d",
+   "current": false,
+   "title": "Precision stop · Level 3: A moving start, a wider angle",
+   "limit": 15,
+   "runs": {
+    "default": 5,
+    "fixed": 20
+   }
+  },
+  {
+   "file": "precision-stop/level-3.v3.json",
+   "id": "precision-stop-3",
+   "version": 3,
+   "sha256": "c6d0825302f19b16c49b524213fbe852ee597ed57cb35c7ef7232259f04ebe38",
    "current": true,
    "title": "Precision stop · Level 3: A moving start, a wider angle",
    "limit": 15,

@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 8–9 · Walls and distances",
+ "order": 3030,
  "levels": [
   {
    "file": "maze-runner/level-1.v1.json",
@@ -20,6 +22,19 @@
    "id": "maze-runner-1",
    "version": 2,
    "sha256": "51f00bdf4732048fe292feac0c180e426c867790af959e035b2910ac69652cbd",
+   "current": false,
+   "title": "Maze runner · Level 1: One corridor",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "maze-runner/level-1.v3.json",
+   "id": "maze-runner-1",
+   "version": 3,
+   "sha256": "4bf741882abc567d291dca04e23f4467402bf22b470b7528067fd6b9f815b547",
    "current": true,
    "title": "Maze runner · Level 1: One corridor",
    "limit": 120,
@@ -46,6 +61,19 @@
    "id": "maze-runner-2",
    "version": 2,
    "sha256": "ab8e2292acb9944e02c723819cd07cafd9c755dcfef4d885dda6c1a5445a58e3",
+   "current": false,
+   "title": "Maze runner · Level 2: A dead end",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "maze-runner/level-2.v3.json",
+   "id": "maze-runner-2",
+   "version": 3,
+   "sha256": "d70ad93a2aaac50767f3b52231cb26a8a70c8a7d1f4a5ccc4379b96fce11811c",
    "current": true,
    "title": "Maze runner · Level 2: A dead end",
    "limit": 120,
@@ -72,6 +100,19 @@
    "id": "maze-runner-3",
    "version": 2,
    "sha256": "005248ec67d0136e78fbff9ad258fc46e6f1244f69eec0efa6652bb6b0efd8ba",
+   "current": false,
+   "title": "Maze runner · Level 3: The island",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "maze-runner/level-3.v3.json",
+   "id": "maze-runner-3",
+   "version": 3,
+   "sha256": "cfa5363faaa41af538a9fb68a49441a66f5749211f855701236f9da0187072bc",
    "current": true,
    "title": "Maze runner · Level 3: The island",
    "limit": 120,

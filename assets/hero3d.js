@@ -7,7 +7,7 @@
    (site.js STAGE_STILL, assets/images/stage-board.webp, the marketing pipeline's render from the same view) is what every
    other visitor sees.
 
-   three.js r163 from cdn.jsdelivr.net, pinned (index.html's import map: "three" and "three/addons/"). Size: the core
+   three.js r163 from assets/lib/, pinned by scripts/site_libs.js (index.html's import map: "three" and "three/addons/"). Size: the core
    about 680 KB (about 170 KB compressed), RoundedBoxGeometry and RoomEnvironment about 8 KB; GLTFLoader (108 KB) and the
    meshopt decoder (about 20 KB) only when a model file is named in assets/3d/models.json; RGBELoader (12 KB) and the
    studio HDRI (models.json `environment`: the marketing renders' own room, 400 KB) beside the board; the bloom passes

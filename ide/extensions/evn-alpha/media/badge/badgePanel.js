@@ -1,6 +1,7 @@
 /* The badge panel's script (src/badge/panel.ts draws the page, src/badge/badgeHost.ts answers; LMS_DESIGN §8 L7c). It only
  * posts what the learner pressed: a *Copy* button's id (the extension writes the clipboard), the level picked, the name
- * form, *Ask for this badge*, *Ask again*. The extension redraws the page by replacing it, which forgets this script's
+ * form, *Ask for this badge*, *Ask again*, the attestation form (its text and voucher: the host previews it) and its
+ * *Ask for this badge*. The extension redraws the page by replacing it, which forgets this script's
  * variables (review L7c r1 S1): the level picked comes back drawn into the name form (its data-challenge / data-n, kept by
  * the host), and the half-typed name and voucher are kept in the webview's own state (vscode.setState) and put back. */
 (function () {
@@ -26,5 +27,7 @@
             vscode.postMessage({ type: 'preview', ...at, ...typed() });
         }
         if (f.id === 'ask') { vscode.postMessage({ type: 'ask', challenge: f.getAttribute('data-challenge'), n: Number(f.getAttribute('data-n')) }); }
+        if (f.id === 'attestAsk') { vscode.postMessage({ type: 'attestAsk' }); }
+        if (f.id === 'attest') { vscode.postMessage({ type: 'attest', text: String(f.elements.text.value), voucher: String(f.elements.voucher.value) }); }
     });
 }());

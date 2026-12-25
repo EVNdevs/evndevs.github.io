@@ -51,7 +51,7 @@ Every calibration has a **one-click** path, the **pulse** button on its row, and
 ## Before you start
 
 - **Stop the motors.** Storing a calibration is a flash write, which the firmware never does while a motor is driving. With the motors stopped, a program's `calibrate()` returns only once the record is in flash.
-- **For the Board view:** open the **Board** section (secondary side bar, **Ctrl+Alt+B**) and make sure the line at its top reads **live · connected …**. The calibration buttons appear only while the live console is connected ([The Board view](BOARD_VIEW.md#the-live-console)). They sit on each row as small icons: the **pulse** button calibrates, and the same entries are in the row's right-click menu together with **Clear calibration**.
+- **For the Board view:** open the **Board** section (secondary side bar, **Ctrl+Alt+B**, on a Mac **Cmd+Alt+B**) and make sure the line at its top reads **live · connected …**. The calibration buttons appear only while the live console is connected ([The Board view](BOARD_VIEW.md#the-live-console)). They sit on each row as small icons: the **pulse** button calibrates, and the same entries are in the row's right-click menu together with **Clear calibration**.
 
 <details>
 <summary>If a motor is running when a calibration is stored</summary>
@@ -86,7 +86,7 @@ A motor's calibration measures the motor on the port: how strongly and how quick
 1. **Say which motor is on the port.** Press the **gear** on the motor's row and pick *EV3 Large*, *EV3 Medium*, *NXT*, *JGA25-370 6V 77RPM*, *Pololu 25D 9.7:1 HP 12V*, *CHR-GM16-030PA 9V 1:63*, *CM22-2230 12V 1:49*, or *Custom…* for any other DC motor with a quadrature encoder. The choice is stored on the board. Choosing a different motor clears the port's calibration, an *encoder reversed* flip included. A port nobody has configured runs the firmware's default (EV3 Large on ports 1–2, EV3 Medium on 3–4), shown as *EV3 Large (default)*.
 2. **Press the pulse button** on the row (or right-click → **Calibrate this motor (shaft free, ~12 s)...**). A dialog asks you to free the shaft; press **Calibrate**.
 3. A notification shows **EVN: calibrating motor port N... (about 12 s, shaft free)** while the row reads *calibrating... (shaft free)*.
-4. When it is done, a message says *motor port N calibrated ✓*; its **Details** button gives the numbers (`b0`, `tau`, the breakaway voltage, the no-load speed) and says *and stored*. When the calibration asks to be taken again warm, the message has a **Calibrate again (warm)** button.
+4. When it is done, a message says *motor port N calibrated* with its top speed, the voltage at which it starts to turn and how fast it reaches speed. Its **Details** button gives the numbers (`b0`, `tau`, the breakaway voltage, the no-load speed) and says *and stored*. When the calibration asks to be taken again warm, the message has a **Calibrate again (warm)** button.
 
 **Calibrate all motors**: the pulse button on the *Motors* row (or right-click → **Calibrate all motors (one after the other)...**) lists the four ports, all ticked. Untick the ports with no motor on them and confirm once: the board calibrates them back to back (about 12 s each). Every shaft must be free to turn.
 
@@ -94,13 +94,29 @@ A motor's calibration measures the motor on the port: how strongly and how quick
 
 **Set up drive base** (the rocket button on the *Motors* row) sets up a two-wheel robot in one go:
 
-1. Pick the left and the right wheel's port (the standard robot's 4 and 3 are pre-picked).
-2. Calibrate both, after one "wheels off the ground".
-3. Put the robot on the floor and press **Drive**: both wheels turn for 0.6 s and coast. Say what the robot did (forward, backward, turned left or right). A wrong wheel direction is flipped and it drives again.
-4. Pick the wheel (or type its diameter) and type the axle track (wheel centre to wheel centre).
-5. Choose the IMU (with its one-click calibration).
+1. Pick the left and the right wheel's port (the standard robot's 4 and 3 are pre-picked). Not sure which is which? Choose **Find the wheels**: with the wheels off the ground, one motor at a time turns about a quarter turn, and you say which wheel it was.
+2. Calibrate both, after one "wheels off the ground", or keep the calibrations they have.
+3. Put the robot on the floor and press **Drive**: both wheels turn for 0.6 s and coast. Say what the robot did (forward, backward, turned left or right). A wrong wheel direction is flipped and it drives again. Then press **Turn**: the robot turns on the spot for 0.6 s, and you say which way. If it turned left, the two ports are swapped for you.
+4. Pick the wheel (or type its diameter).
+5. Type the axle track (wheel centre to wheel centre).
+6. If the board has an IMU, choose it (with its one-click calibration, or with the calibration it has), or *No IMU*.
+7. Press **Drive the square** to check the set-up, or cancel to skip it. The robot drives a 300 mm square on its wheels alone, turning right at each corner, then coasts. If the cable comes out or Bluetooth drops, it finishes the side it is on and coasts; if something blocks it, press the user button. Give it half a metre of free floor and mark where it starts. *Cancel* in the progress message stops it, and so does the user button. Then say how it ended:
+   - it turned too far: type a smaller axle track. Not far enough: type a larger one;
+   - its sides were longer than 300 mm: type a larger wheel diameter. Shorter: type a smaller one.
 
-It ends with the line for your program, for example `robot = DriveBase(Motor(4, Direction.COUNTERCLOCKWISE), Motor(3), 62.4, 170, imu=3)`, copied or inserted at the cursor, and remembers your answers for next time.
+   After a new number it offers the square again.
+
+It ends with the lines for your program and remembers your answers for next time. For the standard robot with an IMU on port 3:
+
+```python
+from evn import Motor, DriveBase, Direction, IMU
+
+imu = IMU(3)
+robot = DriveBase(Motor(4, Direction.COUNTERCLOCKWISE), Motor(3), 62.4, 170, imu=3)
+robot.use_gyro(True)   # keep the robot still: this waits until the gyro is ready
+```
+
+Copy them, or insert them at the cursor of an open Python file. With a blocks program open, **Add to** *(its name)* sets its **set up robot** and **set up motor** blocks instead. When you chose an IMU, it also puts **robot follows its gyro** first in the program (one that is already there stays where it is). One undo takes that back.
 
 The board calibrates one motor at a time (**Calibrate all motors** runs them one after another). The row's icon shows the calibration, and its tooltip says it in words:
 
@@ -370,7 +386,7 @@ Start the calibration, then run one wheel forward and the other backward at a lo
 
 1. Press the **pulse** button on the compass's row (or right-click → **Calibrate this compass (planar: spin it on the floor, ~20 s)...**). That is the one-click calibration, **Planar**, for a robot that drives on the floor. For a robot that tilts or climbs, right-click → **Calibrate this compass (advanced: full or planar)...** and pick **Full** (*every orientation, about a minute*) or **Planar**.
 2. Press **Start**.
-3. A panel **Compass calibration - port N** opens beside the editor with a **map of the directions**, and a notification counts them: *12 of 26 directions, 640 samples - keep turning*.
+3. A panel **Compass calibration - port N** opens with a **map of the directions**, and a notification counts them: *12 of 26 directions, 640 samples - keep turning*.
 4. Turn the robot. Each dot on the map is a direction the magnetic field can take around the sensor: 26 for a full calibration (the thick outer ring is one of them), 8 on a ring for a planar one. A dot lights up in the EVN tan once the field has pointed that way; the ring marks where it points now. **The dots are directions of the field, not of the robot**: turn the robot until the ring lands on the dark dots.
 5. The calibration **finishes by itself**. Once 75 % of the directions are lit in a full calibration (20 of 26 — so the map need not be complete) or all 8 in a planar one, the extension tries the fit. It stops as soon as the fit is accepted. If the fit wants more, the panel says *The fit wants more directions: keep turning, and light the dark dots.*
 
@@ -384,7 +400,7 @@ Start the calibration, then run one wheel forward and the other backward at a lo
 
 *The pictures come from the browser IDE's simulated board (developer mode), so the numbers in them are the simulator's.*
 
-The row then shows *calibrated \<date\> (full)* or *(planar)*; the tooltip gives the share of the directions covered, the fit error, the field strength, the chip and the axes.
+The row then shows *calibrated (full)* or *(planar)*; the tooltip gives the date, the share of the directions covered, the fit error, the field strength, the chip and the axes.
 
 ### From Python
 
@@ -446,12 +462,12 @@ Hold the sensor where it will read the colours (the same height above the surfac
 
 ### Quick calibration: the colour calibration panel
 
-1. Press the **pulse** button on the row of any colour sensor (the colour sensor, the gesture sensor, the TCS3430 or the HiTechnic colour sensor), or the **Calibrate colour sensors...** button in the Board view's title bar. A panel **Colour calibration** opens beside the editor with one compact row for every colour sensor on the board, in port order; the pulse button scrolls to its own row. The row reads *in the colour calibration panel* while the panel is open.
-2. **Step 1: the white.** Hold a white sheet under every sensor at the robot's height (the gesture sensor: a few cm in front, in the room light, without shading the module) and press **1. Take white** in the **Calibrate all** bar at the top. Each sensor sets its own gain for the sheet (auto exposure), takes the white and stores both for its port, and ticks off *✓ white*. The row says what it picked: *White stored with 4× · 2.4 ms as the port's default. White at 52 %, noise 0.6 %.*
+1. Press the **pulse** button on the row of any colour sensor (the colour sensor, the gesture sensor, the TCS3430 or the HiTechnic colour sensor), or the **Calibrate colour sensors...** button in the Board view's title bar. A panel **Colour calibration** opens with one compact row for every colour sensor on the board, in port order; the pulse button scrolls to its own row. The row reads *in the colour calibration panel* while the panel is open.
+2. **Step 1: the white.** Hold a white sheet under every sensor at the robot's height (the gesture sensor: a few cm in front, in the room light, without shading the module) and press **1. Take white** in the **Calibrate all** bar at the top. Each sensor sets its own gain for the sheet (auto exposure), takes the white and stores both for its port, and ticks off *✓ white*. The row says what it picked: *White stored with 4× · 2.4 ms: 52 %, noise 0.6 %.* That setting is now the port's default.
 3. **Step 2: the black.** Put a black card under each sensor at the same height, or take the sheet away (the gesture sensor: cover it completely, a hand or a black card on it), and press **2. Take black**: the black is taken at the white's setting. Each row ticks off *✓ black*, and the bar says how many sensors are calibrated. **Calibrate again** starts over.
 4. The pill at the top of each row reads *calibrated* with the date, and every program uses it from now on. Before you leave, open the row's **Advanced** and check the numbers with the robot on its white (*height*, *ambient*, *noise*: see [the Advanced part](#advanced-bars-exposure-camera-controls)).
 
-![The colour calibration panel after Calibrate all: "Calibrated: 4 of 4 selected sensors stored the white and the black", then the rows of port 1 (the colour sensor) and port 7 (the gesture sensor), each with its pill reading calibrated and the date, its live colour and bars, and "Black stored at the setting in force"](images/calibration-color-panel.png)
+![The colour calibration panel after Calibrate all: "Calibrated: 4 of 4 selected sensors stored the white and the black", then the rows of port 1 (the colour sensor) and port 7 (the gesture sensor), each with its pill reading calibrated and the date, its live colour and bars, and "Black stored."](images/calibration-color-panel.png)
 
 **One sensor on its own:** press its row's **Calibrate**. The row shows the same two steps (**1. Take white**, **2. Take black**) and what to hold for each; **Cancel** stops.
 
@@ -477,7 +493,7 @@ A black as bright as the stored white is not refused: the black is taken and the
 
 </details>
 
-The row then shows *calibrated \<date\>*, with *(black only)* or *(white only)* when only one end is stored, or *(exposure stored)* when the port holds a stored exposure without a black or a white. The tooltip lists the black, the white, the stored exposure and the gain steps.
+The row then shows *calibrated*, with *(black only)* or *(white only)* when only one end is stored, or *(exposure stored)* when the port holds a stored exposure without a black or a white. The tooltip lists the date, the black, the white, the stored exposure and the gain steps.
 
 <details>
 <summary>A record made on the other chip</summary>
@@ -649,7 +665,7 @@ A long integration (up to 711.7 ms) or a `wait_time()` does not make a live read
 
 The VL53L1X (an [extended peripheral](API_EXTENDED.md#vl53l1x--time-of-flight-distance-sensor-up-to-4-m)) comes calibrated from the factory. On a port that was never calibrated, the sensor keeps its own values. The Board view has no calibration button for it: calibrate from Python or blocks.
 
-ST's two calibrations correct what the factory could not know. The **offset** corrects a sensor that reads a few millimetres long or short. The **crosstalk**, for a sensor behind a cover window, is the light the window reflects back, which makes near targets read short. The sensor's row shows the port's calibration (the offset, the crosstalk, the date). Its tooltip shows the target and the spread of the readings that the calibration came from.
+ST's two calibrations correct what the factory could not know. The **offset** corrects a sensor that reads a few millimetres long or short. The **crosstalk**, for a sensor behind a cover window, is the light the window reflects back, which makes near targets read short. The sensor's row shows the port's calibration (the offset, the crosstalk). Its tooltip shows the date, the target and the spread of the readings that the calibration came from.
 
 Hold a flat card, grey or white (ST's reference is grey, 17 % reflectance), square to the sensor at a distance you have measured from its glass with a ruler, nothing else in view, for about 2 seconds:
 

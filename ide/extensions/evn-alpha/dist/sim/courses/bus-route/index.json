@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 7–8 · Follow the road",
+ "order": 2040,
  "levels": [
   {
    "file": "bus-route/level-1.v1.json",

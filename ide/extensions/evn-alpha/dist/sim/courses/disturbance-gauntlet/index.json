@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 16–17 · ADRC and the LESO",
+ "order": 11040,
  "levels": [
   {
    "file": "disturbance-gauntlet/level-1.v1.json",

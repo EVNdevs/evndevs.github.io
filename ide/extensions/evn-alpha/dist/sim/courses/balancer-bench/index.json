@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 14–15 · Stand tall",
+ "order": 9041,
  "levels": [
   {
    "file": "balancer-bench/level-1.v1.json",

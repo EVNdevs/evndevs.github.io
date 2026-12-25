@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 17–18 · Learning to see",
+ "order": 12020,
  "levels": [
   {
    "file": "sort-by-sight/level-1.v1.json",

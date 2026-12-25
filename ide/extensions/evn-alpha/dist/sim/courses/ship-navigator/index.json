@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 9–10 · The compass robot",
+ "order": 4020,
  "levels": [
   {
    "file": "ship-navigator/level-1.v1.json",

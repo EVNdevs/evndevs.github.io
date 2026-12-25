@@ -11,7 +11,7 @@
     "is the EVN site's scheme on the brand ink #111518. series: data lines and charts (console",
     "strip charts; the blocks' own category colours are evn_blocks.js PALETTE). scripts/test_theme.js checks every",
     "copy below against this file - site.css, editor.css, editor.js, compassCoverage.ts, console.css, the icons,",
-    "package.json, site/index.html, build_web_ide.js - so a change here is a change there, or the test fails.",
+    "package.json, site/index.html, build_web_ide.js, learn.css - so a change here is a change there, or the test fails.",
     "Policy: editor-area pages (the blocks editor, the compass map) and the website use this palette; views docked",
     "in VS Code's side bars (Start, My projects, Board, Console) follow the VS Code theme, and take only the",
     "series from here. Text colours are AA (4.5:1) on page and surface: okInk / codeNum / codeComment / codeFn are the",
@@ -35,5 +35,33 @@
     "ok": "#7fbba6", "okInk": "#7fbba6", "danger": "#d8776d",
     "codeNum": "#6cc3d6", "codeComment": "#83888c", "codeFn": "#8faae0",
     "series": ["#6cc3d6", "#7fbba6", "#d8776d", "#b88bba"]
+  },
+  "learn": {
+    "_doc": [
+      "The lessons site (learn/public/assets/learn.css; GitHub #427 recommendation 6, #428 F7, lane names15-1222p) takes every",
+      "colour above but these, its departures. `why` gives each one's reason, `print` what the printed page changes."
+    ],
+    "why": {
+      "lineStrong": "It is the edge of text boxes, buttons and keys, so it holds 3:1 on the page and the surface (WCAG 1.4.11).",
+      "accentInk": "Links stand on the surface too: the palette's is 4.32:1 there, this one 4.89:1. Dark is the palette's.",
+      "error": "The palette's danger is under 4.5:1 on a program's shaded line; this one passes there too.",
+      "line": "Dark only: a table's rules and a code box's edge show on the dark page at 1.64:1 (the palette's: 1.39:1).",
+      "codeKw": "The lessons colour seven kinds of word in a program where the blocks editor's pane colours five.",
+      "codeSt": "As codeKw; each code colour is 4.5:1 or more on the surface and on codeShade.",
+      "codeNu": "As codeKw.", "codeCm": "As codeKw.", "codeFn": "As codeKw.", "codeBi": "As codeKw.", "codeEv": "As codeKw.",
+      "codeShade": "Ours: the band behind a program's taught lines.",
+      "refShade": "Ours: the band behind the reference's frozen column, never darker than codeShade."
+    },
+    "light": {
+      "lineStrong": "#868a8e", "accentInk": "#76694f", "error": "#b42318",
+      "codeKw": "#6b1459", "codeSt": "#1b6b34", "codeNu": "#a13d00", "codeCm": "#5f6469", "codeFn": "#174675",
+      "codeBi": "#004c59", "codeEv": "#4f4327", "codeShade": "#e0e0e2", "refShade": "#ececee"
+    },
+    "dark": {
+      "line": "#343c44", "lineStrong": "#6b737b", "error": "#ff8f80",
+      "codeKw": "#edc4fa", "codeSt": "#93d3a2", "codeNu": "#f2b47e", "codeCm": "#a3a8ad", "codeFn": "#b0d5ff",
+      "codeBi": "#96e2ec", "codeEv": "#e2d6bd", "codeShade": "#363c43", "refShade": "#363c43"
+    },
+    "print": { "line": "#868a8e", "text": "#111518", "muted": "#3f4245" }
   }
 }

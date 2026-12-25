@@ -70,6 +70,7 @@ class Control:
     @overload
     def limits(self) -> Tuple[int, Union[int, Tuple[int, int]], int]: ...
     @overload
+    # units: speed deg/s|%; acceleration deg/s^2; torque mNm (the turning force)
     def limits(self, speed: Optional[float] = None, acceleration: Union[float, Tuple[float, float], None] = None,
                torque: Optional[float] = None) -> None:
         """Set the speed (deg/s), acceleration (deg/s^2, or an ``(accel, decel)`` tuple) and torque (mNm) limits.
@@ -87,6 +88,7 @@ class Control:
     @overload
     def target_tolerances(self) -> Tuple[float, float]: ...
     @overload
+    # units: speed deg/s|%; position deg
     def target_tolerances(self, speed: Optional[float] = None, position: Optional[float] = None) -> None:
         """The ``done()`` criterion: speed (deg/s, default 50) and position (deg, default two encoder edges and at
         least 1, or half the detent pitch plus a quarter edge on a motor whose rotor cogs - a library motor with detents, or a custom
@@ -101,6 +103,7 @@ class Control:
     @overload
     def stall_tolerances(self) -> Tuple[float, int]: ...
     @overload
+    # units: speed deg/s|%; time ms
     def stall_tolerances(self, speed: Optional[float] = None, time: Optional[int] = None) -> None:
         """Stall detection: below ``speed`` deg/s for ``time`` ms, 0..10000 (defaults 50, 50; a soft reset
         restores them, a new ``Motor(port)`` within a boot keeps the port's values). The speed reads back as the float it was set to, the time as int ms."""
@@ -186,6 +189,7 @@ class Motor:
     model: Model
     """The observer (motor model) estimates of this motor (see ``Model``)."""
 
+    # units: profile deg (how close to its target counts as done)
     def __init__(self, port: int, positive_direction: int = Direction.CLOCKWISE, gears: _Gears = None,
                  reset_angle: bool = True, profile: Optional[float] = None, speed_unit: int = SpeedUnit.DEG_S,
                  *, model: Optional[str] = None) -> None:
@@ -202,9 +206,9 @@ class Motor:
         (``"large"``, ``"medium"``, ``"nxt"``, ``"jga25"``, ``"pololu25d_9_7"``, ``"chr16_63"``, ``"cm22_49"`` also work; the JGA25 is a 6 V
         gearmotor, 3432 counts per revolution, not capped - ``settings(max_voltage=6000)`` holds it to its rating; the Pololu 25D is a 12 V high-power
         gearmotor, 9.7:1, 464.64 counts per revolution, EV3 Medium control class; the CHR-GM16 is a 16 mm 9 V
-        gearmotor, 1:63, 1764 counts per revolution, the port capped at 9 V (above the 2S pack: it never binds),
+        gearmotor, 1:63, 1764 counts per revolution, not capped (9 V is above the 2S pack),
         EV3 Large control class; the CM22-2230 is a 22 mm 12 V planetary gearmotor, 1:49, 3136 counts per
-        revolution, the port capped at 12 V (above the pack: it never binds), EV3 Large control class). Every gain and limit starts from the model's compiled
+        revolution, not capped (12 V is above the pack), EV3 Large control class). Every gain and limit starts from the model's compiled
         defaults; ``calibrate()`` refines them for this motor and stores the result with the model.
         ``None`` keeps the motor the port runs: the one it was configured for (``evn.configure_motor()`` or
         the Board view's gear, stored on the board), else the one its stored calibration was made for, else
@@ -222,6 +226,7 @@ class Motor:
     # measuring
     def angle(self) -> int:
         """Angle in degrees (64-bit, never wraps)."""
+    # units: angle deg
     def reset_angle(self, angle: Optional[float] = None, /) -> None:
         """Make the current position read ``angle``; with no argument (or ``None``) it becomes the 0 reference."""
     def speed(self) -> int:
@@ -261,10 +266,13 @@ class Motor:
         hold; a ``DriveBase``'s wheels start each command afresh."""
 
     # running
+    # units: speed deg/s|%
     def run(self, speed: float, /) -> None:
         """Run at ``speed`` deg/s until the next command (ramped at the acceleration limit)."""
+    # units: duty % (of full power)
     def dc(self, duty: float, /) -> None:
         """Open-loop duty cycle, clamped to -100..100 %."""
+    # units: speed deg/s|%; time ms (1000 ms is 1 second)
     def run_time(self, speed: float, time: float, then: _Then = Stop.HOLD, wait: bool = True) -> None:
         """Run at ``speed`` for ``time`` ms, then ``then``: the maneuver takes ``time`` (Pybricks). The distance is
         what a trapezoid of ``speed`` covers in ``time`` at the speed and acceleration the controller will actually
@@ -274,14 +282,17 @@ class Motor:
         holding). ``time`` is 0 to 2147483647 ms (24.8 days); a negative or longer ``time`` raises ``ValueError``. The exact bound holds for an
         int; a float ``time`` is exact only below about 2147483520 (this port's floats are 32-bit, so 2147483647.0
         rounds to 2147483648 and is refused - the message says so)."""
+    # units: speed deg/s|%; rotation_angle deg (how far to turn: 360 is one turn)
     def run_angle(self, speed: float, rotation_angle: float, then: _Then = Stop.HOLD, wait: bool = True) -> None:
         """Turn by ``rotation_angle`` degrees at ``speed``. Counts from the aim the motor is holding after a
         completed position command (Pybricks: the reference while actively controlled), so chained relative
         moves are exact - ten ``run_angle(200, 90)`` are 900 degrees - and from the measured angle after a
         coast, a brake, a stall or a shaft forced more than 45 degrees off its hold. A ``Stop.COAST_SMART``
         aim counts the same way for a coasting shaft. A negative speed reverses."""
+    # units: speed deg/s|%; target_angle deg (where to stop, on the count angle() gives)
     def run_target(self, speed: float, target_angle: float, then: _Then = Stop.HOLD, wait: bool = True) -> None:
         """Turn to the absolute ``target_angle`` at ``speed`` (the sign of ``speed`` is ignored)."""
+    # units: speed deg/s|%; duty_limit % (of full power: how hard it pushes)
     def run_until_stalled(self, speed: float, then: _Then = Stop.COAST, duty_limit: Optional[float] = None) -> int:
         """Run until the motor stalls (``stalled()`` after the first 150 ms); returns the angle reached.
         ``then=Stop.NONE`` raises ``ValueError`` (the motor cannot keep running after the stall, as in Pybricks).
@@ -294,6 +305,7 @@ class Motor:
         ``Stop``, or ``Stop.NONE`` (the motor cannot keep running after the stall, as in Pybricks), raises
         ``ValueError``.
         """
+    # units: target_angle deg
     def track_target(self, target_angle: float, /) -> None:
         """Unprofiled position servo: jump the reference straight to ``target_angle``."""
 
@@ -308,10 +320,11 @@ class Motor:
     @overload
     def full_speed(self) -> int: ...
     @overload
+    # units: deg_s deg/s
     def full_speed(self, deg_s: float, /) -> None:
         """What 100 % means, in deg/s, at the present battery voltage: the no-load speed measured by
         ``calibrate()`` (stored in flash per port), or until then the motor model's rated no-load speed
-        (EV3 Large 1050, EV3 Medium 1560, NXT 1020 deg/s at 9 V; JGA25 462 deg/s at its 6 V rating; Pololu 6000 deg/s at 12 V; CHR-GM16 1290 deg/s at its 9 V cap;
+        (EV3 Large 1050, EV3 Medium 1560, NXT 1020 deg/s at 9 V; JGA25 462 deg/s at its 6 V rating; Pololu 6000 deg/s at 12 V; CHR-GM16 1290 deg/s at 9 V;
         CM22-2230 1110 deg/s at 12 V) scaled
         by the voltage the motor sees (the pack, or its cap).
         Setting it stores deg/s per volt, so it keeps tracking the battery; a non-positive value raises
@@ -380,6 +393,7 @@ class Motor:
     @overload
     def settings(self) -> Tuple[int, int]: ...
     @overload
+    # units: max_voltage mV (1000 mV is 1 volt); stall_timeout ms
     def settings(self, max_voltage: Optional[float] = None, *, stall_timeout: Optional[float] = None) -> None:
         """``(max_voltage mV, stall_timeout ms)``. ``max_voltage``: the voltage cap, 0..12000 (default 9000, above any
         2S pack, so no effect until lowered). ``stall_timeout`` (default 1000): a ``wait=True`` move returns once
@@ -397,15 +411,17 @@ class Motor:
 
 
 class DriveBase:
-    """Two ``Motor`` objects driven as a differential drive, the Pybricks ``robotics.DriveBase`` API
-    (docs/MICROPYTHON_API.md; phase 8, 2026-09-19).
+    """Two ``Motor`` objects driven as a differential drive, the Pybricks ``robotics.DriveBase`` API.
 
     ``DriveBase(left_motor, right_motor, wheel_diameter, axle_track, *, imu=None, compass=None, declination=None,
     pose=None, speed_unit=SpeedUnit.DEG_S)``: the wheel diameter and the axle track in mm. A motor's forward direction is its ``positive_direction`` (a mirrored left motor:
     ``Motor(4, Direction.COUNTERCLOCKWISE)``); its ``gears=`` make the values wheel degrees. Units: mm, mm/s,
     mm/s^2 for distances, degrees, deg/s, deg/s^2 for the heading; a positive angle is a clockwise turn seen
     from above (the ``Pose`` / compass convention). The axle track that matters is the effective one between
-    the two contact patches (measure it with one ``turn(360)`` against a floor mark).
+    the two contact patches (measure it with one ``turn(360)`` against a floor mark). ``wheel_diameter`` may be
+    the pair ``(left, right)``, each wheel's rolling diameter, at most a tenth apart: the base runs on their mean
+    (``distance()``, the Pose it builds) and turns each wheel by its own, so a straight is straight with the gyro
+    off; one number is both wheels.
 
     Each maneuver is two profiled moves on one time base: the wheel with the longer travel gets the
     maneuver's speed and acceleration, the other the same numbers scaled by the ratio of the travels, both
@@ -450,8 +466,8 @@ class DriveBase:
     cannot see: a translation the encoders do not turn for (a robot pushed sideways while turning in place)
     goes uncorrected until an outside reference (a wall, a line) resets the pose.
 
-    **Speeds in percent** (``speed_unit=SpeedUnit.PERCENT``, as a ``Motor``'s; the owner, 2026-10-09: "Same as how we
-    do motors? With speedunit.percent"). ``drive(speed, steering)`` then takes both in %, LEGO's move steering: the
+    **Speeds in percent** (``speed_unit=SpeedUnit.PERCENT``, as a
+    ``Motor``'s). ``drive(speed, steering)`` then takes both in %, LEGO's move steering: the
     faster wheel at ``speed`` % of the robot's full speed, the slower at ``speed * (1 - 2 * |steering| / 100)`` (0
     straight, 50 pivots on the inner wheel, 100 spins in place, at any speed). 100 % is the SLOWER wheel's
     ``Motor.full_speed()`` at the present battery voltage, so both wheels can reach it and a mismatched pair drives
@@ -463,7 +479,7 @@ class DriveBase:
     ``(s * (1 - |t| / 100), s * t / 100)`` - below the top of the range, which ``drive()``'s authority cap holds at
     what both motors can drive under control at the present battery, the two wheels scaled together (the same
     path, slower): on two calibrated EV3 Mediums at 7.4 V ``drive(100, t)`` drives at about 87 % of full speed for
-    every t (measured, COM17 2026-10-09/10), so ``drive(90, t)`` to ``drive(100, t)`` drive alike. Accelerations stay mm/s^2 / deg/s^2, distances and angles mm / deg.
+    every t (measured), so ``drive(90, t)`` to ``drive(100, t)`` drive alike. Accelerations stay mm/s^2 / deg/s^2, distances and angles mm / deg.
     A speed set through ``settings()`` / ``follower()`` is kept in mm/s and deg/s from the call (a straight keeps
     its pace as the battery runs down) and read back in % of the present full speed, as a ``Motor``'s
     ``control.limits()``; a ``drive()`` keeps the wheel speeds of its call. The unit belongs to the object, as a
@@ -471,27 +487,35 @@ class DriveBase:
     pose: Optional["Pose"]
     """The base's ``Pose`` (read-only): the one it built from ``imu=`` / ``compass=``, was given as ``pose=`` or
     adopted at ``use_gyro(True)``, or ``None`` when the base has no pose (wheel-space maneuvers only)."""
-    def __init__(self, left_motor: Motor, right_motor: Motor, wheel_diameter: float, axle_track: float, *,
+    # units: wheel_diameter mm (across one wheel); axle_track mm (between the two wheels, middle to middle)
+    # units: declination deg
+    def __init__(self, left_motor: Motor, right_motor: Motor, wheel_diameter: Union[float, Tuple[float, float]],
+                 axle_track: float, *,
                  imu: Optional[int] = None, compass: Optional[int] = None, declination: Optional[float] = None,
                  pose: Optional["Pose"] = None, speed_unit: int = SpeedUnit.DEG_S) -> None: ...
+    # units: distance mm (below 0: backwards)
     def straight(self, distance: float, then: int = Stop.HOLD, wait: bool = True) -> None:
         """Drive straight ``distance`` mm (negative = backwards), then hold / coast / brake. ``then=Stop.NONE``
         raises ``ValueError`` (use ``drive()``); ``Stop.COAST_SMART`` counts the next relative move from this
         move's aim (with ``use_gyro(True)`` from where the wheels are, as after ``Stop.COAST``: the pose loop keeps
         the path). ``wait=False`` returns at once; poll ``done()``."""
+    # units: angle deg (above 0: to the right)
     def turn(self, angle: float, then: int = Stop.HOLD, wait: bool = True) -> None:
         """Turn in place by ``angle`` degrees, clockwise positive."""
+    # units: radius mm (of the circle it drives on); angle deg (how much of the circle: 360 is all of it)
     def curve(self, radius: float, angle: float, then: int = Stop.HOLD, wait: bool = True) -> None:
         """Drive an arc of ``|radius|`` mm through ``|angle|`` degrees, the Pybricks ``curve()`` convention: the
         angle's sign picks the side of the circle (positive = clockwise, to the right), the radius's sign the
         direction of travel (negative = backwards), so ``curve(-r, a)`` retraces ``curve(r, a)``.
         ``radius = axle_track / 2`` pivots on one wheel. See ``arc()`` for the other convention."""
+    # units: radius mm (of the circle it drives on); distance mm; angle deg (how much of the circle: 360 is all of it)
     def arc(self, radius: float, distance: Optional[float] = None, angle: Optional[float] = None,
             then: int = Stop.HOLD, wait: bool = True) -> None:
         """Drive along a circle of ``|radius|`` mm to the right (positive radius) or left (negative) for
         ``distance`` mm of path or ``angle`` degrees of heading (exactly one of the two); a negative value drives
         backwards. Pybricks ``arc()``."""
     @overload
+    # units: speed mm/s|%; turn_rate deg/s|% (above 0: to the right)
     def drive(self, speed: float, turn_rate: float) -> None:
         """``speed`` mm/s and ``turn_rate`` deg/s - with ``speed_unit=SpeedUnit.PERCENT`` the second argument is the
         steering in %, LEGO's move steering (the class docstring's *Speeds in percent*).
@@ -514,6 +538,7 @@ class DriveBase:
         scale as above. The keyword names the unit: ``turn_rate=`` in PERCENT or ``steering=`` in DEG_S raises
         ``TypeError``; ``ValueError`` for a value that is not a finite number."""
     @overload
+    # units: speed mm/s|%; steering % (0 straight, 100 spins, above 0 to the right)
     def drive(self, speed: float, *, steering: float) -> None:
         """LEGO's move steering in ``SpeedUnit.PERCENT``: ``speed`` % of the robot's full speed, ``steering`` %
         (0 straight, 50 pivots, 100 spins; positive = right). ``TypeError`` in ``SpeedUnit.DEG_S``."""
@@ -536,6 +561,7 @@ class DriveBase:
         """(distance mm, drive speed mm/s, angle deg, turn rate deg/s); in ``SpeedUnit.PERCENT`` the two speeds are
         % of the robot's full speed (the class docstring): ``drive(s, t)`` reads ``(s * (1 - |t| / 100), s * t / 100)``
         - the motion, not the (speed, steering) pair."""
+    # units: distance mm; angle deg
     def reset(self, distance: float = 0, angle: float = 0) -> None:
         """Start ``distance()`` and ``angle()`` again from these values, by position or by keyword (``reset(100)``,
         ``reset(angle=90)``). A program run again from the user
@@ -558,6 +584,7 @@ class DriveBase:
     @overload
     def use_gyro(self) -> bool: ...
     @overload
+    # units: timeout ms
     def use_gyro(self, use_gyro: bool, *, wait: bool = True, timeout: int = 35000) -> None:
         """Close the chassis loop over the base's ``Pose`` (see the class docstring). With a pose on the base
         (``imu=`` / ``compass=`` / ``pose=``) it re-checks that the geometry still agrees (a ``Pose.settings()``
@@ -572,7 +599,7 @@ class DriveBase:
         8..25 s while the DMP learns its gyro bias without one and the orientation settles a second or two after - and a
         loop armed before that would correct toward a drifting heading (Pybricks calibrates the hub IMU before any
         program runs, so its users never see this); ``OSError`` if it never comes (the robot was moving, or stands on
-        a vibrating surface). ``wait=False`` (EVN's, 2026-11-01) returns at once instead: until ``IMU.ready()`` the
+        a vibrating surface). ``wait=False`` (EVN's own) returns at once instead: until ``IMU.ready()`` the
         robot drives on its wheels alone, exactly as with ``use_gyro(False)``, and the loop turns on at the first
         maneuver, ``drive()`` or ``hold()`` (of a robot not already holding) started after it (``use_gyro()`` reads ``True`` from then; a maneuver
         already running is not corrected until the next one); ``use_gyro(False)`` withdraws it, and so does a later
@@ -593,6 +620,8 @@ class DriveBase:
     @overload
     def follower(self) -> Tuple[float, float, float, int, int, int, int, float, float, int]: ...
     @overload
+    # units: correction_speed mm/s|%; correction_rate deg/s|%; trim_limit deg; trim_slew deg/s|%
+    # units: position_tolerance mm; heading_tolerance deg; settle_time ms
     def follower(self, *, b: Optional[float] = None, zeta: Optional[float] = None, k_min: Optional[float] = None,
                  correction_speed: Optional[float] = None, correction_rate: Optional[float] = None,
                  trim_limit: Optional[float] = None, trim_slew: Optional[float] = None,
@@ -616,6 +645,7 @@ class DriveBase:
     @overload
     def settings(self) -> Tuple[int, Union[int, Tuple[int, int]], int, Union[int, Tuple[int, int]]]: ...
     @overload
+    # units: straight_speed mm/s|%; straight_acceleration mm/s^2; turn_rate deg/s|%; turn_acceleration deg/s^2
     def settings(self, straight_speed: Optional[float] = None, straight_acceleration: Union[None, float, Tuple[float, float]] = None,
                  turn_rate: Optional[float] = None, turn_acceleration: Union[None, float, Tuple[float, float]] = None) -> None:
         """``settings()`` -> (straight_speed mm/s, straight_acceleration mm/s^2, turn_rate deg/s, turn_acceleration
@@ -655,10 +685,9 @@ class PID:
     readable for teaching. Nothing in it touches the motors: ``update()`` returns a number the program sends
     where it likes - ``Motor.dc()``, ``Motor.run()``, ``DriveBase.drive()``, a servo.
 
-    ``PID(kp, ki=0, kd=0, *, filter=20, limits=None, integral_limit=None, dt_max=200)``. Units (the owner's ruling,
-    2026-10-09): time in ms (``dt``, ``filter``, ``dt_max``: the unit of ``wait()``); ``ki`` is output per unit of
+    ``PID(kp, ki=0, kd=0, *, filter=20, limits=None, integral_limit=None, dt_max=200)``. Units: time in ms (``dt``, ``filter``, ``dt_max``: the unit of ``wait()``); ``ki`` is output per unit of
     error per second and ``kd`` output per (unit of error per second) - the class converts, there is no 0.001 to
-    type. Gains of either sign (the owner, 2026-10-09; a negative set is a reverse-acting loop: the output falls
+    type. Gains of either sign (a negative set is a reverse-acting loop: the output falls
     as the measurement rises). Parallel form; the
     derivative is taken on the measurement (a setpoint step never kicks the output) through a first-order filter
     of ``filter`` ms (0 = unfiltered); the integral stops adding while the output sits on a limit in the
@@ -701,9 +730,11 @@ class PID:
     """The last output sat on a limit. Read-only."""
     restarted: bool
     """The last update was a restart after a measured pause longer than ``dt_max``. Read-only."""
+    # units: filter ms; dt_max ms
     def __init__(self, kp: float, ki: float = 0, kd: float = 0, *, filter: float = 20,
                  limits: Union[None, bool, float, Tuple[float, float]] = None,
                  integral_limit: Union[None, bool, float] = None, dt_max: float = 200) -> None: ...
+    # units: dt ms
     def update(self, setpoint: float, measurement: float, dt: Optional[float] = None) -> float:
         """One step of the loop: the output (after the limits). ``dt`` in ms, else measured since the previous
         update. Allocates only the returned float."""
@@ -713,6 +744,7 @@ class PID:
     @overload
     def settings(self) -> Tuple[float, float, float, float, Optional[Tuple[float, float]], Optional[float], float]: ...
     @overload
+    # units: filter ms; dt_max ms
     def settings(self, kp: Optional[float] = None, ki: Optional[float] = None, kd: Optional[float] = None, *,
                  filter: Optional[float] = None, limits: Union[None, bool, float, Tuple[float, float]] = None,
                  integral_limit: Union[None, bool, float] = None, dt_max: Optional[float] = None) -> None:
@@ -733,7 +765,7 @@ class ADRC:
     ``y' = b0 u + f`` (a speed, a heading through a turn rate, a temperature); order 2, ``y'' = b0 u + f`` (a
     position through a force or a duty). ``b0``: the plant's gain, measurement units per s^order per unit of output
     (a heading through ``DriveBase.drive(speed, turn_rate)``: ``b0=1``), either sign, not 0. ``wc``: the loop's
-    bandwidth in rad/s (the owner's ruling, 2026-10-09; it settles in about 4 / ``wc`` s); ``wo``: the observer's, default ``4 * wc`` (following
+    bandwidth in rad/s (it settles in about 4 / ``wc`` s); ``wo``: the observer's, default ``4 * wc`` (following
     ``wc`` until set). Rule of thumb at a loop period ``T`` s: ``wo * T <= 1`` and ``wc * T <= 0.3`` (at 10 ms:
     ``wc`` up to 30, ``wo`` up to 100). The observer is fed the output after the limits, so it never winds up
     against them - while the limits are what the actuator really accepts (``dc()``: 100; ``drive()``: its turn
@@ -763,8 +795,10 @@ class ADRC:
     """The last output sat on a limit. Read-only."""
     restarted: bool
     """The last update was a restart after a measured pause longer than ``dt_max``. Read-only."""
+    # units: wc rad/s; wo rad/s; dt_max ms
     def __init__(self, b0: float, wc: float, *, order: int = 1, wo: Optional[float] = None,
                  limits: Union[None, bool, float, Tuple[float, float]] = None, dt_max: float = 200) -> None: ...
+    # units: dt ms
     def update(self, setpoint: float, measurement: float, dt: Optional[float] = None) -> float:
         """One step: predict over the time since the last update, correct with the measurement, apply the law.
         Returns the output (after the limits). ``dt`` in ms, else measured."""
@@ -773,6 +807,7 @@ class ADRC:
     @overload
     def settings(self) -> Tuple[float, float, float, int, Optional[Tuple[float, float]], float]: ...
     @overload
+    # units: wc rad/s; wo rad/s; dt_max ms
     def settings(self, b0: Optional[float] = None, wc: Optional[float] = None, wo: Optional[float] = None, *,
                  limits: Union[None, bool, float, Tuple[float, float]] = None, dt_max: Optional[float] = None) -> None:
         """``settings()`` -> ``(b0, wc, wo, order, limits, dt_max)``. With arguments: changes only what is given
@@ -795,6 +830,7 @@ class battery:
     def present() -> bool:
         """True when a battery pack is connected and read (``voltage()`` is 0 and ``cells()`` / ``age()`` are ``None`` otherwise)."""
     @staticmethod
+    # units: threshold mV (1000 mV is 1 volt)
     def low(threshold: float = 6600) -> bool:
         """True when the pack is low: its mean over about the last second of readings is below
         ``threshold`` mV (like ``voltage()``; a float is rounded to the nearest mV), or its weaker
@@ -805,7 +841,10 @@ class battery:
         the threshold, and a pack whose cells have drifted apart stays low with a healthy-looking
         total. The default 6600 mV is where the pack's run-down drops off a cliff: about 30 minutes
         of four motors at full speed before the pack's own protection switches the board off (at
-        about 6.14 V, with no warning). Each threshold keeps
+        about 6.14 V). The board warns by itself from the same 6600 mV, whether or not a program
+        calls ``low()``: the REPL's soft reset (Ctrl-D) prints a ``WARNING: battery low`` line, and
+        its LED flashes three times every 2 s, except while ``main.py`` waits for its button (the
+        double blink) and once a program has used ``evn.led`` (until the board restarts). Each threshold keeps
         its own state (up to four), so a program can warn at one level and stop at another.
         ``False`` when no pack is present; a negative threshold raises ``ValueError``."""
 
@@ -860,25 +899,29 @@ class Servo:
     after ``close()``; ``TypeError`` for ``duty()`` on a fixed-range profile or ``angle()`` /
     ``move()`` on a continuous one; ``OSError`` when the port is not available.
 
-    Bench-validated against an encoder: 270-degree 277..281 degrees of travel; continuous-rotation
+    Measured against an encoder: 270-degree 277..281 degrees of travel; continuous-rotation
     no creep at duty 0, duty 50 / 75 / 100 about 185 / 315 / 450 deg/s, starts in ~100 ms, stops in
     ~150 ms (under a heavy load the servo is torque-limited below duty ~50).
     """
+    # units: range deg; min_us us; max_us us; start deg; max_dps deg/s
     def __init__(self, port: int, profile: Optional[str] = None, reverse: bool = False, *,
                  range: Optional[int] = None, min_us: Optional[int] = None, max_us: Optional[int] = None,
                  start: Optional[float] = None, max_dps: Optional[float] = None) -> None: ...
     @overload
     def pulse(self) -> int: ...
     @overload
+    # units: us us
     def pulse(self, us: int, /) -> None:
         """Pulse width in microseconds, 200..2800."""
     @overload
     def angle(self) -> float:
         """The tracked position in degrees (fixed-range profiles)."""
     @overload
+    # units: degrees deg
     def angle(self, degrees: float, reverse: bool = False, /) -> None:
         """Jump to ``degrees`` (0..range). ``reverse=True`` mirrors this one pulse, but the servo still
         records ``degrees`` as its position, so a following ``move()`` starts from the wrong place."""
+    # units: angle deg; speed deg/s
     def move(self, angle: float, speed: Optional[float] = None, wait: bool = True) -> None:
         """Sweep to ``angle`` at ``speed`` deg/s (default the profile's maximum); blocks until there when
         ``wait``. ``speed=0`` raises ``ValueError`` (use ``angle()`` to jump)."""
@@ -887,12 +930,14 @@ class Servo:
     @overload
     def duty(self) -> float: ...
     @overload
+    # units: percent %
     def duty(self, percent: float, /) -> None:
         """Continuous-rotation profile: -100..100 %, 0 stops."""
     def stop(self) -> None:
         """Continuous: stop pulse; fixed-range: cancel the sweep."""
     def profile(self) -> Tuple[str, int, int, int, float, float, bool]:
         """``(name, range, min_us, max_us, start, max_dps, reverse)``."""
+    # units: min_us us; max_us us
     def set_range(self, min_us: int, max_us: int, /) -> None:
         """New pulse range, ``200 <= min_us < max_us <= 2800``."""
     def enable(self) -> None:
@@ -909,8 +954,7 @@ class Servo:
 class I2C:
     """Raw I2C on port 1..16, through the board's two TCA9548A multiplexers.
 
-    Bench-validated as the transport under every standard peripheral (2026-09-18). The layer
-    recovers by itself: a transaction that times out aborts, resets the controller, clocks a held
+    The layer recovers by itself: a transaction that times out aborts, resets the controller, clocks a held
     SDA free and re-initialises the bus, and the multiplexer channel cache is dropped after any
     failed transaction. A call's deadline is the object's ``timeout`` (50 ms by default, as ``machine.I2C``),
     never shorter than the transfer's own wire time (1 ms + 40 us per byte at 400 kHz, more at a slower
@@ -963,6 +1007,7 @@ class I2C:
     (``machine.I2C``: each message). No ``start()`` / ``stop()`` / ``readinto()`` / ``write()``: MicroPython has those bus
     primitives on ``SoftI2C`` only.
     """
+    # units: freq Hz; timeout us
     def __init__(self, port: int, /, *, freq: Optional[int] = None, timeout: int = 50000) -> None:
         """``freq`` sets this port's I2C clock, 10000..400000 Hz (``ValueError`` outside); ``None`` keeps
         the rate the port runs at. The transaction deadline's per-byte allowance scales with the rate.
@@ -1097,6 +1142,7 @@ class Color:
     BLUE: "Color"     # (240, 100, 100)
     VIOLET: "Color"   # (270, 100, 100)
     MAGENTA: "Color"  # (300, 100, 100)
+    # units: h deg (the hue: 0 red, 120 green, 240 blue); s % (how strong the colour is); v % (how bright it is)
     def __init__(self, h: int, s: int = 100, v: int = 100) -> None: ...
     def __rshift__(self, degrees: int) -> "Color": ...
     def __lshift__(self, degrees: int) -> "Color": ...
@@ -1108,7 +1154,7 @@ class Color:
 class ColorSensor:
     """TCS34725 RGBC colour sensor (an EVN Standard Peripheral) on I2C port 1..16.
 
-    Bench-validated 2026-09-17 on three sensors at once. The constructor checks that a TCS34725
+    The constructor checks that a TCS34725
     answers at 0x29 and returns after the first reading (about 12 ms). Readings are served from a
     cache the firmware refreshes once per sensor cycle (4.8 ms at the defaults: 2.4 ms integration,
     gain 16x, as the EVN Arduino library), so reading costs nothing on the I2C bus; ``read()`` waits
@@ -1149,7 +1195,7 @@ class ColorSensor:
         reading sits on the chosen colour and 0.0 that it is halfway between two (a coin flip); with a single
         detectable colour it is the distance to that one against a fixed scale. Threshold it:
         ``c, p = cs.color_match(); if c == Color.RED and p > 0.6:``. ``(None, 0.0)`` with no detectable colours.
-        (Owner's rule, 2026-09-20: a classification comes with its confidence.)"""
+        The confidence says how sure the match is."""
     @overload
     def detectable_colors(self) -> Sequence[Color]: ...
     @overload
@@ -1193,6 +1239,7 @@ class ColorSensor:
         channel is within 10 % of full scale; ``ValueError("this black is as bright as the white
         reference: the white was cleared, calibrate_white() again")`` when it leaves the white no room
         (the black is taken, the white cleared)."""
+    # units: target %; min_rate samples/s; flicker Hz
     def calibrate_white(self, auto: Union[None, bool, str] = None, *, target: Optional[float] = None, min_rate: float = 100,
                         flicker: int = 0) -> Optional[dict]:
         """Take the current reading of a white target as the white on all four channels, so the white
@@ -1210,6 +1257,7 @@ class ColorSensor:
         of full scale at the chip's default setting (taken, but a white sheet may be missing). Take the black after it, at that setting (a
         dark frame). ``target``, ``min_rate`` and ``flicker`` as ``auto_exposure()``; without ``auto`` they
         raise ``TypeError("target, min_rate and flicker need auto=")``. Without ``auto``: ``None``."""
+    # units: target %; min_rate samples/s; flicker Hz
     def exposure(self, mode: Optional[str] = None, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> dict:
         """The setting in force and the latest reading against it, without a wait or I2C of its own (cheap
         enough to call in a loop): ``{"gain"`` (1, 4, 16 or 60), ``"gains"`` (the chip's gains),
@@ -1223,6 +1271,7 @@ class ColorSensor:
         (``{"gain", "integration_time", "level", "rate"}``, ``level`` ``None`` when the reading clips and the
         pick is the next step down; ``rate`` the readings a second it would give - Program can miss its
         ``min_rate``; or ``{"error": "..."}``), before anything is applied."""
+    # units: target %; min_rate samples/s; flicker Hz
     def auto_exposure(self, mode: str = "shutter", target: Optional[float] = None, min_rate: float = 100, flicker: int = 0,
                       samples: int = 16) -> dict:
         """Meter the target in front (meant to be the white sheet) and apply the setting for this program
@@ -1306,12 +1355,14 @@ class ColorSensor:
     @overload
     def integration_time(self) -> float: ...
     @overload
+    # units: ms ms
     def integration_time(self, ms: float, /) -> float:
         """Integration time 2.4..614.4 ms in 2.4 ms steps (default 2.4); longer = more counts, slower.
         Returns the value actually set. For this program only, as ``gain()``."""
     @overload
     def wait_time(self) -> float: ...
     @overload
+    # units: ms ms
     def wait_time(self, ms: float, /) -> float:
         """Pause between integrations, 0 (off, default)..7372.8 ms; returns the value actually set
         (the int ``0`` when off)."""
@@ -1341,14 +1392,13 @@ class ADC:
     """ADS1115 16-bit ADC (an EVN Standard Peripheral) on I2C port 1..16.
 
     Inputs: 0..3 = AIN0..AIN3 to ground, 4 = AIN0-AIN1, 5 = AIN0-AIN3, 6 = AIN1-AIN3,
-    7 = AIN2-AIN3. Defaults: input 0, **+/-4.096 V** (owner decision 2026-09-18: the 3.3 V module's
+    7 = AIN2-AIN3. Defaults: input 0, **+/-4.096 V** (the 3.3 V module's
     inputs never exceed 3.6 V, so 4.096 V covers them at 1.5x the resolution of 6.144 V),
     860 samples per second. The firmware scans the enabled inputs in the background; readings come
     from its cache. A setter returns once every scanned input has a conversion under the new setting,
     so the first sample after a setter costs one extra conversion (the one in flight is discarded).
 
-    Bench-validated 2026-09-18 (0 V, 3.3 V and +/-3.3 V differential at every range, a servo-pulse
-    average as a mid-scale signal, hot-plug): a conversion costs about 3 ms at 860 samples per second
+    A conversion costs about 3 ms at 860 samples per second
     and 151 ms at 8 (the chip converts ~20 % slower than its nominal rate; the driver learns the
     margin per data rate). Never exceed VDD + 0.3 V (3.6 V) on a pin.
 
@@ -1375,11 +1425,13 @@ class ADC:
     @overload
     def range(self) -> float: ...
     @overload
+    # units: volts V
     def range(self, volts: float, /) -> None:
         """Full scale: 6.144, 4.096 (default), 2.048, 1.024, 0.512 or 0.256 V. Never exceed VDD + 0.3 V on a pin."""
     @overload
     def data_rate(self) -> int: ...
     @overload
+    # units: sps samples/s
     def data_rate(self, sps: int, /) -> None:
         """8, 16, 32, 64, 128, 250, 475 or 860 (default) samples per second."""
     @overload
@@ -1397,7 +1449,7 @@ class ADC:
 class EnvSensor:
     """BME280 temperature / pressure / humidity sensor (an EVN Standard Peripheral) on I2C port 1..16.
 
-    Bench-validated 2026-09-17. Defaults are the datasheet's indoor-navigation setting (pressure x16,
+    Defaults are the datasheet's indoor-navigation setting (pressure x16,
     temperature x2, humidity x1, IIR filter 16, 0.5 ms standby). In normal mode a new measurement
     arrives every measurement time plus the standby (40.5 ms at the defaults, about 24.7 readings a
     second); ``measurement_time()`` reports the datasheet's **worst case** for one measurement, which
@@ -1441,11 +1493,13 @@ class EnvSensor:
     @overload
     def standby(self) -> float: ...
     @overload
+    # units: ms ms
     def standby(self, ms: float, /) -> None:
         """Normal-mode pause between measurements: 0.5, 10, 20, 62.5, 125, 250, 500 or 1000 ms."""
     @overload
     def forced(self) -> int: ...
     @overload
+    # units: interval_ms ms
     def forced(self, interval_ms: int, /) -> None:
         """One host-triggered measurement every ``interval_ms``, 0..2000000 (0 = back to normal mode);
         above that raises ``ValueError("interval must be 0..2000000 ms")``."""
@@ -1476,8 +1530,7 @@ class Compass:
     A second ``Compass(port)`` on an open port keeps the calibration, the ``axes()`` it was made in
     and the ``north()`` reference; ``close()`` drops them. ``axes()`` set to what it already is is a no-op; a real change clears the
     fit. HMC5883L: 75 Hz, a setter returns after two periods (~30 ms) with the first reading under
-    the new setting. Bench-validated on the EVN HMC5883L module (2026-09-17); the QMC5883L variant
-    has not been on hardware yet.
+    the new setting. The QMC5883L variant has not been tried on a module yet.
 
     Raises: ``ValueError("port must be 1..16")``; ``OSError("no QMC5883L/HMC5883L on port %d ...")``;
     ``OSError(EIO)`` when all 4 slots are taken, ``OSError(ETIMEDOUT)`` for no first sample;
@@ -1510,6 +1563,7 @@ class Compass:
         ``stored_calibration()["field"]``), which is smaller: from about 0.1 G at high latitudes to 0.4 G near the equator."""
     def read(self) -> float:
         """Heading after the next new sample."""
+    # units: heading deg
     def north(self, heading: float = 0, /) -> None:
         """The current direction reads as ``heading`` from now on."""
     def temperature(self) -> float:
@@ -1532,11 +1586,13 @@ class Compass:
     @overload
     def data_rate(self) -> float: ...
     @overload
+    # units: hz Hz
     def data_rate(self, hz: float, /) -> None:
         """QMC 10/50/100/200 Hz; HMC 0.75/1.5/3/7.5/15/30/75 Hz. The getter is a float on both chips."""
     @overload
     def range(self) -> float: ...
     @overload
+    # units: gauss gauss
     def range(self, gauss: float, /) -> None:
         """QMC 2 or 8 G; HMC 0.88, 1.3 (default), 1.9, 2.5, 4.0, 4.7, 5.6 or 8.1 G. The getter is a
         float on both chips. Lowering an HMC below 4.0 G while a ``bias()`` is set raises ``ValueError``."""
@@ -1603,7 +1659,7 @@ class TouchArray:
     """MPR121 12-electrode capacitive touch array (an EVN Standard Peripheral) on I2C port 1..16.
 
     Touch status every 4 ms, filtered data every 50 ms; auto-configuration sets the charge per
-    electrode at every start. Bench-validated 2026-09-18: a bare finger moves a pad by about 500
+    electrode at every start. A bare finger moves a pad by about 500
     counts against the default 12 / 6 thresholds (lower them for a pad under a cover); a hand 1 cm
     above moves it by at most 6; proximity needs ``electrodes(12, proximity=3)``; hot-plug recovers
     by itself. The constructor takes about 55 ms alone (reset, 76 register writes, auto-configuration,
@@ -1665,12 +1721,14 @@ class TouchArray:
     @overload
     def sampling(self) -> Tuple[int, int, int]: ...
     @overload
+    # units: interval_ms ms
     def sampling(self, first: int, second: int, interval_ms: int, /) -> None:
         """First filter 6/10/18/34 samples, second filter 4/6/10/18, interval 1/2/4/8/16/32/64/128 ms.
         Fewer than three arguments raise ``TypeError``."""
     @overload
     def charge(self) -> Tuple[int, float]: ...
     @overload
+    # units: current_uA uA; time_us us
     def charge(self, current_uA: int, time_us: float, /) -> None:
         """Global charge current 0..63 uA and time 0, 0.5, 1, 2, 4, 8, 16 or 32 us. This is what the
         electrodes run at while auto-configuration is off; with it on the chip's own search overrides
@@ -1678,6 +1736,7 @@ class TouchArray:
     @overload
     def autoconfig(self) -> Tuple[bool, bool, int, int, int]: ...
     @overload
+    # units: vdd V
     def autoconfig(self, enable: bool, reconfig: Optional[bool] = None, vdd: Optional[float] = None) -> None:
         """Auto-configuration of the charge per electrode at every start (``enable``) and
         re-configuration when an electrode drifts out of range (``reconfig``, follows ``enable``
@@ -1701,7 +1760,7 @@ class TouchArray:
 class GestureSensor:
     """APDS-9960 gesture / proximity / colour sensor (an EVN Standard Peripheral) on I2C port 1..16.
 
-    Bench-validated 2026-09-17 (12/12 swipes with a hand, every setting, hot-plug). Every setter
+    Every setter
     returns with the first sample under the new setting: the first reading of every engine that is on,
     or the gesture-mode report. The constructor returns the same way: ~20-40 ms alone, ~0.1 s with
     eight other I2C devices open in the host model (each start-up step waits its turn).
@@ -1726,6 +1785,7 @@ class GestureSensor:
     def gesture(self) -> Optional[str]:
         """``'up'``, ``'down'``, ``'left'``, ``'right'`` (each gesture once) or ``None``: the direction the
         hand moved with the module's label upright (``'up'`` = from the bottom edge toward the top edge)."""
+    # units: timeout ms (1000 ms is 1 second)
     def read_gesture(self, timeout: Optional[int] = 5000) -> Optional[str]:
         """Wait up to ``timeout`` ms for the next gesture (``None`` keeps the 5000 ms default).
         A negative timeout raises ``ValueError("timeout must be >= 0 ms")``."""
@@ -1767,6 +1827,7 @@ class GestureSensor:
         ``ColorSensor``'s record there and the reverse; a record of the other chip is not installed but
         ``stored_calibration()['chip']`` shows it. Not yet
         benched (no APDS-9960 on the rig)."""
+    # units: target %; min_rate samples/s; flicker Hz
     def calibrate_white(self, auto: Union[None, bool, str] = None, *, target: Optional[float] = None, min_rate: float = 100,
                         flicker: int = 0) -> Optional[dict]:
         """Take the current colour reading of a white sheet a few cm in front, in the room light and not
@@ -1774,9 +1835,11 @@ class GestureSensor:
         ``s`` 0, ``v`` 100; stored for the port. ``engines(gesture=False)`` first; a stale reading is
         refused as for ``calibrate_black()``. ``auto`` meters first and stores the setting with the white,
         as ``ColorSensor.calibrate_white(auto=...)`` (in a dim room ``"gain"``: a longer integration)."""
+    # units: target %; min_rate samples/s; flicker Hz
     def exposure(self, mode: Optional[str] = None, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> dict:
         """The colour setting in force and the latest reading against it, as ``ColorSensor.exposure()``
         (``"gain"`` the colour gain 1, 4, 16 or 64; ``"levels"`` C, R, G, B)."""
+    # units: target %; min_rate samples/s; flicker Hz
     def auto_exposure(self, mode: str = "shutter", target: Optional[float] = None, min_rate: float = 100, flicker: int = 0,
                       samples: int = 16) -> dict:
         """Meter the white in front and apply the colour gain / integration for this program, as
@@ -1836,11 +1899,13 @@ class GestureSensor:
     @overload
     def integration_time(self) -> float: ...
     @overload
+    # units: ms ms
     def integration_time(self, ms: float, /) -> float:
         """Colour ADC integration 2.78..711.7 ms in 2.78 ms steps; returns the value actually set."""
     @overload
     def led(self) -> Tuple[float, float, int]: ...
     @overload
+    # units: proximity mA; gesture mA; boost %
     def led(self, *, proximity: Optional[float] = None, gesture: Optional[float] = None,
             boost: Optional[int] = None) -> None:
         """LED current 100/50/25/12.5 mA per engine, boost 100/150/200/300 %; ``None`` keeps the current
@@ -1854,6 +1919,7 @@ class GestureSensor:
     @overload
     def gesture_config(self) -> Tuple[int, int, int, int, float, int, int]: ...
     @overload
+    # units: wait ms
     def gesture_config(self, *, entry: Optional[int] = None, exit: Optional[int] = None,
                        fifo_threshold: Optional[int] = None, dimensions: Optional[int] = None,
                        wait: Optional[float] = None, exit_mask: Optional[int] = None,
@@ -1890,6 +1956,7 @@ class GestureSensor:
     @overload
     def wait_time(self) -> float: ...
     @overload
+    # units: ms ms
     def wait_time(self, ms: float, /) -> float:
         """Pause between ALS / proximity cycles, 0..8540 ms (0 = off); returns the value actually set
         (the int ``0`` when off)."""
@@ -1904,7 +1971,7 @@ class GestureSensor:
 class DistanceSensor:
     """VL53L0X time-of-flight distance sensor (an EVN Standard Peripheral) on I2C port 1..16.
 
-    Bench-validated 2026-09-17 on three sensors at once. The constructor runs the ST soft reset and
+    The constructor runs the ST soft reset and
     initialisation (about 100 ms) and starts continuous ranging; every setter re-runs part of the
     init and returns with the first measurement under the new setting.
 
@@ -1927,6 +1994,7 @@ class DistanceSensor:
     @overload
     def timing_budget(self) -> float: ...
     @overload
+    # units: ms ms
     def timing_budget(self, ms: float, /) -> None:
         """20..1000 ms per measurement (longer = more accurate). The getter is a float."""
     @overload
@@ -1942,6 +2010,7 @@ class DistanceSensor:
     @overload
     def inter_measurement(self) -> int: ...
     @overload
+    # units: ms ms
     def inter_measurement(self, ms: int, /) -> None:
         """Pause between ranges, 0..60000 ms (0 = back to back)."""
     def profile(self, name: str, /) -> None:
@@ -1956,7 +2025,7 @@ class IMU:
     """MPU-6500 6-axis IMU with its DMP (an EVN Standard Peripheral) on I2C port 1..16.
 
     Body frame X forward, Y left, Z up. The DMP fuses gyro and accelerometer at 200 Hz; yaw is
-    relative to start-up (or ``reset_heading()``). Bench-validated 2026-09-18: the constructor takes
+    relative to start-up (or ``reset_heading()``). The constructor takes
     450..600 ms (DMP load), turning clockwise seen from above raises ``heading()`` (unwrapped past
     360), nose up gives a positive pitch, left side up a positive roll, ``up()`` names the side
     facing up, taps and the Android orientation are reported once each, and a hot-plug into the same
@@ -2107,6 +2176,7 @@ class IMU:
         the robot still and no motor driving (see ``ready()``), or a ``calibrate_gyro(n)``. It needs
         ``axes()`` whose top is the face that is up (see ``IMU``): mounted on its side without it, the
         heading does not follow turns."""
+    # units: angle deg
     def reset_heading(self, angle: float = 0, /) -> None:
         """The current pose reads as ``angle``. In a program run again from the button, a later
         ``IMU(port)`` of the same run then keeps the heading, the run's first one included (see ``IMU``)."""
@@ -2171,7 +2241,7 @@ class IMU:
           driver's own average has landed - at ``ready()`` without a stored calibration; with one, ``ready()``
           comes on the stored bias at ``0.5`` and ``1`` follows at the first rest's average).
 
-        ``ready()`` stays the ~1 s start (owner, 2026-10-02); a program that needs the steadiest heading waits
+        ``ready()`` stays the ~1 s start; a program that needs the steadiest heading waits
         for 1 with the robot still and a time limit (the DMP needs stillness to calibrate, and a robot handled
         meanwhile may not calibrate for a long time), then calls ``reset_heading()``. It drops back to 0 with
         ``ready()`` (a setter that restarts the DMP, a re-plug) and to 0, then 0.5, after ``calibrate()`` on a
@@ -2182,6 +2252,7 @@ class IMU:
     @overload
     def settings(self) -> Tuple[float, float, float]: ...
     @overload
+    # units: angular_velocity_threshold deg/s; acceleration_threshold mm/s^2; heading_correction deg
     def settings(self, *, angular_velocity_threshold: Optional[float] = None,
                  acceleration_threshold: Optional[float] = None,
                  heading_correction: Optional[float] = None) -> None:
@@ -2232,12 +2303,14 @@ class IMU:
     @overload
     def ranges(self) -> Tuple[int, int]: ...
     @overload
+    # units: gyro deg/s; accel g
     def ranges(self, *, gyro: Optional[int] = None, accel: Optional[int] = None) -> None:
         """gyro 250/500/1000/2000 dps, accel 2/4/8/16 g (raw mode). In DMP mode anything but
         2000 dps / 2 g raises ``ValueError``; ``None`` keeps the current value."""
     @overload
     def filter(self) -> Tuple[int, int]: ...
     @overload
+    # units: gyro Hz; accel Hz
     def filter(self, *, gyro: Optional[int] = None, accel: Optional[int] = None) -> None:
         """Digital low-pass: gyro 184/92/41/20/10/5 Hz, accel 460/184/92/41/20/10/5 Hz. The gyro's
         250 Hz and 3600 Hz settings are **not** offered (they switch the chip to its 8 kHz internal
@@ -2245,6 +2318,7 @@ class IMU:
     @overload
     def sample_rate(self) -> int: ...
     @overload
+    # units: hz Hz
     def sample_rate(self, hz: int, /) -> None:
         """DMP mode 12..200 Hz, raw mode 4..1000 Hz. In DMP mode the change is live: the orientation,
         ``heading()`` and ``ready()`` carry on. The DMP runs at 200 Hz divided by a whole number (200,
@@ -2256,6 +2330,7 @@ class IMU:
     @overload
     def dmp(self) -> bool: ...
     @overload
+    # units: rate Hz
     def dmp(self, enable: bool, *, rate: Optional[int] = None, tap: bool = True,
             orientation: bool = True, gyro_cal: bool = True) -> None:
         """Switch the DMP on or off. ``rate=None`` **keeps the rate in force** (12..200 Hz otherwise);
@@ -2303,8 +2378,7 @@ class MatrixLED:
     measured). The EVN matrix answers at I2C address 0x71 (``addr=`` for another HT16K33 board,
     0x71..0x77; **0x70 is the board's I2C multiplexer and is refused**). The chip's state is re-sent
     with every frame and its RAM is read every 100 ms while idle, so a forced reset heals within
-    ~107 ms and an unplugged display is noticed. Bench-validated 2026-09-18: every drawing call
-    verified on the chip, the pictures read by eye, a replug restores the picture, brightness and
+    ~107 ms and an unplugged display is noticed. A replug restores the picture, brightness and
     orientation. ``orientation()`` applies to the drawing calls that follow it.
 
     Raises: ``ValueError("port must be 1..16")``;
@@ -2324,6 +2398,7 @@ class MatrixLED:
     @overload
     def blink(self) -> float: ...
     @overload
+    # units: hz Hz
     def blink(self, hz: float, /) -> None:
         """0 (off), 2, 1 or 0.5 Hz."""
     def on(self, enable: bool = True, /) -> None:
@@ -2374,11 +2449,13 @@ class MatrixLED:
     def number(self, number: int, /) -> None:
         """-99..99 in 3x5 digits (a dash / a corner pixel marks negative); outside that raises
         ``ValueError("number must be -99..99")``."""
+    # units: on ms; off ms
     def text(self, text: str, on: int = 500, off: int = 50, *, wait: bool = True) -> None:
         """One character at a time, ``on`` ms lit then ``off`` ms blank, blank at the end;
         ``wait=False`` returns at once (``animating()`` tells when it is over). ``on`` below 1 ms
         raises ``ValueError("on must be >= 1 ms")``, a negative ``off`` raises ``ValueError``, and the
         text is limited to 63 characters."""
+    # units: interval ms
     def animate(self, matrices: Sequence[Union[bytes, Sequence[int], Sequence[Sequence[int]]]], interval: int, /) -> None:
         """Cycle 1..32 images forever, ``interval`` ms (>= 1) each, in the background; any drawing call
         ends it."""
@@ -2405,8 +2482,7 @@ class SevenSegmentLED:
     """EVN 4-digit seven-segment display (HT16K33, an EVN Standard Peripheral) on I2C port 1..16.
 
     The EVN seven-segment board answers at I2C address 0x74 (``addr=`` for another HT16K33 board,
-    0x71..0x77; **0x70 is the board's I2C multiplexer and is refused**). Bench-validated on the EVN
-    board (2026-09-17): every call checked on the chip and read by eye, hot-plug recovery. The
+    0x71..0x77; **0x70 is the board's I2C multiplexer and is refused**). The
     chip's state is re-sent with every frame and its RAM read every 100 ms while idle.
 
     Raises: as ``MatrixLED``, with ``ValueError("SevenSegmentLED is closed")`` after ``close()``.
@@ -2421,6 +2497,7 @@ class SevenSegmentLED:
     @overload
     def blink(self) -> float: ...
     @overload
+    # units: hz Hz
     def blink(self, hz: float, /) -> None:
         """0 (off), 2, 1 or 0.5 Hz."""
     def on(self, enable: bool = True, /) -> None:
@@ -2490,8 +2567,8 @@ class Display:
     ``invert()``, ``on()`` and ``off()`` only store the setting; it comes back by itself with its
     picture and those settings when replugged. The constructor's budget covers the settle and
     the confirming re-send and can take up to about 740 ms on a panel that has just been plugged in;
-    the confirming setup is re-sent on every attach. Bench-validated on the EVN OLED (an SSD1315)
-    2026-09-17.
+    the confirming setup is re-sent on every attach.
+    The EVN OLED is an SSD1315.
 
     A device at the address whose status byte does not follow the display commands (a panel the
     firmware cannot identify) is opened anyway, about 0.5 s later, and the constructor prints one
@@ -2662,7 +2739,7 @@ class RGBLED:
     the channel back over the next polls, so the strip is dark about a millisecond later and the
     port stays low unless a ``Servo`` object takes it.
 
-    Bench-validated on the EVN RGB LED module 2026-09-18: LED 0 is the LED at the module's connector
+    On the EVN RGB LED module, LED 0 is the LED at the module's connector
     end (``invert=True`` for a module mounted the other way round); a frame reaches the strip within
     a millisecond (30 us per LED + 340 us latch, 0.6 ms for the module), patterns keep time to 1 ms.
 
@@ -2717,6 +2794,7 @@ class RGBLED:
         """Start the transfer now instead of at the next poll. It waits only for a frame still going out
         (at most 20 ms, else ``OSError(ETIMEDOUT)``) and returns once the transfer has started; the strip
         has the frame 30 us per LED + 340 us later."""
+    # units: h deg; s %; v %
     def hsv(self, h: int, s: int, v: int, /) -> Tuple[int, int, int]:
         """h (wrapped into 0..359), s and v 0..100 -> ``(r, g, b)``."""
     def on(self, color: Union[Color, Tuple[int, int, int], Sequence[Union[Color, Tuple[int, int, int], None]], None], /) -> None:
@@ -2727,6 +2805,7 @@ class RGBLED:
     def blink(self, color: Union[Color, Tuple[int, int, int]], durations: Sequence[int], /) -> None:
         """On / off for ``[on1, off1, on2, off2, ...]`` ms, forever, in the background. 2..16 entries,
         an even number of them, each at least 2 ms (the pattern is stepped by the 1 kHz poll)."""
+    # units: interval ms
     def animate(self, colors: Sequence[Union[Color, Tuple[int, int, int], None]], interval: int, /) -> None:
         """The colours one after another for ``interval`` ms each (at least 2 ms), forever, in the
         background. 1..16 colours."""
@@ -2790,10 +2869,12 @@ class Bluetooth:
         """Queues every byte (never lossy): returns ``len(data)``; waits only while the port's 1 KiB transmit
         queue is full. Keep the module at 230400 or below so a large single write is not lost inside the
         module. ``OSError(EIO)`` if the module leaves data mode meanwhile."""
+    # units: timeout ms (1000 ms is 1 second)
     def read(self, n: int = -1, timeout: Optional[int] = 0) -> bytes:
         """Up to ``n`` bytes (all buffered when -1). ``timeout=0`` returns at once, ``None`` waits for ``n``
         bytes, a value in ms waits at most that long and returns what arrived. A negative timeout raises
         ``ValueError("timeout must be >= 0 ms or None")``."""
+    # units: timeout ms (1000 ms is 1 second)
     def readline(self, timeout: int = 5000) -> Optional[bytes]:
         """The next line, without its trailing ``b"\\n"`` and without a ``b"\\r"`` in front of it, or
         ``None`` on timeout (or if the module leaves data mode). Only the line leaves the receive
@@ -2812,6 +2893,7 @@ class Bluetooth:
         read too slowly. Read and clear: zero means nothing was lost."""
     def clear(self) -> None:
         """Drop buffered input."""
+    # units: timeout ms (1000 ms is 1 second)
     def wait_until(self, pattern: bytes, timeout: Optional[int] = None) -> bool:
         """Wait for the byte sequence (1..32 bytes), discarding everything up to and including it;
         ``False`` on timeout, ``OSError(EIO)`` if the module leaves data mode."""
@@ -2891,8 +2973,10 @@ class UART:
     INV_TX: int  # = 1  invert the TX line (it idles low)
     INV_RX: int  # = 2  invert the RX line (it idles low; the pad is pulled down)
 
+    # units: timeout ms; timeout_char ms
     def __init__(self, id: int, /, baudrate: int = 115200, bits: int = 8, parity: Optional[int] = None, stop: int = 1, *,
                  timeout: int = 0, timeout_char: int = 0, invert: int = 0, txbuf: int = 1023, rxbuf: int = 255) -> None: ...
+    # units: timeout ms; timeout_char ms
     def init(self, baudrate: int = ..., bits: int = ..., parity: Optional[int] = ..., stop: int = ..., *,
              timeout: int = ..., timeout_char: int = ..., invert: int = ..., txbuf: int = ..., rxbuf: int = ...) -> None:
         """Re-configure the port: every setting left out stays as it is (``init(9600)`` changes the baud
@@ -2920,6 +3004,7 @@ class UART:
         """Read into ``buf`` (at most ``nbytes``, else ``len(buf)``) with the ``read()`` waits (a burst
         that stops short is followed by one more wait of up to ``timeout``): the number of bytes stored, or
         ``None`` when nothing came."""
+    # units: timeout ms
     def readline(self, size: int = -1, *, timeout: Optional[int] = None) -> Optional[bytes]:
         """The next line WITH its ``b"\\n"``, read one byte at a time, each byte waiting at most
         ``timeout`` ms (the object's, or ``timeout=`` for this call only - EVN's); the bytes that came
@@ -2978,10 +3063,8 @@ class HiTechnicColorSensor:
     Address 0x01 (the NXT's 0x02), run at **100 kHz** on its port (the rate the bench found
     reliable; the other ports stay at 400 kHz). Identified by its "HiTechnc" manufacturer string; V1
     and V2 are told apart by the type string ("Color" / "ColorPD"): ``version()`` returns 1 or 2.
-    Readings come from a cache refreshed every 10 ms. Bench-validated 2026-09-26 and 2026-09-28
-    (colour index, normalised and passive R, G, B, 100 kHz data, stored calibration, DataLog) on a V2
-    (firmware V1.5); V1 support is from the register map alone (colour number and R, G, B only). A
-    garbled read (on a V2 a colour number above 17 or an index above 63, on a V1 all four bytes 0xFF)
+    Readings come from a cache refreshed every 10 ms. V1 support is from the register map alone
+    (colour number and R, G, B only). A garbled read (on a V2 a colour number above 17 or an index above 63, on a V1 all four bytes 0xFF)
     is never returned: it counts as a bus error, and three in a row are treated as an unplug.
 
     The V2 has three modes and switches on demand: ``color_number()``, ``color_index()``, ``rgb()``,
@@ -3092,6 +3175,7 @@ class HiTechnicColorSensor:
         light falling on the sensor. ``ambient()`` is its white."""
     def raw(self) -> Tuple[int, int, int, int]:
         """V2 only: ``(r, g, b, white)`` 16-bit counts, LED on, no ambient cancellation."""
+    # units: hz Hz
     def mains(self, hz: int, /) -> None:
         """V2 only: 50 or 60, the mains frequency whose flicker the sensor cancels. Stored by the
         sensor itself and **not readable back**; anything else raises ``ValueError``."""
@@ -3111,9 +3195,8 @@ class HiTechnicCompass:
     both). Each read takes the heading in both of HiTechnic's forms - 2 x [0x42] + [0x43] and the word
     at 0x44 / 0x45 - and a heading is used only when they agree: a mismatch (a read torn while the
     sensor turns) is never returned and is read again at once; only a word that keeps disagreeing makes
-    the sensor be looked for again. Keep it away from the motors. Bench-validated 2026-09-26 (firmware
-    V1.23); the heading cross-check 2026-09-28 with the sensor lying still (the turn is not yet
-    benched).
+    the sensor be looked for again. Keep it away from the motors. The heading was
+    checked with the sensor lying still, not yet while it turns.
 
     Calibration is the sensor's own: ``calibrate()``, then turn the robot level through a little
     more than one full turn taking at least 20 s, then ``calibrate_stop()``. The sensor stores the
@@ -3127,6 +3210,7 @@ class HiTechnicCompass:
     def __init__(self, port: int, /) -> None: ...
     def heading(self) -> float:
         """0..359 degrees clockwise, relative to the direction set by ``north()``."""
+    # units: heading deg
     def north(self, heading: float = 0, /) -> None:
         """From now the direction the sensor points at reads ``heading`` (kept while the object is open)."""
     def calibrate(self) -> None:
@@ -3143,7 +3227,7 @@ class HiTechnicCompass:
         """The sensor's firmware text, e.g. ``'V1.23'``."""
     def age(self) -> int:
         """Milliseconds since the cached reading was taken. During ``calibrate()`` the sensor gives no heading, so
-        this is the age of the last reading before it, growing (owner, 2026-10-17: like every sensor's ``age()``)."""
+        this is the age of the last reading before it, growing, like every sensor's ``age()``."""
     def close(self) -> None:
         """Set the port back to 400 kHz and release it (a compass closed mid-calibration is put back in
         measure mode)."""
@@ -3156,7 +3240,7 @@ class HuskyLens:
     identified by a KNOCK the camera answers with a checksummed OK. The firmware asks for a new
     result every 10 ms and publishes each frame whole, so ``blocks()``, ``arrows()``, ``count()``,
     ``learned()`` and ``frame()`` are memory copies. The screen is 320 x 240; at most 16 objects are
-    kept per frame. One HuskyLens at a time. Bench-validated 2026-09-26 on the standard model.
+    kept per frame. One HuskyLens at a time.
 
     Raises: ``ValueError("port must be 1..16")``; ``OSError("no HuskyLens on port %d (I2C 0x32)")``;
     ``OSError("a HuskyLens is already open on another port (1 at once)")``; ``OSError("HuskyLens on
@@ -3213,7 +3297,7 @@ class VL53L1X:
     first reading under the new setting (the measurement under way is let finish first: up to one more timing
     budget of the old setting); that reading is always the new setting's own. Without a distance threshold, a
     sensor that keeps answering but stops measuring is reset and configured again by the firmware, with its
-    settings and its stored calibration. Two at once. Bench-validated 2026-09-26 (rig port 1).
+    settings and its stored calibration. Two at once.
 
     Raises: ``ValueError("port must be 1..16")``; ``OSError("no VL53L1X on port %d (I2C 0x29, model ID
     0xEACC)")``; ``OSError("VL53L1X on port %d: no free slot (2 at once)")``; ``OSError("VL53L1X on port
@@ -3245,6 +3329,7 @@ class VL53L1X:
     @overload
     def timing_budget(self) -> int: ...
     @overload
+    # units: ms ms
     def timing_budget(self, ms: int, /) -> None:
         """The time per measurement in ms: 15 (short mode only), 20, 33 (the default), 50, 100, 200 or
         500. Longer = more precise and longer range, fewer readings. Waits for the first reading under the
@@ -3254,6 +3339,7 @@ class VL53L1X:
     @overload
     def inter_measurement(self) -> int: ...
     @overload
+    # units: ms ms
     def inter_measurement(self, ms: int, /) -> None:
         """The time from the start of one measurement to the start of the next, in ms: 0 (the default) =
         back to back, a new one every ``timing_budget()``; otherwise ``timing_budget()``..60000 (ST's rule:
@@ -3281,6 +3367,7 @@ class VL53L1X:
     @overload
     def sigma_threshold(self) -> int: ...
     @overload
+    # units: mm mm
     def sigma_threshold(self, mm: int, /) -> None:
         """The largest estimated measurement spread (sigma) accepted, in mm: 0..16383, default 90 (ST's
         configuration). A noisier measurement reads ``'sigma fail'``; raise it to accept noisier readings."""
@@ -3289,8 +3376,10 @@ class VL53L1X:
     @overload
     def distance_threshold(self, window: None, /) -> None: ...
     @overload
+    # units: distance mm
     def distance_threshold(self, window: str, distance: int, /) -> None: ...
     @overload
+    # units: low mm; high mm
     def distance_threshold(self, window: str, low: int, high: int, /) -> None:
         """ST's window detection, done by the sensor: ``'below'`` / ``'above'`` one distance in mm, or
         ``'outside'`` / ``'inside'`` a ``low`` < ``high`` window; ``None`` (the default) reports every
@@ -3313,6 +3402,7 @@ class VL53L1X:
         measurements ``distance()`` gives a number for, so a measurement the sensor flags (a missing
         target's) cannot trip ``'below'``. With nothing in range it stays ``False``, for ``'above'`` too
         (ST's manual; not yet benched in open air). ``ValueError`` without a threshold."""
+    # units: target_mm mm
     def calibrate_offset(self, target_mm: int, /) -> int:
         """ST's offset calibration (``CalibrateOffset``): hold a flat target (ST: grey, 17 % reflectance)
         square to the sensor at exactly ``target_mm`` (1..4000; ST recommends 100) with nothing else in
@@ -3336,6 +3426,7 @@ class VL53L1X:
         for a port's first ``offset(mm)`` / ``crosstalk(cps)`` set by hand while a motor drove: a hard reset
         before its record reached flash leaves the sensor on the value set, which the next calibration or
         setting would keep as its own - unplug and replug it first."""
+    # units: target_mm mm
     def calibrate_crosstalk(self, target_mm: int, /) -> int:
         """ST's crosstalk calibration (``CalibrateXtalk``), for a cover window in front of the sensor: hold
         the target (grey 17 %) at ``target_mm``, the distance where the sensor starts to read short because
@@ -3347,6 +3438,7 @@ class VL53L1X:
     @overload
     def offset(self) -> Optional[int]: ...
     @overload
+    # units: mm mm
     def offset(self, mm: Optional[int], /) -> None:
         """The offset correction in mm the port's calibration applies (ST's ``SetOffset`` / ``GetOffset``),
         or ``None`` while the sensor runs on its own factory offset. ``offset(mm)`` sets it, -1023..1023,
@@ -3402,7 +3494,7 @@ class TCS3430:
     publishes the method but not a matrix for the bare sensor), and ``xy()`` is uncalibrated. The black /
     white calibration is **stored for the port** like ``ColorSensor``'s. Two at once; a second object on a
     port that is already open shares its settings and calibration, but the chip is probed and set up again,
-    so the readings pause for about two cycles. Bench-validated 2026-09-26 (rig port 16).
+    so the readings pause for about two cycles.
 
     Raises: ``ValueError("port must be 1..16")``; ``OSError("no TCS3430 on port %d (I2C 0x39, ID
     0xDC)")``; ``OSError("TCS3430 on port %d: no free slot (2 at once)")``; ``OSError("TCS3430 on port %d
@@ -3423,6 +3515,7 @@ class TCS3430:
         ``ValueError("this black is as bright as the white reference: the white was cleared,
         calibrate_white() again")`` when it leaves the white no room (the black is taken, the white
         cleared)."""
+    # units: target %; min_rate samples/s; flicker Hz
     def calibrate_white(self, auto: Union[None, bool, str] = None, *, target: Optional[float] = None, min_rate: float = 100,
                         flicker: int = 0) -> Optional[dict]:
         """Take the current reading of a white target, under the module's own LED, as the reference
@@ -3432,10 +3525,12 @@ class TCS3430:
         ``ValueError`` when the reading is saturated (lower ``gain()``) or a channel is not at least 10 %
         above the black (not brighter than the black reference). ``auto`` meters first and stores the
         setting with the white, as ``ColorSensor.calibrate_white(auto=...)``."""
+    # units: target %; min_rate samples/s; flicker Hz
     def exposure(self, mode: Optional[str] = None, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> dict:
         """The setting in force and the latest reading against it, as ``ColorSensor.exposure()``
         (``"gain"`` 1, 4, 16, 64 or 128; ``"levels"``, ``"black_levels"``, ``"white_levels"`` X, Y, Z - the white
         as the chip reads it, net plus black). IR1 counts in ``"saturated"`` and in the meter's peak."""
+    # units: target %; min_rate samples/s; flicker Hz
     def auto_exposure(self, mode: str = "shutter", target: Optional[float] = None, min_rate: float = 100, flicker: int = 0,
                       samples: int = 16) -> dict:
         """Meter the target in front and apply the setting for this program, as
@@ -3525,6 +3620,7 @@ class TCS3430:
     @overload
     def integration_time(self) -> float: ...
     @overload
+    # units: ms ms
     def integration_time(self, ms: float, /) -> float:
         """The integration time in ms, 2.78..711.7 in 2.78 ms steps (``ValueError`` outside): the nearest
         step is set and returned. Full scale is (steps x 1024 - 1) counts, 65535 from 178 ms up. Waits for
@@ -3532,6 +3628,7 @@ class TCS3430:
     @overload
     def wait_time(self) -> float: ...
     @overload
+    # units: ms ms
     def wait_time(self, ms: float, /) -> float:
         """A pause between cycles, 0 (off, the default) .. 8540 ms: 2.78 ms steps up to 711.68 ms, then the
         chip's long wait in 33.36 ms steps. A reading comes every integration + wait. Returns the value set
@@ -3592,6 +3689,7 @@ def set_stop_button(button: Union[Type[button], Tuple[Type[button], ...], List[T
     A program with the stop off that catches every error (a bare ``except:``) swallows Ctrl-C as well: then
     only a power cycle with the button held (or ``picotool reboot -f`` over USB) gets out."""
 
+# units: rated_voltage mV; no_load_speed deg/s
 def configure_motor(port: int, model: Optional[str], *, counts_per_rev: Optional[float] = None,
                     rated_voltage: int = 0, no_load_speed: Optional[float] = None) -> None:
     """Say what is on motor port 1..4 and store it on the board, so a plain ``Motor(port)`` runs that motor
@@ -3604,12 +3702,12 @@ def configure_motor(port: int, model: Optional[str], *, counts_per_rev: Optional
     and 20000 deg/s^2; its stall current is
     above the port's 3 A rating, so never hold it stalled), ``"CHR-GM16-030PA 9V 1:63"`` (``"chr16_63"``:
     a 16 mm 9 V gearmotor, 1:63, with a 7 ppr hall encoder on the motor shaft, 1764 counts per revolution,
-    215 rpm = 1290 deg/s no-load at 9 V, the port capped at 9 V (above the 2S pack: it never binds), EV3 Large
+    215 rpm = 1290 deg/s no-load at 9 V, not capped (9 V is above the 2S pack), EV3 Large
     control class, limits 900 deg/s and 10000 deg/s^2; another ratio of the family (1:10 to 1:360) is a
     custom motor with 7 x 4 x the ratio counts) or ``"CM22-2230 12V 1:49"`` (``"cm22_49"``: a 22 mm 12 V
     planetary gearmotor, 1:49, with a 16 ppr hall encoder on the motor shaft, 3136 counts per revolution,
-    185 rpm = 1110 deg/s no-load at 12 V - about 760 deg/s on the pack -, the port capped at 12 V (above the
-    pack: it never binds), EV3 Large control class, limits 700 deg/s and 5000 deg/s^2; do not hold it
+    185 rpm = 1110 deg/s no-load at 12 V - about 760 deg/s on the pack -, not capped (12 V is above the
+    pack), EV3 Large control class, limits 700 deg/s and 5000 deg/s^2; do not hold it
     stalled: on a full pack its stall reaches the gearbox's 8.5 kg.cm maximum and about 5x its rated
     current; its figures were measured on two bare motors and its 1:49 checked by turning the shaft
     against a mark; another ratio of the family
@@ -3633,7 +3731,7 @@ def motor_config(port: int, /) -> dict:
     'custom'), "custom" (bool), "control_class" (the standard model the control starts from: a custom
     motor's, or a library motor's own - the JGA25, the CHR-GM16 and the CM22-2230 run the EV3 Large class,
     the Pololu 25D the EV3 Medium class), "counts_per_rev", "rated_voltage" (mV, the motor's rating - a custom motor's rated voltage is also its voltage cap; a library
-    motor's is no cap (owner, 2026-11-01) -: the JGA25's 6000, the CHR-GM16's 9000, the Pololu 25D's and the
+    motor's is no cap -: the JGA25's 6000, the CHR-GM16's 9000, the Pololu 25D's and the
     CM22-2230's 12000, 0 for
     a LEGO motor), "no_load_speed" (deg/s at that voltage, at 9 V when uncapped; 0 =
     a custom motor gave none),
@@ -3691,6 +3789,7 @@ def calibration(port: int, /) -> dict:
     None), "error" (why the last calibrate() on this port failed or was refused - nothing was stored - else
     None)}``."""
 
+# units: seconds s
 def clock(seconds: Optional[int] = None, /) -> int:
     """The board's wall clock as seconds since 1970-01-01 UTC; 0 until a host sets it (no battery-backed
     clock, no epoch time in the build). With an argument it is set first (a date in 2025..2105, else
@@ -3785,6 +3884,7 @@ def _chip_reset() -> dict:
     (power-on or brown-out, the RESET key, a debugger). A software reboot leaves them as they were."""
 
 
+# units: time ms (1000 ms is 1 second)
 def wait(time: float) -> None:
     """Pause the program for ``time`` milliseconds, a fraction included (``wait(1.5)`` is 1.5 ms) - never
     less, and at most the one background refresh running when the time is up more: tens of microseconds
@@ -3806,8 +3906,7 @@ class StopWatch:
 
 
 class Pose:
-    """The robot's planar pose from any subset of the two drive encoders, an ``IMU`` and a ``Compass``
-    (docs/POSE_ESTIMATION_DESIGN.md; encoders-only trajectories benched on the board 2026-09-18).
+    """The robot's planar pose from any subset of the two drive encoders, an ``IMU`` and a ``Compass``.
 
     ``Pose(4, 3, 62.4, 170, reverse_left=True, imu=3, compass=14)``: left/right motor ports 1..4 with the wheel diameter and axle
     track in mm (both or neither), ``imu=`` / ``compass=`` the I2C ports of existing ``IMU`` / ``Compass``
@@ -3863,6 +3962,8 @@ class Pose:
     coasted), the readings raise ``RuntimeError`` and ``Pose(...)``, ``reset()`` and ``settings(...)`` raise
     ``OSError`` (EIO: the motor core did not answer) - ``evn.reset()`` starts it again.
     Every method raises ``ValueError("Pose is closed")`` after ``close()``."""
+    # units: wheel_diameter mm (across one wheel); axle_track mm (between the two wheels, middle to middle)
+    # units: declination deg
     def __init__(self, left: Optional[int] = None, right: Optional[int] = None, wheel_diameter: Optional[float] = None,
                  axle_track: Optional[float] = None, *, gear_ratio: float = 1.0, imu: Optional[int] = None,
                  compass: Optional[int] = None, reverse_left: bool = False, reverse_right: bool = False,
@@ -3886,6 +3987,8 @@ class Pose:
     @overload
     def settings(self) -> Tuple[float, float]: ...
     @overload
+    # units: wheel_diameter mm; axle_track mm; gyro_noise deg/s; compass_noise deg; accel_noise mm/s^2
+    # units: lateral_noise mm/s^2
     def settings(self, *, wheel_diameter: Optional[float] = None, axle_track: Optional[float] = None,
                  gyro_noise: Optional[float] = None, compass_noise: Optional[float] = None,
                  accel_noise: Optional[float] = None, lateral_noise: Optional[float] = None,
@@ -3950,6 +4053,7 @@ class Pose:
         ``Pose(...)`` on the same sources then takes it over, one on other sources raises "already exists":
         use a function, ``with``, or ``close()`` (which stops the service immediately). A ``DriveBase`` holds the Pose it built, was given (``pose=``) or adopted
         (``use_gyro(True)``), so that Pose is never collected while the base uses it."""
+    # units: x mm; y mm; heading deg
     def reset(self, x: float = 0, y: float = 0, heading: float = 0) -> None:
         """Set the pose (mm, mm, degrees clockwise from north); biases and wheel parameters are kept. A reset is a
         re-framing, never a command: a ``DriveBase`` with ``use_gyro(True)`` re-anchors its ideal robot on the new
@@ -3984,7 +4088,7 @@ class Pose:
         samples dropped before the filter because their field was not the Earth's)."""
     def _bias(self) -> Tuple[float, float]:
         """Bench diagnostic: (the filter's gyro bias deg/s, its sigma deg/s) - in the filter's frame,
-        counter-clockwise positive, unlike ``heading()``."""
+        counterclockwise positive, unlike ``heading()``."""
     def _slices(self) -> Tuple[int, int, int, int, int, int, int, int, int, int]:
         """Bench diagnostic: the estimator's work on the motor core since the Pose started - (ticks, publishes,
         predictions, rows, compass steps, commands, torn snapshots, snapshot retries, re-framings, refused commands);
@@ -4041,6 +4145,7 @@ class DataLog:
     ``ValueError('DataLog is closed')``; ``running()`` answers False and ``close()`` is idempotent."""
     def __init__(self, *headers: str, name: str = 'log', timestamp: bool = True, extension: str = 'csv',
                  append: bool = False, size: int = 32768, autosave: bool = True, on_full: str = 'halve') -> None: ...
+    # units: rate samples/s
     def add(self, source: Union[Motor, Type[battery], Type[button], ColorSensor, DistanceSensor, GestureSensor,
                                 EnvSensor, Compass, IMU, TouchArray, ADC, TCS3430, HiTechnicColorSensor,
                                 HiTechnicCompass, VL53L1X],

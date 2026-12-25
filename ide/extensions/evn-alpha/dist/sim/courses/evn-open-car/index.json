@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 17–18 · Capstone: EVN Open",
+ "order": 12041,
  "levels": [
   {
    "file": "evn-open-car/level-1.v1.json",

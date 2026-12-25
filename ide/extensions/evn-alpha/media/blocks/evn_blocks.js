@@ -1,4 +1,4 @@
-/* EVN ALPHA blocks: block definitions and the MicroPython generators for the `evn` module.
+/* EVN blocks: block definitions and the MicroPython generators for the `evn` module.
  *
  * Loaded by the block editor webview (script tag: globals `Blockly` and `python`) and by
  * scripts/test_blocks.js under Node (require). Every block generates code against the API in
@@ -19,6 +19,8 @@
      * workspace reads as one palette on the white and the dark scheme. Blocks refer to them by
      * style name; editor.js puts them into the Blockly theme (see PALETTE below). */
     const PALETTE = {
+        // The two bounds below (4.5:1 under white words, 3:1 on the dark surfaces) leave L* 45 to 49 for a grey: on a grey copy
+        // the block colours are one tone, and words and pictures tell the blocks apart (#417 finding 5; OQ 10351).
         // White block words on every colour here are at least 4.5:1 (WCAG 1.4.3; owner, 2026-11-22, OQ 1900 (a): "Deepen
         // colours"): the nine categories that failed (and the comment, Lists and colour styles) were deepened to a hex at
         // 4.5:1 found by a search along the colour's HSL line (lane blk-contrast's: the lightest within 0.5 degrees of hue
@@ -1655,6 +1657,15 @@
             tooltip: 'Coast (let the wheels roll), brake both wheels, or hold: stop and keep the robot in place, both wheels held where they are until the next robot block (a moving robot stops as hard as its motors can). Each returns once the wheels have taken it (at most 2 ms).',
         },
         {
+            // the speed alone: the turn rate stays what it was, as settings(300) leaves it. The older block below always
+            // sends both, and a saved program that holds it keeps doing so (lane speedblock17)
+            type: 'evn_drivebase_speed',
+            message0: 'set robot speed %1',
+            args0: [{ type: 'input_value', name: 'SPEED', check: 'Number' }],
+            inputsInline: true, previousStatement: null, nextStatement: null, style: 'evn_motor_blocks',
+            tooltip: 'The speed "drive straight" and "drive an arc" use: mm/s, or % of the robot\'s full speed with % on "set up robot". Turns stay as they were. Without this block the robot uses the most its motors can do.',
+        },
+        {
             type: 'evn_drivebase_speeds',
             message0: 'set robot speed %1 turn rate %2',
             args0: [
@@ -1999,6 +2010,33 @@
         }
         showBoard(this, !!api.boardConnected);
     };
+    /* Three Junior signs on the word blocks (#429 finding 7, lane names15-1222p): the green arrow on *drive straight*, the
+     * two curls on *turn robot* (it turns either way: a negative angle is left) and the hourglass on *wait*, so a learner
+     * who comes from the picture blocks meets the old sign beside the new words. Each is the art of its file in
+     * media/junior/pictures/, held equal to it by scripts/test_blocks.js, on the white tile JR_DESIGN.md JD-2 draws it on
+     * (its ink is 3:1 or more there, the tile 3:1 on the block). The words say it all, so a sign has no spoken name; it
+     * is no field a file saves and writes no Python. Added after the block's JSON, whose message stays the words. */
+    const SIGN_ART = {
+        'arrow-up-green': '<polygon points="24,5 41,23 31,23 31,43 17,43 17,23 7,23" fill="#3fae49" stroke="#111518" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>',
+        'curl-left-blue': '<g transform="translate(3.5 1.5)"><g transform="matrix(-1 0 0 1 48 0)"><path d="M12 40 L12 24 A12 12 0 0 1 24 12 L30 12 L30 5 L43 16 L30 27 L30 20 L24 20 A4 4 0 0 0 20 24 L20 40 Z" fill="#8faae0" stroke="#111518" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></g></g>',
+        'curl-right-red-shape': '<g transform="translate(-3.7 -1.5)"><g data-part="arrow"><g transform="translate(2 1) scale(0.9)"><path d="M12 40 L12 24 A12 12 0 0 1 24 12 L30 12 L30 5 L43 16 L30 27 L30 20 L24 20 A4 4 0 0 0 20 24 L20 40 Z" fill="#d7263d" stroke="#111518" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></g></g><g data-part="shape"><g data-wristband="heart" transform="translate(24 27) scale(0.875)"><path d="M12 21.2C12 21.2 2.6 14.9 2.6 8.6C2.6 5.3 5.2 2.8 8.3 2.8C10 2.8 11.3 3.7 12 5.1C12.7 3.7 14 2.8 15.7 2.8C18.8 2.8 21.4 5.3 21.4 8.6C21.4 14.9 12 21.2 12 21.2Z" fill-rule="evenodd" fill="#ffffff" stroke="#111518" stroke-width="2.29" stroke-linejoin="round" stroke-linecap="round"/></g></g></g>',
+        'hourglass': '<rect x="12" y="4" width="24" height="4" rx="1" fill="#d9b77e" stroke="#111518" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="12" y="40" width="24" height="4" rx="1" fill="#d9b77e" stroke="#111518" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 8 L34 8 L26 24 L34 40 L14 40 L22 24 Z" fill="#e8c37a" stroke="#111518" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>',
+    };
+    const SIGNS = { evn_drivebase_straight: ['arrow-up-green'], evn_drivebase_turn: ['curl-left-blue', 'curl-right-red-shape'], evn_wait: ['hourglass'] };
+    const signUri = (id) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+        + '<rect width="48" height="48" rx="8" fill="#ffffff"/>' + SIGN_ART[id] + '</svg>');
+    for (const type of Object.keys(SIGNS)) {
+        const words = Blockly.Blocks[type].init;
+        Blockly.Blocks[type].init = function () {
+            words.call(this);
+            SIGNS[type].forEach((id, i) => {
+                const sign = new Blockly.FieldImage(signUri(id), 24, 24, '');
+                sign.computeAriaLabel = function () { return ''; };   // silent: Blockly says "empty" for a picture without words
+                sign.evnSign = true;   // the Junior page's flyout leaves it out where the program would lose its room (page.js layout_)
+                this.inputList[0].insertFieldAt(i, sign);
+            });
+        };
+    }
     /** the play icon of a program hat: live while a board is connected */
     function showBoard(block, connected) {
         const field = block.getField('RUN');
@@ -2402,6 +2440,63 @@
         return ['a "set up robot" block was added under "set up" with the robot this program drove when it was saved '
             + '(left motor 1, right motor 2, 56 mm wheels 112 mm apart): a program without one now drives the standard robot '
             + '(' + robotWords(standardRobotOf(workspace)) + ')'];
+    }
+
+    /** The "Set up drive base" wizard's robot in an open program (#64; driveBaseWizard.ts DriveBaseSetup): the program's
+     * own "set up robot" and "set up motor" blocks set to it, a missing one added at the end of the "set up" stack, and
+     * with an IMU the "robot follows its gyro" block first in the program. Only the wizard's fields change: a block's
+     * speed unit, and every other block, stay. A clockwise wheel needs no "set up motor" block, so none is added for it.
+     * One undo takes it all back. Everything is checked before the first change, so a refusal (an Error) changed nothing.
+     * Returns what else the user should know. */
+    function setRobot(workspace, robot) {
+        const ports = PORTS.map((p) => p[1]);
+        const left = String(robot.left), right = String(robot.right), imu = robot.imu ? String(robot.imu) : '';
+        if (left === right || ports.indexOf(left) < 0 || ports.indexOf(right) < 0 || !(robot.wheel >= 1 && robot.wheel <= 999)
+            || !(robot.track >= 1 && robot.track <= 1999) || (imu && !I2C_PORTS.some((p) => p[1] === imu))) {
+            throw new Error('the set-up is not one the blocks can hold');
+        }
+        const hat = (type) => workspace.getBlocksByType(type, false)[0];
+        if (!hat(SETUP_HAT) || !hat(PROGRAM_HAT)) { throw new Error('the program has no "set up" or no "program" block'); }
+        const live = (type, test) => workspace.getBlocksByType(type, false).find((b) => runs(b) && (!test || test(b)));
+        const added = (type) => { const b = workspace.newBlock(type); if (b.initSvg) { b.initSvg(); b.render(); } return b; };
+        const append = (b) => {
+            let tail = hat(SETUP_HAT);
+            while (tail.getNextBlock()) { tail = tail.getNextBlock(); }
+            tail.nextConnection.connect(b.previousConnection);
+        };
+        const notes = [];
+        const group = Blockly.Events.getGroup();
+        if (!group) { Blockly.Events.setGroup(true); }
+        try {
+            for (const [port, dir] of [[left, robot.leftDir], [right, robot.rightDir]]) {
+                const want = dir === 'COUNTERCLOCKWISE' ? 'CCW' : 'CW';
+                let motor = live('evn_motor_setup', (b) => b.getFieldValue('PORT') === port);
+                if (!motor && want === 'CW') { continue; }
+                if (!motor) { motor = added('evn_motor_setup'); motor.setFieldValue(port, 'PORT'); append(motor); }
+                motor.setFieldValue(want, 'DIRECTION');
+            }
+            let base = live('evn_drivebase_setup');
+            if (!base) { base = added('evn_drivebase_setup'); append(base); }
+            base.setFieldValue(left, 'LEFT');
+            base.setFieldValue(right, 'RIGHT');
+            base.setFieldValue(robot.wheel, 'WHEEL');
+            base.setFieldValue(robot.track, 'TRACK');
+            let gyro = live('evn_drivebase_gyro', (b) => b.getFieldValue('ON') === 'True');
+            if (imu && !gyro) {
+                gyro = added('evn_drivebase_gyro');
+                hat(PROGRAM_HAT).nextConnection.connect(gyro.previousConnection);   // what was first follows it
+            }
+            if (imu) {
+                // each enabled one: gyroImuPort() gives the drive base the first one's port, even one inside a switched-off block
+                for (const g of workspace.getBlocksByType('evn_drivebase_gyro', false)) { if (g === gyro || (g.isEnabled() && g.getFieldValue('ON') === 'True')) { g.setFieldValue(imu, 'PORT'); } }
+                let first = hat(PROGRAM_HAT).getNextBlock();
+                while (first && first.type === COMMENT) { first = first.getNextBlock(); }
+                if (first !== gyro) { notes.push('Its "robot follows its gyro" block is not the first under "program": a move before it does not follow the gyro.'); }
+            }
+            else if (gyro) { notes.push('Its "robot follows its gyro" block was left as it is: delete it if the robot has no IMU.'); }
+            applySections(workspace);
+        } finally { if (!group) { Blockly.Events.setGroup(false); } }
+        return notes;
     }
 
     /* A file keeps the x/y it was saved with, but a stack's height depends on the renderer and the
@@ -2883,6 +2978,9 @@
     };
     generator.forBlock['evn_drivebase_stop'] = function (block) {
         return driveRef(block) + '.' + block.getFieldValue('ACTION') + '()\n';
+    };
+    generator.forBlock['evn_drivebase_speed'] = function (block) {
+        return driveRef(block) + '.settings(straight_speed=' + value(block, 'SPEED', '300') + ')\n';
     };
     generator.forBlock['evn_drivebase_speeds'] = function (block) {
         return driveRef(block) + '.settings(straight_speed=' + value(block, 'SPEED', '300') + ', turn_rate=' + value(block, 'TURN', '150') + ')\n';
@@ -4089,6 +4187,7 @@ def ${generator.FUNCTION_NAME_PLACEHOLDER_}(name):
                     { kind: 'block', type: 'evn_drivebase_drive', inputs: { SPEED: shadowNum(200), TURN: shadowNum(0) } },
                     { kind: 'block', type: 'evn_drivebase_steer', inputs: { STEERING: shadowNum(0), SPEED: shadowNum(50) } },
                     { kind: 'block', type: 'evn_drivebase_stop' },
+                    { kind: 'block', type: 'evn_drivebase_speed', inputs: { SPEED: shadowNum(300) } },
                     { kind: 'block', type: 'evn_drivebase_speeds', inputs: { SPEED: shadowNum(300), TURN: shadowNum(150) } },
                     { kind: 'block', type: 'evn_drivebase_accel', inputs: { ACCEL: shadowNum(750), TURN: shadowNum(750) } },
                     { kind: 'block', type: 'evn_drivebase_reset' },
@@ -4483,6 +4582,52 @@ def ${generator.FUNCTION_NAME_PLACEHOLDER_}(name):
         ].concat(setups, [{ kind: 'block', type: COMMENT }]);
     }());
 
+    /* The blocks of the two groups Blockly fills itself: the group is there when the lesson has one of them. */
+    const DYNAMIC_TYPES = {
+        VARIABLE: ['variables_set', 'variables_get', 'math_change'],
+        PROCEDURE: ['procedures_defnoreturn', 'procedures_defreturn', 'procedures_ifreturn', 'procedures_callnoreturn', 'procedures_callreturn'],
+    };
+
+    /** The toolbox of a lesson (GitHub #443; lane blocks17-1222q): TOOLBOX with the blocks of `lesson.blocks` alone, in the same
+     *  groups, order and colours; a group with none of them is left out. `lesson.robot` (validStandardRobot's shape) are the numbers
+     *  of its "set up robot", `lesson.ports` the port each sensor and servo block starts with ({ colorsensor: 1, ... }). null when
+     *  no block of the list is one this editor has: the caller shows TOOLBOX. It says what the toolbox offers and nothing else:
+     *  a program may hold any block, and "All blocks" is TOOLBOX itself. */
+    function lessonToolbox(lesson) {
+        const have = new Set((lesson && lesson.blocks) || []);
+        const robot = validStandardRobot(lesson && lesson.robot);
+        const ports = (lesson && lesson.ports) || {};
+        /** every real block an entry brings (its shadows are only numbers and words to type over) */
+        const brings = (b) => [b.type].concat(...Object.values(b.inputs || {}).map((i) => (i.block ? brings(i.block) : [])), b.next && b.next.block ? brings(b.next.block) : []);
+        const block = (it) => {
+            if (it.type === 'evn_drivebase_setup' && robot) {
+                const out = Object.assign({}, it, { fields: { LEFT: robot.left, RIGHT: robot.right, WHEEL: robot.wheel, TRACK: robot.track } });
+                delete out.next;
+                return robot.mirrored ? Object.assign(out, { next: { block: { type: 'evn_motor_setup', fields: { PORT: robot.left, DIRECTION: 'CCW' } } } }) : out;
+            }
+            const device = (/^evn_([a-z]+)_/.exec(it.type) || [])[1];
+            return Object.prototype.hasOwnProperty.call(ports, device) ? Object.assign({}, it, { fields: Object.assign({}, it.fields, { PORT: String(ports[device]) }) }) : it;
+        };
+        const pick = (items) => {
+            const out = [];
+            let label = null;           // kept only over a block that is kept
+            for (const it of items) {
+                if (it.kind === 'label') { label = it; continue; }
+                let keep = null;
+                if (it.kind === 'category') {
+                    if (it.custom) { keep = (DYNAMIC_TYPES[it.custom] || []).some((t) => have.has(t)) ? it : null; }
+                    else { const c = pick(it.contents); keep = c.length ? Object.assign({}, it, { contents: c }) : null; }
+                } else if (it.kind === 'block' && brings(it).every((t) => have.has(t))) { keep = block(it); }
+                if (!keep) { continue; }
+                if (label) { out.push(label); label = null; }
+                out.push(keep);
+            }
+            return out;
+        };
+        const contents = pick(TOOLBOX.contents);
+        return contents.length ? { kind: TOOLBOX.kind, contents } : null;
+    }
+
     /** Generate the MicroPython program for a workspace. */
     function workspaceToPython(workspace) {
         zeroBased(workspace);       // lists count from 0 in every workspace a program is generated from (ZERO_BASED)
@@ -4495,14 +4640,40 @@ def ${generator.FUNCTION_NAME_PLACEHOLDER_}(name):
         return generator.workspaceToCode(workspace);
     }
 
+    /** Which block wrote each line of a program (#407 finding 5, #436 rank 2, lane names15-1222p): the block id of every
+     *  line of `plain`, by src/junior/junior.js' line map (`JR`), which generates the document `std` once more with a
+     *  marker before each statement, on a workspace of its own. null where the blocks do not make exactly `plain`, or
+     *  where the map would change the program: then no block is ever shown, never a wrong one. An id is as juniorId()
+     *  writes it (a Junior block's own; without a trailing `#<n>`). Lines of the set-up and `def` lines have none.
+     *  `std`: a standard document (`junior`: a Junior file's transform, whose empty *forever* waits). */
+    function lineBlocks(JR, std, plain, junior) {
+        let map;
+        try {
+            map = JR.generateWithMap({ Blockly, generator, evn: junior ? api : Object.assign({}, api, { JUNIOR_FOREVER_YIELD_MS: undefined }) }, std);
+        } catch { return null; }
+        if (map.python !== plain) { return null; }
+        // `starts` says on which line each statement starts. The lines under it are its own until one is indented less:
+        // that one (`elif`, `else`) is the block's that opened its indentation, never the last one's above it, which may
+        // not have run (review names15 r1 B1, r2 B1). At the margin nothing is open above the main program: a function's
+        // `def`, Blockly's own helpers and the comment over the program are no block's.
+        const open = [];
+        return map.python.split('\n').map((line, i) => {
+            if (!line.trim()) { return null; }
+            const indent = /^\s*/.exec(line)[0].length, id = map.starts[i];
+            while (open.length && (open[open.length - 1].indent > indent || (id !== null && open[open.length - 1].indent === indent))) { open.pop(); }
+            if (id !== null) { open.push({ indent, id }); }
+            return open.length ? open[open.length - 1].id : null;
+        });
+    }
+
     /** An empty *forever*'s wait a pass under the Junior generation (ms; jr-ide3, review jr-ide2 r1 N3): the one value
      *  src/junior/junior.js generate(), media/junior/page.js standardPython (G2.4's word blocks on the Junior page) and
      *  scripts/lesson_programs.js' Junior-page path set as generator.FOREVER_YIELD_MS (evn_forever above). Unset, the
      *  standard editor's empty *forever* stays Blockly's `pass` (OQ 3620). */
     const JUNIOR_FOREVER_YIELD_MS = 10;
     // CORE_NAMES / DEVICE_NAMES are exported for scripts/test_blocks.js, which compares them with the module's table.
-    Object.assign(api, { JUNIOR_FOREVER_YIELD_MS, TOOLBOX, PALETTE, BLOCK_STYLES, CATEGORY_STYLES, workspaceToPython, CORE_NAMES, DEVICE_NAMES, SETUP_TYPES,
-        CONNECTION_CHECKER, SETUP_HAT, PROGRAM_HAT, COMMENT, ZERO_BASED, DICT_CREATE, DICT_GET, DICT_CONTAINER, DICT_ITEM, applySections, repairSections, upgradeWorkspace, loadWorkspace, STANDARD_ROBOT_VERSION, setBoardConnected,
+    Object.assign(api, { JUNIOR_FOREVER_YIELD_MS, lineBlocks, SIGN_ART, SIGNS, signUri, TOOLBOX, lessonToolbox, PALETTE, BLOCK_STYLES, CATEGORY_STYLES, workspaceToPython, CORE_NAMES, DEVICE_NAMES, SETUP_TYPES,
+        CONNECTION_CHECKER, SETUP_HAT, PROGRAM_HAT, COMMENT, ZERO_BASED, DICT_CREATE, DICT_GET, DICT_CONTAINER, DICT_ITEM, applySections, repairSections, upgradeWorkspace, loadWorkspace, setRobot, STANDARD_ROBOT_VERSION, setBoardConnected,
         SERIAL_TYPES, serialClash, SITE25_ROBOT, standardRobotOf, validStandardRobot, documentOf });
     /** The golden row's hook (scripts/test_blocks.js, ROBOT176 R1): DEFAULT_ROBOT as given (a valid robot), null back to
      * SITE-25's. The toolbox was built when the factory ran and does not move with it. Tests only. */

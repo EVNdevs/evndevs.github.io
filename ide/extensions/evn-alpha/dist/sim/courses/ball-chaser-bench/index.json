@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 15–16 · Seeing colour",
+ "order": 10011,
  "levels": [
   {
    "file": "ball-chaser-bench/level-1.v1.json",

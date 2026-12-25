@@ -143,7 +143,7 @@ main:focus { outline: none; }
 @supports (backdrop-filter: blur(4px)) {
   .site-header { background: color-mix(in srgb, var(--page) 90%, transparent); backdrop-filter: saturate(160%) blur(10px); }
 }
-.site-header .wrap { display: flex; align-items: center; gap: 16px; min-height: calc(var(--header-h) - 1px); }   /* + the 1 px border = --header-h (review r1 N4; a11y_site.js measures it) */
+.site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: calc(var(--header-h) - 1px); }   /* + the 1 px border = --header-h (review r1 N4; a11y_site.js measures it) */
 .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--heading); flex: 0 0 auto; }
 .brand:hover { text-decoration: none; color: var(--heading); }
 .brand .mark {
@@ -154,7 +154,8 @@ main:focus { outline: none; }
 .brand .words { display: flex; flex-direction: column; line-height: 1.05; }
 .brand .word-1 { font-size: 17px; font-weight: 600; letter-spacing: .06em; }
 .brand .word-2 { font-size: 10.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.site-nav { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+/* where the reader's own text size makes it too long for one row, the header takes a second one: nothing leaves the window */
+.site-nav { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .site-nav a {
   color: var(--muted); font-size: 15px; font-weight: 500; letter-spacing: .02em;
   padding: 8px 10px; border-bottom: 2px solid transparent; white-space: nowrap;
@@ -188,9 +189,10 @@ main:focus { outline: none; }
   #menu-btn { display: grid; }
   /* the nav leaves the flex row here (absolute or hidden), so the tools take over the right edge */
   .header-tools { margin-left: auto; }
+  .site-header .wrap { column-gap: 4px; }     /* one row down to 320 px, search button and all, at the usual text size */
   .site-nav {
     position: absolute; left: 0; right: 0; top: 100%;
-    flex-direction: column; align-items: stretch; gap: 0; padding: 8px 16px 16px;
+    flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; padding: 8px 16px 16px;
     background: var(--page); border-bottom: 1px solid var(--line); box-shadow: var(--shadow);
   }
   .site-nav:not(.open) { display: none; }
@@ -630,7 +632,7 @@ a.shot:hover { text-decoration: none; border-color: var(--accent); }
 .aud-line { margin: 0; color: var(--muted); font-size: 16px; }
 .aud-more { font-size: 15px; }
 /* an audience's own page (site.js renderAudience: /for/<audience>/) */
-.aud-page .actions { margin: 20px 0 28px; }
+.aud-page .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 28px; }
 .aud-cards-h { margin: 0 0 16px; font-size: clamp(20px, 2.6vw, 24px); }
 .aud-others { margin: 30px 0 48px; color: var(--muted); }
 .fgrid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
@@ -993,7 +995,7 @@ a.shot:hover { text-decoration: none; border-color: var(--accent); }
 .f-brand span { font-size: 14.5px; line-height: 1.6; display: block; margin-top: 4px; }
 .f-credit { margin-top: 12px !important; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12);
             font-size: 14px !important; color: rgba(255, 255, 255, .62); }
-.f-credit a { color: #ddd0b8; }
+.f-credit a { color: #ddd0b8; text-decoration: underline; text-underline-offset: 3px; } /* links inside a sentence: not by colour alone */
 .f-col h2 { color: #fff; font-size: 11.5px; font-weight: 600; letter-spacing: .14em;
             text-transform: uppercase; margin: 0 0 12px; }
 .f-col ul { list-style: none; margin: 0; padding: 0; font-size: 15px; }

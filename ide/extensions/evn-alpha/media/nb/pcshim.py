@@ -9,6 +9,8 @@ and installed by the kernel before each program (kernelPy.ts _program), answers 
 - cv2.VideoCapture(<a loopback stream.mjpg URL>, ...): a stream reader with CamServer's stream rules; read() gives
   (True, img) for each frame the handle pushes, (False, None) once the stream has ended or was refused (409 while a
   padded job holds the stream, 404, 406).
+- `serial` (BCAM-4, only with evn.simulator.sbc.browserLink on): pyserial's serial_for_url and Serial on
+  socket://127.0.0.1:<port>, the panel's serial bridge (src/sim/linkWeb.ts); below.
 - ~/.evn/sim-endpoints.json: written by the kernel's worker from the panel's endpoints (and deleted when the panel
   closes); this module only reads requests.
 
@@ -21,6 +23,8 @@ reader then gives that one frame and ends (`cam_stream_now`).
 """
 import io as _io
 import json as _json
+import sys as _sys
+from time import monotonic as _monotonic
 import http.client as _http
 import urllib.error as _uerror
 import urllib.parse as _uparse
@@ -208,9 +212,226 @@ class VideoCapture:
             pass
 
 
+# ---- BCAM-4 (docs/design/BCAM.md §5.2 `serial`): pyserial's names the pages use, on the simulator panel's serial bridge ----
+# pyserial is not in Pyodide's lock, and a browser has no socket. With evn.simulator.sbc.browserLink on (the worker's
+# _host.serial), `import serial` finds this module unless the folder has its own serial.py. What a call does on
+# socket://127.0.0.1:<port> is what pyserial's socket handler does there, with two differences written at the call: a port
+# closed under the program raises at the next call (unread bytes included), and a second program is refused at its open.
+
+_SERIAL_NO_JSPI = ('this browser cannot pause a program while it waits for the robot, so a program cannot use the serial '
+                   'bridge here: use a current Chrome or Edge, or VS Code on the desktop with the EVN extension')
+
+
+class SerialException(IOError):
+    """serial.SerialException"""
+
+
+class SerialTimeoutException(SerialException):
+    """serial.SerialTimeoutException (never raised here: write_timeout is refused)"""
+
+
+class PortNotOpenError(SerialException):
+    def __init__(self):
+        super().__init__('Attempting to use a port that is not open')
+
+
+for _c in (SerialException, SerialTimeoutException, PortNotOpenError):
+    _c.__module__ = 'serial.serialutil'                 # as a traceback names pyserial's
+
+
+def _serial_port(url):
+    """the TCP port of socket://127.0.0.1:<port> (or localhost)"""
+    try:
+        u = _uparse.urlsplit(str(url))
+        port = u.port
+    except ValueError:
+        port = None
+    if port is None or u.scheme != 'socket' or (u.hostname or '') not in _LOOPBACK:
+        raise SerialException('could not open port ' + repr(url) + ': in the browser a program reaches the simulator only, '
+                              'at socket://127.0.0.1:47801 (Serial1) or socket://127.0.0.1:47802 (Serial2)')
+    return port
+
+
+class Serial(_io.RawIOBase):
+    """serial.Serial / serial.serial_for_url on the simulator's bridge"""
+
+    def __init__(self, port=None, baudrate=9600, bytesize=8, parity='N', stopbits=1, timeout=None, xonxoff=False,
+                 rtscts=False, write_timeout=None, dsrdtr=False, inter_byte_timeout=None, exclusive=None):
+        super().__init__()
+        self._sid = 0
+        if write_timeout is not None or inter_byte_timeout is not None:
+            raise ValueError('write_timeout and inter_byte_timeout do not work on the simulator\'s serial bridge in the browser')
+        # as pyserial's socket handler: the simulated UART has its own baud, these are kept and do nothing there either
+        self.baudrate, self.bytesize, self.parity, self.stopbits = baudrate, bytesize, parity, stopbits
+        self.port = self.name = port
+        self.timeout = timeout
+        if port is not None:
+            self.open()
+
+    @property
+    def timeout(self):
+        return self._timeout
+
+    @timeout.setter
+    def timeout(self, t):
+        if t is not None:
+            t + 1                                       # a TypeError for what is no number, as pyserial raises
+            if t < 0:
+                raise ValueError('Not a valid timeout: ' + repr(t))
+        self._timeout = t
+
+    @property
+    def is_open(self):
+        return bool(self._sid)
+
+    def open(self):
+        if self.port is None:
+            raise SerialException('Port must be configured before it can be used.')
+        if self._sid:
+            raise SerialException('Port is already open.')
+        port = _serial_port(self.port)
+        if not _can_pause():
+            raise SerialException(_SERIAL_NO_JSPI)
+        a = _resume(_run_sync(_host.ser_open(port)))
+        if not int(a.sid):
+            raise SerialException('Could not open port ' + str(self.port) + ': ' + (str(a.why) or '[Errno 111] Connection refused'))
+        self._sid = int(a.sid)
+
+    def _ready(self):
+        if not self._sid:
+            raise PortNotOpenError()
+        why = _host.ser_gone(self._sid)
+        if why is not None:
+            raise SerialException(str(why))
+
+    def _next(self, n, seconds, line=False):
+        """up to n bytes (`line`: through a newline) once any are there, b'' after `seconds` (None: no limit)"""
+        self._ready()
+        b = _resume(_run_sync(_host.ser_read(self._sid, n, -1 if seconds is None else seconds * 1000, line)))
+        if b is None:
+            self._ready()
+            return b''
+        return _bytes(b)
+
+    def read(self, size=1):
+        """`size` bytes, or fewer once `timeout` has passed (None: waits for all of them; 0: what is there now)"""
+        self._ready()
+        out = bytearray()
+        end = None if self._timeout is None else _monotonic() + self._timeout
+        while len(out) < size:
+            b = self._next(size - len(out), None if end is None else max(0, end - _monotonic()))
+            out += b
+            if end is not None and (not b or _monotonic() >= end):
+                break
+        return bytes(out)
+
+    def readline(self, size=-1):
+        """through the next newline; what came before `timeout` passed with no new byte (pyserial's rule)"""
+        self._ready()
+        out = bytearray()
+        while size is None or size < 0 or len(out) < size:
+            b = self._next(4096 if size is None or size < 0 else size - len(out), self._timeout, True)
+            out += b
+            if not b or out.endswith(b'\n'):
+                break
+        return bytes(out)
+
+    def readinto(self, b):
+        got = self.read(len(b))
+        b[:len(got)] = got
+        return len(got)
+
+    def write(self, data):
+        """every byte on its way to the EVN: waits while 4 KB are on theirs"""
+        if isinstance(data, str):
+            raise TypeError('unicode strings are not supported, please encode to bytes: ' + repr(data))
+        data = bytes(data)
+        self._ready()
+        for i in range(0, len(data), 4096):
+            if not _resume(_run_sync(_host.ser_write(self._sid, data[i:i + 4096]))):
+                self._ready()
+                raise SerialException('the serial port was closed')
+        return len(data)
+
+    @property
+    def in_waiting(self):
+        """1 with bytes to read, else 0: a socket says no more (pyserial's socket handler)"""
+        self._ready()
+        n = _resume(_run_sync(_host.ser_waiting(self._sid)))
+        self._ready()
+        return 1 if n else 0
+
+    def inWaiting(self):
+        return self.in_waiting
+
+    def reset_input_buffer(self):
+        while self.in_waiting:
+            self._next(4096, 0)
+
+    def flush(self):
+        """write() has already waited"""
+
+    def readable(self):
+        return True
+
+    def writable(self):
+        return True
+
+    def close(self):
+        sid, self._sid = getattr(self, '_sid', 0), 0
+        if sid:
+            _host.ser_close(sid)
+        super().close()
+
+    def __enter__(self):
+        return self
+
+
+def serial_for_url(url, *args, **kw):
+    if kw.pop('do_not_open', False):
+        raise ValueError('do_not_open is not supported here: open the port when you make it')
+    return Serial(url, *args, **kw)
+
+
+class _SerialFinder:
+    """`serial` for a program whose folder (and Pyodide) has none: last on sys.meta_path"""
+    _evn_serial = True
+
+    @staticmethod
+    def find_spec(name, path=None, target=None):
+        if name != 'serial' or not getattr(_host, 'serial', False):
+            return None
+        import importlib.machinery
+        return importlib.machinery.ModuleSpec('serial', _SerialFinder, origin='<serial>')
+
+    @staticmethod
+    def create_module(spec):
+        return None
+
+    @staticmethod
+    def exec_module(m):
+        m._evn_serial = True
+        m.__doc__ = 'The part of pyserial that works in the browser IDE: serial_for_url("socket://127.0.0.1:47801")'
+        for k, v in (('Serial', Serial), ('serial_for_url', serial_for_url), ('SerialException', SerialException),
+                     ('SerialTimeoutException', SerialTimeoutException), ('PortNotOpenError', PortNotOpenError),
+                     ('EIGHTBITS', 8), ('PARITY_NONE', 'N'), ('STOPBITS_ONE', 1)):
+            setattr(m, k, v)
+
+
+def _install_serial():
+    """each Run looks for `serial` again: a serial.py added to (or removed from) the folder counts, and so does the switch"""
+    m = _sys.modules.get('serial')
+    if getattr(m, '_evn_serial', False):
+        del _sys.modules['serial']
+    if not any(getattr(f, '_evn_serial', False) for f in _sys.meta_path):
+        _sys.meta_path.append(_SerialFinder)
+
+
 def install(cv2=None):
-    """urllib's urlopen (its module and urllib.request's own opener path), and cv2.VideoCapture once cv2 is imported"""
+    """urllib's urlopen (its module and urllib.request's own opener path), and cv2.VideoCapture once cv2 is imported;
+    BCAM-4: `serial`, with the switch on"""
     _urequest.urlopen = urlopen
+    _install_serial()
     if cv2 is not None and not getattr(cv2.VideoCapture, '_evn_shim', False):
         real = cv2.VideoCapture
 

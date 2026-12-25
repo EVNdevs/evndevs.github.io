@@ -71,11 +71,11 @@ Do the pairing as below: **Pair the Bluetooth module** in the *Board* view opens
 The extension recognises a Bluetooth port by its name:
 
 - **Linux:** every `/dev/rfcomm` port (`/dev/rfcomm0`, made in step 2 below).
-- **macOS:** a `/dev/cu.` port that is not a USB device and whose name says `HC-05` or `Bluetooth`, such as `/dev/cu.HC-05` or a module named `EVN Bluetooth` (spaces, dashes and capitals do not matter, and the older `-DevB` / `-SPPDev` / `-SerialPort` endings are allowed). macOS' own `/dev/cu.Bluetooth-Incoming-Port` is left out of the lists: it reaches no module.
+- **macOS:** a `/dev/cu.` port that is not a USB device and whose name says `HC-05` or `Bluetooth`, such as `/dev/cu.HC-05` or a module named `EVN Bluetooth`. Spaces, dashes and capitals do not matter, and the older `-DevB` / `-SPPDev` / `-SerialPort` endings are allowed. macOS' own `/dev/cu.Bluetooth-Incoming-Port` is left out of the lists: it reaches no module.
 
-Such a port has the broadcast icon, and **Use the Bluetooth port for the board** (the plug button) lists it. The extension, Run and the live console then treat it as Windows' Bluetooth ports: *Run waits for the link* and the slower telemetry apply whenever the board is reached through it, and the automatic move between USB and Bluetooth once it is the board's wireless link.
+Such a port has the broadcast icon, and **Use the Bluetooth port for the board** (the plug button) lists it. The extension, Run and the live console then treat it as Windows' Bluetooth ports. *Run waits for the link* and the slower telemetry apply whenever the board is reached through it. The automatic move between USB and Bluetooth applies once it is the board's wireless link.
 
-On Linux any module name works, as the port is always `/dev/rfcomm`. On a Mac, a module renamed to a name without `HC-05` or `Bluetooth` in it is a plain cable port: those Bluetooth-only parts do not apply to it, and **Use the Bluetooth port for the board** does not list it (pick it in the status bar's port picker instead, or give the module such a name again).
+On Linux any module name works, as the port is always `/dev/rfcomm`. On a Mac, a module renamed to a name without `HC-05` or `Bluetooth` in it is a plain cable port. Those Bluetooth-only parts do not apply to it, and **Use the Bluetooth port for the board** does not list it. Pick it in the status bar's port picker instead, or give the module such a name again.
 
 ### macOS
 

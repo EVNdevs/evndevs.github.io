@@ -27,6 +27,10 @@ Objects that can be calibrated link to [Calibrating your robot](CALIBRATION.md),
 | `Servo`, `RGBLED` | servo ports | **1–4** |
 | `Bluetooth`, `UART` | serial headers Serial 1 / Serial 2 | **1–2** |
 
+![The EVN ALPHA's pinout: motor ports M1 to M4 along one edge, I2C ports 1 to 16 at one end, Serial 1 and 2 and servo ports 1 to 4 at the other, the buttons and the USB-C socket along the front](images/board-pinout.jpg)
+
+[The board](BOARD.md) says what each button, light and pin is.
+
 Units: angle **deg**, speed **deg/s**, acceleration **deg/s²**, time **ms**, duty **%**, torque **mNm**, voltage **mV**, PID gains **µNm/deg**, **µNm/(deg·s)**, **µNm/(deg/s)**. Measurements return `int` unless a row says otherwise. A robot's distances are **mm** and its headings **degrees, clockwise positive** seen from above.
 
 **Coming from Pybricks:** the names and arguments are Pybricks' wherever Pybricks has the same function. The differences that matter first: motor ports are numbers; `reset_angle()` with no argument makes the current position 0; motors coast when a program ends; there is no import from `pybricks` — `wait` and `StopWatch` come from `evn`. The whole list is in [Deviations from Pybricks](#deviations-from-pybricks).
@@ -53,7 +57,7 @@ Each part is a page of its own; every object keeps its complete section, with it
 - A 3 s hardware **watchdog** reboots a frozen board. Motors coast on reset and `main.py` is skipped, after soft reboots too, until the board next restarts. It is fed between Python steps and in every wait.
 - The watchdog is also fed while one huge integer calculation runs (such as `3**100000`, about 4 s), for at most 30 s. Printing a huge number is fed the same way: `print(3**100000)` (47 713 digits, or `3**100000` typed at the REPL) finishes in about 13 s, inside the 30 s. Printing more than roughly 60 000 digits raises `MemoryError` (memory; an estimate). A huge calculation still running at 30 s reboots the board. So does any other single operation that runs longer than 3 s without reaching a wait ([details](TROUBLESHOOTING.md#known-limitations-of-this-build)).
 - A motor whose encoder counts against its drive (a non-LEGO motor before its first `calibrate()`) is **coasted by the runaway guard**. This happens within about a quarter of a second of running away under a closed-loop command. The program gets a `RuntimeError` telling it to calibrate the motor ([details](API_ROBOT.md)).
-- A program run from the extension (**Run**, Ctrl+F5, in VS Code or the browser IDE) ends with every motor coasting, whether it finished or raised an exception. The REPL that follows still has the program's variables. Typing at the REPL yourself is different: there is no program boundary. Motors keep their last command until you `stop()` or `close()` them (or use `with Motor(1) as m:`), press Ctrl-C, or call `evn.stop_all()`.
+- A program run from the extension (**Run**, Ctrl+F5, on a Mac Ctrl+Cmd+R, in VS Code or the browser IDE, on the board or on the simulator) ends with every motor coasting, whether it finished or raised an exception. The REPL that follows still has the program's variables. Typing at the REPL yourself is different: there is no program boundary. Motors keep their last command until you `stop()` or `close()` them (or use `with Motor(1) as m:`), press Ctrl-C, or call `evn.stop_all()`.
 
 ## Deviations from Pybricks
 

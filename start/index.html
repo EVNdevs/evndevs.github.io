@@ -46,8 +46,9 @@
   Markdown library does.
 
   Paths are relative to this page on purpose: the site works at https://evndevs.github.io/<repo>/ and
-  at a custom domain alike. Everything but marked / DOMPurify / highlight.js (cdn.jsdelivr.net) is
-  served from here, including the Jost typeface (assets/fonts/, SIL OFL, see LICENSE-Jost.txt).
+  at a custom domain alike. Everything is served from here, the scripts too (assets/lib/:
+  marked, DOMPurify, highlight.js and three.js, pinned by scripts/site_libs.js), and the Jost typeface
+  (assets/fonts/, SIL OFL, see LICENSE-Jost.txt): no page runs a script from another host.
 
   The look follows the Centre of Robotics Excellence site, edu.coresg.tech: Jost, the warm taupe
   #a8977b, near-black headings and a near-black footer. assets/site.css holds it all.
@@ -66,14 +67,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image:alt" content="The EVN ALPHA robotics controller beside the words: The natural evolution of the robot kit.">
 <!-- what the site is, for search engines (schema.org): only what the pages themselves state - the extension's MIT licence and
-     the systems VS Code runs on (the home page), the controller's ports and motors (chapters 01-02), its two creators and
-     the Centre of Robotics Excellence (the footer); no price -->
+     the systems VS Code runs on (the home page), the controller's ports and motors (chapters 01-02), its maker and the
+     Centre of Robotics Excellence (the footer); no price. The author is the software's: Kenneth Chow alone (OQ 869) -->
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [
   {"@type": "SoftwareApplication", "name": "EVN ALPHA MicroPython", "url": "https://evn.coresg.tech/",
    "description": "The EVN ALPHA's VS Code extension and MicroPython firmware: program the robot in blocks or MicroPython, from VS Code or the browser, or run it in a robot simulator.",
-   "applicationCategory": "EducationalApplication", "operatingSystem": "Windows, macOS, Linux", "license": "https://opensource.org/licenses/MIT",
+   "applicationCategory": "EducationalApplication", "operatingSystem": "Windows, macOS, Linux", "license": "https://opensource.org/license/MIT",
    "image": "https://evn.coresg.tech/assets/og.png",
-   "author": [{"@type": "Person", "name": "Kenneth Chow"}, {"@type": "Person", "name": "Heng Teng Yi"}],
+   "author": [{"@type": "Person", "name": "Kenneth Chow", "url": "https://www.linkedin.com/in/kc-robotics/"}],
    "publisher": {"@id": "https://edu.coresg.tech/#organization"}},
   {"@type": "Product", "name": "EVN ALPHA", "url": "https://evn.coresg.tech/", "image": "https://evn.coresg.tech/assets/og.png",
    "description": "A robotics controller for schools that runs LEGO MINDSTORMS EV3 and NXT motors and mounts on LEGO Technic: four motor ports, 16 I2C peripheral ports, four servo ports and two serial ports.",
@@ -82,14 +83,13 @@
    "url": "https://edu.coresg.tech/", "address": {"@type": "PostalAddress", "addressCountry": "SG"}}]}</script>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111518" media="(prefers-color-scheme: dark)">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" href="assets/fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
 <!-- the home page's 3D layer (assets/hero3d.js, loaded by site.js only where it helps): three.js r163, pinned -->
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.min.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.163.0/examples/jsm/" } }</script>
-<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
-<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" media="not all">
+<script type="importmap">{ "imports": { "three": "./assets/lib/three-0.163.0/three.module.min.js",
+  "three/addons/": "./assets/lib/three-0.163.0/jsm/" } }</script>
+<link id="hl-light" rel="stylesheet" href="assets/lib/highlightjs-11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="assets/lib/highlightjs-11.9.0/styles/github-dark.min.css" media="not all">
 <script>
   /* The stored colour scheme, before the first paint, so the page never flashes the other one. */
   (function () {
@@ -138,7 +138,7 @@
 </header>
 
 <main id="main" tabindex="-1" data-prerendered="page">
-<section class="page-head"><div class="wrap"><p class="crumb"><a href="#/">Home</a> / Get started</p><h1>Get started</h1><p class="lead">Pick one way in. Each takes a few minutes.</p></div></section><section class="section paths-section"><div class="wrap"><div class="paths"><section class="path" id="browser" aria-labelledby="browser-h"><h2 id="browser-h">In the browser</h2><p class="path-line">Nothing to install: Chrome or Edge, and a USB cable.</p><ol class="steps"><li>Open the browser IDE in Chrome or Edge. <a href="ide/" target="_blank" rel="noopener">Open the browser IDE</a></li><li>The board needs the MicroPython firmware on it: a browser cannot put it there. <a href="#/getting-started/4-put-the-firmware-on-the-board">Putting the firmware on</a></li><li>Plug the board in with the USB cable and switch it on, press Choose the board port, pick An EVN ALPHA on USB, then Connect.</li><li>Open an example under Examples, put the wheels off the ground and press Run.</li></ol><p class="path-more">More: <a href="#/programs/">Programs: run, stop, ports and units</a></p></section><section class="path" id="vs-code" aria-labelledby="vs-code-h"><h2 id="vs-code-h">In VS Code</h2><p class="path-line">The extension, with the firmware inside it.</p><ol class="steps"><li>Install VS Code 1.106 or newer. <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">code.visualstudio.com</a></li><li>Download the extension and install it: Extensions view, the … menu, Install from VSIX. <a href="#/downloads">Downloads</a></li><li>Run EVN: Install mpremote once.</li><li>Plug the board in, switch it on and run EVN: Flash MicroPython firmware.</li><li>Open motor_minimal under Examples, plug a motor into port 1 and press Ctrl+F5.</li></ol><p class="path-more">More: <a href="#/getting-started">Getting started, step by step</a> · <a href="#/troubleshooting">Troubleshooting</a></p></section><section class="path" id="board" aria-labelledby="board-h"><h2 id="board-h">With a board</h2><p class="path-line">Switching the EVN ALPHA on, and its first set-up.</p><ol class="steps"><li>Insert the two 18650 cells in the order the card shows, minding the + and - marks.</li><li>Press ON/OFF: the red LED lights while the board is on.</li><li>Connect the USB-C cable to your computer: the green LED lights.</li><li>Calibrate the motors, the IMU and the sensors from the Board view. <a href="#/calibration/">Calibrating your robot</a></li></ol><p class="path-more">More: <a href="#/getting-started/2-switch-the-board-on">Switch the board on</a> · <a href="#/board/">The board: buttons, lights and pins</a></p></section></div><p class="path-note">No board yet? <a href="#/simulator/">Run your program in the simulator</a>.</p></div></section>
+<section class="page-head"><div class="wrap"><p class="crumb"><a href="#/">Home</a> / Get started</p><h1>Get started</h1><p class="lead">Pick one way in. Each takes a few minutes.</p></div></section><section class="section paths-section"><div class="wrap"><div class="paths"><section class="path" id="browser" aria-labelledby="browser-h"><h2 id="browser-h">In the browser</h2><p class="path-line">Nothing to install: Chrome or Edge, and a USB cable.</p><ol class="steps"><li>Open the browser IDE in Chrome or Edge. <a href="ide/" target="_blank" rel="noopener">Open the browser IDE</a></li><li>Switch the board on and plug the USB cable in. Is the board new? Press Put the firmware on in the first steps, once. <a href="#/getting-started/4-put-the-firmware-on-the-board">Putting the firmware on</a></li><li>Press Choose the board port, pick An EVN ALPHA on USB, then your board, then Connect.</li><li>Open an example under Examples, put the wheels off the ground and press Run.</li></ol><p class="path-more">More: <a href="#/programs/">Programs: run, stop, ports and units</a></p></section><section class="path" id="vs-code" aria-labelledby="vs-code-h"><h2 id="vs-code-h">In VS Code</h2><p class="path-line">The extension, with the firmware inside it.</p><ol class="steps"><li>Install VS Code 1.106 or newer. <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">code.visualstudio.com</a></li><li>Download the extension and install it: Extensions view, the … menu, Install from VSIX. <a href="#/downloads">Downloads</a></li><li>Install Python 3: on Windows tick Add python.exe to PATH if the installer shows that box. Then close VS Code and open it again. <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org</a></li><li>Press Ctrl+Shift+P (on a Mac Cmd+Shift+P), type EVN: Install mpremote and press Enter, once.</li><li>Plug the board in, switch it on and run EVN: Flash MicroPython firmware.</li><li>In the EVN ALPHA side bar open Examples, then Motor, then Minimal, plug a motor into port 1 and press Ctrl+F5 (on a Mac, Ctrl+Cmd+R).</li></ol><p class="path-more">More: <a href="#/getting-started">Getting started, step by step</a> · <a href="#/troubleshooting">Troubleshooting</a></p></section><section class="path" id="board" aria-labelledby="board-h"><h2 id="board-h">With a board</h2><p class="path-line">Switching the EVN ALPHA on, and its first set-up.</p><ol class="steps"><li>Insert the two 18650 cells in the order the card shows, minding the + and - marks. Protected 18650 cells do not fit the holder.</li><li>Press ON/OFF: the red LED lights while the board is on.</li><li>Connect the USB-C cable to your computer: the green LED lights.</li><li>Later, when a program has run: calibrate the motors, the IMU and the sensors from the Board view, in the browser IDE or in VS Code. <a href="#/calibration/">Calibrating your robot</a></li></ol><p class="path-more">More: <a href="#/getting-started/2-switch-the-board-on">Switch the board on</a> · <a href="#/board/">The board: buttons, lights and pins</a></p></section></div><p class="path-note">No board yet? <a href="#/simulator/">Run your program in the simulator</a>.</p></div></section>
 </main>
 
 <footer class="site-footer">
@@ -148,9 +148,10 @@
       <span>
         <strong>EVN ALPHA</strong>
         <span>A Centre of Robotics Excellence project.<br>Singapore.</span>
-        <span class="f-credit">EVN was created by
-          <a href="https://www.linkedin.com/in/kc-robotics/" target="_blank" rel="noopener">Kenneth Chow</a> and
-          <a href="https://www.linkedin.com/in/heng-teng-yi/" target="_blank" rel="noopener">Heng Teng Yi</a> &middot;
+        <span class="f-credit">EVN is made by
+          <a href="https://www.linkedin.com/in/kc-robotics/" target="_blank" rel="noopener">Kenneth Chow</a>.
+          <a href="https://www.linkedin.com/in/heng-teng-yi/" target="_blank" rel="noopener">Heng Teng Yi</a> carried out the EVN ALPHA
+          board's design, wrote the EVN Arduino library and handled the Kickstarter manufacturing &middot;
           <a href="https://www.kickstarter.com/projects/thenaturalevolution/evn-the-natural-evolution-of-the-lego-mindstorms-system" target="_blank" rel="noopener">The story on Kickstarter</a>
         </span>
       </span>
@@ -196,10 +197,10 @@
   </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/python.min.js"></script>
+<script src="assets/lib/marked-12.0.2/marked.min.js"></script>
+<script src="assets/lib/dompurify-3.1.6/purify.min.js"></script>
+<script src="assets/lib/highlightjs-11.9.0/highlight.min.js"></script>
+<script src="assets/lib/highlightjs-11.9.0/languages/python.min.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

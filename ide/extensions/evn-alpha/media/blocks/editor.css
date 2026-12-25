@@ -1,4 +1,4 @@
-/* EVN ALPHA Blocks: editor chrome.
+/* EVN blocks: editor chrome.
  *
  * Palette: media/theme/evn-palette.json, whose light values are the CORE website's (edu.coresg.tech,
  * checked 2026-09-24): white page, ink #111518 headings, #3f4245 body copy, the tan #a8977b accent with
@@ -157,6 +157,8 @@ button { font-family: inherit; }
     white-space: nowrap;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.05s ease;
 }
+/* the rule above beats the browser's own for `hidden`: without this, "Open in word blocks" stood in every file */
+#toolbar .btn[hidden] { display: none; }
 #toolbar .btn svg { width: 15px; height: 15px; flex: none; }
 #toolbar .btn:hover { background: var(--surface-2); }
 #toolbar .btn:active { transform: translateY(0.5px); }
@@ -189,8 +191,40 @@ button { font-family: inherit; }
     text-overflow: ellipsis;
 }
 #status:empty { display: none; }
-#status.error { color: var(--danger); background: rgba(181, 73, 63, 0.10); }
+/* a ring, no red tint under the words: on the tint they were 4.19:1 (12 px; WCAG 1.4.3 asks 4.5), on the toolbar 4.8 */
+#status.error { color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
 #status.ok { color: var(--ok-ink); }
+
+/* ---- a lesson's blocks (blocks17-1222q) ---------------------------------------------------- */
+
+#lessonBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex: none;
+}
+#lessonBar[hidden] { display: none; }
+#lessonName { font-size: 13px; font-weight: 600; color: var(--ink); margin-right: 6px; }
+#lessonBar .pick {
+    min-height: 32px;
+    padding: 4px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+#lessonBar .pick:hover { border-color: var(--accent); }
+/* the chosen one: filled, and a tick, so it is not a colour alone */
+#lessonBar .pick[aria-pressed="true"] { background: var(--accent-strong); color: var(--accent-fg); border-color: var(--accent-strong); }
+#lessonBar .pick[aria-pressed="true"]::before { content: "\2713\00a0"; content: "\2713\00a0" / ""; }
+@media (pointer: coarse) { #lessonBar .pick { min-height: 44px; } }
 
 /* ---- main split -------------------------------------------------------------------------- */
 
@@ -480,3 +514,23 @@ pattern[id^="blocklyGridPattern"] line { stroke: var(--grid) !important; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: padding-box; border: 2px solid transparent; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- the running block (editor.js "the running block"; #407 finding 5, #436 rank 2; lane names15-1222p) ----------------
+ * The block of the program's last robot call: a thick outline in the ink, outside the block's own edge, and an arrow at
+ * its right. The block a program stopped at with an error: a dashed outline in the danger colour, a "!" and the reason. Each mark is
+ * a shape as well as a colour, on a halo of the page, so it reads on the page and over a loop's arm in both schemes.
+ * Nothing moves: no transition and no animation. */
+.evnRunning > .blocklyPath { stroke: var(--ink) !important; stroke-width: 5px !important; paint-order: stroke; }
+.evnStopped > .blocklyPath { stroke: var(--danger) !important; stroke-width: 5px !important; stroke-dasharray: 9 5; paint-order: stroke; }
+.evnRunningMark, .evnStoppedMark { stroke: var(--bg); stroke-width: 5px; paint-order: stroke; pointer-events: none; }
+.evnRunningMark { fill: var(--ink); }
+.evnStoppedMark { fill: var(--danger); }
+.evnStoppedMark text { fill: var(--ink); font: 600 14px var(--font-ui); }
+@media (forced-colors: active) {
+    #lessonBar .pick[aria-pressed="true"] { border: 3px solid Highlight; }
+    .evnRunning > .blocklyPath { stroke: Highlight !important; }
+    .evnStopped > .blocklyPath { stroke: Mark !important; }
+    .evnRunningMark { fill: Highlight; }
+    .evnStoppedMark { fill: Mark; }
+    .evnStoppedMark text { fill: CanvasText; }
+}

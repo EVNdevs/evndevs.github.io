@@ -166,7 +166,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 The robot simulator runs Pyodide 0.28.3 (<https://github.com/pyodide/pyodide/tree/0.28.3>): CPython 3.13.2
 compiled to WebAssembly with Emscripten 4.0.9 (Pyodide's `Makefile.envs`). Its files ship in `media/pyodide/`
 (in the extension and in the browser IDE), and these licence texts ship beside them, each copied verbatim from the
-upstream file named:
+upstream file named. One file is changed: `python_stdlib.zip` holds every file of Pyodide's own, unchanged, and beside
+115 of the library's modules their compiled code (`.pyc`), made from them by this same Python
+(`scripts/pyodideStdlib.js`), so that Python starts sooner:
 
 | Component in `pyodide.asm.wasm` / `pyodide.asm.js` / `python_stdlib.zip` | Licence | File beside it | Copied from |
 |---|---|---|---|
@@ -291,6 +293,21 @@ licence, with the licence's text beside them in `dist/sim/LICENSE-pdfjs.txt` (co
 pdf.js ships no NOTICE file. None of pdf.js's CMaps, standard fonts, ICC profiles or WebAssembly decoders is shipped
 or used.
 
+## The documentation site's libraries
+
+The EVN site (evn.coresg.tech) serves these itself, from `assets/lib/`; the extension does not carry them. Each file is
+the npm package's own, unchanged, and each folder holds the package's licence:
+
+- **marked** 12.0.2 (<https://github.com/markedjs/marked>), Copyright (c) 2018+ MarkedJS and (c) 2011-2018 Christopher
+  Jeffrey: MIT, `marked-12.0.2/LICENSE.md`, which also carries the notice of John Gruber's Markdown.
+- **DOMPurify** 3.1.6 (<https://github.com/cure53/DOMPurify>), (c) Cure53 and other contributors: Apache License 2.0 or
+  Mozilla Public License 2.0, `dompurify-3.1.6/LICENSE`.
+- **highlight.js** 11.9.0 (the npm package `@highlightjs/cdn-assets`, <https://github.com/highlightjs/highlight.js>),
+  Copyright (c) 2006 Ivan Sagalaev: BSD 3-Clause, `highlightjs-11.9.0/LICENSE`.
+- **three.js** r163 (the npm package `three` 0.163.0, <https://github.com/mrdoob/three.js>), Copyright 2010-2024 three.js
+  authors: MIT, `three-0.163.0/LICENSE`. Its `jsm/libs/meshopt_decoder.module.js` is part of meshoptimizer 0.18
+  (<https://github.com/zeux/meshoptimizer>), Copyright (C) 2016-2022 Arseny Kapoulkine, under the MIT License too.
+
 ## OpenCV's ArUco dictionary (the simulator's printed tags)
 
 The simulator draws ArUco tags (a course's `prints`, docs/COURSE_CONTENT_DESIGN.md §4) from the dictionary `DICT_4X4_50`
@@ -362,6 +379,9 @@ and CC BY 4.0": by the library's `CAreadme.txt`, a change their `!HISTORY` lines
 - [hafhead]
 - [kuramapika1]
 - {LEGO MINDSTORMS Team}
+
+The three motors are also in the site's 3D model `site/assets/3d/scene_motors.glb`, and so in the documentation's pictures
+`docs/images/parts-what-you-need.jpg` and `docs/images/ports-motors.jpg`, which are rendered from it.
 
 Changed by EVN: the parts' triangles are joined, reduced in number (COLLAPSE decimation) and recoloured to flat
 colours (from the library's `LDConfig.ldr`: the rim Light Bluish Grey, the tyre Rubber Black, the motors as the parts and

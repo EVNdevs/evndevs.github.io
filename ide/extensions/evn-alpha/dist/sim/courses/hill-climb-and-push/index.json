@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 11–12 · Forces and friction",
+ "order": 6020,
  "levels": [
   {
    "file": "hill-climb-and-push/level-1.v1.json",

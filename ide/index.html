@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
 
     <!-- this build's version (scripts/ide_offline.js stamps it): the service worker serves a page its own version's files -->
-    <meta name="evn-ide-version" content="0.2.82+b99b72ac1292">
+    <meta name="evn-ide-version" content="0.2.83+5ef1f85b5d1d">
 
     <!-- filled in by the script below, from wherever this page is served -->
     <meta id="vscode-workbench-web-configuration" data-settings="{}">
@@ -55,6 +55,9 @@
                 chatParticipantRegistry: "",
                 extensionEnabledApiProposals: null,
                 documentationUrl: 'https://evn.coresg.tech',
+                /* this IDE's own two sites open without "Do you want EVN ALPHA IDE to open the external website?" (the
+                   firmware's download, the documentation, the lessons). Any other address is still asked about */
+                linkProtectionTrustedDomains: ['https://evn.coresg.tech', 'https://learn.coresg.tech'],
                 /* Help > Report Issue (SITE-28 item 5, #102): the report-a-problem form of src/report.ts
                    REPORT_FORM_URL and the site's footer. The pinned workbench's web reporter appends its own query
                    (getIssueUriFromStaticContent: reportIssueUrl + '?body=...&labels=web'), so the URL ends in an empty
@@ -121,7 +124,25 @@
         if (example && example.length <= 200 && /^[0-9A-Za-z_][0-9A-Za-z_-]*([/][0-9A-Za-z_][0-9A-Za-z_-]*)*[.](py|evnblocks)$/.test(example)) {
             evnOpen['evn.web.openExample'] = example;
         }
-        config.configurationDefaults = { 'workbench.startupEditor': 'none', '[evn-dev]': evnDev, '[evn-open]': evnOpen };
+        /* ?table=junior (or #table=): the simulator on that WRO table; one of three names, src/exampleLink.ts TABLE_LINK_RE */
+        var table = query.get('table') || hash.get('table');
+        if (table && /^(elementary|junior|senior)$/.test(table)) { evnOpen['evn.web.openTable'] = table; }
+        /* blocks17-1222q (#443): ?lesson=<module>/<page>!<blocks>!<robot>!<ports> opens the learner's blocks program for that
+           lesson, with the lesson's blocks first in the list. Kept only as src/lessonBlocks.ts LESSON_LINK_RE / _MAX allow
+           (test_lesson_blocks.js holds the two equal). */
+        var lesson = query.get('lesson') || hash.get('lesson');
+        if (lesson && lesson.length <= 4000 && /^[a-z0-9]+(-[a-z0-9]+)*[/][a-z0-9]+(-[a-z0-9]+)*!([a-z][A-Za-z0-9_]*([.][a-z][A-Za-z0-9_]*)*)!([1-4]_[1-4]_c?cw_[0-9.]+_[0-9.]+)?!([a-z]+-[0-9]+([.][a-z]+-[0-9]+)*)?$/.test(lesson)) {
+            evnOpen['evn.web.openLesson'] = lesson;
+        }
+        config.configurationDefaults = { 'workbench.startupEditor': 'none', '[evn-dev]': evnDev, '[evn-open]': evnOpen,
+            /* beside the simulator's panel the program has about 250 px on a 1366 px screen: its lines wrap and the map of
+               the file is off, or its first instruction is cut (lane first17). A learner's own setting still wins */
+            'editor.wordWrap': 'on', 'editor.minimap.enabled': false,
+            /* a line typed and Enter is a new line. With VS Code's own 'on' the list of names took that Enter, and a
+               learner's first program became "from evn import led, waitled.on()", a SyntaxError (walk456); 'smart' alone still
+               made "import evn" into an example of the ADC (its review r2 B2). So nothing in the list is picked before an arrow
+               key, but after a dot, where Enter and Tab still finish a name that is not typed out */
+            'editor.acceptSuggestionOnEnter': 'smart', 'editor.suggest.selectionMode': 'whenTriggerCharacter' };
         void origin;
         /* The IDE's own service worker (docs/curriculum/OFFLINE_DESIGN.md §8.2): sw.js, scoped to this folder, caches
            the workbench and the extension host's files so a reload works offline. ?evn-sw=off (or a kill-switch build,

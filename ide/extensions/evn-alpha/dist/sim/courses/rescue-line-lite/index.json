@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 10–11 · Proportional control",
+ "order": 5030,
  "levels": [
   {
    "file": "rescue-line-lite/level-1.v1.json",

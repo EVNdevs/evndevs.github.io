@@ -167,7 +167,7 @@
         const V = {
             win, doc: win.document, P, open: null, B: null, lesson: null,
             readAloud: false, sounds: false, voice: false, reader: null, audio: new Sounds(win),
-            lastStop: -Infinity, led: null, ledWatch: null, hum: 0, holding: false, played: [], said: [], caption: null, wrapped: false, live: false,
+            lastStop: -Infinity, led: null, ledWatch: null, hum: 0, holding: false, played: [], said: [], caption: null, hint: null, wrapped: false, live: false,
         };
         win.__evnJuniorVoice = V;
         const T = (key, values) => (win.evnJuniorStrings ? win.evnJuniorStrings.text(key, values) : key);
@@ -452,7 +452,7 @@
             // a reopen on an open layout (page.js closeLayout(true)) sends no close: what was playing stops here (review r1 N2)
             V.audio.humTo(0);
             if (V.reader) { V.reader.stop(); }
-            V.hum = 0; V.holding = false; V.caption = null; V.lastStop = -Infinity;
+            V.hum = 0; V.holding = false; V.caption = null; V.hint = null; V.lastStop = -Infinity;
             watchLed();
             V.doc.body.classList.add('jr-captions');
             const box = P.slot('caption');
@@ -491,6 +491,16 @@
             if (!n || !n.text) { return; }
             if (n.el && typeof n.el.append === 'function') { const t = n.text, at = n.el; at.append(speakerButton('jrNoteSpeak', () => speak(t, at))); }
             say(n.text, { captioned: true, el: n.el });
+        });
+        // lane hint410-1218p (#410 item 1; JD-8: captioned always, spoken on a tap): a sad face's hint (page.js checkDraw) stays
+        // in the caption with its speaker while the face shows; the note before it said it (by itself only with *Read aloud by
+        // itself* on), so it is not said again here. The face gone (an edit, another program, a happy face), the hint goes
+        // with it unless the caption has said something else since
+        P.on('check-hint', (h) => {
+            if (h && h.text) { V.hint = String(h.text); caption(V.hint); return; }
+            const box = P.slot('caption');
+            if (V.hint !== null && V.hint !== undefined && V.caption === V.hint && box) { box.replaceChildren(); V.caption = null; }
+            V.hint = null;
         });
         P.on('cards', () => { if (!V.open) { return; } drawCardSpeaker(); if (V.readAloud) { sayCard(false); } });
         P.on('settings', settings);

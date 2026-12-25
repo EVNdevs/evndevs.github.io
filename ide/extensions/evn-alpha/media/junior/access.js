@@ -48,10 +48,10 @@
     /** the keys a switch interface types (a USB switch adapter's usual ones) */
     const SWITCH_KEYS = [' ', 'Enter'];
     /** the overlays, the top one first (page.css: the PIN pad 1100, the teacher pane 1050, the pair picker 1000) */
-    const OVERLAYS = ['jrPin', 'jrTeacher', 'jrPairs'];
+    const OVERLAYS = ['jrPin', 'jrTeacher', 'jrNamePad', 'jrPairs'];
     /** the overlays that keep Tab inside while they show (aria-modal; the teacher pane is not: in the simulator's tools it
      *  is a strip under the panel's own controls, which the teacher reaches) */
-    const MODAL = ['jrPin', 'jrPairs'];
+    const MODAL = ['jrPin', 'jrPairs', 'jrNamePad'];
     const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
     /* ---- the pure parts --------------------------------------------------------------------------------------------- */

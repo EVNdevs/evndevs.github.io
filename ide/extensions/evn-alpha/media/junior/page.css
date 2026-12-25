@@ -1,7 +1,10 @@
 /* The Junior page's layout (docs/curriculum/JR_DESIGN.md §5, JD-1, JD-2, JD-15; increment JR2a; media/junior/page.js).
  * Everything here is under body.junior: a panel that is not Junior is styled by media/sim/sim.css alone. The look is
  * the owner's (PLAN_2027 §3 item 4, OQ 1343): these are the working sizes, every target at least 44 x 44 px
- * (WCAG 2.5.5), Run and Stop 96 px wide. Later lanes add their own blocks below, each under its own heading. */
+ * (WCAG 2.5.5), Run and Stop 96 px wide. Later lanes add their own blocks below, each under its own heading.
+ * One meaning per hue (#429 F3; JR_DESIGN.md JD-2): what is picked, pressed or open is a near-black edge on the pale yellow
+ * #fff3b0, focus a 3 px ring in the page's ink, the switch scan near-black on its light halo - never blue, which on this
+ * page is the robot's left side (tools/host_tests/test_jr_hue_roles.py). */
 
 body.junior #app { display: none; }
 /* pub-g2 (measured in Chromium): #jr is position: fixed, a stacking context of its own, so the teacher's bar (z-index 1050
@@ -14,6 +17,7 @@ body.junior.jr-loading::after { content: ''; position: fixed; inset: 0; backgrou
 .jr { position: fixed; inset: 0; display: grid; grid-template-rows: 96px minmax(0, 1fr) auto; background: var(--bg); color: var(--text); }
 .jr-top { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .jr-spacer { flex: 1; }
+.jr-go { display: flex; gap: inherit; flex: none; }
 .jr-mid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); min-height: 0; }
 .jr-work { position: relative; min-width: 0; min-height: 0; border-right: 1px solid var(--border); }
 .jr-blockly { position: absolute; inset: 0; }
@@ -32,9 +36,18 @@ body.jr-holding .jr-slots { z-index: 65; }
 /* the panel's docked readouts (sim.css body.docked) float over the field again inside the Junior layout: its column
    would take a third of the robot's view for readouts the child does not see */
 body.junior.docked .jr-stage > .stage { display: block; }
-body.junior.docked .jr-stage .hud { position: absolute; width: auto; max-width: calc(100% - 20px); }
+/* junior15-1222p: no box of its own: with its cards hidden (below) its padding was an empty white square on the floor */
+body.junior.docked .jr-stage .hud { position: absolute; width: auto; max-width: calc(100% - 20px); padding: 0; border: 0; background: none; }
 .jr-robot-tools { display: flex; gap: 12px; padding: 8px 12px; align-items: center; }
 .jr-py { margin: 0 12px 8px; max-height: 30vh; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font: 13px/1.4 var(--font-mono, monospace); }
+/* #436.2 (jrpage16): the line a run stopped at, and its block: a red outline and a sign, never colour alone */
+.jr-py-bad { display: inline-block; min-width: 100%; background: transparent; color: inherit; outline: 3px solid #b3261e; outline-offset: -1px; }
+.jr-py-bad::before { content: '\2716\00a0'; color: #b3261e; }
+body.junior #jrBlockly .jr-bad-block > .blocklyPath { stroke: #b3261e; stroke-width: 7px; stroke-dasharray: 14 5; paint-order: stroke; }
+@media (forced-colors: active) { .jr-py-bad { outline-color: Mark; } body.junior #jrBlockly .jr-bad-block > .blocklyPath { stroke: Mark; } }
+/* left17: the line the robot runs now: the picked look, its pale yellow, an ink edge and a sign, never colour alone */
+.jr-py-now { display: inline-block; min-width: 100%; background: #fff3b0; color: #111518; outline: 2px solid #111518; outline-offset: -1px; }
+.jr-py-now::before { content: '\25b6\00a0'; }
 .jr-bottom { display: none; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--border); }
 body.jr-cards .jr-bottom { display: flex; }
 .jr-cards { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -48,12 +61,12 @@ body.jr-cards .jr-bottom { display: flex; }
 .jr-program { position: relative; width: 56px; height: 64px; }
 .jr-program > svg { width: 44px; height: 44px; }
 .jr-program-n { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 6px; font-size: 20px; font-weight: 700; pointer-events: none; }
-.jr-program[aria-pressed="true"] { border-color: #1f6fd1; border-width: 4px; background: var(--surface2); }
+.jr-program[aria-pressed="true"] { border-color: #111518; border-width: 4px; background: #fff3b0; color: #111518; }
 
 .jr-btn { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; padding: 4px; border: 2px solid var(--border-strong); border-radius: 12px; background: var(--bg); cursor: pointer; }
 .jr-btn > svg { width: 32px; height: 32px; pointer-events: none; }
 .jr-btn:disabled { opacity: 0.35; cursor: default; filter: grayscale(1); }
-.jr-btn:focus-visible, .jr-tbtn:focus-visible { outline: 3px solid #1f6fd1; outline-offset: 2px; }
+.jr-btn:focus-visible, .jr-tbtn:focus-visible { outline: 3px solid var(--ink, #111518); outline-offset: 2px; }
 .jr-big { width: 96px; height: 80px; }
 .jr-big > svg { width: 56px; height: 56px; }
 .jr-gear { border-style: dashed; }
@@ -107,11 +120,15 @@ body.jr-tools .jr-teacher { top: auto; height: 120px; width: 100vw; border-left:
 .jr-teacher-head { display: flex; align-items: center; justify-content: space-between; }
 .jr-teacher-sec { border-top: 1px solid var(--border); padding: 8px 0; }
 .jr-teacher-why { color: var(--muted); }
+/* junior15 (#444.3): the round's 60 and 30 s marks, the teacher's alone */
+.jr-rounds-mark { font-weight: 700; }
+.jr-rounds-time:empty, .jr-rounds-mark:empty { margin: 0; }
+.jr-rounds-mark:not(:empty) { border: 2px solid var(--border-strong); border-radius: 8px; padding: 6px 10px; }
 .jr-teacher-pair { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .jr-pair-pic > svg { width: 36px; height: 36px; }
 .jr-pictures { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .jr-pick { width: 48px; height: 48px; padding: 2px; border-radius: 10px; }
-.jr-pick.on { border-color: #1f6fd1; border-width: 3px; }
+.jr-pick.on { border-color: #111518; border-width: 3px; background: #fff3b0; color: #111518; }
 .jr-pick > svg { width: 40px; height: 40px; }
 .jr-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .jr-tbtn { min-height: 44px; padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); cursor: pointer; }
@@ -130,7 +147,7 @@ body.jr-holding .jr-blockly .blocklyFlyout { cursor: copy; }
    open, and its button or a tap on a toolbox block shuts */
 .jr-mid { position: relative; grid-template-columns: minmax(var(--jr-work-min, 0px), 1.6fr) minmax(0, 1fr); }
 .jr-robot-btn { display: none; }
-.jr-robot-btn[aria-expanded="true"] { border-color: #1f6fd1; border-width: 3px; }
+.jr-robot-btn[aria-expanded="true"] { border-color: #111518; border-width: 3px; padding: 3px; background: #fff3b0; color: #111518; }
 body.jr-drawer .jr-robot-btn { display: inline-grid; }
 body.jr-drawer .jr-mid { grid-template-columns: minmax(0, 1fr); overflow: hidden; }
 body.jr-drawer .jr-work { border-right: 0; }
@@ -156,10 +173,31 @@ body.junior.jr-tools #jr .jr-robot { visibility: hidden; transition: none; }
 /* a narrow window (640 px; after the short window's rule, so it wins there): the program cards at the 44 px target, the
    bar's gaps closer (scripts/test_junior_page.js holds four cards inside 640 x 408) */
 @media (max-width: 760px) {
-    .jr-top { gap: 8px; }
     .jr-programs { gap: 4px; }
     .jr-program { width: 44px; }
     .jr-program > svg { width: 32px; height: 32px; }
+    /* junior15-1222p: the note is as wide as its words need, up to the window (left: 50 % alone gave it half: on a phone a
+       strip 20 lines tall over the ring its words point at) */
+    .jr-note { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; }
+}
+/* junior15-1222p: a phone held upright: Stop was past the window's edge */
+/* walk21-1223p: ... and still was in a lesson with program cards or Check: the bar, wider than the window, made the whole page
+   480 px wide (Go, Stop, Undo, the bin and the street's end past the edge), an upright tablet's too in the fullest lesson. So
+   what does not fit, and only that, goes to a second row; Go and Stop stay side by side, last at the right (.jr-go) */
+@media (max-width: 960px) {
+    .jr { grid-template-rows: auto minmax(0, 1fr) auto; }
+    .jr-top { gap: 8px; flex-wrap: wrap; justify-content: flex-end; padding-bottom: 7px; }   /* 7 and its line: a bar of one row stays 96 px */
+}
+@media (max-width: 960px) and (max-height: 560px) { .jr-top { padding-bottom: 3px; } }   /* ... and 56 px */
+/* the bar drawn closer first: a second row takes a fifth of the page of a phone held sideways */
+@media (max-width: 760px) { .jr-top { gap: 4px; padding-left: 6px; padding-right: 6px; } }
+@media (max-width: 480px) {
+    .jr-big { width: 60px; }
+    .jr-big > svg { width: 44px; height: 44px; }
+    /* a step card of many words took the whole page (320 to 390 px wide): its words scroll, the program keeps its place */
+    .jr-card-text { max-height: 30vh; overflow-y: auto; }
+    /* more words below: a shade at the edge, which the text's own end covers (local: it scrolls with the words) */
+    .jr-card-text { background: linear-gradient(transparent, var(--bg) 60%) bottom / 100% 32px no-repeat local, linear-gradient(transparent, var(--border-strong)) bottom / 100% 12px no-repeat scroll; }
 }
 
 /* a category toolbox (G2.4's word blocks, a Junior toolbox over 12 entries; jrg24tb, the owner 2026-11-22: "Narrower word
@@ -177,12 +215,12 @@ body.jr-cats .jr-work .blocklyFlyoutScrollbar { z-index: 70; }
 /* the running block: a thick dark outline (Blockly's own highlight class), never colour alone */
 body.junior #jrBlockly .blocklyHighlighted > .blocklyPath { stroke: #111518; stroke-width: 6px; }
 /* the pass number on the running repeat (`show: counter`) */
-body.junior #jrBlockly .jr-count circle { fill: #fff7d6; stroke: #111518; stroke-width: 2px; }
+body.junior #jrBlockly .jr-count circle { fill: #fff3b0; stroke: #111518; stroke-width: 2px; }
 body.junior #jrBlockly .jr-count text { font: bold 18px sans-serif; fill: #111518; }
 /* the timer (`show: timer`): whole simulated seconds */
 .jr-timer { display: inline-block; min-width: 44px; min-height: 44px; line-height: 44px; text-align: center; font: bold 28px sans-serif; }
 /* the LED indicator: lit (a filled bulb and a ring: not colour alone), flashing at its 3 Hz cap */
-.jr-led.jr-led-on > svg path:first-child { fill: #ffd400; }
+.jr-led.jr-led-on > svg path:first-child { fill: #f2c200; }
 .jr-led.jr-led-on { box-shadow: 0 0 0 4px #111518; border-radius: 50%; }
 .jr-step { width: 64px; height: 64px; }
 /* a short window (jrfit r1 check 6, TODO 2517): the Step button 48 px, inside the 56 px top bar (after the rule above, so
@@ -193,7 +231,7 @@ body.junior #jrBlockly .jr-count text { font: bold 18px sans-serif; fill: #11151
 #jrChallenge:not(:empty) { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--border); }
 .jr-ch-levels { display: flex; gap: 6px; }
 .jr-ch-level { font-size: 22px; font-weight: 700; width: 52px; }
-.jr-ch-level.on { border-color: #1f6fd1; border-width: 3px; }
+.jr-ch-level.on { border-color: #111518; border-width: 3px; background: #fff3b0; color: #111518; }
 .jr-ch-runs { display: flex; align-items: center; gap: 6px; }
 .jr-ch-n { display: inline-grid; place-items: center; min-width: 44px; height: 44px; font-size: 26px; font-weight: 700; }
 .jr-ch-practice > svg { width: 32px; height: 32px; }
@@ -202,11 +240,11 @@ body.junior #jrBlockly .jr-count text { font: bold 18px sans-serif; fill: #11151
 .jr-ch-prog { font-size: 18px; }
 /* jr-rounds (OQ 1712 (b)): a rounds level's banner - Round r of n, its number (or the look picture), the disc draining with
    the time left (a conic gradient from sim.js' deadline), Ready, Next round */
-.jr-round { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 6px 10px; border: 3px solid #1f6fd1; border-radius: 12px; background: var(--panel, transparent); }
+.jr-round { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 6px 10px; border: 3px solid var(--ink, #111518); border-radius: 12px; background: var(--panel, transparent); }
 .jr-round-title { font-size: 22px; font-weight: 700; }
-.jr-round-value { display: inline-grid; place-items: center; min-width: 56px; height: 56px; padding: 0 8px; font-size: 34px; font-weight: 700; border: 3px solid #111518; border-radius: 10px; background: #fff7d6; color: #111518; }
+.jr-round-value { display: inline-grid; place-items: center; min-width: 56px; height: 56px; padding: 0 8px; font-size: 34px; font-weight: 700; border: 3px solid #111518; border-radius: 10px; background: #fff3b0; color: #111518; }
 .jr-round-look > svg { width: 48px; height: 48px; }
-.jr-round-clock { display: inline-block; width: 56px; height: 56px; border-radius: 50%; border: 3px solid #111518; background: conic-gradient(#1f6fd1 var(--left, 360deg), #dfe6ee 0); }
+.jr-round-clock { display: inline-block; width: 56px; height: 56px; border-radius: 50%; border: 3px solid #111518; background: conic-gradient(#111518 var(--left, 360deg), #dfe6ee 0); }
 .jr-round-ready, .jr-round-next { width: 96px; height: 64px; }
 .jr-round-ready > svg, .jr-round-next > svg { width: 44px; height: 44px; }
 .jr-round-state { font-size: 18px; }
@@ -216,12 +254,16 @@ body.junior #jrBlockly .jr-count text { font: bold 18px sans-serif; fill: #11151
 .jr-face-cell { display: grid; gap: 4px; justify-items: center; }
 .jr-face { width: 64px; height: 64px; border-radius: 50%; padding: 2px; }
 .jr-face > svg { width: 56px; height: 56px; }
-.jr-face.on { border-color: #1f6fd1; border-width: 3px; }
+.jr-face.on { border-color: #111518; border-width: 3px; background: #fff3b0; color: #111518; }
 .jr-try > svg { width: 28px; height: 28px; }
 .jr-score { display: flex; align-items: center; gap: 10px; }
 .jr-score-n { font-size: 26px; font-weight: 700; min-width: 44px; }
 .jr-score-bar { position: relative; display: block; width: 160px; height: 18px; border: 2px solid var(--border-strong); border-radius: 9px; overflow: visible; }
-.jr-score-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #ffd23f; border-radius: 7px; }
+.jr-score-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #f2c200; border-radius: 7px; }
+/* #400 rec 5 (lane scorecard-1218p; page.js chDraw): the picked run's points as three boxes, 50, 40 and 10 wide */
+.jr-parts { display: flex; gap: 4px; width: 220px; height: 22px; margin-top: 6px; }
+.jr-part { position: relative; flex-basis: 0; border: 2px solid var(--border-strong); border-radius: 5px; overflow: hidden; }
+.jr-part-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #f2c200; }
 .jr-score-mark { position: absolute; top: -7px; bottom: -7px; width: 0; border-left: 3px solid #111518; }
 .jr-ch-verdict { font-size: 18px; }
 .jr-ch-save { width: 80px; height: 64px; }
@@ -229,10 +271,20 @@ body.junior #jrBlockly .jr-count text { font: bold 18px sans-serif; fill: #11151
 
 /* ---- JR-A, the access pass (JD-13; media/junior/access.js) ---- */
 /* every control of the page shows its focus, 3 px (Blockly's own blocks keep Blockly's ring) */
-#jr button:focus-visible, #jr input:focus-visible, #jr [tabindex]:focus-visible { outline: 3px solid #1f6fd1; outline-offset: 2px; }
+#jr button:focus-visible, #jr input:focus-visible, #jr [tabindex]:focus-visible { outline: 3px solid var(--ink, #111518); outline-offset: 2px; }
+/* pics429b (#429 rec 1): Blockly 13 rings the workspace, flyout or toolbox that holds the keyboard focus in its own
+   --blockly-active-tree-color, #1379f6, the left side's blue; here near-black, on Blockly's own light surfaces (the
+   white workspace, the #ddd flyout and toolbox) in either theme. The id outranks Blockly's .injectionDiv whatever the
+   order of the sheets; the focused block keeps Blockly's yellow (--blockly-active-node-color) */
+body.junior #jrBlockly .injectionDiv { --blockly-active-tree-color: #111518; }
+/* pics429b (review r1 S2): Blockly 13 fills the picked toolbox category with the category's own colour, inline
+   (Logic's slate #5476b4, or its default #57e: the left side's hue); here the page's one picked look, the edge drawn
+   inside so the row keeps its size. !important outranks the inline style */
+body.junior .jr-work .blocklyToolboxSelected { background-color: #fff3b0 !important; box-shadow: inset 0 0 0 3px #111518; }
+body.junior .jr-work .blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: #111518 !important; }
 /* the switch scan's highlight: thicker than focus, with a light ring so it shows on dark and light alike */
-body.jr-scanning #jr .jr-scan-on:not(g) { outline: 5px solid #1f6fd1; outline-offset: 3px; box-shadow: 0 0 0 10px #fff7d6; }
-body.jr-scanning .jr-work g.jr-scan-on > .blocklyPath { stroke: #1f6fd1; stroke-width: 6px; }
+body.jr-scanning #jr .jr-scan-on:not(g) { outline: 5px solid #111518; outline-offset: 3px; box-shadow: 0 0 0 10px #fff3b0; }
+body.jr-scanning .jr-work g.jr-scan-on > .blocklyPath { stroke: #111518; stroke-width: 6px; stroke-dasharray: 12 6; }
 /* reduced motion: nothing on the page animates (the shake, the highlight's pulse); the robot still moves (it is the lesson) */
 @media (prefers-reduced-motion: reduce) {
     #jr *, #jr *::before, #jr *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -286,6 +338,17 @@ g.jr-cue-pulse { outline: none; filter: drop-shadow(0 0 6px #f3a712); }
 /* jr-code7 (JR6's face): the face beside Check, the size of a control's picture */
 .jr-check-face { display: inline-block; width: 48px; height: 48px; }
 .jr-check-face svg { width: 100%; height: 100%; }
+/* #431 fix 7 (lane next431): a happy face is celebrated where the child looks, sounds on or off (voice.js plays the chime only
+   when the teacher turned sounds on): the face bounces once in a ring of light; under reduced motion it stays still */
+.jr-check-face[data-face="happy"] { border-radius: 50%; animation: jr-hooray 0.9s ease-out 1; }
+@keyframes jr-hooray {
+    0% { transform: scale(0.6); box-shadow: 0 0 0 0 rgba(242, 194, 0, 0.9); }
+    45% { transform: scale(1.25); box-shadow: 0 0 0 10px rgba(242, 194, 0, 0.45); }
+    70% { transform: scale(0.95); }
+    100% { transform: none; box-shadow: 0 0 0 16px rgba(242, 194, 0, 0); }
+}
+/* review next431_r1 N2: under reduced motion the ring stays, still - a happy check is still marked without sound */
+@media (prefers-reduced-motion: reduce) { .jr-check-face[data-face="happy"] { animation: none; box-shadow: 0 0 0 4px rgba(242, 194, 0, 0.6); } }
 
 /* jrjunior-1211c (TR-J, CHK-J; media/junior/measure.js): the measure and check controls beside the robot's tools. The
    row wraps rather than scrolls (JD-3: never a scroll a child must find); the ruler's length in big digits; the written
@@ -294,7 +357,7 @@ g.jr-cue-pulse { outline: none; filter: drop-shadow(0 0 6px #f3a712); }
 .jr-measure { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .jr-ruler-read { min-width: 4ch; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .jr-facing { display: flex; gap: 6px; }
-.jr-facing [aria-checked="true"], .jr-measure [aria-pressed="true"] { border-color: #1f6fd1; border-width: 4px; background: var(--surface2); }
+.jr-facing [aria-checked="true"], .jr-measure [aria-pressed="true"] { border-color: #111518; border-width: 4px; background: #fff3b0; color: #111518; }
 .jr-readbox { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
 .jr-readbox[hidden] { display: none; }
 .jr-measure-slot.jr-entry-open > .jr-measure { display: none; }
@@ -308,3 +371,31 @@ g.jr-cue-pulse { outline: none; filter: drop-shadow(0 0 6px #f3a712); }
 .jr-swatch-word { font-size: 15px; font-weight: 700; }
 .jr-tally { margin: 0; padding-left: 18px; }
 .jr-tally li[data-ok="false"] { color: var(--fg); }
+
+/* lane jrplay-1218p (#399 rec 5, JR_DESIGN.md JD-17; media/junior/play.js): the play floor's tray of things and the ghost a
+   drag carries; each thing a picture at least 48 px in a button at least 44 px (JD-2) */
+.jr-play-out { min-width: 72px; min-height: 56px; }
+.jr-play-out svg { width: 44px; height: 44px; }
+.jr-floor-card { height: 84px; width: auto; border: 2px solid #111518; border-radius: 8px; flex: none; }
+.jr-play-tray { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.jr-play-thing { min-width: 56px; min-height: 56px; padding: 2px; touch-action: none; }
+.jr-play-thing svg { width: 48px; height: 48px; }
+.jr-play-thing[aria-pressed="true"] { border-color: #111518; border-width: 4px; background: #fff3b0; color: #111518; }
+.jr-play-ghost { position: fixed; width: 56px; height: 56px; pointer-events: none; z-index: 50; opacity: 0.85; }
+.jr-play-ghost svg { width: 100%; height: 100%; }
+
+/* jrpage16 (media/junior/robot.js): the robot's name under its tag, and the letters that write it */
+#jrReal { display: flex; gap: 12px; }
+/* while a measuring tool is out the floor the pair measures on needs the row: at 125 % it had no height left */
+body.jr-measure-open #jrReal { display: none; }
+body:has(#jrRuler[aria-pressed="true"]) #jrReal { display: none; }
+/* JD-11: with Send to robot on, Stop is over every overlay (the pictures, the PIN, the letters, the teacher's pane) */
+body.jr-robot-on #jrStop { position: relative; z-index: 1101; }
+body.jr-robot-on .jr-teacher-head { padding-right: 76px; }
+#jrName.jr-named { width: auto; grid-auto-flow: column; gap: 6px; padding: 4px 10px; }
+.jr-robot-name { font-size: 18px; font-weight: 700; letter-spacing: 0.04em; }
+#jrNamePad .jr-name-pad { width: min(440px, calc(100vw - 24px)); padding: 16px; max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; }
+.jr-name-shown { min-height: 44px; min-width: 220px; text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 0.08em; border-bottom: 3px solid var(--border-strong); }
+.jr-name-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; width: 100%; }
+#jrNamePad .jr-name-keys .jr-key { width: auto; min-width: 0; height: 44px; min-height: 44px; padding: 0; font-size: 22px; }
+@media (max-width: 760px) { .jr-robot-tools { flex-wrap: wrap; } }

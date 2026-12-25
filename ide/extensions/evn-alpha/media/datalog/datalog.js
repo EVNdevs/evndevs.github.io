@@ -19,7 +19,7 @@
 
   const st = {
     mode: 'live', title: '', meta: [], heading: '',
-    live: false, bluetooth: false, why: '', rates: [], sources: [], openSrc: {},
+    live: false, elsewhere: false, bluetooth: false, why: '', rates: [], sources: [], openSrc: {},
     rec: 'idle', name: 'log', file: '', started: 0, samples: 0, errors: [], recMode: '', holdS: 0, fill: 0, held: 0, plan: null,
     series: new Map(), order: [], tMin: Infinity, tMax: -Infinity, total: 0,
     follow: true, win: 10, x0: 0, x1: 10, notes: [], points: [], empty: '',
@@ -158,7 +158,12 @@
     const rec = st.rec === 'recording';
     ui.srcNote.textContent = '';
     ui.srcNote.className = 'note';
-    if (!st.live) { ui.srcNote.className = 'warn'; ui.srcNote.textContent = 'Connect the live console (the plug button on the Board view) to record: it needs the board idle, not running a program.'; }
+    if (!st.live && st.elsewhere) {        // another VS Code window has the board (#412): the button that brings it here
+      ui.srcNote.className = 'warn';
+      ui.srcNote.append('Another VS Code window has the board. ',
+        h('button', { class: 'btn', text: 'Take over', title: 'Ask that window to let go of the board, then connect here', onclick: () => vscode.postMessage({ type: 'takeOver' }) }));
+    }
+    else if (!st.live) { ui.srcNote.className = 'warn'; ui.srcNote.textContent = 'Connect the live console (the plug button on the Board view) to record: it needs the board idle, not running a program.'; }
     else if (rec) ui.srcNote.textContent = 'Changes apply to the next recording.';
     else {
       const p = st.plan;
@@ -170,26 +175,30 @@
       }
       ui.srcNote.textContent = 'Tick what to record. "max" reads every millisecond or as fast as a sensor answers.' + (st.bluetooth ? ' Over Bluetooth each reading is held to 50 Hz.' : '') + how;
     }
+    // the list is built anew: the keyboard's place in it is kept (#468), never taken from the editor
+    const at = ui.srcList.contains(document.activeElement) ? document.activeElement.dataset.place : undefined;
     ui.srcList.textContent = '';
     for (const s of st.sources) {
       const on = s.readings.filter((r) => r.on).length;
       if (st.openSrc[s.id] === undefined) st.openSrc[s.id] = on > 0;
       const box = h('div', { class: 'src' + (st.openSrc[s.id] ? ' open' : '') + (on ? ' on' : '') });
-      const head = h('div', { class: 'head', role: 'button', tabindex: 0, onclick: () => { st.openSrc[s.id] = !st.openSrc[s.id]; box.classList.toggle('open'); } },
+      const head = h('div', { class: 'head', role: 'button', tabindex: 0, 'data-place': s.id, onclick: () => { st.openSrc[s.id] = !st.openSrc[s.id]; box.classList.toggle('open'); } },
         h('span', { class: 'chev', text: '›' }), h('span', { class: 'name', text: s.label }), h('span', { class: 'what', text: s.sub }), on ? h('span', { class: 'count', text: String(on) }) : null);
       head.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); head.click(); } });
       const body = h('div', { class: 'body' });
       for (const r of s.readings) {
-        const cb = h('input', { type: 'checkbox', checked: r.on, onchange: () => vscode.postMessage({ type: 'toggle', source: s.id, method: r.method, on: cb.checked }) });
+        const cb = h('input', { type: 'checkbox', checked: r.on, 'data-place': s.id + ' ' + r.method, onchange: () => vscode.postMessage({ type: 'toggle', source: s.id, method: r.method, on: cb.checked }) });
         body.append(h('label', { class: 'rd', title: r.detail + (r.parts ? ' (' + r.parts.join(', ') + ')' : '') + (r.text ? ' - text: logged, not plotted' : '') },
           cb, h('span', { text: r.method + (r.parts ? ' (' + r.parts.join(', ') + ')' : '') }), h('span', { class: 'u', text: r.unit })));
       }
-      const sel = h('select', { title: 'How often this source is read', onchange: () => vscode.postMessage({ type: 'rate', source: s.id, hz: Number(sel.value) }) },
+      const sel = h('select', { title: 'How often this source is read', 'data-place': s.id + ' (rate)', onchange: () => vscode.postMessage({ type: 'rate', source: s.id, hz: Number(sel.value) }) },
         st.rates.map((hz) => h('option', { value: hz, selected: hz === s.hz, text: hz ? hz + ' Hz' : 'max' })));
       body.append(h('div', { class: 'rate' }, 'Rate', sel));
       box.append(head, body);
       ui.srcList.append(box);
     }
+    const back = at !== undefined && [...ui.srcList.querySelectorAll('[data-place]')].find((el) => el.dataset.place === at);
+    if (back && document.hasFocus()) back.focus({ preventScroll: true });
   }
 
   function renderPoints() {
@@ -667,7 +676,7 @@
         renderHeader(); tb(); draw();
         break;
       case 'sources':
-        st.live = !!m.live; st.bluetooth = !!m.bluetooth; st.why = m.why || ''; st.rates = m.rates || []; st.sources = m.sources || []; st.plan = m.plan || null;
+        st.live = !!m.live; st.elsewhere = !!m.elsewhere; st.bluetooth = !!m.bluetooth; st.why = m.why || ''; st.rates = m.rates || []; st.sources = m.sources || []; st.plan = m.plan || null;
         renderSources(); renderHeader();
         break;
       case 'state':

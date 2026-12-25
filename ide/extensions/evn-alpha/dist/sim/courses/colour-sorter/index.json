@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 9–10 · Data detective",
+ "order": 4040,
  "levels": [
   {
    "file": "colour-sorter/level-1.v1.json",
@@ -85,6 +87,32 @@
    "id": "colour-sorter-3",
    "version": 3,
    "sha256": "574ea70ba2bba581e4fe405503367ccc138ca1d0ac772656be58ed1c45943906",
+   "current": false,
+   "title": "Colour sorter · Level 3: Under a dimmer light",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-3.v4.json",
+   "id": "colour-sorter-3",
+   "version": 4,
+   "sha256": "9ff3ee6684d4853e686574964b89d1e2a3b9fc7e078dd1dd6cc0005e33a9f2de",
+   "current": false,
+   "title": "Colour sorter · Level 3: Under a dimmer light",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-3.v5.json",
+   "id": "colour-sorter-3",
+   "version": 5,
+   "sha256": "2241e51ad752dde556d6315e42961777a928d2b4264cccacbd0338fddcd28774",
    "current": true,
    "title": "Colour sorter · Level 3: Under a dimmer light",
    "limit": 90,
@@ -111,8 +139,34 @@
    "id": "colour-sorter-4",
    "version": 2,
    "sha256": "ce584081bdd3958e628fdbcb4d9434ddcab2750d357e6e251804cc8e2e972d14",
+   "current": false,
+   "title": "Colour sorter · Level 4: A slightly dimmer light (practice)",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-4.v3.json",
+   "id": "colour-sorter-4",
+   "version": 3,
+   "sha256": "3c3ad6bde0f2bc2d291cab289ee0df5d647dcfcda12eefc2bfb0818bacea9dc8",
    "current": true,
    "title": "Colour sorter · Level 4: A slightly dimmer light (practice)",
+   "limit": 90,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "colour-sorter/level-5.v1.json",
+   "id": "colour-sorter-5",
+   "version": 1,
+   "sha256": "4bc3664a8e689f9cc6184f27560ae7e97f49e0aa22ba8742c319744d61ff7910",
+   "current": true,
+   "title": "Colour sorter · Level 5: A warm lamp (practice)",
    "limit": 90,
    "runs": {
     "default": 5,

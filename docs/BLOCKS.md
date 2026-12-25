@@ -1,4 +1,4 @@
-# EVN ALPHA Blocks (early access)
+# EVN blocks (early access)
 
 Build a program by snapping blocks together, then run it on the board with one click. The blocks editor is part of the EVN ALPHA extension for VS Code and of the browser IDE. Every block becomes a line of MicroPython, shown beside the blocks as you work, so you can see (and later copy) the program the board runs.
 
@@ -12,7 +12,10 @@ This page has three parts:
 
 - **EVN: New blocks program** (Command Palette) asks for a name and opens a new `.evnblocks` file in your projects folder. To make one in another folder, right-click it in the Explorer and choose **EVN: New blocks file here**.
 - Drag blocks from the **toolbox** on the left. Put the *set up* blocks under **set up**, the rest under **program** (see [Set up, then program](#set-up-then-program)). The **Python** pane on the right shows the program the blocks make; **Copy** puts it on the clipboard.
-- **Run on board** (or **Ctrl+F5**) saves the file and runs it. **Stop motors** (**Ctrl+Shift+F5**) stops it and lets every motor coast.
+- Opened from a Grade 3 or 4 lesson (its link *Open the blocks for this lesson*, or *Open the starter*), the editor asks which program: one of yours, your teacher's starter, or a new one. The site has these links from its next update. A teacher puts the starter in the projects folder of each computer. The toolbox then shows that lesson's blocks first. Two buttons over it change the list: **Blocks for this lesson** and **All blocks**. The editor remembers your choice for that lesson on this computer. A program keeps every block it has, whichever list is shown.
+- In a lesson's list, **set up robot** starts with the robot's numbers for that lesson. The link on the website opens the browser IDE. The same link in the offline lessons opens VS Code. The blocks need a computer, or a tablet held sideways.
+- **Run on board** (or **Ctrl+F5**, on a Mac **Ctrl+Cmd+R**) saves the file and runs it. **Stop motors** (**Ctrl+Shift+F5**, on a Mac **Cmd+Shift+F5**) stops it and lets every motor coast.
+- **While the program runs in the simulator**, the block that last called the robot (a motor, a sensor, a *wait*) has a thick outline and an arrow at its right. If the program stops with an error, the block it stopped at has a dashed outline, a **!** and the reason. The marks go when you change the program or run it again. The same two settings as for a Python file turn them off ([the last robot call](PROGRAMS.md)): `evn.python.runningLine` and `evn.python.errorLine`.
 - **Upload as main.py** puts the program on the board, so a press of the user button starts it after every power-on. **Export Python** saves it as a `.py` file to carry on in text.
 - **Examples**: the *Examples* list in the side bar has a row for each part of the robot (the board, a motor, the robot, every sensor and output...). Click one to choose which of its examples to open. Each has a `…_minimal.evnblocks` (the few blocks you need) and a `…_complete.evnblocks` (every block of that part), next to the same programs in Python. **EVN: New project folder** copies them into `examples/`.
 
@@ -27,7 +30,7 @@ Settings: `evn.blocks.renderer` (look of the blocks: `zelos` rounded/Scratch-lik
 **Keep the wheels off the ground for the first run of any program.** The same rules as for Python programs apply:
 
 - **Ctrl+C** in the terminal and **Stop motors** stop a running program and coast every motor.
-- The board's **user button** coasts every motor and ends the running program, and no motor moves again until the next program starts. In every program, holding it 2 s reboots the board.
+- The board's **user button** coasts every motor and ends the running program, and no motor moves again until the next program starts. Holding it 2 s reboots the board, except while the button is an input (below).
 - Connecting a tool to the board also coasts the motors.
 
 A **forever** loop only ends one of those ways.
@@ -135,6 +138,8 @@ Unticked, `wait` adds `wait=False`: the move continues while the program goes on
 
 ### Robot (a drive base)
 
+**drive straight**, **turn robot** and **wait** carry the picture of the same block in Junior mode: the green arrow, the left and right curls, the hourglass. The words are the block's; the picture is only there to be recognised.
+
 ![The Robot category: drive straight, turn robot, drive an arc, drive at speed, start moving with steering, stop the robot, robot speed and acceleration, reset, set up robot on the standard robot (left motor 4, right 3, 62.4 mm wheels 170 mm apart) with "set up motor 4 counterclockwise" under it, robot follows its gyro](images/blocks/blocks-robot.png)
 
 | Block | Python |
@@ -147,6 +152,7 @@ Unticked, `wait` adds `wait=False`: the move continues while the program goes on
 | drive at speed *200* turning *0* | `drive_base.drive(200, 0)`: mm/s and deg/s (positive = right); on a robot set up in *% of full speed*, the speed in % and the turn as the steering in % (0 straight, 50 pivots on one wheel, 100 spins on the spot) |
 | start moving: steering *0* % at speed *50* % | `drive_base.drive(50, 0)` on a robot set up in *% of full speed*: LEGO's move steering until the next robot block - steering 0 straight, 50 pivots on one wheel, 100 spins on the spot (positive = right); speed is % of the slower motor's full speed (negative = backwards); the same steering gives the same path at any speed. On a robot in *mm/s* (or without a **set up robot** block) the block shows a warning and writes `drive_base.drive(50, steering=0)`, which stops the program with `TypeError` rather than read the steering as deg/s |
 | stop the robot *coast* / *brake* / *hold* | `drive_base.stop()` / `drive_base.brake()` / `drive_base.hold()` (hold: both wheels held where they are until the next robot block - a moving robot stops as hard as its motors can; each returns once the wheels have taken it, at most 2 ms) |
+| set robot speed *300* | `drive_base.settings(straight_speed=300)`: the turn rate stays as it was |
 | set robot speed *300* turn rate *150* | `drive_base.settings(straight_speed=300, turn_rate=150)`: mm/s and deg/s, or % of full speed on a robot set up in % |
 | set robot acceleration *750* mm/s² turn acceleration *750* deg/s² | `drive_base.settings(straight_acceleration=750, turn_acceleration=750)` |
 | reset robot distance and angle | `drive_base.reset()` |
@@ -269,13 +275,15 @@ A line follower is:
 
 ### Board
 
-![The Board category: turn the LED on / off / toggle, set the LED, print](images/blocks/blocks-board.png)
+![The Board category: turn the LED on / off / toggle, set the LED, print, button pressed, battery voltage, battery low](images/blocks/blocks-board.png)
 
 | Block | Python |
 | :--- | :--- |
 | turn LED on / off / toggle | `led.on()` / `led.off()` / `led.toggle()` |
 | set LED to *true* | `led.set(True)` (plug in a comparison or a sensor block) |
 | print *hello* | `print('hello')` (Blockly's standard print block; join text and values with the Text blocks) |
+
+**button pressed?**, **battery voltage** and **battery low?** are here too; [Sensing](#sensing-values) describes them.
 
 ### Data log
 
@@ -328,7 +336,7 @@ Each sensor has its own sub-category under *Sensors*. Ports are the numbers prin
 | Block | Python |
 | :--- | :--- |
 | set up colour sensor on port *1* | `color_sensor_1 = ColorSensor(1)` |
-| calibrate colour sensor *1* *black (nothing in front)* / *white (a white sheet)* | `color_sensor_1.calibrate_black()` / `color_sensor_1.calibrate_white()`: black, then white, once, at the height the colours will be read; the board keeps it for the port, so later programs start calibrated |
+| calibrate colour sensor *1* *black (nothing in front)* / *white (a white sheet)* | `color_sensor_1.calibrate_black()` / `color_sensor_1.calibrate_white()`: black, then white, once, at the height the colours will be read; the board keeps it for the port, so later programs start calibrated. With *white* the block has an **auto exposure** tick: `calibrate_white(auto='shutter')` sets the gain for the sheet first and stores it too, so take the black after it |
 | colour sensor *1* sees *white* | `color_sensor_1.color() == Color.WHITE` (the six colours `color()` picks from: red, yellow, green, blue, white, nothing) |
 | colour sensor *1* colour | `color_sensor_1.color()` |
 | colour sensor *1* light level (%) | `color_sensor_1.ambient()` — the brightness it sees in % of its full scale, not calibrated: compare with values measured on your own surface |
@@ -357,7 +365,7 @@ Each sensor has its own sub-category under *Sensors*. Ports are the numbers prin
 | gesture sensor *1* wait up to *5000* ms for a gesture | `gesture_sensor_1.read_gesture(5000)` |
 | gesture sensor *1* proximity | `gesture_sensor_1.proximity()` |
 | gesture sensor *1* colour | `gesture_sensor_1.color()` |
-| calibrate gesture sensor *1* colour *black (sensor covered)* / *white (a white sheet)* | `gesture_sensor_1.calibrate_black()` / `gesture_sensor_1.calibrate_white()`: the colour calibration, stored for the port like the colour sensor's. Turn the gesture engine off first (gesture mode freezes the colour); the sensor's LED is infrared, so black = the sensor covered completely, white = a white sheet in the room light |
+| calibrate gesture sensor *1* colour *black (sensor covered)* / *white (a white sheet)* | `gesture_sensor_1.calibrate_black()` / `gesture_sensor_1.calibrate_white()`: the colour calibration, stored for the port like the colour sensor's. Turn the gesture engine off first (gesture mode freezes the colour); the sensor's LED is infrared, so black = the sensor covered completely, white = a white sheet in the room light. With *white*, the **auto exposure** tick writes `calibrate_white(auto='gain')` |
 
 #### Environment sensor
 
@@ -616,7 +624,7 @@ They work like the sensors above: one object per port, named after it, a sub-cat
 | Block | Python |
 | :--- | :--- |
 | set up TCS3430 colour sensor on port *1* | `tcs3430_1 = TCS3430(1)` (2.78 ms at 64x, for a target close in front) |
-| calibrate TCS3430 *1* *black (nothing in front)* / *white (a white sheet)* | `tcs3430_1.calibrate_black()` / `tcs3430_1.calibrate_white()`: black, then white, at the distance the colours will be read (without them the module's warm LED makes white read yellow). The board stores it for the port, so later programs start calibrated: once is enough, and the Board view's Calibrate does the same |
+| calibrate TCS3430 *1* *black (nothing in front)* / *white (a white sheet)* | `tcs3430_1.calibrate_black()` / `tcs3430_1.calibrate_white()`: black, then white, at the distance the colours will be read (without them the module's warm LED makes white read yellow). The board stores it for the port, so later programs start calibrated: once is enough, and the Board view's Calibrate does the same. With *white*, the **auto exposure** tick writes `calibrate_white(auto='shutter')`: then take the black after the white |
 | TCS3430 *1* sees *white* | `tcs3430_1.color() == Color.WHITE` |
 | TCS3430 *1* colour | `tcs3430_1.color()` |
 | TCS3430 *1* X / Y (brightness) / Z / infrared / far infrared (measured now) | `tcs3430_1.xyz()[0]` / `[1]` / `[2]` / `tcs3430_1.ir()` / `tcs3430_1.ir2()` (raw counts; far infrared is measured when asked: about two readings, X pauses meanwhile) |

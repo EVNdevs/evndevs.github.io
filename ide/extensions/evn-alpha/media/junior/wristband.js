@@ -27,9 +27,14 @@
 }(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
 
-    /** the side colours (JD-2: *turn right* red, *turn left* blue), and the shape's colour on the red */
+    /** the side colours (JD-2: *turn right* red, *turn left* blue), and the shape's colour on the red. The two differ in
+     * lightness, so they stay two greys on a black-and-white copy (#417, owner 2026-12-18: "Light blue left"): the red
+     * L* 47.2, the blue the brand palette's light blue (media/theme/evn-palette.json dark.codeFn) L* 69.4, 22 apart
+     * (tools/host_tests/test_jr_sides_lstar.py, at least its SIDES_MIN_DL). The light blue is 2.33:1 on white, so every
+     * picture edges it in a dark outline (the same row's (d)); paint2d below draws no edge (#417 r1 S5: the simulator's
+     * own view is not yet edged, grey417-1218p's done-file Left); it is 7.9:1 on the dark Junior page. Was #1f6fd1, L* 47.3: one grey. */
     const RIGHT = '#d7263d';
-    const LEFT = '#1f6fd1';
+    const LEFT = '#8faae0';
     const MARK = '#ffffff';
     /** each shape's box: its path is drawn in [0, BOX] x [0, BOX], y down (SVG's), filled even-odd */
     const BOX = 24;

@@ -10,6 +10,19 @@ Put a program on the board as `main.py` and the robot runs it at a press of the 
 
 Choose *Upload and run now* to restart the board and start the program at once, this one time. After a run, its **Stop** button stops the program. The message after the upload offers to remember your answer (setting `evn.uploadMain.then`: *Ask every time*, *Upload and run now* or *Upload only*).
 
+### A program in more than one file
+
+Your program can import a module of your own that sits beside it in the same folder (`import drive` with `drive.py` next to it). **Upload as main.py** then writes `drive.py` to the board first and `main.py` after it, so the program finds it after every power-on. **Run** copies it before the program starts too. Each `.py` file beside the program that it, or one of those modules, imports goes with it, at most 16 files and 256 KB in all (over that, nothing is sent and the message says why). An open file with unsaved changes is saved first.
+
+Not copied:
+
+- a module in a sub-folder or a package folder;
+- `boot.py`, and a second `main.py`. A **Run** whose files do `import main` or `from main import ...` stops with a message, because the board would use the old `main.py` it has: put what the files share in a file of its own (say `settings.py`);
+- a file named like one of the board's own modules (`evn.py`, `pybricks.py`, `time.py`, `random.py`, `math.py`, `json.py` and the others): the board uses its own;
+- a file that is a shortcut (a symbolic link) to somewhere else.
+
+The copies stay on the board. A **Run** of another program that has its own `drive.py` writes over the one your `main.py` uses, so upload `main.py` again after such a Run. A module you delete on your computer stays on the board until you delete it there (in the *Board* view, right-click it and choose **Delete from the board**).
+
 ## Starting it
 
 1. Switch the board on, or press RESET.
@@ -24,6 +37,8 @@ When the program ends, the next press runs it again.
 - *Connect instead* on that row ends the wait without starting `main.py` and connects the console.
 - A paused console (**EVN: Pause the live console (keep listening)**) still reads the port and sends nothing. A program you start with the button shows its output too, with the status bar's `main.py running on the board` and **Stop**.
 - **EVN: Disconnect the live console (free the port)** lets go of the port altogether, for another tool.
+
+**Over Bluetooth**, the console cannot see the board waiting, so connecting ends the wait: the button does nothing then. The console says so and offers **Start main.py**. It starts the program from its first line, with every print in the **Console** view.
 
 When the console finds `main.py` already running, it never interrupts it. The **Console** view comes up with the program's output. The status bar shows `main.py running on the board` with the red **Stop**, as *Upload and run now* does.
 

@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 13–14 · How wheels move a robot",
+ "order": 8010,
  "levels": [
   {
    "file": "slalom-gates/level-1.v1.json",

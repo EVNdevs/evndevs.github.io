@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 16–17 · Observers",
+ "order": 11021,
  "levels": [
   {
    "file": "flywheel-bench/level-1.v1.json",

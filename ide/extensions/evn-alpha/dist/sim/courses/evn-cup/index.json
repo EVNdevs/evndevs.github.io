@@ -1,12 +1,27 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 12–13 · Mission engineering",
+ "order": 7040,
  "levels": [
   {
    "file": "evn-cup/level-1.v1.json",
    "id": "evn-cup-1",
    "version": 1,
    "sha256": "9f29cf5210083381ab991cf0643bb34b1489340b58ca0bdf72c4573ca5b1dd8a",
+   "current": false,
+   "title": "EVN Cup mission · Level 1: Rover, beacon, park",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "evn-cup/level-1.v2.json",
+   "id": "evn-cup-1",
+   "version": 2,
+   "sha256": "4d5fd09f256ffddb0fcda65f6032d622be8536f9699aef7ecefe9bb892e8071b",
    "current": true,
    "title": "EVN Cup mission · Level 1: Rover, beacon, park",
    "limit": 120,
@@ -20,6 +35,19 @@
    "id": "evn-cup-2",
    "version": 1,
    "sha256": "442b478c05bab44c3e8178605bfa0861cff35b92ab47024e95e83f46f3010ac8",
+   "current": false,
+   "title": "EVN Cup mission · Level 2: All six missions",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "evn-cup/level-2.v2.json",
+   "id": "evn-cup-2",
+   "version": 2,
+   "sha256": "db3d018236976bf63fe131890defdcf728f8a83ab70972dd52b0868b14620d77",
    "current": true,
    "title": "EVN Cup mission · Level 2: All six missions",
    "limit": 120,
@@ -59,6 +87,19 @@
    "id": "evn-cup-3",
    "version": 3,
    "sha256": "b898dde9cb1fa8e4ecc8ac256fc3f1d64e55e08c6513c467eb7de5ce59fb4b6e",
+   "current": false,
+   "title": "EVN Cup mission · Level 3: All six, shuffled",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "evn-cup/level-3.v4.json",
+   "id": "evn-cup-3",
+   "version": 4,
+   "sha256": "ab6db852d4690c3c4682e5f06a04e100b7767bcb7fae511c41bec0c8a6e58291",
    "current": true,
    "title": "EVN Cup mission · Level 3: All six, shuffled",
    "limit": 120,

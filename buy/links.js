@@ -6,24 +6,41 @@
  *   LINKS[purpose]   the Payment Link's address, exactly as Stripe gives it: https://buy.stripe.com/...
  *   PRICES[purpose]  the price as the buyer should read it, for example 'S$12' (the page prints it as written)
  *   CONTACT          an e-mail address, for example 'someone@example.com'
+ *   TERMS            the terms of sale's page (OQ 8480, 8943), for example 'https://evn.coresg.tech/terms/': the address the
+ *                    licences' Payment Links ask a buyer to accept; /buy/ links it under each licence
  *
- * While a purpose's link or price is empty, /buy/ says that purpose is not on sale yet and shows no button. Each purpose
+ * While a purpose's link or price is empty (or TERMS, for a licence), /buy/ does not list it, and says it is not on sale yet when the address asks
+ * for it by name (/buy/#retest). Each purpose
  * goes on sale with its own switch: 'retest' with src/profile/features.ts RETEST_SWITCH; the two badges have no switch
- * yet (Stage 3), so their links stay empty. scripts/buy_pages.js, run by scripts/prepublish.js (the VSIX) and
- * scripts/publish_public.py (the site), refuses: with RETEST_SWITCH on, an empty or test-mode (buy.stripe.com/test_...)
- * 'retest' link, an empty 'retest' price or a CONTACT that is not an address; any link set while its switch is off.
+ * yet (Stage 3), so their links stay empty. The licences (docs/design/SHOP_KEY_DESIGN.md §3) go on sale with
+ * features.ts SHOP_SWITCH, one link each: 'licence-learner' (US$60 a year, one price everywhere; OQ 8471),
+ * 'licence-class' (US$600 a year, 50 learners, 50 keys; OQ 8477) and 'licence-school' (US$6,000 a year, 3,000 keys).
+ * 'licence-school-sg' (S$6,000) is a price with no link: a Singapore school that can pay through Vendors@Gov does not pay
+ * here, and the owner issues its keys (OQ 84 (b)). While SHOP_SWITCH is off, /buy/ lists no licence at all. scripts/buy_pages.js, run by
+ * scripts/prepublish.js (the VSIX) and scripts/publish_public.py (the site), refuses: with a purpose's switch on, an
+ * empty or test-mode (buy.stripe.com/test_...) link, an empty price, a licence price that is not the ruled one (its
+ * SHOP_PRICES) or a CONTACT that is not an address; any link or licence price set while its switch is off; a link that
+ * is no purpose's, a school's among them; and with SHOP_SWITCH on, no TERMS page or no shop key in the release.
  * The Payment Links' addresses are published nowhere but here (§7.1). Never a test link in a commit to main.
  */
 window.EvnBuyConfig = Object.freeze({
     LINKS: Object.freeze({
         'retest': '',
         'badge-retest': '',
-        'badge-teacher': ''
+        'badge-teacher': '',
+        'licence-learner': '',
+        'licence-class': '',
+        'licence-school': ''
     }),
     PRICES: Object.freeze({
         'retest': '',
         'badge-retest': '',
-        'badge-teacher': ''
+        'badge-teacher': '',
+        'licence-learner': '',
+        'licence-class': '',
+        'licence-school': '',
+        'licence-school-sg': ''
     }),
-    CONTACT: ''
+    CONTACT: '',
+    TERMS: ''
 });

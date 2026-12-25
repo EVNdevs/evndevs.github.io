@@ -1,16 +1,18 @@
+![Three status bar buttons. EVN: mpremote missing means it is not installed yet. EVN: no board means it is installed and no board is plugged in. EVN: COM7 means it sees your board.](status.png)
+
 ## The one tool the extension needs
 
 VS Code cannot talk to the EVN ALPHA on its own. It uses **mpremote**, a small program from the
 MicroPython project that opens the board's USB serial port, copies files to it and runs them. Every
-button in the EVN ALPHA sidebar goes through it.
+button in the EVN ALPHA side bar goes through it.
 
 mpremote is written in Python, so your computer needs **Python 3** first.
 
 ## If you do not have Python yet
 
 Download it from [python.org/downloads](https://www.python.org/downloads/) and install it. On Windows,
-**tick "Add Python to PATH"** on the first page of the installer - without it VS Code will not find
-Python afterwards.
+tick **Add python.exe to PATH** if the installer shows that box: without it VS Code may not find
+Python. Then close VS Code and open it again.
 
 ## Installing mpremote
 
@@ -29,8 +31,9 @@ Look at the status bar at the bottom of the VS Code window.
 - **EVN: COM7** (any number, or `/dev/tty...` on Mac and Linux) - mpremote works and it can see your
   board. This step is done.
 
-The status bar can take up to ten seconds to catch up after an install.
+The status bar can take up to ten seconds to catch up after an install. Installed it outside VS Code? Click the
+status bar.
 
 Nothing happening? *View, Output*, pick **EVN ALPHA log** in the dropdown: the log there says which Python
-was tried. The **evn.pythonPath** setting points the extension at a particular Python if you have
-several.
+was tried. The **evn.pythonPath** setting, in your **User** settings, points the extension at a particular
+Python if you have several.

@@ -10,8 +10,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://learn.coresg.tech; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>Your code · EVN ALPHA</title>
-<meta name="description" content="The code of an EVN re-test or badge you bought, to paste into the EVN extension.">
+<title>Your keys and codes · EVN</title>
+<meta name="description" content="The EVN Learn licence keys and codes you bought in this browser.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/pay.css">
@@ -56,19 +56,28 @@
 
 <main id="main" tabindex="-1">
   <div class="wrap pay-main">
-    <h1>Your code</h1>
-    <p class="pay-lead">Thank you. When your payment is confirmed, your code appears below. Paste it into the EVN extension
-      where it asks for a code.</p>
+    <h1>Your keys and codes</h1>
+    <p class="pay-lead">Thank you. When your payment is confirmed, what you bought appears below, in the browser you bought
+      it from. A <strong>licence key</strong> goes into EVN in VS Code or the browser, and into the sign-in page at
+      learn.coresg.tech. A <strong>code</strong> goes into the EVN extension where it asks for one.</p>
     <div id="paid-new" aria-live="polite"></div>
     <div id="paid-status" aria-live="polite"></div>
-    <noscript><p class="notice">This page needs JavaScript to show your code.</p></noscript>
-    <section class="pay-section">
+    <noscript><p class="notice">This page needs JavaScript to show what you bought.</p></noscript>
+    <section class="pay-section" id="paid-code-part" hidden>
       <h2>Codes kept in this browser</h2>
-      <p>Codes you bought in this browser stay here until they are used or their last day has passed.</p>
+      <p>Codes you bought in this browser stay here until they are used or their last day has passed. Safari (iPad, iPhone, Mac)
+        can clear them after seven days without a visit here, so write them down too.</p>
       <button type="button" class="btn btn-ghost pay-btn" id="paid-show">Show my codes</button>
       <div id="paid-codes" aria-live="polite"></div>
     </section>
-    <p class="pay-section"><a href="../buy/">Buy a re-test or a badge</a></p>
+    <section class="pay-section" id="paid-licences" hidden>
+      <h2>Licence keys kept in this browser</h2>
+      <p>Licence keys you bought in this browser can be shown here until their last day. Safari (iPad, iPhone, Mac) can clear
+        them after seven days without a visit here, so save them too. On a shared computer, save them, then remove them from this browser.</p>
+      <button type="button" class="btn btn-ghost pay-btn" id="paid-show-keys">Show my keys</button>
+      <div id="paid-keys" aria-live="polite"></div>
+    </section>
+    <p class="pay-section"><a href="../buy/">Open the buy page</a></p>
   </div>
 </main>
 
@@ -79,9 +88,10 @@
       <span>
         <strong>EVN ALPHA</strong>
         <span>A Centre of Robotics Excellence project.<br>Singapore.</span>
-        <span class="f-credit">EVN was created by
-          <a href="https://www.linkedin.com/in/kc-robotics/" target="_blank" rel="noopener">Kenneth Chow</a> and
-          <a href="https://www.linkedin.com/in/heng-teng-yi/" target="_blank" rel="noopener">Heng Teng Yi</a> &middot;
+        <span class="f-credit">EVN is made by
+          <a href="https://www.linkedin.com/in/kc-robotics/" target="_blank" rel="noopener">Kenneth Chow</a>.
+          <a href="https://www.linkedin.com/in/heng-teng-yi/" target="_blank" rel="noopener">Heng Teng Yi</a> carried out the EVN ALPHA
+          board's design, wrote the EVN Arduino library and handled the Kickstarter manufacturing &middot;
           <a href="https://www.kickstarter.com/projects/thenaturalevolution/evn-the-natural-evolution-of-the-lego-mindstorms-system" target="_blank" rel="noopener">The story on Kickstarter</a>
         </span>
       </span>

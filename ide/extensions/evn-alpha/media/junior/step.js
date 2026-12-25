@@ -4,8 +4,10 @@
  * The worker traces a Junior Run (src/sim/workerCore.ts `jr`, `jr-at`, `jr-end`; docs/design/JR_J4_TRACE.md) and this
  * module shows it on the page JR2a laid (media/junior/page.js): the running block outlined (Blockly's own highlight, drawn
  * by page.css as a thick dark outline: never colour alone), the pass number on the innermost running *repeat* (`show:
- * counter`), the run's whole simulated seconds (`show: timer`), the LED indicator at a 3 Hz cap (LedShown; always shown),
- * and the step button (`show: step`). The model is src/junior/trace.js' (Trace, Stepper, LedShown, Film); this file holds
+ * counter`) and, with `show: path` too, the same number on the floor where that pass began (#420; page.js passMarks), the
+ * run's whole simulated seconds (`show: timer`), on a Step the lit block's own stretches of the trail thicker (`show: path`;
+ * #420 recommendation 5; page.js partMarks), the LED indicator at a 3 Hz cap (LedShown; always shown), and the step
+ * button (`show: step`). The model is src/junior/trace.js' (Trace, Stepper, LedShown, Film); this file holds
  * no rule of the trace's, only the drawing and the route.
  *
  * The Step takes J4d's order (JR_J4D_FILM.md §0, §5): shared memory where the page has `ctl`, else the live path where the
@@ -17,8 +19,8 @@
  * film is out (from its exec's send to its end or a Stop) the extension's messages for the worker and the page's own are
  * held and sent after it, in order (J4d §4 P1, §6a); the page sends the worker nothing of its own but `film-release`.
  * On a film host no Step is offered while a free Run runs (the running program cannot hear it): Step starts a run, it
- * never joins one. A word-blocks file (G2.4, `python_pane`) has no table (page.js runOf), so it shows no highlight and no
- * step button (JD-7's second branch); its timer counts the run's whole simulated seconds from the frames (snapTime).
+ * never joins one. A word-blocks file (G2.4, `python_pane`) has no table (page.js runOf), so it shows no counter and no
+ * step button (JD-7's second branch), and the block it lights is the running line's (page.js showLine, #436.2); its timer counts the run's whole simulated seconds from the frames (snapTime).
  *
  * sim.js calls in (each a one-line hunk; this module is absent until the Junior layout's bundle loads, and each call is
  * then a no-op outside a Junior run): worker(m, api) for every worker message (true: taken here), toWorker(m, transfer,
@@ -54,6 +56,15 @@
         if (h && h.film) { return 'film'; }
         return null;
     }
+    /** the numbers kept on the floor (a *forever* would add them without end): the newest */
+    const MAX_PASSES = 200;
+    /** a point of a stretch of trail is kept this far (mm) from the one before it, as the panel's trail keeps its own; and
+     *  the stretches and points kept (a *forever* would add them without end): the newest */
+    const PART_MM = 3;
+    const MAX_PARTS = 400;
+    const MAX_POINTS = 4000;
+    /** the messages that clear the panel's trail (sim.js place(), `geom`, `hw`): the numbers on it go too */
+    const TRAIL_CLEARS = new Set(['place', 'geom', 'hardware']);
     /** the counter a view shows (JR_J4_TRACE.md §5: entry[inner] on the innermost running loop; 0 shows none) */
     function countAt(view) { return view && view.inner && view.entry ? { id: view.inner, n: view.entry } : null; }
 
@@ -64,8 +75,8 @@
         stepper: null, path: null, want: null, runOn: false, held: false,
         film: null, filmId: undefined, filmBusy: false, queue: [], flushing: false, replaying: false, rate: 1,
         led: null, ledShown: null,
-        snapT: null, offT: null, seconds: 0, wordBusy: false, wordExec: undefined,
-        painted: { lit: null, count: null, still: false }, stillSince: null, lit: null, count: null, badge: null, timer: null,
+        snapT: null, offT: null, seconds: 0, wordBusy: false, wordExec: undefined, lineLit: null,
+        painted: { lit: null, count: null, still: false }, stillSince: null, lit: null, count: null, badge: null, passes: [], rounds: [], parts: [], stepping: false, partsShown: '', timer: null,
         now: () => (S.win && S.win.performance ? S.win.performance.now() : Date.now()),
     };
 
@@ -142,6 +153,7 @@
         S.badge = null;
         S.painted = { lit: null, count: null, still: false };
         S.stillSince = null;
+        passesClear();
     }
 
     /* ---- the run ---- */
@@ -150,6 +162,8 @@
     function ran(r) {
         const TR = tr();
         S.trace = r && r.jr && TR ? new TR.Trace(r.jr) : null;
+        S.rounds = [];
+        passesClear();
         S.view = null;
         S.record = null;
         S.runOn = true;
@@ -161,21 +175,26 @@
         S.wordExec = undefined;
         S.path = S.want;
         S.want = null;
+        S.stepping = !!S.path || !!(r && r.film);
         if (r && r.film && S.path !== 'film') { S.path = 'film'; }
         // shared / live: the press that starts the run writes its mode (Stepper.begin: a Run never inherits a step mode)
-        const api = S.api;
-        if (TR && api && S.path !== 'film' && S.trace) {
-            const ctl = api.ctl && api.ctl();
-            const post = !ctl && api.live && api.live() && api.stepLive && api.stepLive() ? (m) => api.send(m) : null;
-            if (ctl || post) { S.stepper = (S.stepper || new TR.Stepper()).attach(ctl, post); S.stepper.begin(S.path === 'shared' || S.path === 'live'); } else { S.stepper = null; }
-        }
+        joinSteps(S.path === 'shared' || S.path === 'live');
         paint();
+    }
+    /** the stepper joined to the run, by shared memory or the live step; none on a film host, nor while the board starts */
+    function joinSteps(stepping) {
+        const TR = tr(), api = S.api;
+        if (!TR || !api || S.path === 'film' || !S.trace) { return; }
+        const ctl = api.ctl && api.ctl();
+        const post = !ctl && api.live && api.live() && api.stepLive && api.stepLive() ? (m) => api.send(m) : null;
+        if (ctl || post) { S.stepper = (S.stepper || new TR.Stepper()).attach(ctl, post); S.stepper.begin(stepping); } else { S.stepper = null; }
     }
     /** the run's end (junior-done): the highlight and the counter go, the timer keeps the run's seconds */
     function ended() {
         S.runOn = false;
         S.held = false;
         S.path = null;
+        S.stepping = false;
         paint();
     }
     function clearShown() {
@@ -193,8 +212,9 @@
         if (!S.page || !api) { return; }
         S.api = api;
         const now = S.now();
-        if (S.film && S.film.out()) { apply(S.film.step(now)); return; }
+        if (S.film && S.film.out()) { S.stepping = true; apply(S.film.step(now)); return; }
         if (S.runOn) {
+            S.stepping = !!S.stepper;
             // shared / live: a Step joins the run (from free: hold at the next block; in a hold: one block)
             if (S.stepper && S.stepper.step() === 'grant') { S.held = false; }
             drawButtons();
@@ -208,6 +228,7 @@
     /** Run in a step's hold: play on (the page's Run while a run is on) */
     function runAgain() {
         const now = S.now();
+        S.stepping = false;
         if (S.film && S.film.out()) { apply(S.film.run(now)); return; }
         if (S.stepper && S.held) { S.stepper.run(); S.held = false; drawButtons(); }
     }
@@ -218,6 +239,7 @@
     function worker(m, api) {
         link();
         if (api) { S.api = api; }
+        if (m && TRAIL_CLEARS.has(m.type)) { passesClear(); }
         if (!m || S.replaying) { return false; }
         // the film's messages are its exec's, from its own busy on (review jr2b_r1 S1): an exec still running before it (a
         // console line, the console agent's setup, a terminal Run) keeps its own messages, its done ends no film
@@ -236,6 +258,8 @@
         // reads it before any new frame: its zero was taken from the old frame, far too late (timeAt's max kept it), and
         // the timer moved only at block events. A free run's first jr always follows a new frame
         if (m.type === 'busy' && S.runOn && S.trace) { S.snapT = null; }
+        // #422.5 (lane warm17-1222q, review r1 S2): a Run pressed before the board was up had nothing to join
+        if (m.type === 'busy' && S.runOn && !S.stepper) { joinSteps(false); }
         switch (m.type) {
             case 'jr': if (S.trace) { S.view = S.trace.frame(m); timeAt(m.t); paint(); } return true;
             case 'jr-at':
@@ -261,6 +285,7 @@
         link();
         if (api) { S.api = api; }
         if (!m) { return false; }
+        if (TRAIL_CLEARS.has(m.type)) { passesClear(); }
         if (m.type === 'exec' && m.film && m.jr && tr()) {
             const TR = tr();
             S.film = new TR.Film();
@@ -325,6 +350,7 @@
                 case 'led': ledChange(m.on); replay(m); break;
                 default: replay(m);
             }
+            partPoint(S.view ? S.view.lit : null);        // each frame of a batch: a film played fast keeps its curves
             if (Number.isFinite(m.rt)) { S.seconds = Math.max(S.seconds, Math.floor(m.rt + 1e-9)); }
         }
         S.held = !!r.held;
@@ -418,6 +444,61 @@
         if (box.getAttribute('aria-label') !== label) { box.setAttribute('aria-label', label); }
     }
 
+    /* ---- the repeat's numbers on the floor (#420 finding 5) ---- */
+
+    /** a time round of the loop shown began since it was last looked at. A time round is named by the counts of the loops around
+     *  it and its own, outermost first ("2.1": the small one's first time in the big one's second). The loop shown and those
+     *  around it are all kept as looked at: when a small repeat ends, the counter shows the big one's number again, and that
+     *  time round is no new one. The badge's own change would not do: it does not know which time round a number is of */
+    function passBegan(count) {
+        if (!count || !S.trace) { return false; }
+        const t = S.trace.table, n = S.trace.entry, L = t.loops.indexOf(count.id);
+        const around = t.hdr.map((_, k) => k).filter((k) => k !== L && (t.body[k] || []).includes(t.hdr[L])).sort((a, b) => t.hdr[a] - t.hdr[b]);
+        const was = S.rounds[L];
+        [...around, L].forEach((k, i, chain) => { S.rounds[k] = chain.slice(0, i + 1).map((m) => n[m]).join('.'); });
+        return S.rounds[L] !== was;
+    }
+    /** the counter's number where the robot is now, when the lesson shows the trail as well */
+    function passMark(n) {
+        const p = S.show.path && S.api && S.api.pose ? S.api.pose() : null;
+        if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !S.page.passMarks) { return; }
+        S.passes.push({ n, x: p.x, y: p.y });
+        if (S.passes.length > MAX_PASSES) { S.passes.shift(); }
+        S.page.passMarks(S.passes);
+    }
+    function passesClear() {
+        S.parts = [];
+        partsDraw();
+        if (!S.passes.length) { return; }
+        S.passes = [];
+        if (S.page && S.page.passMarks) { S.page.passMarks(S.passes); }
+    }
+
+    /* ---- the lit block's part of the trail (#420 recommendation 5) ---- */
+
+    /** where the robot is now, on the stretch of the block lit (`lit`): the block before it ends its stretch at the same point */
+    function partPoint(lit) {
+        const p = S.runOn && S.show.path && S.api && S.api.pose ? S.api.pose() : null;
+        if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) { return; }
+        const last = S.parts[S.parts.length - 1], far = (q) => !q || Math.hypot(p.x - q[0], p.y - q[1]) >= PART_MM;
+        if (last && last.id === lit) { if (far(last.pts[last.pts.length - 1])) { last.pts.push([p.x, p.y]); } } else {
+            if (last && far(last.pts[last.pts.length - 1])) { last.pts.push([p.x, p.y]); }
+            if (last && last.pts.length < 2) { S.parts.pop(); }      // a turn, a wait, a light: no line
+            S.parts.push({ id: lit, pts: [[p.x, p.y]] });
+        }
+        for (let n = S.parts.reduce((k, q) => k + q.pts.length, 0); S.parts.length > 1 && (S.parts.length > MAX_PARTS || n > MAX_POINTS);) { n -= S.parts.shift().pts.length; }
+    }
+    /** what the lit block has drawn in this run, every time round, while the child steps: the block that is lit and the thick
+     *  line are always the same one's. On a Run nothing is thicker */
+    function partsDraw() {
+        const lit = S.runOn && S.stepping && S.view ? S.view.lit : null;
+        const mine = lit ? S.parts.filter((q) => q.id === lit && q.pts.length > 1).map((q) => q.pts) : [];
+        const key = mine.length ? `${lit}:${mine.length}:${mine[mine.length - 1].length}` : '';
+        if (key === S.partsShown) { return; }
+        S.partsShown = key;
+        if (S.page && S.page.partMarks) { S.page.partMarks(mine); }
+    }
+
     /* ---- drawing ---- */
 
     function drawTimer() {
@@ -440,10 +521,12 @@
         const still = S.held || (stood && S.now() - S.stillSince >= STILL_MS);
         if (still !== S.painted.still) { S.painted.still = still; if (S.page && S.page.stepStill) { S.page.stepStill(still); } }
     }
-    /** the block the trace lights, the counter on its repeat, the timer, the buttons */
+    /** #436.2 (heard17-1222q): the block that wrote the line a word-blocks Run is at, or null (page.js showLine) */
+    function lineAt(id) { S.lineLit = id; paint(); }
+    /** the block the trace lights (a word-blocks run: the running line's), the counter on its repeat, the timer, the buttons */
     function paint() {
         const v = S.runOn ? S.view : null;
-        const lit = v ? v.lit : null;
+        const lit = v ? v.lit : S.runOn ? S.lineLit : null;
         const count = S.show.counter ? countAt(v) : null;
         S.lit = lit;
         S.count = count;
@@ -479,6 +562,9 @@
             }
             S.painted.count = ck;
         }
+        if (passBegan(count)) { passMark(count.n); }
+        partPoint(lit);
+        partsDraw();
         drawTimer();
         drawLed();
         drawButtons();
@@ -487,8 +573,8 @@
     /** what the page shows now (the block lit, the counter drawn: paint()'s), for rows; `record` the last run's (J4c's
      *  record in Junior ids, for JR3 / JR6) */
     function shown() {
-        return { lit: S.lit, count: S.count, seconds: S.seconds, led: ledNow(), held: S.held, path: S.path, film: !!(S.film && S.film.out()), queued: S.queue.length };
+        return { lit: S.lit, count: S.count, seconds: S.seconds, led: ledNow(), held: S.held, passes: S.passes.map((q) => ({ ...q })), parts: S.partsShown ? S.parts.filter((q) => q.id === S.lit && q.pts.length > 1).map((q) => q.pts.map((x) => x.slice())) : [], path: S.path, film: !!(S.film && S.film.out()), queued: S.queue.length };
     }
 
-    return { TICK_MS, LED_HZ, HOLD_HOST, stepPath, countAt, boot, worker, toWorker, fromHost, interrupt, shown, record: () => S.record, step: stepPress, tick, _state: S };
+    return { TICK_MS, LED_HZ, HOLD_HOST, stepPath, countAt, boot, worker, toWorker, fromHost, interrupt, shown, line: lineAt, record: () => S.record, step: stepPress, tick, _state: S };
 }));

@@ -238,6 +238,21 @@
     };
   }
 
+  // src/profile/feed.ts
+  var DEFLATE_MAX = 1032;
+  var FEED_SLICE = 64 * 1024;
+  var FEED_SLICE_MIN = 4 * 1024;
+  function sliceFor(cap) {
+    return Math.max(FEED_SLICE_MIN, Math.min(FEED_SLICE, Math.ceil((cap ?? Infinity) / DEFLATE_MAX)));
+  }
+  async function feed(writable, data, slice = FEED_SLICE) {
+    const w = writable.getWriter();
+    for (let at = 0; at < data.length; at += slice) {
+      await w.write(data.subarray(at, at + slice));
+    }
+    await w.close();
+  }
+
   // src/badge/keys.ts
   var ISSUER_PINS = [];
 
@@ -250,7 +265,8 @@
   var MAX_LIST_BYTES = 8 * 1024 * 1024;
   var CREDENTIAL_SKEW_S = LIST_SKEW_S;
   var NOT_YET_VALID = "not yet valid (validFrom is later)";
-  var LIST_TYP = { list: "evn-status-list-1", register: "evn-badge-register-1" };
+  var LIST_TYP = { list: "evn-status-list-1", register: "evn-badge-register-1", issuers: "evn-issuer-keys-1" };
+  var LIST_NAME = { list: "status list", register: "register", issuers: "issuer key list" };
   var WORDS = {
     verified: "Verified",
     revoked: "Revoked",
@@ -311,7 +327,10 @@
       return void 0;
     }
     try {
-      const reader = new Blob([bytes]).stream().pipeThrough(new DS("gzip")).getReader();
+      const ds = new DS("gzip");
+      feed(ds.writable, bytes, sliceFor(max)).catch(() => {
+      });
+      const reader = ds.readable.getReader();
       const chunks = [];
       let total = 0;
       for (; ; ) {
@@ -366,7 +385,7 @@
       return { ok: false, why: "its signature does not hold under the pinned list key" };
     }
     if (payload.typ !== LIST_TYP[want]) {
-      return { ok: false, why: `it is not the ${want === "list" ? "status list" : "register"}: its signed typ is ${JSON.stringify(payload.typ)}` };
+      return { ok: false, why: `it is not the ${LIST_NAME[want]}: its signed typ is ${JSON.stringify(payload.typ)}` };
     }
     if (payload.iss !== ISSUER_ID) {
       return { ok: false, why: "it is not issued by EVN" };
@@ -427,7 +446,7 @@
         continue;
       }
       const d = String(r.resultDescription ?? "");
-      out.push({ label: d.endsWith("#retest") ? "Re-test score" : d.endsWith("#interval") ? "Interval" : "Score", value: r.value });
+      out.push({ label: d.endsWith("#retest") ? "Re-test score" : d.endsWith("#interval") ? "Lowest and highest run score" : "Score", value: r.value });
     }
     out.push({ label: "Issued", value: String(c.validFrom ?? "") });
     const issuer = c.issuer;
@@ -575,7 +594,7 @@
       }
     }
     const t = await res.text();
-    return t.length > MAX_LIST_BYTES ? void 0 : t;
+    return t.length > MAX_LIST_BYTES || new TextEncoder().encode(t).length > MAX_LIST_BYTES ? void 0 : t;
   }
   async function verifyBadge(text, options = {}) {
     const o = opts(options);

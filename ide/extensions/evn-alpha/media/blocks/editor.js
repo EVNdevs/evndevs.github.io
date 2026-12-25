@@ -3,19 +3,29 @@
  * Messages from the extension:  {type:'load', text, junior?}    document text (JSON) to show; `junior`: for a Junior file
  *                                                              (or a word-blocks file made from one) the robot the
  *                                                              extension resolved, {robot, robotId, why, speed, toolbox}
+ *                                                              `lesson`: for a word-blocks file of a lesson whose list this
+ *                                                              computer keeps, {lesson, title, blocks, robot, ports, all}
+ *                               {type:'lesson', lesson}            the same for the program already on show
  *                               {type:'getCode', id}           reply with the current Python
  *                               {type:'status', message, error, ok}
  *                               {type:'theme', value}          'auto' | 'light' | 'dark' (setting changed)
+ *                               {type:'runBegin', python}      a Run of `python` was asked for: its block may be shown
+ *                               {type:'runLine', line}         the line (0-based, of that Python) of its last robot call; null: none
+ *                               {type:'runError', line, message}  the line it stopped at with an error; null: none (any more)
  *                               {type:'board', connected}      a board is on the port in use (the play icon's look)
+ *                               {type:'setRobot', id, seq, robot}  the wizard's set-up for the set-up blocks (evnBlocks.setRobot)
  * Messages to the extension:    {type:'ready'}                 scripts loaded, send the document
  *                               {type:'edit', text, python}    the workspace changed (text = new document contents)
  *                               {type:'state', broken}         after each load: true = not the whole file (never run it)
  *                               {type:'code', id, python, broken}  reply to getCode
+ *                               {type:'robotSet', id, notes, text, python, why}  reply to setRobot: what the file is to hold;
+ *                                                              `why`: nothing was changed, and the reason
  *                               (each message with `python` also carries `upload`: a Junior file's Upload program, uploadForm)
  *                               {type:'run'|'stop'|'upload'|'export'}   toolbar buttons
  *                               {type:'saveCopy', kind, text}  "Open in word blocks" ('words') / "in picture blocks"
  *                                                              ('junior'): the transformed file, for the extension to save
  *                               {type:'showCode', value}       Python pane shown or minimised
+ *                               {type:'allBlocks', lesson, value}  "All blocks" (true) or the lesson's own chosen, for that lesson
  *                               {type:'codeWidth', value}      Python pane resized (px, null = default)
  *                               {type:'theme', value}          theme button pressed
  */
@@ -121,6 +131,7 @@
                                   // (src/blocksEditor.ts, "who holds the blocks text"), so it never runs an older program
     let pendingText = null;       // a document that arrived before the workspace existed
     let pendingJunior = null;
+    let pendingLesson = null;
 
     /* ---- Junior mode (docs/design/JR_JUNIOR_MODE.md §4.2, J2) --------------------------------------------------------
      * A file whose `kind` is "junior" (src/junior/junior.js isJunior: the kind decides, never the version number, review
@@ -145,6 +156,7 @@
     function juniorStandard() {
         return JR.toStandard(juniorDoc(), { robot: junior.robot, speed: junior.speed || undefined });
     }
+    let lesson = null;            // a word-blocks file of a lesson: its block list and the learner's choice; null: every block
     let toolboxKey = 'standard';   // the toolbox shown: changed only when the mode or the Junior toolbox changes (r1 N2)
     function setMode(isJunior, doc) {
         document.body.classList.toggle('junior', isJunior);
@@ -153,10 +165,35 @@
         // categories: the workspace was made with the standard (category) toolbox, and Blockly cannot change a toolbox's
         // kind in place, so a flat Junior list is one category here; the Junior page (JR2a) shows it flat (JD-3).
         // junior: a Junior file holds catalogue blocks only (review jr1_r1 B2)
-        const tb = isJunior ? JRB.toolboxFor({ grade: JR.gradeOf(doc && doc.lesson), list: junior && junior.toolbox, junior: true, categories: true }) : evnBlocks.TOOLBOX;
-        const key = isJunior ? JSON.stringify(tb) : 'standard';
+        // a lesson's word-blocks file: the lesson's blocks first, or all (evn_blocks.js lessonToolbox)
+        const own = !isJunior && lesson && !lesson.all ? evnBlocks.lessonToolbox(lesson) : null;
+        const tb = isJunior ? JRB.toolboxFor({ grade: JR.gradeOf(doc && doc.lesson), list: junior && junior.toolbox, junior: true, categories: true }) : own || evnBlocks.TOOLBOX;
+        const key = isJunior || own ? JSON.stringify(tb) : 'standard';
         if (key !== toolboxKey) { workspace.updateToolbox(tb); toolboxKey = key; }
+        const bar = document.getElementById('lessonBar');
+        const shown = !isJunior && !!lesson && !!evnBlocks.lessonToolbox(lesson);
+        if (bar.hidden === shown) { bar.hidden = !shown; Blockly.svgResize(workspace); }
+        if (shown) {
+            document.getElementById('lessonName').textContent = lesson.title;
+            document.getElementById('btnLesson').setAttribute('aria-pressed', String(!lesson.all));
+            document.getElementById('btnAll').setAttribute('aria-pressed', String(!!lesson.all));
+        }
     }
+    /** the lesson this program is worked on in (null: none). A later edit writes its name into the file, so a copy knows it too */
+    function setLesson(of) {
+        lesson = of || null;
+        if (lesson && typeof lesson.lesson === 'string') { lastDoc.lesson = lesson.lesson; }
+    }
+    /** one of the two buttons over the list: only what the toolbox offers changes, never a block of the program */
+    function chooseBlocks(all) {
+        if (!lesson || lesson.all === all) { return; }
+        lesson.all = all;
+        setMode(false, null);
+        vscode.postMessage({ type: 'allBlocks', lesson: lesson.lesson, value: all });
+        setStatus(all ? 'The list has all the blocks' : 'The list has the blocks for this lesson', false, true);
+    }
+    document.getElementById('btnLesson').addEventListener('click', function () { chooseBlocks(false); });
+    document.getElementById('btnAll').addEventListener('click', function () { chooseBlocks(true); });
     /** the numbers Blockly put right on load (a pad field's range: a hand-edited file's forward 150 is shown as 99), named
      * like the standard editor's "Opened with changes" (r1 S3) */
     function juniorChanges(doc) {
@@ -223,13 +260,15 @@
             if (loading || broken || e.isUiEvent || e.type === Blockly.Events.FINISHED_LOADING) { return; }
             const text = serialize();
             const code = generate();
+            if (ran && e.element === 'collapsed') { setMark('evnRunning', blockOfLine(shown.line)); setMark('evnStopped', blockOfLine(shown.error), shown.message); }
+            if (ran && code !== ran.python) { endRun(); }   // the marks are the program's that ran: other blocks, no marks
             if (text !== lastText) {
                 lastText = text;
                 vscode.postMessage({ type: 'edit', text: text, python: code, seq: seq, why: why || undefined, upload: uploadForm() });   // why: set by generate() (r1 S1)
             }
         });
         applyCodePane();
-        if (pendingText !== null) { const t = pendingText; pendingText = null; load(t, pendingJunior); }
+        if (pendingText !== null) { const t = pendingText; pendingText = null; load(t, pendingJunior, pendingLesson); }
     }
 
     /* ---- generated code pane ------------------------------------------------------------- */
@@ -313,14 +352,16 @@
     /* line endings never count: VS Code keeps a CRLF document CRLF, and serialize() writes LF */
     function lf(t) { return String(t).replace(/\r\n/g, '\n'); }
 
-    function load(text, ctx) {
-        if (!workspace) { pendingText = text; pendingJunior = ctx || null; return; }
+    function load(text, ctx, of) {
+        if (!workspace) { pendingText = text; pendingJunior = ctx || null; pendingLesson = of || null; return; }
+        endRun();                     // the blocks are made anew: a mark goes with its block
         loading = true;
         try {
             Blockly.Events.disable();
             workspace.clear();
             lastDoc = {};
             junior = null;
+            lesson = of || null;
             fromJunior = null;
             why = '';
             let warning = '';
@@ -357,6 +398,7 @@
                     if (ours) {
                         lastDoc = Object.assign({}, doc);
                         delete lastDoc.workspace;              // the workspace is regenerated on save
+                        setLesson(lesson);
                     }
                     // read as written and put right (evn_blocks.js loadWorkspace): a rule-breaking block comes loose instead
                     // of the load stopping there; a version-1 file is upgraded, a new one gets its two hats
@@ -389,6 +431,77 @@
         report();
     }
 
+    /* ---- the running block (#407 finding 5, #436 rank 2; lane names15-1222p) -----------------------------------------
+     * While a Run of these blocks is on, the block of its last robot call has a thick outline and an arrow at its right; when
+     * the program stops with an error, the block it stopped at has a dashed outline, a "!" and the reason at its right,
+     * and the status line says which block and why. So no mark is a colour alone. The lines come from the extension (src/runLine.ts, paced there,
+     * slower with reduced motion); evn_blocks.js lineBlocks says which block wrote each, and nothing is shown where it
+     * cannot say. As in the text editor it is "the last robot call", never "running": between two robot calls the program
+     * is somewhere else. Nothing here changes the workspace, the file or the program, and an edit that changes the
+     * program takes the marks away. The blocks are never scrolled to follow a run; to an error, once, if out of view. */
+    let ran = null;               // { python, blocks: the block id of each line (undefined: not asked yet; null: not known) }
+    const marks = { evnRunning: null, evnStopped: null };   // each mark's block (class on its SVG group)
+    const MARK_SHAPE = { evnRunning: 'M10 24 L26 14 V34 Z', evnStopped: 'M12 12 H18 L16.5 27 H13.5 Z M13 30 H17 V34 H13 Z' };   // right of the block: no word of a block stands there
+    /** the block shown for a line of the program that ran: itself, or the collapsed block it is folded into */
+    function blockOfLine(line) {
+        if (!ran || line === null || !workspace) { return null; }
+        if (ran.blocks === undefined) {
+            ran.blocks = !JR ? null : evnBlocks.lineBlocks(JR,
+                junior ? juniorStandard() : evnBlocks.documentOf(workspace, lastDoc, FILE_FORMAT, FILE_VERSION), ran.python, !!junior);
+        }
+        const id = ran.blocks && ran.blocks[line];
+        const of = id ? workspace.getAllBlocks(false).filter(function (b) { return JR.juniorId(b.id) === id; }) : [];
+        if (of.length !== 1) { return null; }
+        let shown = of[0];
+        for (let b = shown; b; b = b.getSurroundParent()) { if (b.isCollapsed()) { shown = b; } }
+        return shown;
+    }
+    function setMark(cls, block, words) {
+        const old = marks[cls];
+        if (old === block && !words) { return; }
+        if (old && old.getSvgRoot && old.getSvgRoot()) {
+            old.getSvgRoot().classList.remove(cls);
+            for (const m of old.getSvgRoot().querySelectorAll(':scope > .' + cls + 'Mark')) { m.remove(); }
+        }
+        marks[cls] = block;
+        if (!block) { return; }
+        const root = block.getSvgRoot();
+        root.classList.add(cls);
+        const svg = function (tag, attrs, to) {
+            const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            for (const k of Object.keys(attrs)) { e.setAttribute(k, attrs[k]); }
+            return to.appendChild(e);
+        };
+        // hidden from a screen reader: the status line says an error, "EVN: Say where the program is" the run's line
+        // at the right of its own shape: block.width counts the blocks inside a loop, which may be wider
+        const own = root.querySelector(':scope > .blocklyPath').getBBox();
+        const m = svg('g', { class: cls + 'Mark', transform: 'translate(' + (own.x + own.width) + ',0)', 'aria-hidden': 'true' }, root);
+        svg('path', { d: MARK_SHAPE[cls] }, m);
+        if (words) { svg('text', { x: 26, y: 28 }, m).textContent = words.length > 80 ? words.slice(0, 79) + '\u2026' : words; }
+    }
+    const shown = { line: null, error: null, message: '' };   // the lines last told
+    function runLine(line) { shown.line = line; setMark('evnRunning', blockOfLine(line)); }
+    let errorSaid = '';           // what the status line says of the error, so it is taken away with the mark and nothing else is
+    function runError(line, message) {
+        shown.error = line; shown.message = message;
+        const block = blockOfLine(line);
+        setMark('evnStopped', block, block ? message : '');
+        if (block) {
+            errorSaid = 'The program stopped at the block "' + block.toString(60) + '": ' + message;
+            setStatus(errorSaid, true);
+            const r = block.getBoundingRectangle(), v = workspace.getMetricsManager().getViewMetrics(true);
+            if (r.top < v.top || r.left < v.left || r.top > v.top + v.height || r.left > v.left + v.width) { workspace.centerOnBlock(block.id); }
+        } else if (errorSaid) {
+            if (document.getElementById('status').textContent === errorSaid) { setStatus(''); }
+            errorSaid = '';
+        }
+    }
+    function endRun() { ran = null; runLine(null); runError(null); }
+    function runBegin(text) {
+        endRun();
+        if (!broken) { ran = { python: text, blocks: undefined }; }
+    }
+
     /* after every load: the program of what is shown now, so Run / Upload / Export from the title bar have it at once */
     function report() {
         vscode.postMessage({ type: 'state', broken: broken, seq: seq, python: generate(), why: why || undefined, upload: uploadForm() });   // why: set by generate()
@@ -398,7 +511,7 @@
 
     function setStatus(msg, isError, isOk) {
         const el = document.getElementById('status');
-        el.textContent = msg || '';
+        el.textContent = el.title = msg || '';   // the whole text where the line is cut short
         el.className = isError ? 'error' : isOk ? 'ok' : '';
     }
 
@@ -571,7 +684,10 @@
         switch (msg.type) {
             case 'load':
                 seq = msg.seq;
-                if (lf(msg.text || '') !== lastText) { load(msg.text, msg.junior); } else { report(); }
+                if (lf(msg.text || '') !== lastText) { load(msg.text, msg.junior, msg.lesson); } else { report(); }
+                break;
+            case 'lesson':       // the program on show opened again from a lesson: that lesson's blocks, the program as it is
+                if (workspace && !junior) { setLesson(msg.lesson); setMode(false, null); } else if (!workspace) { pendingLesson = msg.lesson || null; }
                 break;
             case 'getCode':
                 vscode.postMessage({ type: 'code', id: msg.id, python: generate(), broken: broken, seq: seq, why: why || undefined, upload: uploadForm() });
@@ -583,6 +699,19 @@
                 boardConnected = !!msg.connected;
                 if (workspace) { evnBlocks.setBoardConnected(workspace, boardConnected); }
                 break;
+            case 'setRobot': {
+                const answer = { type: 'robotSet', id: msg.id };
+                try {
+                    if (!workspace || broken || junior || msg.seq !== seq) { throw new Error('its blocks are not the file any more: try again'); }
+                    answer.notes = evnBlocks.setRobot(workspace, msg.robot);   // its events reach the change listener: the edit
+                    Object.assign(answer, { text: serialize(), python: generate(), seq: seq, why: undefined, upload: uploadForm() });
+                } catch (e) { answer.why = String((e && e.message) || e); }
+                vscode.postMessage(answer);
+                break;
+            }
+            case 'runBegin': runBegin(msg.python); break;
+            case 'runLine': runLine(msg.line); break;
+            case 'runError': runError(msg.line, msg.message || ''); break;
             case 'theme':
                 if (['auto', 'light', 'dark'].indexOf(msg.value) >= 0 && msg.value !== mode) { mode = msg.value; applyScheme(); }
                 break;

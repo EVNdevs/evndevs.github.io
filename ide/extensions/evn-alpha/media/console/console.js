@@ -234,6 +234,7 @@
             var c = ensureChart(port);
             c.m = String(item.m || '');
             c.e = item.e ? String(item.e) : '';
+            c.n = item.n ? String(item.n) : '';
             c.samples = Array.isArray(item.samples) ? item.samples.slice(-MAX_SAMPLES) : [];
             markDirty(port);
         }
@@ -245,11 +246,12 @@
 
     /** One telemetry point. A read that raised adds no point: the curve stands still and the
      *  header turns red, which is what a sensor that stopped answering looks like. */
-    function addSample(port, m, t, values, e) {
+    function addSample(port, m, t, values, e, n) {
         var c = ensureChart(port);
         if (m) { c.m = String(m); }
         c.e = e ? String(e) : '';
-        if (!c.e && values.length) {
+        c.n = n ? String(n) : '';
+        if (!c.e && (values.length || c.n)) {      // no number (too bright): an empty point, a gap in the line
             c.samples.push({ t: t, values: values });
             if (c.samples.length > MAX_SAMPLES) {
                 c.samples.splice(0, c.samples.length - MAX_SAMPLES);
@@ -273,7 +275,8 @@
         });
     }
 
-    /** The header: `port 5 \u00b7 lux \u00b7 123.4`, or the exception in the error colour. */
+    /** The header: `port 5 \u00b7 lux \u00b7 123.4`, the words in place of a number
+     *  (`Too bright`), or the exception in the error colour. */
     function drawHead(c) {
         c.head.textContent = '';
         var title = document.createElement('span');
@@ -283,6 +286,8 @@
         var text = '';
         if (c.e) {
             text = lastLine(c.e);
+        } else if (c.n) {
+            text = c.n;
         } else if (c.samples.length) {
             var last = c.samples[c.samples.length - 1].values || [];
             var parts = [];
@@ -412,7 +417,7 @@
                 break;
             case 'sample':
                 addSample(String(msg.port), msg.m, msg.t,
-                    Array.isArray(msg.values) ? msg.values : [], msg.e);
+                    Array.isArray(msg.values) ? msg.values : [], msg.e, msg.n);
                 break;
             case 'line':
                 addLine(msg.kind, String(msg.text));

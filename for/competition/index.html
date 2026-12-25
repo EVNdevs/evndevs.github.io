@@ -46,8 +46,9 @@
   Markdown library does.
 
   Paths are relative to this page on purpose: the site works at https://evndevs.github.io/<repo>/ and
-  at a custom domain alike. Everything but marked / DOMPurify / highlight.js (cdn.jsdelivr.net) is
-  served from here, including the Jost typeface (assets/fonts/, SIL OFL, see LICENSE-Jost.txt).
+  at a custom domain alike. Everything is served from here, the scripts too (assets/lib/:
+  marked, DOMPurify, highlight.js and three.js, pinned by scripts/site_libs.js), and the Jost typeface
+  (assets/fonts/, SIL OFL, see LICENSE-Jost.txt): no page runs a script from another host.
 
   The look follows the Centre of Robotics Excellence site, edu.coresg.tech: Jost, the warm taupe
   #a8977b, near-black headings and a near-black footer. assets/site.css holds it all.
@@ -66,14 +67,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image:alt" content="The EVN ALPHA robotics controller beside the words: The natural evolution of the robot kit.">
 <!-- what the site is, for search engines (schema.org): only what the pages themselves state - the extension's MIT licence and
-     the systems VS Code runs on (the home page), the controller's ports and motors (chapters 01-02), its two creators and
-     the Centre of Robotics Excellence (the footer); no price -->
+     the systems VS Code runs on (the home page), the controller's ports and motors (chapters 01-02), its maker and the
+     Centre of Robotics Excellence (the footer); no price. The author is the software's: Kenneth Chow alone (OQ 869) -->
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [
   {"@type": "SoftwareApplication", "name": "EVN ALPHA MicroPython", "url": "https://evn.coresg.tech/",
    "description": "The EVN ALPHA's VS Code extension and MicroPython firmware: program the robot in blocks or MicroPython, from VS Code or the browser, or run it in a robot simulator.",
-   "applicationCategory": "EducationalApplication", "operatingSystem": "Windows, macOS, Linux", "license": "https://opensource.org/licenses/MIT",
+   "applicationCategory": "EducationalApplication", "operatingSystem": "Windows, macOS, Linux", "license": "https://opensource.org/license/MIT",
    "image": "https://evn.coresg.tech/assets/og.png",
-   "author": [{"@type": "Person", "name": "Kenneth Chow"}, {"@type": "Person", "name": "Heng Teng Yi"}],
+   "author": [{"@type": "Person", "name": "Kenneth Chow", "url": "https://www.linkedin.com/in/kc-robotics/"}],
    "publisher": {"@id": "https://edu.coresg.tech/#organization"}},
   {"@type": "Product", "name": "EVN ALPHA", "url": "https://evn.coresg.tech/", "image": "https://evn.coresg.tech/assets/og.png",
    "description": "A robotics controller for schools that runs LEGO MINDSTORMS EV3 and NXT motors and mounts on LEGO Technic: four motor ports, 16 I2C peripheral ports, four servo ports and two serial ports.",
@@ -82,14 +83,13 @@
    "url": "https://edu.coresg.tech/", "address": {"@type": "PostalAddress", "addressCountry": "SG"}}]}</script>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111518" media="(prefers-color-scheme: dark)">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" href="assets/fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
 <!-- the home page's 3D layer (assets/hero3d.js, loaded by site.js only where it helps): three.js r163, pinned -->
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.min.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.163.0/examples/jsm/" } }</script>
-<link id="hl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
-<link id="hl-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" media="not all">
+<script type="importmap">{ "imports": { "three": "./assets/lib/three-0.163.0/three.module.min.js",
+  "three/addons/": "./assets/lib/three-0.163.0/jsm/" } }</script>
+<link id="hl-light" rel="stylesheet" href="assets/lib/highlightjs-11.9.0/styles/github.min.css">
+<link id="hl-dark" rel="stylesheet" href="assets/lib/highlightjs-11.9.0/styles/github-dark.min.css" media="not all">
 <script>
   /* The stored colour scheme, before the first paint, so the page never flashes the other one. */
   (function () {
@@ -138,7 +138,7 @@
 </header>
 
 <main id="main" tabindex="-1" data-prerendered="audience">
-<section class="aud-page" id="competition"><div class="wrap"><div class="page-head"><p class="crumb">EVN ALPHA</p><h1>For competition teams</h1><p class="lead">The WRO RoboMission tables and the RoboCup Junior Rescue Line tiles in a robot simulator, with a referee scoring each run.</p></div><div class="actions"><a class="btn btn-primary" href="ide/" target="_blank" rel="noopener">Try it in your browser</a><a class="btn btn-ghost" href="./#/start/vs-code">Install it in VS Code</a><a class="btn btn-ghost" href="./">Everything EVN does</a></div><h2 class="aud-cards-h">What it does</h2><div class="fgrid"><article class="fcard fcard-now" data-feature="wro"><img class="fcard-img" src="docs/images/simulator-wro-senior-3d.png" width="1042" height="716" alt="The WRO RoboMission Senior table in the simulator's 3D view: the frame, the tiles, the cement elements, the barriers with their balls and the tools on the schematic floor, and the referee's card in the top left."><h3><a class="fcard-link" href="#/simulator/wro-robomission">WRO RoboMission tables</a></h3><p class="fcard-text">The Junior, Elementary and Senior tables, each game object a physics body and a referee scoring its own sheet.</p></article><article class="fcard fcard-now" data-feature="rcj"><img class="fcard-img" src="assets/images/card-rcj.jpg" width="1280" height="720" alt="A RoboCup Junior Rescue Line field in the simulator's 3D view: tiles with the line, a ramp, an obstacle and the evacuation zone with its victims, the referee's card beside it."><h3><a class="fcard-link" href="#/simulator/the-referee">RoboCup Junior Rescue Line</a></h3><p class="fcard-text">Build a field from the rules' tiles, ramps, victims and evacuation zone, and a referee scores the run.</p></article><article class="fcard fcard-now" data-feature="configure-robot"><img class="fcard-img" src="assets/images/card-configure-robot.jpg" width="1280" height="720" alt="The simulator's Configure robot panel open beside a Rescue Line course: the drive base's motors, wheel diameter and axle track, and the chassis."><h3><a class="fcard-link" href="#/simulator/configuring-the-robot">Your robot, configured</a></h3><p class="fcard-text">Set the drive base, the sensors, up to two cameras and mechanisms such as a claw or a lift arm.</p></article></div><p class="aud-others">Also for: <a href="for/students/">Students</a> · <a href="for/teachers/">Teachers</a> · <a href="for/school-leaders/">School leaders</a> · <a href="for/higher-learning/">Institutes of higher learning</a> · <a href="for/parents/">Parents</a></p></div></section>
+<section class="aud-page" id="competition"><div class="wrap"><div class="page-head"><p class="crumb">EVN ALPHA</p><h1>For competition teams</h1><p class="lead">The WRO RoboMission tables and the RoboCup Junior Rescue Line tiles in a robot simulator, with a referee scoring each run.</p></div><div class="actions"><a class="btn btn-primary" href="ide/" target="_blank" rel="noopener">Try it in your browser</a><a class="btn btn-ghost" href="./#/start/vs-code">Install it in VS Code</a><a class="btn btn-ghost" href="./">Everything EVN does</a></div><h2 class="aud-cards-h">Open a WRO RoboMission 2026 table now</h2><p>In Chrome, Edge or another browser: nothing to install. The simulator is free until 31 December 2026. After that, the first time you open it starts a 14-day trial, then it needs a licence key.</p><div class="actions"><a class="btn btn-ghost" href="ide/?table=elementary" target="_blank" rel="noopener" aria-label="Elementary table: open it in the simulator">Elementary</a><a class="btn btn-ghost" href="ide/?table=junior" target="_blank" rel="noopener" aria-label="Junior table: open it in the simulator">Junior</a><a class="btn btn-ghost" href="ide/?table=senior" target="_blank" rel="noopener" aria-label="Senior table: open it in the simulator">Senior</a></div><h2 class="aud-cards-h">What it does</h2><div class="fgrid"><article class="fcard fcard-now" data-feature="wro"><img class="fcard-img" src="docs/images/simulator-wro-senior-3d.png" width="1042" height="716" alt="The WRO RoboMission Senior table in the simulator's 3D view: the frame, the tiles, the cement elements, the barriers with their balls and the tools on the schematic floor, and the referee's card in the top left."><h3><a class="fcard-link" href="#/simulator/wro-robomission">WRO RoboMission tables</a></h3><p class="fcard-text">The Junior, Elementary and Senior tables, each game object a physics body and a referee scoring its own sheet.</p></article><article class="fcard fcard-now" data-feature="rcj"><img class="fcard-img" src="assets/images/card-rcj.jpg" width="1280" height="720" alt="A RoboCup Junior Rescue Line field in the simulator's 3D view: tiles with the line, a ramp, an obstacle and the evacuation zone with its victims, the referee's card beside it."><h3><a class="fcard-link" href="#/simulator/the-referee">RoboCup Junior Rescue Line</a></h3><p class="fcard-text">Build a field from the rules' tiles, ramps, victims and evacuation zone, and a referee scores the run.</p></article><article class="fcard fcard-now" data-feature="configure-robot"><img class="fcard-img" src="assets/images/card-configure-robot.jpg" width="1280" height="720" alt="The simulator's Configure robot panel open beside a Rescue Line course: the drive base's motors, wheel diameter and axle track, and the chassis."><h3><a class="fcard-link" href="#/simulator/configuring-the-robot">Your robot, configured</a></h3><p class="fcard-text">Set the drive base, the sensors, up to two cameras and mechanisms such as a claw or a lift arm.</p></article></div><p class="aud-others">Also for: <a href="for/students/">Students</a> · <a href="for/teachers/">Teachers</a> · <a href="for/school-leaders/">School leaders</a> · <a href="for/higher-learning/">Institutes of higher learning</a> · <a href="for/parents/">Parents</a></p></div></section>
 </main>
 
 <footer class="site-footer">
@@ -148,9 +148,10 @@
       <span>
         <strong>EVN ALPHA</strong>
         <span>A Centre of Robotics Excellence project.<br>Singapore.</span>
-        <span class="f-credit">EVN was created by
-          <a href="https://www.linkedin.com/in/kc-robotics/" target="_blank" rel="noopener">Kenneth Chow</a> and
-          <a href="https://www.linkedin.com/in/heng-teng-yi/" target="_blank" rel="noopener">Heng Teng Yi</a> &middot;
+        <span class="f-credit">EVN is made by
+          <a href="https://www.linkedin.com/in/kc-robotics/" target="_blank" rel="noopener">Kenneth Chow</a>.
+          <a href="https://www.linkedin.com/in/heng-teng-yi/" target="_blank" rel="noopener">Heng Teng Yi</a> carried out the EVN ALPHA
+          board's design, wrote the EVN Arduino library and handled the Kickstarter manufacturing &middot;
           <a href="https://www.kickstarter.com/projects/thenaturalevolution/evn-the-natural-evolution-of-the-lego-mindstorms-system" target="_blank" rel="noopener">The story on Kickstarter</a>
         </span>
       </span>
@@ -196,10 +197,10 @@
   </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/languages/python.min.js"></script>
+<script src="assets/lib/marked-12.0.2/marked.min.js"></script>
+<script src="assets/lib/dompurify-3.1.6/purify.min.js"></script>
+<script src="assets/lib/highlightjs-11.9.0/highlight.min.js"></script>
+<script src="assets/lib/highlightjs-11.9.0/languages/python.min.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

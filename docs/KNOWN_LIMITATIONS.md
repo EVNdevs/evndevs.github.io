@@ -21,6 +21,9 @@ been tried on real hardware yet. If you have the parts for one of the untested i
 - **A non-LEGO motor whose encoder counts the other way cannot run a move until it is calibrated.** The board coasts
   it within about a quarter of a second of running away. The program gets a `RuntimeError` asking for `calibrate()`
   ([Motor](API_ROBOT.md#motor)).
+- **A move on a port with no motor may never end, with no message.** Such a port counts by itself, so `run_angle()`,
+  `straight()` or `turn()` waits for a wheel that is not there. Press **Stop**, then check the plugs and the port
+  numbers ([Troubleshooting](TROUBLESHOOTING.md#the-robot-misbehaves-on-the-table)).
 
 ### Files, ports and the extension
 

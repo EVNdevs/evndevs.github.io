@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 11–12 · Circles and odometry",
+ "order": 6010,
  "levels": [
   {
    "file": "treasure-map/level-1.v1.json",

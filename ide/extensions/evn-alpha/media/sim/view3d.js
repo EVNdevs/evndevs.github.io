@@ -52,7 +52,7 @@
      */
     function frameHome(bounds, start, aspect, body) {
         const posed = !!(start && Number.isFinite(start.x) && Number.isFinite(start.y));
-        return (body && posed && frameStart(bounds, start, aspect, body)) || frameCourse(bounds, start, aspect, body);
+        return (body && posed && ((body.tall && frameStart(bounds, start, aspect, body, body.tall)) || frameStart(bounds, start, aspect, body))) || frameCourse(bounds, start, aspect, body);
     }
 
     /** the course's whole view (frameHome's fallback): every corner of `bounds` and the robot's box at `start` fitted */
@@ -90,23 +90,25 @@
      * camera just far enough for the robot to be HOME_ROBOT high (the distance along that point's ray found by halving),
      * the one whose view is most the course's floor (a 32 x 20 grid of rays meeting the floor inside the bounds, a ray in
      * the view's bottom half counting twice - the bottom half used first; a tie keeps the earlier). The orbit point is where the view's centre meets the floor. null when no start view is whole.
+     * A lesson's machine (rig3d.js frame) says where it is best seen from: `turn` off its back, `elev` up, `size` of
+     * the view high, its centre `at` these points.
      */
-    function frameStart(bounds, start, aspect, body) {
+    function frameStart(bounds, start, aspect, body, size = HOME_ROBOT) {
         const tv = Math.tan(FOVY / 2), th = tv * Math.max(0.1, aspect || 1.6), box = robotBox(start, body);
         const rc = [start.x, start.y, (start.z || 0) + (body.height || 100) / 2];
         let best = null;
         for (const sw of START_SWINGS) {
-            const yaw = (Number.isFinite(start.heading) ? start.heading * Math.PI / 180 : 0) + Math.PI + sw, elev = HOME_ELEV;
+            const yaw = (Number.isFinite(start.heading) ? start.heading * Math.PI / 180 : 0) + Math.PI + (body.turn || 0) + sw, elev = body.elev || HOME_ELEV;
             const o = outOf(yaw, elev), f = [-o[0], -o[1], -o[2]];
             const r = [-Math.sin(yaw), Math.cos(yaw), 0];
             const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
             const ndc = (e, p) => { const d = [p[0] - e[0], p[1] - e[1], p[2] - e[2]], z = dot(d, f); return z > 0 ? [dot(d, r) / (z * th), dot(d, u) / (z * tv)] : null; };
-            for (const [x, y] of START_AT) {
+            for (const [x, y] of body.at || START_AT) {
                 const d = [0, 1, 2].map((k) => f[k] + x * th * r[k] + y * tv * u[k]);
                 const eyeAt = (sv) => [rc[0] - sv * d[0], rc[1] - sv * d[1], rc[2] - sv * d[2]];
                 const tall = (e) => { let lo = Infinity, hi = -Infinity; for (const p of box) { const q = ndc(e, p); if (!q) { return Infinity; } lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); } return (hi - lo) / 2; };
                 let near = 10, far = 1e5;
-                for (let i = 0; i < 50; i++) { const mid = (near + far) / 2; if (tall(eyeAt(mid)) > HOME_ROBOT) { near = mid; } else { far = mid; } }
+                for (let i = 0; i < 50; i++) { const mid = (near + far) / 2; if (tall(eyeAt(mid)) > size) { near = mid; } else { far = mid; } }
                 const eye = eyeAt(far);
                 if (!(eye[2] > 0) || !box.every((p) => { const q = ndc(eye, p); return q && Math.abs(q[0]) <= 1 - HOME_MARGIN && Math.abs(q[1]) <= 1 - HOME_MARGIN; })) { continue; }
                 let hit = 0;
@@ -179,6 +181,7 @@
                 this.scene = this.newScene();
                 this.scene.seesawDeg = seesawDeg; this.scene.seesawT = seesawT;
                 if (this.hw) { this.scene.setHw(this.hw, this.body); }
+                this.setRig(this.rig, this.old);
                 this.scene.setFloor(this.floor);
                 if (this.geom) { this.scene.setGeom(this.geom); }
                 if (this.snap) { this.scene.setSnap(this.snap); }
@@ -235,7 +238,7 @@
             on = !!on;
             // no WebGL (the constructor stopped before its camera): only the state is kept, as setGeom keeps only the geom
             if (!this.gl) { this.following = on; return; }
-            if (on && !this.following) { this.cam.dist = followDist(this.body); this.cam.elev = FOLLOW_ELEV; this.homed = false; }
+            if (on && !this.following) { this.cam.dist = followDist(this.seen().body); this.cam.elev = FOLLOW_ELEV; this.homed = false; }
             const was = this.following;
             this.following = on;
             if (!on && was && this.geom) { this.home(this.snap && this.snap.pose); }
@@ -297,14 +300,31 @@
         /** the default camera on the robot at `pose` (else the course's start; frameHome), kept for a re-frame on a resize;
          *  or Follow's behind the robot while Follow is on */
         home(pose) {
-            if (this.following) { this.cam.dist = followDist(this.body); this.cam.elev = FOLLOW_ELEV; this.homed = false; return; }
+            const see = this.seen(pose);
+            pose = see.pose;
+            if (this.following) { this.cam.dist = followDist(see.body); this.cam.elev = FOLLOW_ELEV; this.homed = false; return; }
             this.homePose = pose && Number.isFinite(pose.x) && Number.isFinite(pose.y) ? { ...pose } : this.geom.start;
             this.homeAspect = this.aspect();
-            Object.assign(this.cam, frameHome(this.geom.bounds, this.homePose, this.homeAspect, this.body));
+            Object.assign(this.cam, frameHome(this.geom.bounds, this.homePose, this.homeAspect, see.body));
             this.homed = true;
         }
 
         setHw(hw, body) { this.hw = hw; this.body = body; if (this.scene) { this.scene.setHw(hw, body); } }
+
+        /** a body rig course's machine (sim.js: the geom's bodyRig), or null: drawn by media/sim/rig3d.js, which the page loads
+         *  when 3D is open; until it is there nothing stands in the machine's place, and never the class robot */
+        setRig(rig, old = null) {
+            this.rig = rig || null;
+            this.old = old;         // the snapshot of the course before: it does not say where this machine stands
+            if (this.scene) { this.scene.machine = this.rig ? (sc, vp, s) => { if (window.EVNRig3D && s !== this.old) { window.EVNRig3D.draw(sc, vp, s, this.rig); } } : null; }
+        }
+
+        /** what the camera frames and follows: { pose, body } of the machine, else of the robot at `pose` */
+        seen(pose) {
+            const f = this.rig && window.EVNRig3D && this.snap !== this.old ? window.EVNRig3D.frame(this.rig, this.snap) : null;
+            this.unseen = !!this.rig && !f;          // framed without the machine: home() again when it can be (render)
+            return f || { pose, body: this.body };
+        }
 
         setSnap(snap) { this.snap = snap; if (this.scene) { this.scene.setSnap(snap); } }
 
@@ -322,16 +342,19 @@
             if (!this.keep || this.bg === null) { this.bg = getComputedStyle(document.body).getPropertyValue('--stage').trim() || '#e9e9eb'; }
             const bg = this.bg;
             const s = this.snap;
+            if (this.unseen && window.EVNRig3D && (this.homed || this.following)) { this.home(s && s.pose); }
             // the camera: following the robot from behind and above, or orbiting its point
             const cam = this.cam;
             // the course's view framed again for a view of another shape (a resize, the readouts docked), until it is moved
             // ...on the robot where it stands now (review r2 SF2: the pose the view was homed at may be far behind it)
             if (this.homed && Math.abs(W / H - this.homeAspect) > 1e-3) {
-                if (s && s.pose && Number.isFinite(s.pose.x) && Number.isFinite(s.pose.y)) { this.homePose = { ...s.pose }; }
-                Object.assign(cam, frameHome(this.geom.bounds, this.homePose, W / H, this.body)); this.homeAspect = W / H;
+                const see = this.seen(s && s.pose), p = see.pose;
+                if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) { this.homePose = { ...p }; }
+                Object.assign(cam, frameHome(this.geom.bounds, this.homePose, W / H, see.body)); this.homeAspect = W / H;
             }
             if (this.following && s) {
-                const want = (s.pose.heading * Math.PI / 180) + Math.PI;
+                const see = this.seen(s.pose), at = see.pose;
+                const want = (at.heading * Math.PI / 180) + Math.PI + ((see.body && see.body.turn) || 0);
                 let d = want - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
                 // eased by time, 0.15 of the way per 33.3 ms (the rate it had at a render a snapshot), so the swing is the
                 // same at any display rate now that a live world renders every frame (simstall, review r1 S2)
@@ -339,8 +362,8 @@
                 this.followAt = now;
                 cam.yaw += d * (1 - Math.pow(0.85, dt / (1000 / 30)));
                 // aimed ahead of the robot (away from the eye), so the robot sits low in the view (followAhead)
-                const a = followAhead(cam.dist, cam.elev);
-                cam.tx = s.pose.x - a * Math.cos(cam.yaw); cam.ty = s.pose.y - a * Math.sin(cam.yaw); cam.tz = s.pose.z || 0;
+                const a = followAhead(cam.dist, cam.elev, see.body && see.body.low);
+                cam.tx = at.x - a * Math.cos(cam.yaw); cam.ty = at.y - a * Math.sin(cam.yaw); cam.tz = at.z || 0;
             } else { this.followAt = undefined; }
             const eye = [cam.tx + cam.dist * Math.cos(cam.elev) * Math.cos(cam.yaw), cam.ty + cam.dist * Math.cos(cam.elev) * Math.sin(cam.yaw), cam.tz + cam.dist * Math.sin(cam.elev)];
             const proj = M4.persp(FOVY, W / H, Math.max(5, cam.dist / 200), cam.dist * 20 + 20000);

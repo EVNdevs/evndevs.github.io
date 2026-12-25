@@ -4,6 +4,26 @@ The main changes of each release, in a few lines. The [full changelog](../CHANGE
 the tools and the measurements behind each release. What is not tested yet is on
 [Known limitations and help us test](KNOWN_LIMITATIONS.md).
 
+## 0.2.83 (2026-12-25)
+
+- The lessons and the simulator together are now called **EVN Learn**. Your licence key, your saved work and every address stay as they are.
+- Three commands have shorter names: **EVN: Enter a licence key**, **EVN: Show the licence** and **EVN: Remove the licence key**: the word
+  "simulator" is gone from them.
+- **The [Simulator](SIMULATOR.md) starts sooner and tells you more.** It has its own **Run**, and the robot stops when your program ends.
+  The Plot keeps your last Runs, and the trail shows the time and each turn.
+- **A failed run and a failed check say what to look at.** The last red line is your own error, with its file and line. A check shows a
+  picture of what the robot did.
+- **Lessons:** wrong sentences and figures are put right in every grade, every page from Grade 5 up has a picture or a plot, and a step that
+  asks why starts your answer.
+- **Teachers** get marked examples, certificates, more sheets to print, and a way to teach each lesson of the grades with one computer.
+- **Programs in more than one file work on the board**, and two VS Code windows share one board: the other offers **Take over**.
+- **On the board, with this version's firmware** (*EVN: Flash MicroPython firmware*): the light flashes when the battery is low (not fully
+  checked on a board yet).
+- **Safer to open someone else's project:** its settings can no longer choose the Python the extension runs. Did you set `evn.pythonPath` in
+  a folder? Set it in your User settings. `evn.port` takes a port name (`COM7`, `/dev/ttyACM0`) or a board's
+  serial number, never a network path.
+- **If you copied the set-up wizard's lines for a robot with an IMU**, copy them again: the old ones stop with an error.
+
 ## 0.2.82 (2026-12-17)
 
 - **Save submission works.** A learner's hand-in is sealed, and the teacher opens it.
@@ -166,7 +186,7 @@ the tools and the measurements behind each release. What is not tested yet is on
 
 ## 0.2.71 (2026-10-26)
 
-- **New: the robot simulator.** No board needed: the **EVN Simulator** panel is a simulated EVN ALPHA robot on a
+- **New: the robot simulator.** No board needed: the **EVN simulator** panel is a simulated EVN ALPHA robot on a
   line-following course (the Rescue Line tiles with ramps, a seesaw, bumps and obstacles, an oval, or a map you build),
   with a 3D view. While the panel is open the simulated board is the port **EVN simulator**: Run, Upload as main.py, the
   REPL, Stop, the Board view and the Console all reach it, on the desktop and in the browser IDE. Your program runs in

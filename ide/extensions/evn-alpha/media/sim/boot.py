@@ -734,7 +734,9 @@ _HELP = (
     'battery.voltage() cells() age() present()   # mV\n'
     'battery.low(threshold=6600): the last second below 6.6 V, or the weaker cell below\n'
     '  half of it (the cell usually first); latched until 150 mV above. About 30 min\n'
-    '  of driving before the pack cuts the board.\n'
+    '  of driving before the pack cuts the board. From 6.6 V the board warns by itself:\n'
+    '  a soft reset (Ctrl-D) prints a WARNING line, and the LED flashes 3 times every\n'
+    '  2 s unless main.py waits for its button or a program has used evn.led.\n'
     '\n'
     'Files: an 11 MB LittleFS filesystem is mounted at / (os, open, import).\n'
     '  main.py starts at the user button (after power-on and Ctrl-D), never in\n'
@@ -1109,6 +1111,161 @@ def format_exception(e):
     return "\n".join(lines) + "\n"
 
 
+# ---------------------------------------------------------------- the failing line's values (#436 finding 8)
+# When a program ends with an error, the values that the names its failing line reads held then, as "total = 12, robots = 0":
+# the terminal and the check card show them under the hint (src/errorHints.ts valuesLine). The program could have printed
+# them; no cause is named. Read as the error is raised (_on_raise), from the first frame of the program's own that it passes,
+# before a `finally`, an `except` or a later line can change one: nothing runs per line, and none of the program's code runs
+# here - only plain values are shown (exact types, so no __repr__ of its own), a list or tuple of them cut short. A name with
+# no value (a NameError's, an UnboundLocalError's), a function, a module or an evn object is left out.
+_LAST_VALUES = ""
+_VALUES_MAX = 6
+_VALUES_CHARS = 120
+_RAISE_TOOL = 1
+_RAISE_NAME = "evn-raise"
+_RAISED = {}                # id of an error -> (file, line, values), None until it passes a frame of the program's own
+_RAISED_NAMES = {}          # id of a code -> (the code, its _line_names)
+_VALUE_CHARS = 28
+
+
+def _plain_value(v, deep=True):
+    """`v` as the line shows it, or None for a value that is not plain"""
+    t = type(v)
+    if v is None or t is bool:
+        return repr(v)
+    if t is int:
+        return repr(v) if v.bit_length() <= 64 else None
+    if t is float:
+        s = "%.7g" % v                  # as many digits as the board's own floats print
+        return s if any(c in s for c in ".en") else s + ".0"
+    if t is str:
+        s = repr(v[:_VALUE_CHARS])
+        return s if len(v) <= _VALUE_CHARS else s[:-1] + "…" + s[-1]
+    if deep and (t is list or t is tuple):
+        out = []
+        for x in v[:8]:
+            s = _plain_value(x, False)
+            if s is None:
+                return None
+            out.append(s)
+        s = ", ".join(out) + (", … %d in all" % len(v) if len(v) > 8 else "," if t is tuple and len(v) == 1 else "")
+        return "[%s]" % s if t is list else "(%s)" % s
+    return None
+
+
+def _line_names(co):
+    """{line: [(name, where)]} of the names that each line of `co` reads, in the line's order, in one pass; where: "f" the
+    def's own, "g" the globals, "n" a class body's or the program's top level, then the globals. A comprehension's own name is
+    left out of its lines: once it is done the frame holds the outer one again"""
+    import dis
+    lines, own = {}, []
+    for x in dis.get_instructions(co):
+        at, op, n = x.positions, x.opname, x.argval
+        if at is None or at.lineno is None:
+            continue
+        if op == "LOAD_FAST_AND_CLEAR":
+            own.append((n, at.lineno, at.end_lineno or at.lineno))
+            continue
+        if op == "STORE_FAST_LOAD_FAST":
+            got = ((n[1], "f"),)
+        elif op.startswith(("LOAD_FAST", "LOAD_DEREF", "LOAD_FROM_DICT_OR_DEREF")):
+            got = tuple((k, "f") for k in (n if isinstance(n, tuple) else (n,)))
+        elif op == "LOAD_GLOBAL":
+            got = ((n, "g"),)
+        elif op.startswith(("LOAD_NAME", "LOAD_FROM_DICT_OR")):
+            got = ((n, "n"),)
+        else:
+            continue
+        out = lines.setdefault(at.lineno, [])
+        out.extend(k for k in got if isinstance(k[0], str) and k[0].isidentifier() and k not in out)
+    for n, a, b in own:
+        for line in lines:
+            if a <= line <= b:
+                lines[line] = [k for k in lines[line] if k[0] != n]
+    return lines
+
+
+def _line_values(f, line):
+    """the values that the names line `line` of frame `f` reads hold now"""
+    co = f.f_code
+    kept = _RAISED_NAMES.get(id(co))
+    if kept is None or kept[0] is not co:
+        if len(_RAISED_NAMES) >= 64:
+            _RAISED_NAMES.clear()
+        kept = _RAISED_NAMES[id(co)] = (co, _line_names(co))
+    here, top, out, size = f.f_locals, f.f_globals, [], 0
+    # in a comprehension straight in a class body, `here` is a proxy without the class's names: the global is not the one read
+    body = co.co_name == "<module>" or type(here) is dict
+    for n, w in kept[1].get(line, ()):
+        if w != "g" and n in here:
+            v = here[n]
+        elif (w == "g" or (w == "n" and body)) and n in top:
+            v = top[n]
+        else:
+            continue
+        s = _plain_value(v)
+        # a line, not a wall of text: whole names only, six at most, and what does not fit is left out
+        if s is not None and len(out) < _VALUES_MAX and size + len(n) + len(s) + 5 <= _VALUES_CHARS:
+            out.append("%s = %s" % (n, s))
+            size += len(out[-1]) + 2
+    return ", ".join(out)
+
+
+def _on_raise(co, offset, e):
+    """an error passes a frame, before any code of the program's sees it. Its first frame of the program's own gives the
+    values, once: raised again later, from there or through a kept name, it keeps them. In the last frame of a def that calls
+    itself without end there is no room to call this: Python raises its RecursionError again one frame up, so the traceback
+    has a line fewer, and there are no values"""
+    try:
+        tb, k = e.__traceback__, id(e)
+        own = co.co_filename == "<stdin>" or co.co_filename.startswith("/flash/")
+        if tb is None:
+            return
+        if tb.tb_next is None:              # its first frame: nothing of an older error of this id is left
+            while len(_RAISED) >= 64:
+                del _RAISED[next(iter(_RAISED))]
+            _RAISED[k] = None
+        if own and _RAISED.get(k, 0) is None:
+            line = tb.tb_lineno             # once: Python counts it from the code's start at each read
+            _RAISED[k] = (co.co_filename, line, "")
+            if not isinstance(e, (KeyboardInterrupt, SystemExit, SyntaxError)):
+                _RAISED[k] = (co.co_filename, line, _line_values(tb.tb_frame, line))
+    except Exception:                       # the values are an extra: the program's error goes on whatever they do
+        pass
+
+
+def _raise_watch(on):
+    """_on_raise on or off (sys.monitoring tool 1, RAISE alone: no event per line, call or turn of a loop)"""
+    M = sys.monitoring
+    try:
+        if on and M.get_tool(_RAISE_TOOL) is None:
+            M.use_tool_id(_RAISE_TOOL, _RAISE_NAME)
+        if M.get_tool(_RAISE_TOOL) != _RAISE_NAME:
+            return                          # a program holds it: no values
+        M.register_callback(_RAISE_TOOL, M.events.RAISE, _on_raise if on else None)
+        M.set_events(_RAISE_TOOL, M.events.RAISE if on else 0)
+        if not on:
+            M.free_tool_id(_RAISE_TOOL)
+    except Exception:
+        pass
+    finally:
+        _RAISED.clear()
+        _RAISED_NAMES.clear()
+
+
+def _ended(e):
+    """a run's end by an exception: its traceback, and the failing line's values kept for the host (vm.ts lastValues)"""
+    global _LAST_VALUES
+    at, tb, got = None, e.__traceback__, _RAISED.get(id(e))
+    while tb is not None:
+        fn = tb.tb_frame.f_code.co_filename
+        if fn == "<stdin>" or fn.startswith("/flash/"):
+            at = (fn, tb.tb_lineno)
+        tb = tb.tb_next
+    _LAST_VALUES = got[2] if got and got[:2] == at else ""     # of the line that the traceback ends with, or none
+    return format_exception(e)
+
+
 # ---------------------------------------------------------------- the Junior block trace (docs/design/JR_J4_TRACE.md §3)
 #
 # run(src, jr): the page's table (trace.js table(): own, blk, pass, span, hdr, body, hdrAt, n) drives a streaming state
@@ -1328,8 +1485,9 @@ def _jr_stop(S):
 
 
 def _run_traced(src, jr, take, hold=None, park=False):
-    global _LAST_JR
+    global _LAST_JR, _LAST_VALUES
     _LAST_JR = None
+    _LAST_VALUES = ""
     S = {}
     try:
         code = compile(src, "<stdin>", "exec")
@@ -1339,7 +1497,7 @@ def _run_traced(src, jr, take, hold=None, park=False):
     except SystemExit:
         return ""
     except BaseException as e:      # noqa: B036 - KeyboardInterrupt is the program's end too
-        return format_exception(e)
+        return format_exception(e)      # no values: a Junior program of blocks has no line that a learner reads
     finally:
         if not S:
             S["absent"] = "start"
@@ -1529,21 +1687,116 @@ def _run_bt(src, jr=None, take=None, hold=None, park=False):
         _bt_stop(bt)
 
 
+# #436 (lane run436-1218p, review r1 B1): the running line of a text program, read and never traced. The host calls
+# _ln_now() at most once a frame (Runtime.frame(), every snapLine ms of wall), inside a board call, while the program's
+# stack is live: the innermost "<stdin>" frame's line (0-based), -1 when no program frame is on the stack. Nothing runs
+# per line (no sys.monitoring tool, no settrace), so the program's clock and results are the untraced run's at every
+# Speed. Test-only mutants (scripts/test_run_line.js; never set by the product): `outer` the outermost program frame
+# (a function's line never shown), `anyFile` the innermost frame of any file (evn.py's), `perLine` a per-line trace
+# installed for the run (the per-line cost B1 measured, charged to the clock at a finite Speed).
+_LN_MUTANT = {"outer": False, "anyFile": False, "perLine": False}
+
+
+def _ln_now():
+    f = sys._getframe(1)
+    got = -1
+    while f is not None:
+        if _LN_MUTANT["anyFile"] or f.f_code.co_filename == "<stdin>":
+            got = (f.f_lineno or 1) - 1
+            if not _LN_MUTANT["outer"]:
+                return got
+        f = f.f_back
+    return got
+
+
+# #436 finding 3 (lane simstate16): the program's own numbers for the Plot, when its box is ticked. Read as the running line
+# is: at most once a frame, inside a board call, never traced, so the program's clock and results are the plain Run's. Names of
+# the program's top level (the globals of its innermost frame) that hold a plain number and have changed since the Run's first
+# look; at most _NV_MAX, the first to change. Exact types only, so none of the program's code runs. Test-only mutants: `still`
+# a number that never changed too, `all` no limit.
+_NV_MAX = 6
+_NV_MUTANT = {"still": False, "all": False}
+_NV_SEEN = {}
+_NV_NAMES = []
+
+
+def _nv_reset():
+    _NV_SEEN.clear()
+    del _NV_NAMES[:]
+
+
+def _nv_now():
+    """name, tab, value, newline for each number shown; empty with none"""
+    f = sys._getframe(1)
+    while f is not None and f.f_code.co_filename != "<stdin>":
+        f = f.f_back
+    if f is None:
+        return ""
+    g = f.f_globals
+    if len(_NV_NAMES) < _NV_MAX or _NV_MUTANT["all"]:
+        for k, v in g.items():
+            if type(v) not in (int, float, bool) or type(k) is not str or k[:1] == "_" or k in _NV_NAMES:
+                continue
+            if k not in _NV_SEEN:
+                _NV_SEEN[k] = v
+                if not _NV_MUTANT["still"]:
+                    continue
+            elif _NV_SEEN[k] == v:
+                continue
+            _NV_NAMES.append(k)
+            if len(_NV_NAMES) >= _NV_MAX and not _NV_MUTANT["all"]:
+                break
+    got = []
+    for k in _NV_NAMES:
+        v = g.get(k)
+        if type(v) in (int, float, bool):
+            try:
+                got.append("%s\t%r\n" % (k, float(v)))
+            except ArithmeticError:
+                pass
+    return "".join(got)
+
+
+def _ln_mutant_trace(on):
+    """test-only: the perLine mutant on or off: the probe read on every line instead of once a frame (a LINE callback,
+    sys.monitoring tool 5, that runs _ln_now: the per-line alternative r1 B1 rules out; review r2 S1: r1's lighter
+    stand-in, which only stored the line, cost the clock row too little to bite on every run)"""
+    M = sys.monitoring
+    if on:
+        ST = [0]
+        def line(c, n):
+            ST[0] = _ln_now()
+        M.use_tool_id(5, "evn-ln-mutant")
+        M.register_callback(5, M.events.LINE, line)
+        M.set_events(5, M.events.LINE)
+    elif M.get_tool(5) == "evn-ln-mutant":
+        M.set_events(5, 0)
+        M.register_callback(5, M.events.LINE, None)
+        M.free_tool_id(5)
+
+
 def _run_plain(src, jr=None, take=None, hold=None, park=False):
     """One paste at the raw REPL; '' when it ended normally, else the traceback. `jr`: the Junior block trace's table
     (JR_J4_TRACE.md §3; `take(ST)` hands the host the live state once, at the start; `hold` / `park` the step, §4);
     None: today's run, untouched."""
+    global _LAST_VALUES
     if jr is not None:
         return _run_traced(src, jr, take, hold, park)
+    _LAST_VALUES = ""
     try:
         code = compile(src, "<stdin>", "exec")
+        _raise_watch(True)
         exec(code, _main)
         return ""
     except SystemExit:
         return ""
     except BaseException as e:      # noqa: B036 - KeyboardInterrupt is the program's end too
-        return format_exception(e)
+        return _ended(e)
     finally:
+        try:
+            _raise_watch(False)
+        except BaseException:       # noqa: B036 - a Stop here: the program is over
+            pass
         try:
             sys.stdout.flush()
         except Exception:

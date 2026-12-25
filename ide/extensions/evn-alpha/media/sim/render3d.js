@@ -159,6 +159,21 @@ void main() {
         set(data) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW); this.n = data.length / 8; }
     }
 
+    /** a light's mark as triangles 0.1 mm over the floor, or null: sim.js lampMark's shape for the paint `css` (a square on
+     *  red, a triangle on green: which light is on, without its colour; lane figures5-1222q) */
+    const LAMP_MARK = { '#e8231e': 'square', '#2e9e4a': 'triangle' };
+    function lampMark(pts, css) {
+        const kind = LAMP_MARK[css], xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+        const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        const x = (x0 + x1) / 2, y = (y0 + y1) / 2, r = 0.3 * Math.min(x1 - x0, y1 - y0);
+        const P = kind === 'square' ? [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]
+            : kind === 'triangle' ? [[x - 0.8 * r, y - 1.1 * r], [x + 1.2 * r, y], [x - 0.8 * r, y + 1.1 * r]] : null;
+        if (!P) { return null; }
+        const out = [];
+        for (let i = 1; i + 1 < P.length; i++) { for (const q of [P[0], P[i], P[i + 1]]) { out.push(q[0], q[1], 0.1, 0, 0, 1, 0, 0); } }
+        return out;
+    }
+
     /* geometry builders: arrays of triangles (x y z nx ny nz u v) */
     function quad(out, a, b, c, d, uv = [[0, 0], [1, 0], [1, 1], [0, 1]]) {
         const n = norm(cross(sub(b, a), sub(d, a)));
@@ -784,7 +799,10 @@ void main() {
                 for (let i = 1; i + 1 < P.length; i++) {
                     for (const q of [P[0], P[i], P[i + 1]]) { out.push(q[0], q[1], 0.1, 0, 0, 1, 0, 0); }
                 }
-                if (out.length) { this.lightQuads.push({ mesh: new Mesh(gl, out), light: p.light, cols: p.lightCss.map(hex6), col0: hex6(p.css) }); }
+                if (!out.length) { continue; }
+                this.lightQuads.push({ mesh: new Mesh(gl, out), light: p.light, cols: p.lightCss.map(hex6), col0: hex6(p.css),
+                    // the white mark that says which light is on (lampMark; sim.js draws the same): the 3D view's, never a camera's
+                    marks: this.namesOn ? p.lightCss.map((c) => { const m = lampMark(P, c); return m && new Mesh(gl, m); }) : null });
             }
             // EN1 (G§2.7): each fixture's pieces from their drawing faces (base then top vertices, model axes) at its pose,
             // flat-shaded in its colour (lifted to 24 of 255 so a black frame's faces still shade); static, one mesh a fixture
@@ -1079,6 +1097,8 @@ void main() {
                 const k = s && s.lights ? s.lights[q.light] : undefined;
                 gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);
                 this.draw(vp, I, (k !== undefined && q.cols[k]) || q.col0, { mesh: q.mesh });
+                const m = q.marks && q.marks[k || 0];
+                if (m) { gl.polygonOffset(-2, -2); this.draw(vp, I, [1, 1, 1], { mesh: m }); }
                 gl.disable(gl.POLYGON_OFFSET_FILL);
             }
             const w3 = this.geom.world3d;
@@ -1124,7 +1144,8 @@ void main() {
                 // the WRO game objects (W4), where the snapshot says they are; none on today's courses: skipped
                 if (this.gameDraw.length) { this.drawGames(vp, hz); }
             }
-            if (s && this.hw) { this.robot(vp, s); }
+            // a lesson's own machine (view3d.js setRig: a body rig course) is drawn in the robot's place, and the robot never
+            if (this.machine) { this.machine(this, vp, s); } else if (s && this.hw) { this.robot(vp, s); }
             if (this.later.length) {
                 const gl2 = this.gl;
                 gl2.depthMask(false);
@@ -1508,6 +1529,21 @@ void main() {
                 part(l.forward, l.left, l.height + 6.5, 16, 3, 1, '#e8e8e8', undefined, [M4.rz(l.yaw * D2R), M4.trans(8, 0, 0)]);
             }
             if (!this.showCams) { return; }   // a camera sees neither the beams nor the frusta
+            // the switches (touch-array electrodes and ADC inputs with a feeler; peripherals.ts switchContacts, contactClosed): the
+            // feeler from the point where the engine's starts, turned by its angle, to as far as it reaches (on a slope the robot
+            // is turned as a whole, as with every sensor here; the engine's mountPoint is a few mm off that); its housing behind
+            // that point, shallow, for a distance sensor may sit just there, on a post on the deck; feeler and lamp lit while the
+            // engine has it closed (the snapshot's `sw`, in this order). After the guard: a camera's picture, which programs
+            // read, is as it was
+            const sw = [...(hw.touchArrays || []).flatMap((t) => t.electrodes || []), ...(hw.adcs || []).flatMap((a) => a.inputs || [])].map((x) => x.contact).filter(Boolean);
+            sw.forEach((c, i) => {
+                const lit = s.sw && s.sw[i] ? '#ffd23f' : null, put = (x, z, sx, sy, sz, color, mesh) => part(c.forward, c.left, c.height, sx, sy, sz, color, mesh, [M4.rz(c.angle * D2R), M4.trans(x, 0, z)]);
+                const post = c.height - 7 - (b.clearance + 12);
+                put(-4, 0, 8, 20, 14, '#c0392b');
+                if (post > 1) { put(-4, -7 - post / 2, 4, 6, post, '#9aa0a6'); }
+                put(c.reach / 2, 0, c.reach, 5, 5, lit || '#16191c');
+                put(-4, 8, 3.5, 3.5, 2, lit || '#16191c', this.cyl);
+            });
             this.wsDraw(vp, base, s);   // ARM-4: the workspace overlay, after the guard (V-3b): no camera frame holds it
             // the distance sensors' beams; a cone sensor's rays first (TC-3: the snapshot's `rays`, each a thin box from the
             // mount to where it met something, the lit ones stronger)

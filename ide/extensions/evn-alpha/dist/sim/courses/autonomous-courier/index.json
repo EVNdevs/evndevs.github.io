@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 17–18 · Plan and track",
+ "order": 12010,
  "levels": [
   {
    "file": "autonomous-courier/level-1.v1.json",
@@ -33,6 +35,19 @@
    "id": "autonomous-courier-3",
    "version": 1,
    "sha256": "bb3fc562fe8c1370ffee2dd46353e7d236a221eda7ac65cc1ac7799b00dd93c9",
+   "current": false,
+   "title": "Autonomous courier · Level 3: Drops and a person",
+   "limit": 116,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
+  },
+  {
+   "file": "autonomous-courier/level-3.v2.json",
+   "id": "autonomous-courier-3",
+   "version": 2,
+   "sha256": "e7d8f92085fa462d378f7a9793e9e3c73655f1b7152bb46b55e76f791b32ae91",
    "current": true,
    "title": "Autonomous courier · Level 3: Drops and a person",
    "limit": 116,

@@ -44,7 +44,8 @@
         $('cvCopyPage').disabled = !state.links;
         $('cvCopyVscode').disabled = !state.links;
         const hand = state.rows.filter((r) => r.kind === 'handin').length;
-        $('cvCount').textContent = `${hand} hand-in${hand === 1 ? '' : 's'}, ${state.rows.length - hand} other file${state.rows.length - hand === 1 ? '' : 's'}`;
+        const work = state.rows.filter((r) => r.kind === 'work').length, other = state.rows.length - hand - work;
+        $('cvCount').textContent = `${hand} hand-in${hand === 1 ? '' : 's'}${work ? `, ${work} of sealed work` : ''}, ${other} other file${other === 1 ? '' : 's'}`;
         $('cvVerifyAll').disabled = state.busy || !hand;
         $('cvCsv').disabled = state.busy || !state.rows.length;
         $('cvRefresh').disabled = state.busy;
@@ -70,6 +71,8 @@
                 actionButton(act, r.reply, 'Reply', () => vs.postMessage({ type: 'reply', index: i }));
                 actionButton(act, r.attest, 'Attest', () => vs.postMessage({ type: 'attest', index: i }));
             }
+            // a sealed work (src/sim/work.ts): files, not runs, so nothing to verify
+            if (r.kind === 'work') { act.appendChild(button('Open', () => vs.postMessage({ type: 'open', index: i }), state.busy)); }
             tr.appendChild(act);
             body.appendChild(tr);
         });

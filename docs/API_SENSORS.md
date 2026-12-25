@@ -2,9 +2,11 @@
 
 Part 2 of the [EVN ALPHA MicroPython API reference](API.md), which has the units, the port numbers and the differences from Pybricks. Previous: [The board, the motors, the drive base and the pose](API_ROBOT.md) · Next: [Standard peripherals: displays, lights, servo and Bluetooth](API_DISPLAYS.md).
 
-The rules every EVN Standard Peripheral follows and the table of all fifteen, then one section per sensor: the IMU, the compass, the colour, distance and gesture sensors, the touch array, the environment sensor and the ADC.
+The rules every EVN Standard Peripheral follows and the table of all fourteen, then one section per sensor: the IMU, the compass, the colour, distance and gesture sensors, the touch array, the environment sensor and the ADC.
 
 ## Standard peripherals
+
+![Four standard peripherals on an EVN ALPHA's I2C ports: a colour sensor on port 1, a distance sensor on port 6, a gesture sensor on port 11 and an OLED display on port 16, each on four wires](images/ports-i2c.jpg)
 
 Every device below is an *EVN Standard Peripheral*: plug it in, name the port, read. The firmware identifies the chip by its ID register and configures it. It keeps the latest reading in a cache that it refreshes in the background, and it re-attaches the device after an unplug. A reading adds no bus traffic of its own.
 
@@ -25,7 +27,7 @@ The reads of the `IMU` and the `Compass` come out of the other devices' turns an
 
 </details>
 
-All fifteen have been tested on hardware; what is still untested is on [Known limitations and help us test](KNOWN_LIMITATIONS.md#help-us-test).
+All fourteen have been tested on hardware; what is still untested is on [Known limitations and help us test](KNOWN_LIMITATIONS.md#help-us-test).
 
 A second tier, the [EVN Extended Peripherals](API_EXTENDED.md#evn-extended-peripherals) (HiTechnic NXT sensors, the HuskyLens camera, the VL53L1X distance sensor, the TCS3430 colour sensor), has a page of its own.
 
@@ -346,11 +348,11 @@ A compass on a robot reads the robot's own iron (motors, battery, screws) as wel
 - *Full*: turn the robot slowly through every orientation — onto each side, nose up and down, upside down; about a minute.
 - *Planar*: spin it on a flat floor, a couple of full turns, about 20 s. It is for a robot that only drives on the floor, and the heading is right only while it stays flat.
 
-A **map of the directions** opens beside the editor while it runs, so you can see which way to turn next. Each dot is a direction the magnetic field can take around the sensor (planar: 8 on a ring; full: 26, the thick outer ring being one of them). A dot is lit in the EVN tan once covered, and all turn jade once every one is in. A ring sits on where the field points now.
+A **map of the directions** opens in a panel while it runs, so you can see which way to turn next. Each dot is a direction the magnetic field can take around the sensor (planar: 8 on a ring; full: 26, the thick outer ring being one of them). A dot is lit in the EVN tan once covered, and all turn jade once every one is in. A ring sits on where the field points now.
 
 The dots are directions of the field, not of the robot: turn it until the ring lands on the dark dots. The extension tries the fit by itself once **75 % of the directions** are covered in a full calibration (20 of 26, so the map need not turn jade) and **all 8** in a planar one. It finishes as soon as the fit is accepted. Stopping early, or 3 minutes without enough directions, offers to finish with what was covered.
 
-Calibrate on the robot as it drives — motors, battery and metal parts in place, away from other magnets and steel. Calibrate again after moving any of them: the hard iron is the robot's. The row then shows *calibrated &lt;date&gt; (full)* or *(planar)*; right-click for *Clear calibration*.
+Calibrate on the robot as it drives — motors, battery and metal parts in place, away from other magnets and steel. Calibrate again after moving any of them: the hard iron is the robot's. The row then shows *calibrated (full)* or *(planar)*, with the date in its tooltip; right-click for *Clear calibration*.
 
 A stored calibration is used only with the axes it was made with (`axes()` to other ones drops it) and only on the chip type it was made on. After `axes()` away and back in the same session, or `calibration(None)`, the stored one returns only with a fresh `Compass(port)` (after `close()`).
 

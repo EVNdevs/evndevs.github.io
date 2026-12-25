@@ -14,7 +14,7 @@ The four buttons sit in a row along the bottom edge, beside the USB-C socket.
 | :--- | :--- |
 | **User button** (marked `button (24)`) | A press coasts every motor and ends the running program (`SystemExit`, as Pybricks' stop button): the stop that needs no computer. No motor moves again until the next program, or the next line at the REPL, starts. A program that uses the button as an input calls `evn.set_stop_button(None)` first (as Pybricks): then a press stops nothing until that program ends. With the live console connected (the *Board* view) a press coasts every motor too: the console stays connected, its row says *stopped by the user button*, and the motors stay coasted until the next program run or the next connect. While the board waits, a press starts `main.py` ([A program that starts from the user button](MAIN_PY.md)). Held for 2 s, it restarts the board - except while a program has turned the stop off (`evn.set_stop_button(None)`): then the button is that program's input, and Ctrl-C or switching the board off and on with the button held gets you back. |
 | **BOOTSEL** | Held while you press and release RESET (or, on a board that is switched on, while you unplug USB and plug it back in), it puts the board in its loader (the `RPI-RP2` drive), for a [firmware flash](GETTING_STARTED.md#4-put-the-firmware-on-the-board). |
-| **RESET** | Restarts the board. Your programs, files and calibrations stay. |
+| **RESET** (the round arrow) | Restarts the board. Your programs, files and calibrations stay. |
 | **ON/OFF** | Switches the board on and off. |
 
 ## The board's lights
@@ -27,6 +27,7 @@ The four buttons sit in a row along the bottom edge, beside the USB-C socket.
 | User LED, blue (`LED (25)`) | once a second | No computer has the board's port open (also while `main.py` runs on its own). |
 | User LED | five times a second | A computer has the board's port open (the extension's live console, the REPL, a running program). |
 | User LED | a double blink once a second | `main.py` is waiting for a press of the user button. |
+| User LED | three short flashes every 2 seconds | The battery is low: charge it soon. The board switches itself off at about 6.1 V, about half an hour of driving later. A soft reset at the REPL (Ctrl-D) also prints `WARNING: battery low`. The flashes do not show while `main.py` waits for its button (the double blink), nor once a program has used `evn.led` (until the board restarts). |
 | User LED | your program's | A program used `evn.led`. The LED then stays under program control until the board restarts. |
 
 The double blink of the start wait does not look like the steady blinking of an open port. With VS Code connected, the [Board view](BOARD_VIEW.md)'s console row says the same thing in words: *Board is waiting for the user button (main.py)*, or whether the board is running its own program.

@@ -22,7 +22,7 @@
     // the 2D view without the lidars; webNoteOff - the Lidars section without its browser-page line
     const LM = cfg.lidarMutant || {};
     // the page's script nonce: pdf.js (the WRO mat, media/sim/wroMat.js) is loaded with it when a mat is
-    const nonce = (document.currentScript && document.currentScript.nonce) || '';
+    const nonce = (document.currentScript && document.currentScript.nonce) || '', ownSrc = (document.currentScript && document.currentScript.src) || '';
     const $ = (s, el = document) => el.querySelector(s);
     const el = (tag, attrs = {}, ...kids) => {
         const e = document.createElement(tag);
@@ -35,6 +35,7 @@
 
     /* ---- state ------------------------------------------------------------------------------------ */
     let hw = cfg.hw;
+    let setupSeq = 0;   // showSetup(): the latest ask for the #setup box's text
     let courseId = cfg.course;
     let speed = cfg.speed || 1;
     /** BTIME (SIMULATOR_FIDELITY §4, §7; owner 2026-12-12 "Panel toggle (Recommended)"): the Board time box, off unless the host
@@ -106,6 +107,27 @@
     /** TR-1s (lane jrelegance-1211c; G7.4.3's fan of runs): with "Keep earlier trails" on, the trail as it stood each time
      *  the robot was put down, [x, y, gap] each, the oldest first (at most MAX_KEPT) */
     const kept = [];
+    /** #420 (lane trail420-1218p; Klee's line as the track of a moving point): the trail keeps when as well as where. Each
+     *  trail sample's index 7 is its time, s from the measuring's start (the Run's: the worker's `begin` reading). While a
+     *  program runs and the pen is down: `dots` [x, y, whole second, t] - where the robot was at each DOT_S of simulated time
+     *  from the start (between two snapshots in proportion: the same moments at any Speed); `stills` [x, y, t0, t1] - each
+     *  place it stood (its middle within STILL_MM and its heading within STILL_DEG) for STILL_MIN_S or more. With the pen
+     *  down, a program running or not: `turns` [x, y, heading at its start, the turn (deg, + to the left), t] - each turn on
+     *  the spot (the middle within the trail's own 3 mm step) of TURN_MIN_DEG or more, so a spin draws. t: the world's time */
+    const dots = [], stills = [], turns = [];
+    const DOT_S = 0.5, STILL_MM = 1, STILL_DEG = 1, STILL_MIN_S = 0.25, TURN_MIN_DEG = 10, MAX_TIME_MARKS = 4000;
+    /** a turn on the spot draws at most its last two times round (review trail420 r1 S1: a frame's cost does not grow with
+     *  the run; its words carry the whole turn); the trail's own step, mm, that ends a turn on the spot when the middle moves */
+    const TURN_DRAWN_DEG = 720, TURN_STEP_MM = 3;
+    /** a turn on the spot is quiet while its heading stays within TURN_QUIET_DEG of where the quiet began: STILL_MIN_S of
+     *  that ends it (under 1 degree a second; a stand's STILL_DEG would cut a slow 3 degree a second turn into pieces too
+     *  small to draw: review trail420 r2 B1) */
+    const TURN_QUIET_DEG = 0.25;
+    /** the trail's clock: t0 the measuring's start (world s), next the next dot's time, last the last snapshot's pose and
+     *  time ({ x, y, h, t }), still and turn the ones open now (the same shapes as stills' and turns'), end a run's end */
+    const TT = { t0: undefined, next: undefined, last: undefined, still: undefined, turn: undefined, end: undefined, ending: false, run: 0, runOf: undefined };
+    /** a mark kept, the oldest dropped past MAX_TIME_MARKS (review trail420 r1 N2: every push goes through here) */
+    function keepMark(list, m) { list.push(m); if (list.length > MAX_TIME_MARKS) { list.shift(); } }
     let follow = false;
     let starting;
     /** the last start ended before it made a worker (a stored WRO course whose files cannot be had: review lazy r2 verify
@@ -138,23 +160,150 @@
     let selObj;             // the selected object of the draft (its index)
     let zoneMode = false;   // the next click puts the evacuation zone down (moves it, when the draft has one)
     let selZone = false;    // the evacuation zone is selected
+    let picCell = { col: 0, row: 0 };   // the cell last typed for a picture
+    let selPic;             // the selected floor picture (its index in draft.pictures); one being placed is pickObj 'picture:<id>'
     let hoverPt;            // the point under the mouse (mm), in the map builder
     let mapInfo;            // what the extension says the draft makes { ok, report, line, start, error }
     let mapSeq = 0;
     let checkTimer;
 
     /* ---- the worker -------------------------------------------------------------------------------- */
-    async function loadAssets() {
-        if (assets) { return assets; }
-        const get = (url, how) => fetch(url).then((r) => { if (!r.ok) { throw new Error(`${url.split('/').pop()}: ${r.status}`); } return r[how](); });
-        const py = cfg.pyodideUrl;
-        const [w, evn, boot, asm, wasm, stdlib, lock] = await Promise.all([
-            get(cfg.workerUrl, 'text'), get(cfg.evnUrl, 'text'), get(cfg.bootUrl, 'text'),
-            get(py + 'pyodide.asm.js', 'text'), get(py + 'pyodide.asm.wasm', 'arrayBuffer'),
-            get(py + 'python_stdlib.zip', 'arrayBuffer'), get(py + 'pyodide-lock.json', 'text'),
+    /* The start's files (#422.5, lane simfirst16-1222q): each from the extension when it holds it already (cfg.held: read
+     * while the learner had a program open, src/sim/simWarm.ts), else fetched here, its bytes counted as they come. While they
+     * come, #loading says how far they are, and what starts then (loadShow); the page's one live region says each stage once,
+     * and a quarter reached at most every LOAD_SAY_MS. The extension hears that they still come (`loading`), so its 30 s
+     * are of silence, not of a slow line. */
+    const LOAD_SAY_MS = 8000;
+    const LOAD_WORDS = { files: 'Loading the simulated board', python: 'Starting Python on the simulated board', levels: 'Loading the challenge', ready: 'The simulated board is ready.' };
+    const load = { got: {}, waits: new Map(), stage: '', shown: -1, saidPct: 0, saidAt: 0, toldAt: 0 };
+    function loadShow(stage) {
+        const box = $('#loading'), now = performance.now(), first = stage !== load.stage;
+        if (!box || (box.hidden && !load.stage)) { return; }
+        const sizes = cfg.parts || {}, sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+        const total = sum(sizes), pct = total ? Math.min(99, Math.floor((100 * sum(load.got)) / total)) : 0;
+        if (first) { load.stage = stage; load.saidAt = now; }
+        if (stage === 'files' && now - load.toldAt >= 1000) { load.toldAt = now; vscode.postMessage({ type: 'loading' }); }
+        if (!first && pct === load.shown) { return; }
+        load.shown = pct;
+        $('#loadText').textContent = stage === 'files' && pct ? `${LOAD_WORDS.files}: ${pct} %` : `${LOAD_WORDS[stage]}…`;
+        // how far Python is nobody knows: the bar then shows no part of the way (sim.css :indeterminate)
+        if (stage === 'files') { $('#loadBar').value = pct; } else { $('#loadBar').removeAttribute('value'); }
+        const quarter = 25 * Math.floor(pct / 25);
+        if (first) { card.say(`${LOAD_WORDS[stage]}.`); } else if (quarter > load.saidPct && now - load.saidAt >= LOAD_SAY_MS) { load.saidPct = quarter; load.saidAt = now; card.say(`${LOAD_WORDS.files}: ${quarter} percent.`); }
+    }
+    /** a start after one that failed: the words, the bar and the count from the beginning */
+    function loadAgain() {
+        Object.assign(load, { got: {}, stage: '', shown: -1, saidPct: 0, toldAt: 0, failed: false });
+        waitHide();
+        if ($('#loading')) { $('#loading').hidden = false; }
+        loadShow('files');
+    }
+    /** the start is over: the board is up (said once, to a listener who heard it load), or it failed (the note says why) */
+    function loadOver(up) {
+        const box = $('#loading');
+        waitHide();
+        load.failed = !up;
+        if (box) { box.hidden = true; }
+        if (up && load.stage) { card.say(LOAD_WORDS.ready); }
+        load.stage = '';
+        if (up) { waitShow(); }
+    }
+    /** a lesson or a link that opens a challenge waits for the challenges, half a minute on a slow computer (simPanel.ts
+     *  setCourse): the same place says so once a wait has lasted WAIT_MS. The start's own words go first, and these follow */
+    const WAIT_MS = 400;
+    const wait = { on: false, shown: false, timer: undefined };
+    function courseWait(on) {
+        clearTimeout(wait.timer);
+        wait.on = on;
+        if (on) { wait.timer = setTimeout(waitShow, WAIT_MS); } else { waitHide(); }
+    }
+    function waitShow() {
+        const box = $('#loading');
+        if (!wait.on || wait.shown || !box || load.stage || load.failed || !box.hidden) { return; }
+        wait.shown = true;
+        box.classList.add('wait');
+        box.hidden = false;
+        $('#loadText').textContent = `${LOAD_WORDS.levels}…`;
+        $('#loadBar').removeAttribute('value');
+        card.say(`${LOAD_WORDS.levels}.`);
+    }
+    function waitHide() {
+        if (!wait.shown) { return; }
+        wait.shown = false;
+        $('#loading').classList.remove('wait');
+        $('#loading').hidden = true;
+    }
+    /** a response's body as `how` gives it, its bytes counted in `got` as they come (a failed start's own, once another began) */
+    async function counted(r, key, how, got) {
+        const reader = r.body && r.body.getReader ? r.body.getReader() : null;
+        if (!reader) { return r[how](); }
+        const chunks = [];
+        let n = 0;
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) { break; }
+            chunks.push(value); n += value.length;
+            got[key] = n;
+            if (got === load.got) { loadShow('files'); }   // not a failed start's, still coming
+        }
+        const all = new Uint8Array(n);
+        let at = 0;
+        for (const c of chunks) { all.set(c, at); at += c.length; }
+        return how === 'text' ? new TextDecoder().decode(all) : all.buffer;
+    }
+    /** a file the extension holds: its bytes, or nothing when its read failed there (then it is fetched here) */
+    function heldPart(key) { return new Promise((r) => { load.waits.set(key, r); }); }
+    function onPart(m) {
+        const r = load.waits.get(m.key);
+        if (r) { load.waits.delete(m.key); r(m.bytes instanceof Uint8Array || m.bytes instanceof ArrayBuffer ? new Uint8Array(m.bytes) : undefined); }
+    }
+    let loadingAssets;
+    function loadAssets() {
+        if (assets) { return Promise.resolve(assets); }
+        if (!loadingAssets) { loadingAssets = fetchAssets().finally(() => { loadingAssets = undefined; }); }
+        return loadingAssets;
+    }
+    async function fetchAssets() {
+        const held = new Set(cfg.held || []), py = cfg.pyodideUrl, got = load.got;
+        cfg.held = [];                                  // the extension gives them once
+        const get = async (key, url, how) => {
+            const b = held.has(key) ? await heldPart(key) : undefined;
+            if (b) { got[key] = b.length; if (got === load.got) { loadShow('files'); } return how === 'text' ? new TextDecoder().decode(b) : b.slice().buffer; }
+            const r = await fetch(url);
+            if (!r.ok) { throw new Error(`${url.split('/').pop()}: ${r.status}`); }
+            return counted(r, key, how, got);
+        };
+        loadShow('files');
+        const all = Promise.all([
+            get('worker', cfg.workerUrl, 'text'), get('evn', cfg.evnUrl, 'text'), get('boot', cfg.bootUrl, 'text'),
+            get('asm', py + 'pyodide.asm.js', 'text'), get('wasm', py + 'pyodide.asm.wasm', 'arrayBuffer'),
+            get('stdlib', py + 'python_stdlib.zip', 'arrayBuffer'), get('lock', py + 'pyodide-lock.json', 'text'),
         ]);
+        if (held.size) { vscode.postMessage({ type: 'parts' }); }
+        const [w, evn, boot, asm, wasm, stdlib, lock] = await all;
         assets = { worker: URL.createObjectURL(new Blob([w], { type: 'text/javascript' })), evn, boot, pyodide: { asm, wasm, stdlib, lock } };
         return assets;
+    }
+    /** the challenge levels, loaded after the board started (simPanel.ts sendLevels): the Course list's challenges and their
+     *  boxes; an own floor opened meanwhile keeps its entry */
+    function takeLevels(m) {
+        const own = chCfg.levels.filter((l) => String(l.id).startsWith('own-'));
+        chCfg.levels = [...((m.challenge && m.challenge.levels) || []), ...own];
+        cfg.courses = m.courses || cfg.courses;
+        cfg.levelsLate = false;
+        cfg.levelsFailed = m.failed === true;
+        listWhenShut();
+        challengeHeader();
+        if (m.failed) { showNote('The challenges could not be loaded. Close the simulator and open it again to try once more.', true); }
+    }
+
+    /** the Course list filled again once it is not open: filled while a learner looks for a course in it, it would close.
+     *  After LIST_WAITS looks (15 s) it is filled all the same: no browser's word on `:open` may keep the challenges out */
+    const LIST_WAITS = 60;
+    function listWhenShut(looks = 0) {
+        let open = false;
+        try { open = $('#course').matches(':open'); } catch { /* a browser that does not know `:open`: at once */ }
+        if (open && looks < LIST_WAITS) { setTimeout(() => listWhenShut(looks + 1), 250); } else { courseOptions(); }
     }
 
     /* ---- the physics engine (J4; SIMULATOR_ENGINE_DESIGN.md §1.3 "Loading"): the Jolt build's two files, fetched lazily
@@ -255,7 +404,26 @@
         };
         return Promise.all(rels.map(get)).then((texts) => ({ coursePkg: { files: Object.fromEntries(rels.map((r, i) => [r, texts[i]])) } }));
     }
-    const courseFor = (id) => courseFiles(courseKeys(id));
+    /* ---- CO-E OE-2 (OWN_COURSES.md §4.4-§4.5): an own floor opened from its file. The host posts the file's text with the
+     * `course` message (own) and the level's entry in challengeCfg's shape (ownLevel); the text is kept here, keyed by the
+     * floor's id, and goes as `own` with that course's `init` and `course` (courseFor), so a worker restart() still has the
+     * floor; the entry joins chCfg.levels while the floor is open, so its box shows Run challenge and Save. Another course
+     * drops both. */
+    const ownTexts = new Map();
+    const ownIdOfCourse = (id) => { const m = /^challenge:(own-[0-9a-f]{16})(?:[@#].*)?$/.exec(String(id || '')); return m ? m[1] : null; };
+    const courseFor = (id) => { const o = ownIdOfCourse(id); return o && ownTexts.has(o) ? Promise.resolve({ own: ownTexts.get(o) }) : courseFiles(courseKeys(id)); };
+    /** an own floor opened by the host (its text and challenge entry), or every own floor dropped (another course) */
+    function ownFloor(m) {
+        const keep = m && typeof m.own === 'string' && m.ownLevel && ownIdOfCourse(m.course) === m.ownLevel.id ? m.ownLevel : null;
+        for (let i = chCfg.levels.length - 1; i >= 0; i--) { if (String(chCfg.levels[i].id).startsWith('own-')) { chCfg.levels.splice(i, 1); } }
+        ownTexts.clear();
+        if (keep) { ownTexts.set(keep.id, m.own); chCfg.levels.push(keep); }
+    }
+    /** the open own floor as the host's `course` message gave it (ownFloor takes it back), or null */
+    function ownOpenNow() {
+        const [e] = ownTexts;
+        return e ? { course: `challenge:${e[0]}`, own: e[1], ownLevel: chCfg.levels.find((l) => l.id === e[0]) } : null;
+    }
     /** a worker's error naming a level file it refused (courseStore.ts CourseFileError: "assets/courses/<file>: ..."): that
      *  text is not kept */
     function courseRefused(message) {
@@ -266,6 +434,7 @@
     function start(state) {
         ready = false;
         btimeGate();
+        if (startFailed) { loadAgain(); }
         startFailed = false;
         // the course this start is for, read once (review lazy r1 A B2): a course picked while its files load goes as a
         // `course` message after this init, never as this init's id with another course's files
@@ -290,9 +459,10 @@
             // a restart state with a field (a WRO table): the referee settings too, applied before the restore, so the
             // settings sent at `ready` lay nothing again (W3b, §6); without one (RCJ) the init is as before
             worker.postMessage({ type: 'init', pyodide: { asm: p.asm, wasm: p.wasm.slice(0), stdlib: p.stdlib.slice(0), lock: p.lock }, evn: a.evn, boot: a.boot,
-                token: tk, version: cfg.version, hw, course: id, pick, map: mapOf(id), ...(typeof roundFor === 'function' ? roundFor(id) : {}), ctl: ctl ? ctl.buffer : undefined, state, files, written, speed, ...(btime ? { btime } : {}), camRun, ...wroFields().fields, ...(state && state.field ? { referee: refSet } : {}), ...jolt, ...wro, ...crs, epoch: robotEpoch + 1 });
+                token: tk, version: cfg.version, hw, course: id, pick, map: mapOf(id), ...(typeof roundFor === 'function' ? roundFor(id) : {}), ctl: ctl ? ctl.buffer : undefined, state, files, written, speed, ...(btime ? { btime } : {}), camRun, ...handInit(), ...wroFields().fields, ...(state && state.field ? { referee: refSet } : {}), ...jolt, ...wro, ...crs, epoch: robotEpoch + 1 });
+            if (load.stage) { loadShow('python'); }
             while (outbox.length) { worker.postMessage(outbox.shift()); }
-        })().catch((e) => { startFailed = !worker; showNote(`The simulator could not start: ${e && e.message || e}`, true); setStatus('err', 'not started'); });
+        })().catch((e) => { startFailed = !worker; loadOver(false); showNote(`The simulator could not start: ${e && e.message || e}`, true); setStatus('err', 'not started'); });
     }
 
     /** what comes for the board while its worker is (re)starting waits here, in order: the worker queues it behind
@@ -314,7 +484,14 @@
      *  line's line, each the epoch simPanel last saw), forwarded whole at the relay and at restart()'s re-send. simfix's
      *  page-side run of the setup (setupSrc / own / onOwnRun) is withdrawn (§2.7 C3): every new worker posts `robot`
      *  (cause `start`) and the extension sends the setup for the new interpreter */
-    function stamps(m) { return { ...(m.setup !== undefined ? { setup: m.setup } : {}), ...(m.console !== undefined ? { console: m.console } : {}), ...jrOf(m) }; }
+    function stamps(m) { return { ...(m.setup !== undefined ? { setup: m.setup } : {}), ...(m.console !== undefined ? { console: m.console } : {}), ...jrOf(m), ...linesOf(m) }; }
+    /** #436 (lane run436-1218p): a Run that shows its running line (simPanel.ts ExecOpts.line), carried with the stamps and
+     *  re-sent by restart() as it came; the worker then posts `line` frames, relayed to the extension as `run-line` */
+    function linesOf(m) { return { ...(m.lines === true ? { lines: true } : {}), ...(m.run && plot.names ? { names: true } : {}) }; }
+    /** the page's prefers-reduced-motion (the extension slows the running line to it: runLineCore.ts) */
+    const motionQuery = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { return null; } })();
+    function reduceMotion() { return !!(motionQuery && motionQuery.matches); }
+    if (motionQuery && typeof motionQuery.addEventListener === 'function') { motionQuery.addEventListener('change', () => vscode.postMessage({ type: 'motion', reduce: reduceMotion() })); }
     /** a Junior Run's trace table (JR_DESIGN.md JD-6, JR2a: simPanel.ts ExecOpts.jr; the worker reads m.jr), carried with the
      *  stamps: kept in `pending` and re-sent by restart() as they are */
     function jrOf(m) { return m.jr && typeof m.jr === 'object' ? { jr: m.jr, ...(m.film === true ? { film: true } : {}) } : {}; }
@@ -334,7 +511,7 @@
                 btimeGate();
                 live = !!m.live; jrStepLive = !!m.stepLive;
                 link.invertedTx = [0, 0];   // a worker started (again): its tap's counts start at 0 (review link verify S-V3)
-                $('#loading').hidden = true;
+                loadOver(true);
                 setStatus('', 'idle');
                 if (m.snap) {
                     // a Run waiting on this start reads from what the board restored, which may be older than `snap` (restartFrame)
@@ -344,11 +521,12 @@
                 toWorker({ type: 'referee', op: 'settings', settings: refSet });
                 trailResync();
                 wsResync();
+                handResync();
                 // the worker that sent it (review sim-link2 r1 N1 (b): never undefined, which would let any link-epoch through);
                 // the host answers this ready with one link-epoch (linkRoute.ts linkWorkerReady)
                 epochFor.push(from || worker);
                 epochPushed++;
-                vscode.postMessage({ type: 'ready', shared: !!m.sab, live });
+                vscode.postMessage({ type: 'ready', shared: !!m.sab, live, reduceMotion: reduceMotion() });
                 camHw();
                 return;
             // §2.6 page item 1: the course's robot (its epoch, rig flag, motors and devices, the snapshot), to the
@@ -356,7 +534,8 @@
             case 'robot': robotEpoch = m.epoch; vscode.postMessage(m); return;
             // Save truth… as the worker holds it (review distnext r1): an Apply that moves the start or a re-pick keeps the last
             // practice run's truth (its own level's: the `truth` reply carries it); a geom without the field (an older worker) hides it
-            case 'geom': geomPick = typeof m.pick === 'number' ? m.pick : undefined; { const br = m.bodyRig || null, was = bodyRig; bodyRig = br; if ((was && was.hw) !== (br && br.hw) && JSON.stringify(was && was.hw) !== JSON.stringify(br && br.hw)) { wsRobotChanged(); } } { const nh = (m.ownRobot && m.ownRobot.hw) || null; if (nh !== ownHw) { ownHw = nh; plotHw(); wsRobotChanged(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); } } courseNames = Array.isArray(m.names) ? m.names : null; namesUi(); $('#chTruth').hidden = !m.truth; geom = m.geom; trail.length = 0; believed.length = 0; belText(); kept.length = 0; keptText(); toolsNewCourse(geom.id); if (!userView) { fit(); } if (v3) { v3.setGeom(geom); } camGeom(); draw(); return;
+            // (`floorWas`: a board started again, or the same course picked again, lays the floor it had: the plot's cursors stay)
+            case 'geom': floorWas = JSON.stringify(geom); geomPick = typeof m.pick === 'number' ? m.pick : undefined; { const br = m.bodyRig || null, was = bodyRig; bodyRig = br; if ((was && was.hw) !== (br && br.hw) && JSON.stringify(was && was.hw) !== JSON.stringify(br && br.hw)) { wsRobotChanged(); } } { const nh = (m.ownRobot && m.ownRobot.hw) || null; if (nh !== ownHw) { ownHw = nh; plotHw(); wsRobotChanged(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); } } courseNames = Array.isArray(m.names) ? m.names : null; namesUi(); $('#chTruth').hidden = !m.truth; geom = m.geom; trail.length = 0; believed.length = 0; belText(); kept.length = 0; keptText(); timeClear(); if (JSON.stringify(m.geom) !== floorWas) { plotFloorGone(); } handNewWorld(); toolsNewCourse(geom.id); if (!userView) { fit(); } rigOld = snap; rigBad = false; if (v3) { rig3d(); v3.setGeom(geom); } camGeom(); draw(); return;
             case 'wro-schematic': if (wros) { wros.schematic(m.mat, m.rgb, canvas2d); } return;
             case 'cam': onCam(m); return;
             // LINK (linkTap.ts -> simPanel.ts / linkServer.ts): a bridged header's bytes, the peer's bytes taken
@@ -366,8 +545,12 @@
             case 'link-note': link.invertedTx[m.port - 1] = m.invertedTx; linkStatus(); return;
             // (lane cc8, review r1 V1): an earlier run's line posted before this Run's start is not this Run's
             case 'busy': running = m.id; boltSaid = false; tools.final = false;   // (review trb r3 N3: a console exec's last reading is not this Run's)
-                if (pending.get(m.id)?.run) { practiceSaid = null; } if (pending.get(m.id)?.behind) { plotRun(); } setStatus('run', 'running a program'); return;
-            case 'out': if (plot.on) { plotOut(m.text); } vscode.postMessage({ type: 'out', id: m.id, text: m.text }); return;
+                if (pending.get(m.id)?.run) { practiceSaid = null; courseRun = {}; } if (pending.get(m.id)?.run) { errAt = undefined; } if (pending.get(m.id)?.behind) { plotRun(m.id); } setStatus('run', 'running a program'); return;
+            case 'out': if (plot.on) { plotOut(m.text); } vscode.postMessage({ type: 'out', id: m.id, text: m.text }); evOut(m.text); return;
+            // #436: a `lines` Run's running line (0-based), to the extension (runLine.ts marks it in the editor)
+            case 'line': plot.lnNow = m.ln; vscode.postMessage({ type: 'run-line', id: m.id, ln: m.ln }); return;
+            // #436 finding 3: a Run's own numbers, ahead of their frame
+            case 'names': plotNames(m.v); return;
             case 'interrupting': clearTimeout(stopWatch); return;
             case 'written':
                 // a program's files: kept for a worker started again, and to the Board view (SimWorld.programFiles)
@@ -377,18 +560,28 @@
             case 'trail': onTrail(m); return;
             case 'believed': onBelieved(m); return;
             case 'workspace': onWorkspace(m.ws, m.seq); return;
+            case 'handPath': onHandPath(m); return;   // TR-1s hand path (ARM_HAND_PATH D3)
             case 'done':
                 // §2.6 page item 5: a line the worker answered `stale` (stamped with an older epoch: no busy, not run) goes
                 // to the extension marked, which posts it again behind the new setup; nothing here changes but `pending`
                 if (m.stale) { pending.delete(m.id); if (!pending.size) { setStatus('', 'idle'); } vscode.postMessage({ type: 'done', id: m.id, err: m.err || '', stale: true }); return; }
+                EV.done = m;   // how it ended, for its run events (eventsEnd)
+                TT.ending = running === m.id;   // #420: the done's snapshot is the program's end, still the run's (timeSnap)
                 if (running === m.id) { running = undefined; clearTimeout(stopWatch); }
                 // a reset's answer (id 0; LC-31 N3): the oldest sent
                 if (m.id === 0 && !pending.has(0)) { resets.shift(); }
+                if (pending.get(m.id)?.run) { errMark(m); }
                 if (pending.get(m.id)?.run) { trailRunEnd(m.id); }
-                pending.delete(m.id);
-                if (!pending.size) { setStatus('', 'idle'); }
-                if (m.snap) { onSnap(m.snap); }
-                vscode.postMessage({ type: 'done', id: m.id, err: m.err || '' });
+                { const wasRun = !!pending.get(m.id)?.run;
+                    pending.delete(m.id);
+                    if (!pending.size) { setStatus('', 'idle'); }
+                    if (m.snap) { onSnap(m.snap); }
+                    if (wasRun) { courseRun = undefined; }
+                    if (wasRun) { plotEnd(); } }   // #436 finding 4: the plot stops with the program
+                vscode.postMessage({ type: 'done', id: m.id, err: m.err || '', ...(m.vals ? { vals: m.vals } : {}) });
+                eachDone(m.id, m.err);
+                // #420: a stand open at the program's end closes there, and the time line says the run
+                if (TT.ending) { TT.ending = false; timeEnd(TT.runOf === m.id); }
                 return;
             case 'snap': onSnap(m.snap); return;
             case 'led': led = !!m.on; juniorRobot(); draw(); return;
@@ -411,6 +604,7 @@
             case 'error':
                 wroRefused(m.message);
                 courseRefused(m.message);
+                if (bodyRig && snap === rigOld) { rigBad = true; rigLine(); }
                 showNote(`Simulator: ${m.message}`, true);
                 vscode.postMessage({ type: 'error', id: m.id, message: m.message });
                 return;
@@ -456,8 +650,9 @@
         if (id === undefined) { return; }
         running = undefined;
         clearTimeout(stopWatch);
-        if (pending.get(id)?.run) { trailRunEnd(id); }
+        if (pending.get(id)?.run) { EV.done = { id, err: 'the simulator stopped' }; trailRunEnd(id); plotEnd(); }
         pending.delete(id);
+        eachDone(id, 'the simulator stopped');
         vscode.postMessage({ type: 'done', id, err: `Traceback (most recent call last):\nRuntimeError: the simulator stopped: ${why}\n` });
         restart();
     }
@@ -467,11 +662,13 @@
     function restart(opts) {
         const id = running;
         running = undefined;
+        courseRun = undefined;      // no Run now: a robot moved by hand is no best
+        if (pending.get(id)?.run) { EV.done = { id, err: 'KeyboardInterrupt' }; const why = eventsEnd(id); if (why) { say(why); } plotEnd(); }
         pending.delete(id);
         try { worker.terminate(); } catch { /* gone */ }
         worker = undefined;
         // workerStopped's restart: its run already answered
-        if (id !== undefined) { vscode.postMessage({ type: 'done', id, err: 'Traceback (most recent call last):\n  File "<stdin>", in <module>\nKeyboardInterrupt: \n' }); }
+        if (id !== undefined) { eachDone(id, 'KeyboardInterrupt'); vscode.postMessage({ type: 'done', id, err: 'Traceback (most recent call last):\n  File "<stdin>", in <module>\nKeyboardInterrupt: \n' }); }
         // a practice run on: no score, said as the worker says a run given up (card.js practice: the one region); the new
         // worker has no truth log to save
         if (practiceLost) { const line = practiceLost; practiceLost = null; if (!card.practice(line)) { showNote(line); } }
@@ -570,10 +767,17 @@
         if (globalThis.evnJuniorStep && globalThis.evnJuniorStep.fromHost(m)) { return; }
         switch (m.type) {
             case 'exec':
-                // a Run behind a course that has not landed starts in the plot at its `busy`, when the frames are the new course's
-                pending.set(m.id, { source: m.source, run: m.run, behind: !!m.run && courseLanding(), seq: ++sendSeq, ...stamps(m) });
+                // #436 rec 9: one of the runs for a list of values has its value written in; one stopped on its way never starts
+                if (eachTake(m) === false) { vscode.postMessage({ type: 'done', id: m.id, err: 'Traceback (most recent call last):\nKeyboardInterrupt: \n' }); return; }
+                // a Run behind a course that has not landed, or behind another line, starts in the plot at its `busy`, when the
+                // frames are the new course's, or its own
+                // #436 finding 5 (lane sim15): Run from start puts the robot at the course's start first, on this message, so a Run
+                // refused or never started moves nothing; its plot starts at the `busy`, from the frame after the move
+                { const home = m.run === true && m.fromStart === true && !pending.size;
+                    if (home) { place(undefined); } else if (m.fromStart) { showNote('Not put back at the start: another line was still running. This Run starts where the robot stands.'); }
+                    pending.set(m.id, { source: m.source, run: m.run, behind: !!m.run && (home || courseLanding() || [...pending.keys()].some((k) => k !== m.id)), seq: ++sendSeq, ...stamps(m) }); }
                 if (m.run) { practiceSaid = null; }
-                if (m.run && !pending.get(m.id).behind) { plotRun(); }
+                if (m.run && !pending.get(m.id).behind) { plotRun(m.id); }
                 setStatus('run', 'running a program');
                 // the Run mark (§6: simPanel.ts marks the program's Run) goes to the worker as the extension gave it
                 // and the stamps `setup` (the console agent's own exec, LB-4b §2.3 "One exec is not a program": the worker
@@ -581,11 +785,15 @@
                 // a Junior Run (JR2a) carries its trace table with the stamps (jrOf)
                 if (m.jr) { toWorker({ type: 'exec', id: m.id, source: m.source, ...(m.run ? { run: m.run } : {}), ...stamps(m) }); return; }
                 if (m.setup !== undefined || m.console !== undefined) { toWorker({ type: 'exec', id: m.id, source: m.source, ...(m.run ? { run: m.run } : {}), ...stamps(m) }); return; }
+                // #436: a Run that shows its running line carries the mark (its own line, so the plain one below stays as it was)
+                // (and one whose own numbers the Plot takes: #436 finding 3)
+                if (m.lines === true || (m.run && plot.names)) { toWorker({ type: 'exec', id: m.id, source: m.source, ...(m.run ? { run: m.run } : {}), ...linesOf(m) }); return; }
                 toWorker({ type: 'exec', id: m.id, source: m.source, ...(m.run ? { run: m.run } : {}) });
                 return;
             case 'reset': { const r = { type: 'reset', id: m.id }; resets.push({ seq: ++sendSeq, m: r }); toWorker(r); return; }
             case 'say-pose': sayPose(); return;
-            case 'interrupt': interrupt(); return;
+            case 'interrupt': eachHalt(); interrupt(); return;
+            case 'run-asked': if (!m.ok) { eachStop(each && each.halt ? EACH_STOPPED : 'The program did not start, so the values left were not run.'); } return;
             case 'motor': toWorker(m); return;
             case 'coast': toWorker({ type: 'coast' }); return;
             case 'files':
@@ -597,7 +805,8 @@
                 for (const n of m.changed || []) { delete written[n]; }
                 toWorker({ type: 'files', files, changed: m.changed || [] });
                 return;
-            case 'hw': hw = m.hw; plotHw(); buildConfig(); clearErr(); cfgWarn(m.warnings); toWorker({ type: 'hardware', hw }); wsRobotChanged(); trail.length = 0; believed.length = 0; belText(); kept.length = 0; keptText(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); return;
+            case 'board-hw': onBoardHw(m); return;
+            case 'hw': hw = m.hw; plotHw(); boardHw = undefined; buildConfig(); clearErr(); cfgWarn(m.warnings); toWorker({ type: 'hardware', hw }); wsRobotChanged(); trail.length = 0; believed.length = 0; belText(); kept.length = 0; keptText(); timeClear(); handNewWorld(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); return;
             case 'cam-server': onCamServer(m); return;
             // LINK: a client's bytes for a bridged header; the bridge's ports and counts for the status line
             // RECORD RC-2: while a linked challenge run runs, its worker takes them (chLink), the board's worker otherwise
@@ -625,7 +834,13 @@
             case 'link-server': link.server = m; linkStatus(); return;
             case 'link-stats': link.stats = m.stats; linkStatus(); return;
             case 'hw-error': $('#cfgErr').textContent = m.message; return;
-            case 'course': setCourse(m.course, false); return;
+            // #351 (review smallfix r1 B1): the form's setup code, as the host's hardware.ts setupCode() writes it; only the
+            // answer to the latest ask is shown
+            case 'setup-code': if (m.seq === setupSeq) { $('#setup').textContent = String(m.text || ''); } return;
+            case 'course': ownFloor(m); setCourse(m.course, false); return;
+            case 'part': onPart(m); return;
+            case 'levels': takeLevels(m); return;
+            case 'course-wait': courseWait(m.on === true); return;
             case 'challenge-job': void runJobLoop(m, challengePresenter(m)); return;
             // P0c-2r §5: a rounds level's loop (challengeHost.ts runRounds): its card, each round, a refused go, a round's
             // runs over, the level's end; a Try's end; each with the level's token (another's ignored)
@@ -642,7 +857,11 @@
             case 'report-text': frameAsks.add(`r${m.id}`); void frameFolderAsk({ type: 'report-score', id: m.id, level: m.level, version: m.version, seed: m.seed, runs: m.runs, hw: m.hw, text: m.text }); return;
             // a host's refusal while a job runs (a comparison's pass holds the button: COURSE_FORMAT_DESIGN.md §16.4.4 2) frees nothing
             case 'challenge-cancelled': if (!chal.busy) { chBusy(false); } return;
-            case 'challenge-summary': chSummary(m); return;
+            case 'challenge-summary': chSummary(m); ckInView('chCard'); return;
+            // the host's challenge-best, one case for two lanes' parts (card.js best()): #431 fix 5 (next431), the shown level's kept
+            // best (asked by challengeHeader; sent again after a pass); game432 (#432 rec 1), a kept run set's note on the card whose
+            // job it names (card.jobId)
+            case 'challenge-best': card.best(m); return;
             // OQ 1642 (b): the host's answer to a camera run's camCheck
             case 'challenge-cam-checked': { const k = `${m.id}/${m.run}`, r = camChecks.get(k); if (r) { camChecks.delete(k); r(m); } return; }
             // §16.4.7: the Run's comparison, shown on the card whose job it names (card.jobId), never matched with chal.id
@@ -650,10 +869,10 @@
             // LMS_DESIGN §8 L3: the paid re-test's strip (card.js retestStrip); the host sends it only while features.retest is on
             case 'retest-ui': EVNCard.retestStrip(document, el, (x) => vscode.postMessage(x), m); return;
             // a lesson check (src/sim/checkHost.ts; CHK_DESIGN.md §6): the card's states, the job, the host's lines
-            case 'check-open': ckCard.open(m); return;
+            case 'check-open': ckCard.open(m); ckInView(); return;
             case 'check-job': void runJobLoop(m, checkPresenter(m)); return;
-            case 'check-verdict': ckCard.verdict(m); return;
-            case 'check-cannot': ckCard.cannot(m.line, m.id); return;
+            case 'check-verdict': ckCard.verdict(m); ckInView(); return;
+            case 'check-cannot': ckCard.cannot(m.line, m.id); ckInView(); return;
             case 'place': place(undefined); return;
             // Junior's sides (JR_DESIGN.md JD-2, JR4): the robot's right side red with the wristband's shape, its left blue,
             // in the 2D and 3D views; `shape` a wristband.js SHAPES id (none: its default), `shape: null` or `on: false` off.
@@ -788,14 +1007,22 @@
             place(start);
             if (rv) { vscode.postMessage({ type: 'challenge-try', level: chSeen.level, run: r.run }); }
         } });
+    /** docked, the readouts scroll: the check's card (or a challenge's, `id`) to their top, its title and first lines in view. The
+     *  card's own focus does it only while the page has the focus, and a check started from the editor leaves that there (lane
+     *  first17, review r1); closed, the readouts go back to their first line */
+    function ckInView(id = 'ckCard') {
+        const hud = $('.hud'), c = $('#' + id);
+        if (hud && c && !c.hidden && document.body.classList.contains('docked')) { hud.scrollTop += c.getBoundingClientRect().top - hud.getBoundingClientRect().top - 4; }
+    }
     // the check card (#ckCard, card.js CheckCard): it speaks through the challenge card's say(), the one region
-    const ckCard = new EVNCard.CheckCard({ doc: document, el, post: (m) => vscode.postMessage(m), say: (line) => card.say(line) });
+    const ckCard = new EVNCard.CheckCard({ doc: document, el, post: (m) => vscode.postMessage(m), say: (line) => card.say(line), raf: (cb) => requestAnimationFrame(cb), reduced: reduceMotion });
     const chLevel = () => (courseId.startsWith('challenge:') ? chCfg.levels.find((l) => `challenge:${l.id}` === courseId) : undefined);
     function challengeHeader() {
         const l = chLevel();
         const box = $('#chBox');
         if (!box) { return; }
         box.hidden = !l;
+        runUi();
         box.title = l ? l.brief : '';
         // CC-9: Frame folder and Score report on a level scored from a report (challengeHost.ts challengeCfg `report`)
         for (const id of ['#chFrames', '#chReport']) { const b = $(id); if (b) { b.hidden = !(l && l.report); } }
@@ -805,6 +1032,8 @@
         const tr = $('#chTryRound'); if (tr) { tr.hidden = !(l && l.rounds); }
         // CFD §13.7 (lane eng-g41cal): Calibrate, on a calibrate level's box beside Run challenge
         const cb = $('#chCalibrate'); if (cb) { cb.hidden = !(l && l.calibrate); }
+        // #431 fix 5: the level's par now, its kept best asked of the host (answered `challenge-best`)
+        if (card.goal(l) && l) { vscode.postMessage({ type: 'challenge-best', level: l.id }); }
         card.header(l);
     }
     function chRuns() {
@@ -868,7 +1097,7 @@
         // a check's case that stalls is that case's FAIL (chal.hang: checkRun.ts hungFacts on the host), a challenge's run ends the job
         chal.timer = setTimeout(() => (chal.hang ? chal.hang() : chFail(`${chal.unit} ${run}'s simulated clock stood still for ${CH_BUDGET_MS / 1000} s of this computer's time: a loop that never waits (no wait(), no board call) stops it`)), CH_BUDGET_MS);
     }
-    const chRow = (r) => card.row(r);
+    const chRow = (r, why, plot) => card.row(r, why, plot);
     /** A challenge's presenter for runJobLoop: its card (#chCard), its progress words (#chProg), its note's prefix and its
      *  messages (challenge-progress, -done, -error) */
     function challengePresenter(m) {
@@ -885,7 +1114,10 @@
         // P0c-2r §5.6: a round's job runs only its range [from, to) (the host's challenge-job carries it); its card opened once
         // by the level (challenge-level), so a round adds its heading and its rows
         const rg = m.purpose === 'round' && Number.isInteger(m.from) && Number.isInteger(m.to) && m.to > m.from ? { from: m.from, to: m.to, r: m.from / Math.max(1, m.to - m.from) + 1 } : null;
+        // TR-1s batch trails (BATCH_TRAILS D2 "Which runs carry one", D3): each run's true path (the worker's done `path`)
+        const fan = fansOf(m), paths = [];
         return Object.assign({
+            paths: fan.draw || fan.post,
             prefix: 'challenge',
             unit: 'run',
             busy: 'a challenge is already running in the Simulator panel',
@@ -893,7 +1125,7 @@
             // the job's own version's limit (the host sends it: an older submission's level may differ from the list's)
             limit: () => { const lv = chCfg.levels.find((l) => l.id === m.job.level); return Number.isFinite(m.limit) ? m.limit : lv ? lv.limit : 90; },
             hangs: false,
-            open: () => { chBusy(true); if (rg) { card.roundHead(chRoundHead(rg.r)); return; } if (vs) { $('#chProg').textContent = `running the ${m.role}…`; } else { card.open({ title: m.title, runs: m.job.runs, purpose: m.purpose, tiles: !!(chCfg.levels.find((l) => l.id === m.job.level) || {}).tiles }); } },
+            open: () => { chBusy(true); if (rg) { card.roundHead(chRoundHead(rg.r)); return; } if (vs) { $('#chProg').textContent = `running the ${m.role}…`; } else { card.open({ title: m.title, runs: m.job.runs, purpose: m.purpose, tiles: !!(chCfg.levels.find((l) => l.id === m.job.level) || {}).tiles }); card.jobOn(m.job.level); } },
             progress: (i) => { $('#chProg').textContent = rg ? `round ${rg.r}: run ${i + 1} of ${rg.to - rg.from}…` : vs ? `${m.role} run ${i + 1} of ${m.job.runs}…` : `run ${i + 1} of ${m.job.runs}…`; },
             each: (d, i) => {
                 results.push(d.result);
@@ -902,7 +1134,9 @@
                 if (d.cam && typeof d.cam === 'object') { camRuns.push(d.cam); }
                 if (d.pad && typeof d.pad === 'object') { pads.push(Object.assign({}, d.pad, { run: d.cam && typeof d.cam === 'object' ? d.cam.run : d.pad.run })); }
                 if (d.replay) { replays.push(d.replay); }
-                if (!vs) { chRow(d.result); }
+                paths.push(Array.isArray(d.path) ? d.path : null);   // TR-1s batch trails
+                // #410 finding 4 (lane sim15): what came first in a run that missed (the worker's `why`), on a level with a goal
+                if (!vs) { const lv = chCfg.levels.find((l) => l.id === m.job.level); chRow(d.result, lv && !lv.noGoal ? d.why : undefined, fan.draw && Array.isArray(d.path) ? () => { void plotScored(m, i, d.result); } : undefined); }
                 vscode.postMessage({ type: 'challenge-progress', id: m.id, done: i + 1, of: m.job.runs });
             },
             done: (rendered) => {
@@ -912,7 +1146,11 @@
                 // gets none, so its line is cleared (r3 F-N3)
                 $('#chProg').textContent = vs ? (card.purpose === 'student' ? 'comparing…' : '') : 'scoring…';
                 vscode.postMessage({ type: 'challenge-done', id: m.id, results, output, engine: navigator.userAgent.match(/(Chrome|Firefox|Safari|Edg)\/[\d.]+/)?.[0] || '',
-                    ...(records.length ? { records, rtf } : {}), ...(replays.length ? { replays } : {}), ...(cam ? { cam } : {}), ...(pads.length ? { pad: pads } : {}) });
+                    ...(records.length ? { records, rtf } : {}), ...(replays.length ? { replays } : {}), ...(cam ? { cam } : {}), ...(pads.length ? { pad: pads } : {}),
+                    // TR-1s batch trails (D1, D5): the paths go to the host for a verification's re-run and a marked comparison only
+                    ...(fan.post ? { paths } : {}) });
+                // D3: a learner's own batch (student, rehearse, a round) drawn as a fan; never a verification's (verifyDrawn)
+                if (fan.draw) { fansBatch(m.job.level, results, paths); }
             },
             failed: (id, msg, how) => {
                 $('#chProg').textContent = how;
@@ -927,10 +1165,12 @@
     /** A lesson check's presenter (CHK_DESIGN.md §6): #ckCard's progress, a case's facts gathered for the host, which judges
      *  (check-progress, -done, -error); a case whose clock stands still is { hung: true }, the host's named FAIL */
     function checkPresenter(m) {
-        const facts = [];
+        const facts = [], tapes = [];
         const parts = m.job.cases.length;
         return {
             prefix: 'check',
+            // the runs' tapes for the card's own picture under a FAIL (docs/design/CHECK_REPLAY.md §7); never posted
+            paths: !m.junior,
             unit: 'part',
             busy: 'a challenge or a check is already running in the Simulator panel',
             runs: parts,
@@ -942,9 +1182,10 @@
             progress: (i) => { if (!m.junior) { ckCard.running(i, parts); } },
             each: (d, i) => {
                 facts.push(d.hung ? { hung: true } : d.facts);
+                tapes.push((!d.hung && d.tape) || null);
                 vscode.postMessage({ type: 'check-progress', id: m.id, done: i + 1, of: parts });
             },
-            done: () => { if (!m.junior) { $('#ckProg').textContent = 'judging…'; } vscode.postMessage({ type: 'check-done', id: m.id, facts }); },
+            done: () => { if (!m.junior) { ckCard.keep(m.id, tapes); $('#ckProg').textContent = 'judging…'; } vscode.postMessage({ type: 'check-done', id: m.id, facts }); },
             failed: (id, msg, how) => { if (!m.junior) { $('#ckProg').textContent = how; } vscode.postMessage({ type: 'check-error', id, message: msg }); },
         };
     }
@@ -952,6 +1193,7 @@
      *  chRunJob factored, each presenter owning its card, its progress words and its message prefix) */
     async function runJobLoop(m, P) {
         // a challenge refused while a check runs names the check (review chk5b_r1 N1)
+        if (chal.busy && chal.presenter && chal.presenter.prefix === 'plot') { vscode.postMessage({ type: `${P.prefix}-error`, id: m.id, message: 'the Simulator panel is opening a run in Plot: try again when it is there' }); return; }
         if (chal.busy) { vscode.postMessage({ type: `${P.prefix}-error`, id: m.id, message: P.prefix === 'challenge' && chal.presenter && chal.presenter.prefix === 'check' ? 'a check is running in the Simulator panel: run the challenge when it ends' : P.busy }); return; }
         chal.busy = true;
         btimeGate();
@@ -974,11 +1216,15 @@
             // - where there are the cores for two interpreters at once: on one or two, two compete and it is slower
             // (review r5 S-1), so there a run's worker is readied when its turn comes
             const ahead = (navigator.hardwareConcurrency || 1) >= 4;
-            // LB-4b: a body rig level's runs need the Jolt build (challengeWorker.ts loads `m.jolt` before its lockdown)
-            const jolt = m.job && typeof m.job.level === 'string' && rigCourse(`challenge:${m.job.level}`) ? await loadJoltBytes() : undefined;
+            // LB-4b: a body rig level's runs need the Jolt build (challengeWorker.ts loads `m.jolt` before its lockdown), and so
+            // does a check whose case runs on one (chkworld-1218p: checkRun.ts lays it in env.engine, refused with none)
+            const jolt = m.job && (typeof m.job.level === 'string' ? rigCourse(`challenge:${m.job.level}`) : Array.isArray(m.job.cases) && m.job.cases.some((c) => rigCourse(c && c.world && c.world.course))) ? await loadJoltBytes() : undefined;
             // RECORD RC-2: a linked level's runs run live with the bridge (m.link); Verify's replay takes run i's record (chReady
             // reads chal.rc, the job's)
             chal.rc = (i) => ({ link: m.link === true, record: Array.isArray(m.records) ? m.records[i] : undefined });
+            // TR-1s batch trails (D2): the run messages ask for each run's path where the presenter wants them
+            chal.path = P.paths === true;
+            chal.plot = P.plot === true;     // #426 finding 4: one run again, for the Plot pane
             // w10-slim (review d1 B1, r1 B5b): the job's level files, posted to every run's worker before its lockdown
             chal.coursePkg = await courseFiles(jobCourseKeys(m.job));
             // CAM-1: a linked camera job's span starts before its first run message (the host's `cam`: its override is in)
@@ -1096,7 +1342,7 @@
         w.onerror = (ev) => { rec.failed = ev.message || 'the challenge worker did not start'; };
         // LB-4b (§2.2): a body rig level's run takes the Jolt build's bytes (a copy each: every run's worker is its own)
         w.postMessage({ type: 'run', token, job, index: chal.from + i, pyodide: { asm: p.asm, wasm: p.wasm.slice(0), stdlib: p.stdlib.slice(0), lock: p.lock }, evn: a.evn, boot: a.boot, version: cfg.version, ...(jolt ? joltFor(jolt) : {}),
-            ...(rc && rc.link ? { link: true } : {}), ...(rc && rc.record !== undefined ? { record: rc.record } : {}), ...(chal.coursePkg || {}) }, ch ? [ch.port2] : []);
+            ...(rc && rc.link ? { link: true } : {}), ...(rc && rc.record !== undefined ? { record: rc.record } : {}), ...(chal.coursePkg || {}), ...(chal.path ? { path: true } : {}), ...(chal.plot ? { plot: true } : {}) }, ch ? [ch.port2] : []);
         return rec;
     }
     /** Run `i` in its readied worker: the worker's `done` ({ result, output } of a challenge's run, { facts } of a check's case),
@@ -1292,18 +1538,24 @@
             going: !!R.going, ran: !!R.ran, next: !!R.next, why: R.why || '' });
     }
     let chRoundTimer;
-    /** the time left, from the deadline (not by counting ticks); said at 1 minute, 30 s and 10 s; the go once at 0 */
+    /** the time left, from the deadline (not by counting ticks); said at 1 minute, 30 s and 10 s; the go once at 0 (a
+     *  Junior level's: none, it waits for Ready) */
     function chRoundTick() {
         if (chRoundTimer) { clearTimeout(chRoundTimer); chRoundTimer = undefined; }
         const R = chRound;
         if (!R || R.ran) { return; }
         const left = Math.max(0, (R.deadline - Date.now()) / 1000);
+        // junior444b (review junior444_r1 N1, #444 finding 3 (b)): a Junior level's round says no time warnings to the child
+        // (the screen reader's region either): it waits for Ready, and the Junior page's one note at 0 s says so
+        const junior = !!(chLevelRun && chLevelRun.junior);
         for (const [at, words] of [[60, '1 minute left'], [30, '30 seconds left'], [10, '10 seconds left']]) {
-            if (left <= at && R.editS > at && !R.said[at]) { R.said[at] = true; if (left > at - 2) { card.say(`Round ${R.r}: ${words}.`); } }
+            if (!junior && left <= at && R.editS > at && !R.said[at]) { R.said[at] = true; if (left > at - 2) { card.say(`Round ${R.r}: ${words}.`); } }
         }
         roundClock(left);
         juniorRound();
-        if (left <= 0) { if (!R.auto) { R.auto = true; chRoundGo(); } return; }
+        // junior444 (#444 finding 3 (a)): a Junior level's round waits for the pair's Ready (G1-G2: the clock never takes the
+        // go from a six-year-old); its disc shows the time is up and Ready stays. A standard level's go comes at 0 as before
+        if (left <= 0) { if (!R.auto && !(chLevelRun && chLevelRun.junior)) { R.auto = true; chRoundGo(); } return; }
         chRoundTimer = setTimeout(chRoundTick, 250);
     }
     /** the disc drains with the time left (a conic gradient; its label the time in words) */
@@ -1371,6 +1623,7 @@
         c.className = 'chip' + (kind ? ' ' + kind : '');
         $('#statusText').textContent = text;
         $('#stopBtn').disabled = !pending.size;
+        runUi();
         btimeGate();
         wroHeader();
         // no program runs: a stored mat held for the run goes on the floor now (wroMat.js idle)
@@ -1477,6 +1730,10 @@
     const courseLanding = () => held.length > 0 || (!!geom && geom.id !== courseId);
 
     function setCourse(id, tell) {
+        // CO-E OE-2: another course drops an open own floor's text and challenge entry (the host's `course` adds them first);
+        // kept aside until that course's files load, so a failed load goes back to the floor with its text (review coe2 r1 N2)
+        const ownKept = !ownIdOfCourse(id) && ownTexts.size ? ownOpenNow() : null;
+        if (ownKept) { ownFloor(null); }
         const before = courseId;
         courseId = id;
         postedBytes = undefined;
@@ -1507,6 +1764,7 @@
                     // back on the course the worker never left: no message to it; the host told whoever started the switch
                     // (its stored id too: review lazy r1 verify N-a)
                     if (courseId === id && before !== id) {
+                        if (ownKept && !ownTexts.size && ownIdOfCourse(before) === ownIdOfCourse(ownKept.course)) { ownFloor(ownKept); }
                         courseId = before;
                         courseOptions();
                         vscode.postMessage({ type: 'course', course: before });
@@ -1537,13 +1795,23 @@
         // TNAV-1a (LINK_TAG_NAVIGATOR.md §4.2): the browser IDE's linked levels (cfg.linkCourses, empty on the desktop) are listed
         // greyed with the words why (cfg.linkDesktop); still pickable, to see the field - their Run challenge is refused (the host)
         const linked = (id) => (cfg.linkCourses || []).includes(id);
+        // names15-1222p (#428 finding 4): a group's courses stand together in cfg.courses, under one heading; a course with none stands bare
+        let group = '', box = s;
         for (const c of cfg.courses) {
+            const g = c.group || '';
+            if (g !== group) { group = g; box = g ? el('optgroup', { label: g }) : s; if (g) { s.append(box); } }
             const o = opt(c.id, linked(c.id) ? `${c.label} (VS Code desktop)` : c.label, linked(c.id) ? `${cfg.linkDesktop}. ${c.detail || ''}` : c.detail);
             if (linked(c.id)) { o.className = 'linkDesktop'; }
-            s.append(o);
+            box.append(o);
         }
         // a course no list shows, reached by its id (evn.simulator.setCourse: a `tiles:<codes>` chain), while it is on
-        if (!courseId.startsWith('map:') && !cfg.courses.some((c) => c.id === courseId)) { s.append(opt(courseId, courseId, 'A course reached by its id (not in the list)')); }
+        if (!courseId.startsWith('map:') && !cfg.courses.some((c) => c.id === courseId)) {
+            // #422.5: the stored course is a challenge whose name is not here yet: the list says so, never its id
+            const soon = (cfg.levelsLate || cfg.levelsFailed) && courseId.startsWith('challenge:');
+            s.append(soon ? opt(courseId, cfg.levelsLate ? 'Your challenge (loading…)' : 'Your challenge (its name did not load)', 'Its name and its task come with the other challenges') : opt(courseId, courseId, 'A course reached by its id (not in the list)'));
+        }
+        // the challenges come once the board is up (takeLevels); until then the list says so
+        if (cfg.levelsLate) { s.append(el('option', { value: '', disabled: '' }, 'The challenges are loading…')); }
         if (maps.length) {
             s.append(el('optgroup', { label: 'Your maps' }, ...maps.map((m) => opt('map:' + m.name, m.name, `${m.tiles.length} tiles (the map builder)`))));
         }
@@ -1551,9 +1819,11 @@
 
     function place(pose) {
         if (pending.size) { showNote('The robot can be moved when no program is running.'); return; }
+        handKeep();   // TR-1s hand path (D5): the last Run's hand path kept with the trail, once
         keepTrail();
         trail.length = 0;
         believed.length = 0; belText();
+        timeClear();   // #420: the time marks go with the trail
         said.tipped = false; said.falls = 0;
         // put down where it is dropped, at the level it was picked up at where there is one (under a bridge, on the
         // floor), else on the highest thing there (the world decides)
@@ -1581,22 +1851,31 @@
         if (s.hazards && s.hazards.engine) { postedBytes = s; }
         if (moved(snap, s)) { liveUntil = performance.now() + LIVE_MS; }
         snap = s;
+        if (rigBad) { rigBad = false; rigLine(); }
         const last = trail[trail.length - 1];
         const p = s.pose;
         // a sample: [x, y, gap, left x, left y, right x, right y] - the axle's middle, the pen came up before it (nothing joins
         // it to the sample before), and the wheels' contact points (TRAILFRAC F3, lane jrelegance-1211c: O2.7's wheels' trails;
         // the middle +- axleTrack / 2 across the heading, the simulated robot's track). Pushed when the middle moved 3 mm; with
         // "Wheels too" on, when a wheel did too, so a spin on the spot draws (off: the samples as before the switch, r2 S1)
+        // (#420: and its time, s from the measuring's start, and which Run: no start yet, or the clock went back (a worker
+        // started again), it starts here, before the sample)
+        if (p && Number.isFinite(s.t) && (TT.t0 === undefined || (TT.last && s.t < TT.last.t - 1e-9))) { timeBegin(s.t, p); }
+        let pushed = false;
         if (tools.penNow) {
             const th = (p.heading * Math.PI) / 180, hh = ((rhw().driveBase || {}).axleTrack || 0) / 2, sn = Math.sin(th) * hh, cs = Math.cos(th) * hh;
             const lx = p.x - sn, ly = p.y + cs, rx = p.x + sn, ry = p.y - cs;
             const far = (a, b, c, d) => Math.hypot(a - c, b - d) > 3;
             if (!last || far(p.x, p.y, last[0], last[1]) || (tools.wheels && (far(lx, ly, last[3], last[4]) || far(rx, ry, last[5], last[6])))) {
-                trail.push([p.x, p.y, tools.gap, lx, ly, rx, ry]);
+                trail.push([p.x, p.y, tools.gap, lx, ly, rx, ry, Number.isFinite(s.t) && TT.t0 !== undefined ? s.t - TT.t0 : 0, TT.run]);
                 tools.gap = false;
+                pushed = true;
                 if (trail.length > 4000) { trail.shift(); }
             }
         }
+        timeSnap(s, pushed);
+        eventsSnap(s);
+        eachSnap(s);
         if (follow) { view.cx = s.pose.x; view.cy = s.pose.y; }
         hud();
         toolsShow();
@@ -1617,15 +1896,39 @@
 
     function fmt(v, d = 0) { return Number.isFinite(v) ? v.toFixed(d) : '-'; }
 
+    /** #436 finding 4 (lane sim15): the program's own clock beside the course's - the last Run's seconds from its start, stopped
+     *  at its end; '-' with no Run since the robot was put down */
+    function programClock() {
+        setText($('#hP'), TT.p0 !== undefined && TT.last ? `${fmt((TT.p1 === undefined ? TT.last.t : TT.p1) - TT.p0, 1)} s` : '-');
+    }
+    /** #432 finding 5 (lane simstate16): the most of each course that one Run has done since the panel opened, beside the live
+     *  readout. A Run counts from the course's start (its first tenth; on a loop, just short of the line too, counted from the line on):
+     *  one that begins further on, or goes on from where the last one stopped, is no best. Laps count (lap 2, 30 % is 130 %).
+     *  Kept by the course and its length, in this panel only: nothing is stored or sent */
+    const courseBest = new Map();
+    let courseRun;      // the Run in progress: { from: where it began, in courses, set at its first frame }
+    function courseDone(pr) {
+        const key = `${courseId}/${pr.total}`, at = pr.total ? pr.lap + pr.s / pr.total : 0;
+        if (courseRun && pr.total) {
+            if (courseRun.from === undefined || courseRun.key !== key) { courseRun.from = at; courseRun.key = key; }
+            const near = geom && geom.loop && courseRun.from >= 0.9 && courseRun.from < 1, done = near ? at - 1 : at;
+            if ((courseRun.from <= 0.1 || near) && done > (courseBest.get(key) || 0)) { courseBest.set(key, done); }
+        }
+        const best = pr.total ? courseBest.get(key) || 0 : 0;
+        $('#hBestBox').hidden = !(best >= 0.005);
+        setText($('#hBest'), geom && geom.loop ? `lap ${Math.floor(best) + 1}, ${fmt((best % 1) * 100, 0)} %` : `${fmt(Math.min(1, best) * 100, 0)} %`);
+    }
     function hud() {
         if (!snap) { return; }
         const pr = snap.progress;
         const pct = pr.total ? Math.max(0, Math.min(100, pr.s / pr.total * 100)) : 0;
         setText($('#hT'), fmt(pr.clock, 1) + ' s');
+        programClock();
         setText($('#hBat'), (snap.packMv / 1000).toFixed(2) + ' V');
         // a challenge level's judged line (kernel.line: progress.line, lane engine-e7-1204p) has no length on the HUD, only a distance
         setText($('#hLine'), pr.total || pr.line ? fmt(pr.d, 0) + ' mm' : '-');
         setText($('#hProg'), pr.total ? (geom && geom.loop ? `lap ${pr.lap + 1}, ${fmt(pct, 0)} %` : `${fmt(pct, 0)} %`) : '-');
+        courseDone(pr);
         setText($('#hFin'), pr.finished !== null && pr.finished !== undefined ? `finished in ${fmt(pr.finished, 2)} s` : '');
         const p = snap.pose;
         document.body.classList.toggle('has3d', !!(geom && geom.world3d));
@@ -1954,6 +2257,16 @@
         overlay: (fn) => { jrOverlay = typeof fn === 'function' ? fn : null; draw(); },
         floor: (h) => { jrFloor = h && typeof h.down === 'function' ? h : null; if (drag && drag.mode === 'jr') { drag = undefined; } },
         redraw: () => draw(),
+        // lane jrplay-1218p (media/junior/play.js, JR_DESIGN.md JD-17): a point of the page (clientX, clientY) on the 2D floor,
+        // in the world's frame (mm, y up), or null off the floor's canvas or in the 3D view: where a thing dragged from the
+        // play floor's tray is put down
+        toWorld: (clientX, clientY) => {
+            if (mode3d || canvas.hidden) { return null; }
+            const r = canvas.getBoundingClientRect();
+            const ox = Number(clientX) - r.left, oy = Number(clientY) - r.top;
+            if (!(r.width > 0 && r.height > 0) || !(ox >= 0 && oy >= 0 && ox <= r.width && oy <= r.height)) { return null; }
+            return { x: wx(ox), y: wy(oy) };
+        },
     };
     /** jrjunior-1211c: the Junior page's floor marks and floor presses (juniorApi.overlay / floor), only in its layout */
     let jrOverlay = null, jrFloor = null;
@@ -1974,12 +2287,35 @@
         if (jrSides && window.evnJuniorWristband) { b.sides = window.evnJuniorWristband.parts3d(b, jrSides, sh.db.wheelDiameter); }
         return b;
     }
+    /** a body rig course's machine in 3D (media/sim/rig3d.js, beside this file): read the first time 3D is open on one; the line
+     *  under the view says what it does not draw. `rigOld`: the snapshot of the course before (view3d.js setRig); `rigBad`: the pick of this
+     *  course, or the worker's start on it, failed, so no snapshot says where its machine stands (until one comes) */
+    let rigLate = null, rigOld = null, rigBad = false;
+    function rig3d() {
+        if (!v3 || !v3.ok) { return; }
+        v3.setRig(bodyRig, rigOld);
+        if (bodyRig && mode3d && !window.EVNRig3D && !rigLate) {
+            rigLate = new Promise((res, rej) => {
+                const s = document.createElement('script');
+                if (nonce) { s.nonce = nonce; }
+                s.src = ownSrc.replace(/sim\.js(?=$|[?#])/, 'rig3d.js');
+                s.onload = res; s.onerror = rej;
+                document.head.append(s);
+            }).catch(() => { rigLate = null; }).then(() => { rigLine(!window.EVNRig3D); draw(); });
+        }
+        rigLine();
+    }
+    function rigLine(failed) {
+        const n = $('#rigLine'), R = window.EVNRig3D;
+        n.textContent = !bodyRig ? '' : rigBad ? 'This course did not start, so its machine is not drawn. Pick another course, then this one again.' : R ? R.line(bodyRig) : failed ? 'This machine could not be drawn in 3D. The 2D view shows where it stands.' : 'Loading the machine…';
+        n.hidden = !bodyRig;
+    }
     function set3d(on) {
         if (on && !(v3 && v3.ok)) { showNote('The 3D view needs WebGL, which this window does not have.'); }
         mode3d = !!on && !!v3 && v3.ok;
         canvas.hidden = mode3d; canvas3d.hidden = !mode3d;
         toggled($('#view3dBtn'), mode3d);
-        if (mode3d) { v3.setHw(rhw(), body3()); if (geom) { v3.setGeom(geom, snap && snap.pose); } v3.follow = follow; }
+        if (mode3d) { v3.setHw(rhw(), body3()); rig3d(); v3.setSnap(snap); if (geom) { v3.setGeom(geom, snap && snap.pose); } v3.follow = follow; }
         document.body.classList.toggle('in3d', mode3d);
         draw();
     }
@@ -2598,6 +2934,8 @@
                 ctx.setLineDash([]);
             }
         }
+        // #420: the turns on the spot, and the time on the trail (a dot each 0.5 s, a ring where it stood)
+        timeDraw();
         // TR-1s: the earlier trails kept, faint and thin, drawn after the trail now (the line under the box says how many and how
         // far their ends spread: not by the drawing alone)
         if (kept.length) {
@@ -2606,7 +2944,11 @@
             ctx.beginPath();
             for (const k of kept) { k.forEach(([kx, ky, kg], i) => (i && !kg ? ctx.lineTo(kx, ky) : ctx.moveTo(kx, ky))); }
             ctx.stroke();
+            // sim15: each one's Run at its end, the number the plot gives it (the names under the box)
+            for (const k of kept) { if (k.runs && !k.err) { const q = k[k.length - 1]; worldText(`run ${k.runs[1]}`, q[0], q[1]); } }
         }
+        // TR-1s batch trails (BATCH_TRAILS D3): a challenge batch's fans, a layer of their own (fansDraw)
+        fansDraw();
         // TR-B: the program's believed path, beside the true one (orange, dash-dot: not by its colour alone, A11Y_DESIGN W5,
         // review trb r1 S1; the wheels are dashed and dotted; a new piece where simtrail.believed() broke it)
         if (believed.length > 1) {
@@ -2634,10 +2976,12 @@
             ctx.stroke();
             ctx.setLineDash([]);
         }
+        ghostsDraw();
         if (snap) { beams(snap); robot(snap.pose, snap); }
         hazards3d(true);
         if (overs.length) { ctx.globalAlpha = 0.45; layer(true); ctx.globalAlpha = 1; }
         namesDraw();
+        errDraw();
         toolsDraw();
         // jrjunior-1211c: the Junior page's own marks (media/junior/measure.js), over the panel's tools
         if (jrOverlay && jrOn()) { ctx.save(); try { jrOverlay(ctx, view.k * dpr, dpr); } catch (e) { /* the page's fault is its own */ } ctx.restore(); }
@@ -2772,7 +3116,24 @@
      *  colour while no snapshot of it has come) - over the floor and its cache, under every body */
     function lights2d() {
         const ls = snap && snap.lights;
-        for (const p of floor.lights) { paintOne(p, (ls && p.lightCss[ls[p.light]]) || p.css); }
+        for (const p of floor.lights) {
+            const css = (ls && p.lightCss[ls[p.light]]) || p.css;
+            paintOne(p, css);
+            const m = lampMark(p.pts, css);
+            if (m) { ctx.fillStyle = '#ffffff'; poly(m); ctx.fill(); }
+        }
+    }
+    /** which light is on, without its colour (lane figures5-1222q; #415: red and green are one colour to many eyes): the
+     *  outline of the white mark in the middle of a lit area, as the Stop and Run buttons have it - a square on red, a
+     *  triangle on green; null for any other paint. On the screen only: the paint, so every sensor's reading, has no mark.
+     *  tools/check_colours.py reads LAMP_MARK; render3d.js has the same table */
+    const LAMP_MARK = { '#e8231e': 'square', '#2e9e4a': 'triangle' };
+    function lampMark(pts, css) {
+        const kind = LAMP_MARK[css], xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+        const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        const x = (x0 + x1) / 2, y = (y0 + y1) / 2, r = 0.3 * Math.min(x1 - x0, y1 - y0);
+        return kind === 'square' ? [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]
+            : kind === 'triangle' ? [[x - 0.8 * r, y - 1.1 * r], [x + 1.2 * r, y], [x - 0.8 * r, y + 1.1 * r]] : null;
     }
 
     /** bumps and debris (under the robot), obstacles and pillars (`tall`: drawn over it, they stand above it) */
@@ -3222,6 +3583,13 @@
                 mapPane(); draw();
                 return;
             }
+            const pi = picAt(col, row);
+            if (pi >= 0) {
+                sel = undefined; selObj = undefined; selZone = false; selPic = pi;
+                drag = { mode: 'pic', i: pi, from: { col, row } };
+                mapPane(); draw();
+                return;
+            }
             const i = tileAt(col, row, e.shiftKey);
             if (i >= 0) {
                 sel = i; selObj = undefined; selZone = false;
@@ -3231,7 +3599,7 @@
                 draw();
                 return;
             }
-            if (sel !== undefined || selObj !== undefined || selZone) { sel = undefined; selObj = undefined; selZone = false; mapPane(); draw(); }
+            if (sel !== undefined || selObj !== undefined || selZone || selPic !== undefined) { sel = undefined; selObj = undefined; selZone = false; selPic = undefined; mapPane(); draw(); }
             drag = { mode: 'pan', x: e.offsetX, y: e.offsetY, cx: view.cx, cy: view.cy };
             return;
         }
@@ -3266,6 +3634,11 @@
             }
             hoverPt = [x, y];
             if (pickObj) { draw(); }
+            if (drag && drag.mode === 'pic') {
+                const q = draft.pictures[drag.i];
+                if (q.col !== h.col || q.row !== h.row) { q.col = h.col; q.row = h.row; draw(); }
+                return;
+            }
             if (drag && drag.mode === 'tile') {
                 const t = draft.tiles[drag.i];
                 const col = h.col - drag.dc, row = h.row - drag.dr;
@@ -3313,6 +3686,15 @@
             t.col = drag.from.col; t.row = drag.from.row;
             $('#mapErr').textContent = `#${defOf(dragHit).id} is on that cell: a tile dragged there does not replace it. ${REPLACE_HOW}`;
             mapPane(); draw();
+        } else if (drag && drag.mode === 'pic') {
+            const q = draft.pictures[drag.i], to = { col: q.col, row: q.row };
+            q.col = drag.from.col; q.row = drag.from.row;
+            if (to.col !== q.col || to.row !== q.row) { movePic(drag.i, to.col, to.row); }
+        } else if (drag && drag.mode === 'tile' && picsUnder(rectOf(draft.tiles[drag.i]))) {
+            const t = draft.tiles[drag.i];
+            t.col = drag.from.col; t.row = drag.from.row;
+            $('#mapErr').textContent = PIC_THERE;
+            mapPane(); draw();
         } else if (drag && drag.mode === 'tile' && draft.zone && zoneOver(draft.zone, draft.tiles[drag.i])) {
             // not onto the evacuation zone: back where it was
             const t = draft.tiles[drag.i];
@@ -3352,6 +3734,7 @@
             if (pick) { placeTile(pick, drag.place.col, drag.place.row, pickRot); } else { placeObject(pickObj, drag.place.x, drag.place.y, drag.place.low); }
         } else if (drag && drag.clicked) { selectRobot(true);   // a click, no move: the arrow keys take it from here
         } else if (drag && drag.mode === 'pan' && tools.selected && !builder() && Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) < clickPx(e)) { selectRobot(false);   // a click on the floor lets go
+        } else if (drag && drag.mode === 'pan' && plot.on && !builder() && Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) < clickPx(e)) { trailClick(wx(e.offsetX), wy(e.offsetY), clickPx(e));   // sim15: cursor A there
         } else if (drag && drag.mode !== 'pan') { place(drag.pose); }
         drag = undefined;
     });
@@ -3365,7 +3748,7 @@
         if (o >= 0) { selObj = o; sel = undefined; selZone = false; rotateObject(o, 1); return; }
         if (zoneHas(Math.floor(wx(e.offsetX) / 300), Math.floor(wy(e.offsetY) / 300))) { selZone = true; sel = undefined; selObj = undefined; rotateZone(); return; }
         const i = tileAt(Math.floor(wx(e.offsetX) / 300), Math.floor(wy(e.offsetY) / 300), e.shiftKey);
-        if (i >= 0) { sel = i; selObj = undefined; selZone = false; rotateTile(i, 1); }
+        if (i >= 0 && picAt(Math.floor(wx(e.offsetX) / 300), Math.floor(wy(e.offsetY) / 300)) < 0) { sel = i; selObj = undefined; selZone = false; rotateTile(i, 1); }
     });
     window.addEventListener('keydown', (e) => {
         if (robotKey(e)) { e.preventDefault(); return; }
@@ -3385,9 +3768,11 @@
             removeZone();
         } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel !== undefined) {
             removeTile(sel);
+        } else if ((e.key === 'Delete' || e.key === 'Backspace') && selPic !== undefined) {
+            removePic(selPic);
         } else if (e.key === 'Escape') {
             // first the tile being placed (or the start being set), then the selection
-            if (pick || pickObj || startMode || greenMode || zoneMode) { pick = undefined; pickObj = undefined; startMode = false; greenMode = false; zoneMode = false; } else { sel = undefined; selObj = undefined; selZone = false; }
+            if (pick || pickObj || startMode || greenMode || zoneMode) { pick = undefined; pickObj = undefined; startMode = false; greenMode = false; zoneMode = false; } else { sel = undefined; selObj = undefined; selZone = false; selPic = undefined; }
             palette(); mapPane(); draw();
         } else { return; }
         e.preventDefault();
@@ -3408,10 +3793,11 @@
     /* ---- the trail and measuring tools (docs/curriculum/README.md §9 TRAIL; docs/SIMULATOR.md "The tools pane") ----
      * The route that needs no mouse: every tool here works from the keyboard and states its values as text. What is said
      * goes to #trSay (role=status), outside the pane, so an arrow key's move is announced with the pane shut. */
-    const tools = { selected: false, typed: false, pen: true, penNow: true, gap: false, reading: undefined, final: false, text: '', print: false, target: undefined,
+    const tools = { selected: false, typed: false, pen: true, penNow: true, gap: false, reading: undefined, final: false, text: '', target: undefined,
         keep: false,        // TR-1s (lane jrelegance-1211c; G7.4.3): "Keep earlier trails" - each trail kept, faint, when the robot is put down
         endMarks: false,    // TR-1s (lane jrelegance-1211c; G8.2.1): "Mark each run's end" - a marker where each Run ended
         wheels: false,      // TRAILFRAC F3 (lane jrelegance-1211c): "Wheels too" - the pen draws the wheels' contact points as well
+        time: null,         // #420 (lane trail420-1218p): "Time on the trail" - null: the default, on in this panel, off on the Junior page
         grid: 0,            // the grid overlay's spacing in mm, 0 off
         gridSquares: false, // jr-ide5: the Junior page's grid (juniorApi.grid(mm, true)): its lines put the start mid-square
         ruler: undefined,   // [a, b], each [x, y]
@@ -3459,7 +3845,15 @@
         // P0c-2r §2 (r2 S4; review build r1 N3): on a show "field" round's board the value is read off the field, so the nearest
         // named item's distance is not said by default (the access arrangement that would turn it on is not built)
         if (fieldRoundShown()) { card.say(`Robot at ${EVNCard.poseText(snap.pose)}.`); return; }
-        card.say(`Robot at ${EVNCard.poseSentence(snap.pose, { names: namesNow() })}.`);
+        card.say(`Robot at ${EVNCard.poseSentence(snap.pose, { names: namesNow() })}${lineWords()}.`);
+    }
+    /** #440 finding 6 (lane sim15): the readout's "off the line" and "course", in the sentence's words; '' on a course without
+     *  a line (as hud() shows '-') */
+    function lineWords() {
+        const pr = snap.progress;
+        if (!pr || !(pr.total || pr.line) || !Number.isFinite(pr.d)) { return ''; }
+        const mm = Math.round(Math.abs(pr.d)), done = pr.total ? Math.round(Math.max(0, Math.min(1, pr.s / pr.total)) * 100) : null;
+        return `; ${mm === 0 ? 'on the line' : `${mm} mm off the line`}${done === null ? '' : `, ${done} % of ${geom && geom.loop ? `lap ${pr.lap + 1}` : 'the course'} done`}`;
     }
     /** the board is on a rounds level's round whose values the panel never shows as a number (a show "field" round) */
     function fieldRoundShown() { return !!(boardRound && chSeen && chSeen.level === boardRound.level && !roundShowsNumber(chSeen.show)); }
@@ -3548,6 +3942,14 @@
         if (m.reading.pen && !tools.penNow) { tools.gap = true; }
         tools.penNow = m.reading.pen; tools.reading = m.reading; tools.text = m.text;
         tools.final = !!m.final;   // a program's last reading (TR-1s, review trb r2 S1): the one a run's end marker may use
+        // #420: a new start for the measuring (a Run, a robot put down, a new course): the trail's clock starts at its time
+        // `run` counts the Runs (a begin while a program runs, once a Run id), not the starts: the first Run is 1 (review
+        // trail420 r2 N1)
+        if (m.begin && Number.isFinite(m.t) && m.reading.end) {
+            const isRun = running !== undefined && TT.runOf !== running;
+            if (isRun) { TT.runOf = running; }
+            timeBegin(m.t, m.reading.end, isRun);
+        }
         const b = $('#trPen');
         if (b) { b.setAttribute('aria-pressed', String(tools.penNow)); b.textContent = tools.penNow ? 'Pen is down' : 'Pen is up'; }
         setText($('#trErr'), m.text);
@@ -3568,11 +3970,14 @@
         say(`Target x ${fmt(x, 0)} mm, y ${fmt(y, 0)} mm${v[2] ? `, heading ${fmt(heading, 0)}°` : ''}.`);
     }
     /** the path as text (A11Y_DESIGN §5 W2): x_mm,y_mm, a blank line where the pen came up; with "Wheels too" on, each
-     *  sample's left and right wheel points after the middle's (TRAILFRAC F3) */
+     *  sample's left and right wheel points after the middle's (TRAILFRAC F3); then each sample's time t_s, s from the
+     *  measuring's start (#420: the Run's start, or where the robot was put down), to the ms, and `run`, that start's
+     *  number since the trail was cleared (1, 2, ...): t_s starts again at 0 at each, and the file says where (review
+     *  trail420 r1 S2; the Plot's CSV has its own run column). x and y stay the first two */
     function trailCsv() {
-        const f = (v) => v.toFixed(1);
-        return (tools.wheels ? 'x_mm,y_mm,left_x_mm,left_y_mm,right_x_mm,right_y_mm\n' : 'x_mm,y_mm\n')
-            + trail.map(([x, y, gap, lx, ly, rx, ry]) => `${gap ? '\n' : ''}${f(x)},${f(y)}${tools.wheels ? `,${f(lx)},${f(ly)},${f(rx)},${f(ry)}` : ''}`).join('\n') + '\n';
+        const f = (v) => v.toFixed(1), ft = (v) => (Number.isFinite(v) ? v : 0).toFixed(3);
+        return (tools.wheels ? 'x_mm,y_mm,left_x_mm,left_y_mm,right_x_mm,right_y_mm,t_s,run\n' : 'x_mm,y_mm,t_s,run\n')
+            + trail.map(([x, y, gap, lx, ly, rx, ry, t, run]) => `${gap ? '\n' : ''}${f(x)},${f(y)}${tools.wheels ? `,${f(lx)},${f(ly)},${f(rx)},${f(ry)}` : ''},${ft(t)},${run || 0}`).join('\n') + '\n';
     }
     /** TR-B (lane jrelegance-1211c; G11.1.1, G11.3.1): the worker's `believed` - a point the program believes the robot at,
      *  with the true pose at that moment; drawn as the second trail, the gap in the line under the errors */
@@ -3605,7 +4010,10 @@
      *  fields), with "Keep earlier trails" on and a trail of two samples or more */
     function keepTrail() {
         if (!tools.keep || trail.length < 2) { return; }
-        kept.push(trail.map(([x, y, gap]) => [x, y, gap]));
+        const k = trail.map(([x, y, gap]) => [x, y, gap]);
+        if (RUNS.from) { k.runs = [RUNS.from, RUNS.n]; }
+        k.err = errAt;
+        kept.push(k);
         if (kept.length > MAX_KEPT) { kept.shift(); }
         keptText();
     }
@@ -3620,31 +4028,629 @@
         setText(e, !kept.length ? 'No earlier trail kept yet: put the robot back to keep this one.'
             : kept.length === 1 ? 'Earlier trails (faint): 1 kept.'
                 : `Earlier trails (faint): ${kept.length} kept, their ends at most ${fmt(w, 0)} mm apart.`);
+        const named = kept.filter((k) => k.runs).map((k) => `${k.runs[0] === k.runs[1] ? runName(k.runs[1]) : `runs ${k.runs[0]} to ${k.runs[1]} (one trail)`}${k.err ? `, stopped by an error on ${k.err.line}` : ''}`);
+        if (named.length) { setText(e, `${e.textContent} Numbered at their ends: ${named.join('; ')}.`); }
     }
     function setKeep(on) {
         tools.keep = !!on;
         if (!tools.keep) { kept.length = 0; }
+        if (!tools.keep) { handKeptClear(); }   // TR-1s hand path (D5): Keep off clears the kept hand paths too
         keptText();
         say(tools.keep ? `Earlier trails are kept when the robot is put back, up to ${MAX_KEPT}.` : 'Earlier trails cleared and no longer kept.');
         draw();
     }
+    /* ---- TR-1s batch trails (BATCH_TRAILS D2, D3; lane trails-1218p): a challenge batch's runs' true paths, drawn together ----
+     * Which jobs ask for paths (fansOf): the learner's own batches (student, rehearse, a round), drawn here; a verification's
+     * re-run and a comparison the host marks (`paths: true`), posted to the host for the report and never drawn (a challenge
+     * job changes no course, so a teacher's Verify would draw on whatever course is shown). Never a check, a calibration, a
+     * re-test, a linked run or a replay. The layer is its own, never Keep earlier trails: at most FANS_MAX batches (the newest
+     * full, the one before faint, a third pushes the oldest out), each run a thin solid line numbered at its end (it is
+     * where the robot really went: #419 finding 1), with a cross there where a level with a goal was not reached (none on a no-goal
+     * level), each batch's start boxes drawn once. It clears on a new
+     * course, a new robot and a batch on another level; the Fans box hides it. Drawn only on the batch's own course. */
+    const FANS_MAX = 2;
+    /** test-only mutants (false in the product; scripts/test_challenge.js group batchTrails turns each on in the text) */
+    const FANS_MUTANT = { fanInKept: false, verifyDrawn: false, pathAlways: false };
+    /** the batches drawn, the oldest first: { level, noGoal, runs: [{ path: [x, y, ...] | null, reached, start }] } */
+    const fans = [];
+    let fansOn = true;
+    /** the course the fans were drawn for (a geom of another clears them) */
+    let fansCourse;
+    function fansOf(m) {
+        const plain = m.link !== true && !Array.isArray(m.records) && m.job && m.job.kind !== 'check';
+        if (FANS_MUTANT.pathAlways) { return { draw: true, post: true }; }
+        const learner = m.purpose === 'student' || m.purpose === 'rehearse' || m.purpose === 'round';
+        return { draw: plain && (learner || (FANS_MUTANT.verifyDrawn && m.purpose === 'verify')), post: plain && (m.purpose === 'verify' || (m.purpose === 'compare' && m.paths === true)) };
+    }
+    function fansBatch(level, results, paths) {
+        const lv = chCfg.levels.find((l) => l.id === level);
+        const runs = results.map((r, i) => ({ path: Array.isArray(paths[i]) && paths[i].length >= 4 ? paths[i] : null, reached: !!(r && r.reached), start: r && r.start }));
+        if (!runs.some((r) => r.path)) { return; }
+        if (FANS_MUTANT.fanInKept) {
+            for (const r of runs) { if (r.path) { const t = []; for (let k = 0; k + 1 < r.path.length; k += 2) { t.push([r.path[k], r.path[k + 1], false]); } kept.push(t); } }
+            keptText(); draw(); return;
+        }
+        if (fans.length && fans[fans.length - 1].level !== level) { fans.length = 0; }
+        fans.push({ level, noGoal: !!(lv && lv.noGoal), runs });
+        while (fans.length > FANS_MAX) { fans.shift(); }
+        fansCourse = geom ? geom.id : courseId;
+        fansText();
+        draw();
+    }
+    function fansClear() { if (fans.length) { fans.length = 0; fansText(); draw(); } }
+    /** the layer's line, under the Fans box: what is drawn, in words (the drawing is not the only way to read it) */
+    function fansText() {
+        const e = $('#trFansOut');
+        if (!e) { return; }
+        const last = fans[fans.length - 1];
+        setText(e, !last ? 'No challenge batch drawn yet: Run challenge draws its runs here.'
+            : `${fansOn ? 'Drawn' : 'Hidden'}: ${fans.length === 1 ? 'one batch' : `${fans.length} batches, the older faint`}, the newest ${last.runs.length} run${last.runs.length === 1 ? '' : 's'} on ${last.level}${last.noGoal ? '' : ', a cross at the end of a run that did not reach the goal'}.`);
+    }
+    function setFans(on) {
+        fansOn = !!on;
+        fansText();
+        say(fansOn ? 'Fans shown: your last two challenge batches.' : 'Fans hidden.');
+        draw();
+    }
+    function fansDraw() {
+        // a new course (the board worker's geom, drawn next) clears them, read here so the geom case stays as it was
+        if (geom && geom.id !== fansCourse) { fansCourse = geom.id; if (fans.length) { fans.length = 0; fansText(); } }
+        if (!fansOn || !fans.length || !ctx) { return; }
+        const thin = Math.max(1, 1.2 / view.k / dpr);
+        fans.forEach((b, bi) => {
+            if (courseId !== `challenge:${b.level}`) { return; }
+            const newest = bi === fans.length - 1;
+            ctx.strokeStyle = newest ? 'rgba(170,40,150,0.9)' : 'rgba(170,40,150,0.3)';
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.lineWidth = thin;
+            b.runs.forEach((r, i) => {
+                if (r.start && Number.isFinite(r.start.x)) {
+                    // the start box, once a run: 40 mm square turned to the start heading
+                    const h = (Number(r.start.heading) || 0) * Math.PI / 180, c = Math.cos(h), sn = Math.sin(h);
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    [[-20, -20], [20, -20], [20, 20], [-20, 20]].forEach(([u, v], k) => { const x = r.start.x + u * c - v * sn, y = r.start.y + u * sn + v * c; if (k) { ctx.lineTo(x, y); } else { ctx.moveTo(x, y); } });
+                    ctx.closePath();
+                    ctx.stroke();
+                }
+                if (!r.path) { return; }
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                for (let k = 0; k + 1 < r.path.length; k += 2) { if (k) { ctx.lineTo(r.path[k], r.path[k + 1]); } else { ctx.moveTo(r.path[k], r.path[k + 1]); } }
+                ctx.stroke();
+                const ex = r.path[r.path.length - 2], ey = r.path[r.path.length - 1];
+                if (!b.noGoal && !r.reached) {
+                    const c = Math.max(8, 5 / view.k / dpr);
+                    ctx.lineWidth = 2 * thin;
+                    ctx.beginPath();
+                    ctx.moveTo(ex - c, ey - c); ctx.lineTo(ex + c, ey + c); ctx.moveTo(ex - c, ey + c); ctx.lineTo(ex + c, ey - c);
+                    ctx.stroke();
+                    ctx.lineWidth = thin;
+                }
+                worldText(String(i + 1), ex, ey);
+            });
+            ctx.setLineDash([]);
+        });
+    }
+    // a new robot (the host's hw) clears them: their own listener, so the hw case stays as it was
+    window.addEventListener('message', (ev) => { if (ev.data && ev.data.type === 'hw') { fansClear(); } });
     /** TRAILFRAC F3: the "Wheels too" switch, said on change */
     function setWheels(on) {
         tools.wheels = !!on;
         say(tools.wheels ? 'Wheels too: the pen draws the left wheel (dashed) and the right wheel (dotted) as well.' : 'Wheels off: the pen draws the middle of the axle only.');
         draw();
     }
-    /** a Run's end: the line said, and printed when asked for (off by default: a program's output stays the board's) */
+    /* ---- #420 (lane trail420-1218p): time on the trail, and a turn on the spot drawn ----------------------------------
+     * Klee's line as the track of a moving point keeps the movement's character: where it hurried, paused and turned. The
+     * dots are DOT_S of simulated time apart (close where the robot went slowly), a ring is where it stood (larger the
+     * longer, its seconds beside it), an arc with an arrow head is where it turned on the spot (its degrees beside it; a
+     * second time round further out). The line under the box says the same in words (A11Y_DESIGN W2: not by the drawing
+     * alone). Everything here is from the snapshots and the worker's `begin`: no tick of the physics is touched */
+    /** the time marks drawn: the box, or by default on in this panel and off on the Junior page (Grades 1-2) */
+    function timeOn() { return tools.time === null ? !document.body.classList.contains('junior') : tools.time; }
+    function timeClear() {
+        dots.length = 0; stills.length = 0; turns.length = 0;
+        TT.still = undefined; TT.turn = undefined; TT.end = undefined; TT.run = 0; TT.runOf = undefined;
+        TT.p0 = undefined; TT.p1 = undefined;
+        errAt = undefined;
+        RUNS.from = 0;   // sim15: the trail begins again, so the Runs it holds do too
+        programClock();
+        timeText();
+    }
+    /* ---- the error's place (#436 finding 8, lane after17-1222q): where the robot was when the last Run stopped with an error,
+     * a red cross in a ring over the robot, its line beside it, and the same in words (first in what the run's end says, and
+     * in the Tools pane's line): { x, y, line }. It goes with the trail, and a new Run takes it away; a trail kept keeps its
+     * own. None for a Stop, for a program that never began (its own SyntaxError: that traceback alone has no "in"), nor on
+     * the Junior page, whose child never sees a line number */
+    let errAt;
+    /** the line of the learner's that an error's text ends on: the program's, or a file's of theirs that it imported, by its
+     *  name; a library's never: [all, file, line, " in"], and its words */
+    const errSpot = (err) => [...err.slice(Math.max(0, err.lastIndexOf('Traceback (most recent call last)'))).matchAll(/^\s*File "(<stdin>|\/flash\/(?!lib\/)[^"\n]*\.py)", line (\d+)(, in)?/gm)].pop();
+    const spotWords = (at) => `line ${at[2]}${at[1] === '<stdin>' ? '' : ` of ${at[1].split('/').pop()}`}`;
+    function errMark(m) {
+        const err = String(m.err || ''), last = err.trim().split('\n').pop(), q = (m.snap || snap || {}).pose;
+        const at = errSpot(err);
+        if (!at || !q || /^(?:KeyboardInterrupt|SystemExit)\b/.test(last) || (/^SyntaxError\b/.test(last) && at[1] === '<stdin>' && !at[3]) || document.body.classList.contains('junior')) { return; }
+        errAt = { x: Math.round(q.x), y: Math.round(q.y), line: spotWords(at) };
+        draw();
+    }
+    const errText = (what = 'An error') => (errAt ? `${what} on ${errAt.line} stopped the program with the robot at x ${errAt.x} mm, y ${errAt.y} mm (${mode3d ? 'marked in the 2D view' : 'the red cross in a ring'}).` : '');
+    /** where a mark's words stand: `box` is what the canvas shows [left, bottom, right, top], `taken` the words there already.
+     *  Beside the ring, else over or under it, else a row further, whole inside the canvas and over no other words: a line
+     *  number cut short or half covered is another line. undefined: no such place, or the ring is out of view */
+    function errPlace(e, w, wide, high, box, taken) {
+        const [l, b, r, t] = box, x = Math.max(l, Math.min(e.x + w * 1.6, r - wide));
+        if (e.x < l || e.x > r || e.y < b || e.y > t) { return undefined; }
+        for (let k = 0; k < 2 * MAX_KEPT + 4; k++) {
+            const up = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * high;
+            for (const [tx, ty] of [[e.x + w * 1.6, e.y + up], [e.x - w * 1.6 - wide, e.y + up], [x, e.y + w * 1.3 + Math.abs(up)], [x, e.y - w * 1.3 - high - Math.abs(up)]]) {
+                if (tx >= l && (tx + wide <= r || tx === l) && ty >= b && ty + high <= t && !taken.some(([a, c, d, f]) => tx < d && tx + wide > a && ty < f && ty + high > c)) { return [tx, ty]; }
+            }
+        }
+        return undefined;
+    }
+    /** over the robot, so that it is seen while the robot still stands there; a kept trail's with a dashed ring and its run's
+     *  number. White under the red: the robot that follows a line stops on black, and a mat has any colour */
+    function errDraw() {
+        const all = [errAt, ...kept.filter((k) => k.err).map((k) => ({ ...k.err, run: k.runs && k.runs[1], old: true })).reverse()].filter(Boolean);
+        if (!all.length) { return; }
+        const px = 1 / view.k, w = Math.max(14, 9 * px / dpr), c = w * 0.6, W = canvas.width / 2 * px / dpr, H = canvas.height / 2 * px / dpr, high = 17 * px;
+        ctx.save();
+        ctx.font = `${12 * px}px sans-serif`;   // worldText's, for its width
+        for (const e of all) {
+            const lw = e.old ? Math.max(1.5, 1.5 * px / dpr) : Math.max(3, 2.5 * px / dpr);
+            ctx.beginPath(); ctx.arc(e.x, e.y, w, 0, 2 * Math.PI);
+            ctx.moveTo(e.x - c, e.y - c); ctx.lineTo(e.x + c, e.y + c); ctx.moveTo(e.x - c, e.y + c); ctx.lineTo(e.x + c, e.y - c);
+            ctx.setLineDash([]); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = lw * 2.4; ctx.stroke();
+            ctx.setLineDash(e.old ? [w * 0.4, w * 0.3] : []); ctx.strokeStyle = '#b3261e'; ctx.lineWidth = lw; ctx.stroke();
+        }
+        // the numbers of the good kept trails are there already
+        const taken = kept.filter((k) => k.runs && !k.err).map((k) => { const [x, y] = k[k.length - 1]; return [x, y - 4 * px, x + ctx.measureText(`run ${k.runs[1]}`).width, y + 13 * px]; });
+        for (const e of all) {
+            const text = `${e.run ? `run ${e.run}: ` : ''}error, ${e.line}`, wide = ctx.measureText(text).width + 6 * px;
+            const at = errPlace(e, w, wide, high, [view.cx - W, view.cy - H, view.cx + W, view.cy + H], taken);
+            if (!at) { continue; }
+            taken.push([at[0], at[1], at[0] + wide, at[1] + high]);
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(at[0], at[1], wide, high);
+            ctx.fillStyle = '#b3261e'; worldText(text, at[0] + 3 * px, at[1] + 4 * px);
+        }
+        ctx.restore();
+    }
+    /* ---- the Runs' numbers (#426 finding 4, #436 finding 7; lane sim15-1222p): one count from the panel's opening, so the plot's
+     * earlier Runs and the floor's kept trails call the same Run by the same number, with the numbers its program sets at its
+     * top ("run 3 (SPEED = 240, kp = 3.0)"): what was tried, beside what it did */
+    const RUNS = { n: 0, from: 0, consts: new Map() };
+    const RUN_CONSTS = 4;
+    /** the program's first RUN_CONSTS top-level `name = number` lines, as [name, number] in its own spelling */
+    function programNumbers(source, max = RUN_CONSTS) {
+        const out = [];
+        for (const line of String(source || '').split('\n')) {
+            const q = /^([A-Za-z_]\w{0,31})\s*=\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|True|False)\s*(?:#.*)?\r?$/.exec(line);
+            if (q && !out.some(([n]) => n === q[1])) { out.push([q[1], q[2]]); if (out.length === max) { break; } }
+        }
+        return out;
+    }
+    /** a Run starts (`p` its own entry: another may wait behind it): its number, and the first Run on this trail */
+    function runCount(p) {
+        RUNS.n++;
+        if (!RUNS.from) { RUNS.from = RUNS.n; }
+        // a run for one of a list of values is named by that value first, wherever its line stands
+        const c = programNumbers(eachCode(p && p.source), 99), of = each && p && p.source === each.now ? c.filter(([k]) => k === each.name) : [];
+        RUNS.consts.set(RUNS.n, [...of, ...c.filter((x) => !of.includes(x))].slice(0, RUN_CONSTS));
+        if (!of.length) { RUNS.src = p && p.source; }
+        eachUi();
+        if (RUNS.consts.size > 50) { RUNS.consts.delete(RUNS.consts.keys().next().value); }
+    }
+    const runName = (n) => { const c = RUNS.consts.get(n) || []; return `run ${n}${c.length ? ` (${c.map(([k, v]) => `${k} = ${v}`).join(', ')})` : ''}`; };
+    /* ---- run once for each value (#436 finding 7, recommendation 9; lane maps16-1222q; docs/SIMULATOR.md "Try several values")
+     * One press runs the editor's program from the start once for each value of one number it sets at its top. Each is a Run
+     * like any other (the extension's evn.runFile, so its prints are in the terminal); only the text that the simulated
+     * board gets has the value written in, on the same line, so every line keeps its number. The learner's file is never
+     * changed. Each run's path stays on the floor, numbered, and a line says how it went. A run that goes on is stopped
+     * at the learner's limit, and at the course's finish */
+    const EACH_MAX = 8;
+    /** the wait between two runs: past the extension's same-press second (extension.ts SAME_PRESS_MS), so each is a new Run */
+    const EACH_GAP_MS = 1300;
+    /** a Run asked for that never came to this board (the extension's RUN_START_MAX_MS is 30 s) */
+    const EACH_START_MS = 45000;
+    const EACH_NUM = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+    const EACH_STOPPED = 'Stopped: the values left were not run.';
+    let each;               // the runs under way: { name, values, i, limit, course, src, now, id, wait, halt, cut, sum, dur, last, timer }
+    const eachRows = [];    // how each went, side by side: [run, value, how far, off the line, seconds, how it ended]
+    let eachName = '', eachOn = '';     // the number they changed, and the course's name
+    /** `source` with its texts, its comments and what stands in brackets as spaces, each other character at its own place */
+    function eachCode(source) {
+        let s = String(source || '').replace(/("""|''')[\s\S]*?(?:\1|$)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#[^\n]*/g, (q) => q.replace(/[^\n]/g, ' ')).replace(/\\\r?\n/g, (q) => ' '.repeat(q.length));
+        for (let was; was !== s;) { was = s; s = s.replace(/\(([^()[\]{}]*)\)(\s*=(?!=))?|[[{][^()[\]{}]*[\]}]/g, (q, a, eq) => (eq ? ` ${a} ${eq}` : ' '.repeat(q.length))); }
+        return s;
+    }
+    /** the numbers that can be tried: set at the program's top level, and set or bound nowhere else in it */
+    function eachNames(source) {
+        const code = eachCode(source), set = [];
+        for (const line of code.split(/[\n;]/)) {
+            const at = line.replace(/<<=|>>=/g, '=').replace(/[=!<>]=/g, ' ').replace(/(?:\/\/|\*\*|[-+*/%&|^@:])=/g, '=').split('=');
+            const to = at.length > 1 ? at.slice(0, -1).join(' ').replace(/^\s*(?:if|elif|else|while|for|with|try|except|finally|def|class)\b.*:/, ' ') : '';
+            const bound = [.../\bfor\s+(.+?)\s+in\b/.exec(line)?.slice(1) || [], .../^\s*(?:global|del|def|class|import|from\s+\S+\s+import)\s+(.+)/.exec(line)?.slice(1) || [], ...(line.match(/\bas\s+\w+/g) || []).map((q) => q.slice(3))].join(' ');
+            for (const q of `${to} ${bound}`.matchAll(/(?:^|[^.\w])([A-Za-z_]\w*)/g)) { set.push(q[1]); }
+        }
+        return programNumbers(code, 99).filter(([k, v]) => EACH_NUM.test(v) && set.filter((n) => n === k).length === 1);
+    }
+    /** `source` with `name`'s number written as `value`, its line otherwise as it is */
+    function eachSource(source, name, value) {
+        if (!eachNames(source).some(([k]) => k === name)) { return undefined; }
+        const q = new RegExp(`^(${name}\\s*=(?!=)\\s*)(\\S+)`, 'm').exec(eachCode(source)), at = q.index + q[1].length;
+        return source.slice(0, at) + value + source.slice(at + q[2].length);
+    }
+    function eachPress() {
+        if (each) { const run = each.id !== undefined; eachHalt(); if (run) { interrupt(); } return; }
+        if (runsNow()) { return; }
+        const name = $('#eaName').value, values = $('#eaVals').value.split(/[\s,;]+/).filter(Boolean), limit = Number($('#eaLimit').value), bad = values.find((v) => !EACH_NUM.test(v));
+        const no = !name ? 'Press Run once first: then the simulator knows which numbers your program sets at its top.'
+            : bad !== undefined ? `"${bad}" is not a number. Write the values with a comma or a space between them, such as 120, 180, 240.`
+                : values.length < 2 || values.length > EACH_MAX ? `Write 2 to ${EACH_MAX} values, such as 120, 180, 240.`
+                    : !(limit >= 1 && limit <= 600) ? 'The most seconds for each run is a number from 1 to 600.' : '';
+        if (no) { eachSay(no); return; }
+        eachRows.length = 0; eachName = name; eachOn = $('#course').selectedOptions[0]?.textContent || 'this course';
+        if (!tools.keep) { $('#trKeep').checked = true; setKeep(true); }
+        each = { name, values, i: 0, limit, course: courseId, src: undefined, now: undefined, id: undefined, wait: false };
+        eachNext();
+    }
+    function eachNext() {
+        if (!each) { return; }
+        if (pending.size) { eachStop('Stopped: another program is running.'); return; }
+        if (each.course !== courseId) { eachStop('Stopped: the course was changed.'); return; }
+        Object.assign(each, { wait: true, id: undefined, cut: false, sum: 0, dur: 0, last: undefined });
+        clearTimeout(each.timer);
+        each.timer = setTimeout(() => eachStop(each && each.halt ? EACH_STOPPED : 'The program did not start, so the values left were not run.'), EACH_START_MS);
+        eachSay(`Run ${each.i + 1} of ${each.values.length}: ${each.name} = ${each.values[each.i]}.`);
+        vscode.postMessage({ type: 'run-program', each: true, fromStart: true });
+    }
+    /** the learner's Stop. A Run asked for and not here yet cannot be called back: these runs stay until it comes, so that
+     *  eachTake answers it and it never starts */
+    function eachHalt() {
+        if (!each || !each.wait) { eachStop(EACH_STOPPED); return; }
+        each.halt = true;
+        eachSay('Stopping…');
+    }
+    /** the Run asked for is here (or the learner's own, in between: theirs goes on, these end); false: it must not start */
+    function eachTake(m) {
+        if (!each || !m.run) { return; }
+        // these runs are asked for from the start; the editor's own Run is not, and it takes the place of one on its way
+        if (!each.wait || !m.fromStart) { eachStop('Stopped: another Run was started.'); return; }
+        if (each.halt) { eachStop(EACH_STOPPED); return false; }
+        clearTimeout(each.timer);
+        each.wait = false;
+        if (each.src === undefined) { each.src = m.source; }
+        const s = each.src === m.source ? eachSource(m.source, each.name, each.values[each.i]) : undefined;
+        if (s === undefined) { eachStop(`Stopped: the program in the editor is not the one these runs began with, or it no longer sets ${each.name} once at its top. It runs with its own numbers.`); return; }
+        each.now = m.source = s;
+        each.id = m.id;
+    }
+    function eachSnap(s) {
+        if (!each || each.id === undefined || running !== each.id || TT.p0 === undefined || TT.p1 !== undefined) { return; }
+        // its numbers would be of two courses
+        if (each.course !== courseId) { eachStop('Stopped: the course was changed.'); interrupt(); return; }
+        const pr = s.progress || {}, dt = each.last === undefined ? 0 : s.t - each.last;
+        each.last = s.t;
+        if (dt > 0 && (pr.total || pr.line) && Number.isFinite(pr.d)) { each.sum += Math.abs(pr.d) * dt; each.dur += dt; }
+        const over = Number.isFinite(pr.finished) && pr.finished !== null ? 'finish' : s.t - TT.p0 >= each.limit ? 'limit' : '';
+        if (over && !each.cut) { each.cut = over; interrupt(); }
+    }
+    function eachDone(id, err) {
+        if (!each || each.id !== id) { return; }
+        const pr = (snap && snap.progress) || {}, E = each, t = TT.p0 !== undefined && TT.last ? fmt(TT.last.t - TT.p0, 1) : '-', done = Number.isFinite(pr.finished) && pr.finished !== null;
+        // a course with no way along it (the empty floor): how far from its start the robot ended, by the worker's reading
+        const R = tools.reading && tools.reading.start && tools.reading.end ? tools.reading : undefined;
+        const far = done ? 'finished' : pr.total ? `${geom && geom.loop ? `lap ${pr.lap + 1}, ` : ''}${fmt(Math.max(0, Math.min(1, pr.s / pr.total)) * 100, 0)} %` : R ? `${fmt(Math.hypot(R.end.x - R.start.x, R.end.y - R.start.y), 0)} mm` : '-';
+        eachRows.push([RUNS.n, E.values[E.i], far, E.dur > 0 ? `${fmt(E.sum / E.dur, 0)} mm` : '-', done ? fmt(pr.finished, 1) : E.cut === 'limit' ? fmt(E.limit, 1) : t,
+            done ? 'at the finish' : E.cut === 'limit' ? 'stopped at the limit' : err ? 'by an error' : 'by itself']);
+        E.id = undefined;
+        if (err && !E.cut) { eachStop('Stopped by an error, so the values left were not run: the terminal says where.'); return; }
+        if (++E.i >= E.values.length) { eachStop(`Done: ${E.values.length} runs, side by side in the table below. Each path is on the floor, numbered at its end; your file is as it was.`); return; }
+        eachUi();
+        clearTimeout(E.timer);
+        E.timer = setTimeout(eachNext, EACH_GAP_MS);
+    }
+    function eachStop(why) {
+        if (!each) { return; }
+        clearTimeout(each.timer);
+        each = undefined;
+        eachSay(why);
+    }
+    function eachSay(text) { const e = $('#eaOut'); if (e) { e.textContent = ''; e.textContent = text; } eachUi(); }
+    function eachUi() {
+        const s = $('#eaName');
+        if (!s) { return; }
+        const names = eachNames(RUNS.src), was = s.value;
+        if (!each) { s.textContent = ''; s.append(...(names.length ? names.map(([k, v]) => el('option', { value: k }, `${k} (now ${v})`)) : [el('option', { value: '' }, 'Press Run once first')])); if (names.some(([k]) => k === was)) { s.value = was; } }
+        $('#eaBtn').textContent = each ? 'Stop these runs' : 'Run each value';
+        $('#eaBtn').setAttribute('aria-disabled', String(!!(each && each.halt)));
+        const l = $('#eaList'), away = eachRows.some((q) => / mm$/.test(q[2])), rows = [['Run', eachName, away ? 'From the start' : 'Course', 'Off the line', 'Seconds', 'Ended'], ...eachRows];
+        l.textContent = ''; l.hidden = !eachRows.length;
+        if (l.hidden) { return; }
+        // a column with nothing to say on this course (no line, no finish) is left out
+        const cols = rows[0].map((_, i) => i).filter((i) => eachRows.some((q) => q[i] !== '-'));
+        l.append(el('table', { class: 'plTable' },
+            el('caption', {}, `The same program with each ${eachName}, on ${eachOn}.${away ? ' From the start: how far away the robot was at the end.' : cols.includes(2) ? ' Course: how far along it the robot was at the end.' : ''}${cols.includes(3) ? ' Off the line: on average.' : ''}`),
+            el('thead', {}, el('tr', {}, ...cols.map((i) => el('th', { scope: 'col' }, rows[0][i])))),
+            el('tbody', {}, ...eachRows.map((q) => el('tr', {}, ...cols.map((i) => el(i === 1 ? 'th' : 'td', i === 1 ? { scope: 'row' } : {}, String(q[i]))))))));
+    }
+    /* ---- say events (#440 finding 6, second half; lane maps16-1222q; docs/SIMULATOR.md "Hearing a run"): off until the
+     * learner turns it on; then, for a Run, a short line when the program starts, when the robot leaves or rejoins the line,
+     * passes a gate (or reaches a place that the course asks it to visit), touches something or stops, and how the program
+     * ended (lane heard17-1222q: the start, the gates, the reasons) - said in the one live region and printed with the program's time in the terminal, at most one line a second */
+    const EV_GAP_MS = 1000;
+    /** mm from the line's middle (it is 20 mm wide): off past one line's width, on again over the line itself; so a robot that
+     *  weaves along the edge is not said at each sway */
+    const EV_OFF_MM = 20, EV_ON_MM = 10;
+    /** s: a touch that goes on is one touch until it lets go this long; a stop is this long without 2 mm or 2 degrees */
+    const EV_QUIET_S = 0.5;
+    const EV_START = 'The program starts.';
+    const EV = { id: undefined, at: -Infinity, nl: true, q: [], hold: '', in: {}, t: 0 };
+    /** the program printed: a line of ours waits for the end of a line that it prints in parts */
+    function evOut(text) { if (text) { EV.nl = /[\r\n]$/.test(text); if (EV.nl) { evPrint(''); } } }
+    function evPrint(line, end) {
+        EV.hold += line;
+        if (!EV.hold || !(EV.nl || end)) { return; }
+        vscode.postMessage({ type: 'out', id: EV.id, text: `${EV.nl ? '' : '\n'}${EV.hold}` });
+        EV.hold = ''; EV.nl = true;
+    }
+    function setEvents(on) {
+        layout.events = !!on; keepLayout();
+        toggled($('#evBtn'), layout.events);
+        EV.id = undefined; EV.q = []; EV.hold = '';
+        EV.mid = running;      // a Run that is on already: its start is over, so it is not said
+        say(layout.events ? 'Events on: while a program runs, you hear when it starts and how it ends, and when the robot passes a gate, leaves or rejoins the line, touches something or stops.' : 'Events off.');
+    }
+    /** does the way from (x, y) to (u, v) meet the area `a`: a rectangle's four numbers, or a circle's three */
+    function evMeets(a, x, y, u, v) {
+        const dx = u - x, dy = v - y;
+        if (a.length === 3) {
+            const k = dx || dy ? Math.max(0, Math.min(1, ((a[0] - x) * dx + (a[1] - y) * dy) / (dx * dx + dy * dy))) : 0;
+            return Math.hypot(x + k * dx - a[0], y + k * dy - a[1]) <= a[2];
+        }
+        let lo = 0, hi = 1;
+        for (const [p, d, m, n] of [[x, dx, a[0], a[2]], [y, dy, a[1], a[3]]]) {
+            const near = Math.min(m, n), far = Math.max(m, n);
+            if (!d) { if (p < near || p > far) { return false; } continue; }
+            const e = [(near - p) / d, (far - p) / d];
+            lo = Math.max(lo, Math.min(...e)); hi = Math.min(hi, Math.max(...e));
+        }
+        return lo <= hi;
+    }
+    /** how a Run ended, from its done: the exception is the first line after the last traceback's frames (its text may have
+     *  lines of its own). A program that ended by itself, by sys.exit() too, has no error text: it "ends" */
+    function evWhy(err) {
+        if (!err) { return 'The program ends.'; }
+        const text = String(err), tb = text.slice(Math.max(0, text.lastIndexOf('Traceback (most recent call last)'))), lines = tb.trim().split('\n');
+        const last = lines.find((l, i) => (i || !/^Traceback /.test(l)) && /^\S/.test(l)) || '', kind = (/^[A-Za-z_][\w.]*(?=:|$)/.exec(last) || [])[0];
+        if (kind === 'KeyboardInterrupt') { return 'The program is stopped.'; }
+        const at = errSpot(text);
+        return kind ? `The program stops on an error: ${kind}${at ? `, ${spotWords(at)}` : ''}.` : `The program stops: ${last}.`;
+    }
+    /** a place that a course asks for, in the words of its task: wp_1 "waypoint 1", ring2 "buoy 2", lion "the lion", zoneA "zone A" */
+    const EV_PLACES = { wp: 'waypoint', near: 'treasure', ring: 'buoy', e: 'mark', leg: 'the end of leg', turnReached: 'the turn-back line' };
+    function evPlace(name) {
+        const [, base, no] = /^(.*?)[ _]*(\d*|(?<=[a-z])[A-Z])$/.exec(name), word = EV_PLACES[base] || base.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+        return base === 'exit' || !no && !word.startsWith('the ') ? `the ${word}` : no ? `${word} ${no}` : word;
+    }
+    /** a Run's end: what waits and how it ended, printed; gives their words for the one line said at the end. `told`: gives the
+     *  words that tell the end already (an error's place), said in the reason's place with the error's kind; with events off they
+     *  are all there is */
+    function eventsEnd(id, told = () => '') {
+        const { err, snap: s } = EV.done && EV.done.id === id ? EV.done : {};
+        EV.done = undefined;
+        if (layout.events !== true || document.body.classList.contains('junior')) { eventsFlush(true); return told(); }
+        const text = evWhy(err), kind = (/^The program stops on an error: ([\w.]+)/.exec(text) || [])[1];
+        if (EV.id === undefined) { EV.t = 0; if (EV.mid !== id) { EV.q.push({ kind: 'start', text: EV_START, t: 0 }); } }      // a Run over before its first frame
+        EV.id = id;
+        const words = [...EV.q.map((e) => e.text), told(kind && `${/^(?:[AEIO]|Unb)/.test(kind) ? 'An' : 'A'} ${kind}`) || text].join(' ');
+        EV.q.push({ kind: 'end', text, t: s && Number.isFinite(s.t) && TT.p0 !== undefined ? Math.max(0, s.t - TT.p0) : EV.t });
+        eventsFlush(true);
+        return words;
+    }
+    function eventsSnap(s) {
+        // the Junior page has no button to turn them off, and its output is the child's own program's (as endPrinted)
+        if (layout.events !== true || document.body.classList.contains('junior') || running === undefined || !pending.get(running)?.run || TT.p0 === undefined || !Number.isFinite(s.t)) { return; }
+        const p = s.pose, pr = s.progress || {}, hit = s.hazards ? s.hazards.contact : -1, t = s.t - TT.p0, d = (pr.total || pr.line) && Number.isFinite(pr.d) ? Math.abs(pr.d) : undefined;
+        const put = (kind, text) => { EV.q = EV.q.filter((e) => e.kind !== kind); EV.q.push({ kind, text, t }); };
+        if (EV.id !== running) { Object.assign(EV, { id: running, q: [], hold: '', on: d === undefined ? undefined : d <= EV_OFF_MM, saidOn: undefined, hit: s.t - hit <= EV_QUIET_S ? -1 : hit, x: p.x, y: p.y, h: p.heading, moveT: s.t, moving: false, at: -Infinity, in: {}, at0: [p.x, p.y, s.t] }); EV.saidOn = EV.on; if (EV.mid !== running) { put('start', EV_START); } }
+        EV.t = t;
+        if (d !== undefined && (EV.on ? d > EV_OFF_MM : d <= EV_ON_MM)) {
+            EV.on = !EV.on;
+            if (EV.on === EV.saidOn) { EV.q = EV.q.filter((e) => e.kind !== 'line'); } else { put('line', EV.on ? 'The robot is back on the line.' : 'The robot leaves the line.'); }
+        }
+        if (hit > EV.hit) { if (hit - EV.hit > EV_QUIET_S) { put('touch', 'The robot touches something.'); } EV.hit = hit; }
+        // the way since the last frame, so that a gate is not missed at a high Speed; a robot put somewhere else passes nothing
+        const [ox, oy, ot] = EV.at0, drove = Math.hypot(p.x - ox, p.y - oy) <= 2000 * (s.t - ot) + 20;
+        EV.at0 = [p.x, p.y, s.t];
+        for (const n of courseNames || []) {
+            if (!n.at) { continue; }
+            if (EV.in[n.name] === false && drove && evMeets(n.at, ox, oy, p.x, p.y)) { put(`at ${n.name}`, `The robot ${/^gate/i.test(n.name) ? 'passes' : 'reaches'} ${evPlace(n.name)}.`); }
+            EV.in[n.name] = evMeets(n.at, p.x, p.y, p.x, p.y);
+        }
+        if (Math.hypot(p.x - EV.x, p.y - EV.y) > 2 || Math.abs(wrap180(p.heading - EV.h)) > 2) { Object.assign(EV, { x: p.x, y: p.y, h: p.heading, moveT: s.t, moving: true }); EV.q = EV.q.filter((e) => e.kind !== 'stop'); }
+        else if (EV.moving && s.t - EV.moveT >= EV_QUIET_S) { EV.moving = false; put('stop', EV.hit >= 0 && s.t - EV.hit <= EV_QUIET_S ? 'The robot stops: it is against something.' : 'The robot stops.'); }
+        eventsFlush(false);
+    }
+    /** the events waiting, in one line; `end`: the program ended, so its last ones are printed (the run's end is said then) */
+    function eventsFlush(end) {
+        const now = performance.now();
+        if (!EV.q.length || EV.id !== running && !end || (!end && now - EV.at < EV_GAP_MS)) { if (end) { evPrint('', true); EV.id = undefined; EV.q = []; EV.nl = true; } return; }
+        const q = EV.q;
+        EV.q = []; EV.at = now;
+        if (q.some((e) => e.kind === 'line')) { EV.saidOn = EV.on; }
+        if (!end) { card.say(q.map((e) => e.text).join(' ')); }
+        evPrint(`${q.map((e) => `[${fmt(e.t, 1)} s] ${e.text}`).join(' ')}\n`, end);
+        if (end) { EV.id = undefined; EV.nl = true; }   // the next Run's output starts a line of its own
+    }
+    /** a new start for the measuring at world time t, the robot at `pose` (the worker's reading): the dots count from it;
+     *  `isRun`: a Run's own start, counted in `run` */
+    function timeBegin(t, pose, isRun) {
+        timeClose();
+        TT.t0 = t; TT.next = t + DOT_S; TT.end = undefined;
+        if (isRun) { TT.run++; }
+        // the program's own clock: from a Run's start (the learner's program, not a console line), whatever starts the measuring
+        // again after it; a board started again leaves it where the Run got to
+        if (isRun && pending.get(running)?.run) { TT.p0 = t; TT.p1 = undefined; } else if (TT.p0 !== undefined && TT.p1 === undefined && TT.last && t < TT.last.t) { TT.p1 = TT.last.t; }
+        TT.last = { x: pose.x, y: pose.y, h: pose.heading, t };
+    }
+    /** the stand and the turn open now end (kept when long enough) */
+    function timeClose() {
+        const S = TT.still, T = TT.turn;
+        if (S && S[3] - S[2] >= STILL_MIN_S) { keepMark(stills, S); }
+        if (T && Math.abs(T[3]) >= TURN_MIN_DEG) { keepMark(turns, T); }
+        TT.still = undefined; TT.turn = undefined;
+    }
+    /** a snapshot: its dots, the stand and the turn on the spot. `pushed`: the trail took a sample (the middle or, with
+     *  "Wheels too", a wheel moved 3 mm; read by none of these: review trail420 r1 B2) */
+    function timeSnap(s, pushed) {
+        const p = s.pose, t = s.t, L = TT.last;
+        if (!p || !Number.isFinite(t)) { return; }
+        // (no start yet, or the clock went back: onSnap started it, before the sample)
+        if (TT.t0 === undefined) { return; }
+        const run = (running !== undefined || TT.ending) && tools.penNow;
+        // the dots: each DOT_S from the start, where the robot was then - between the last snapshot and this one in
+        // proportion (a straight line between two frames: at 4x Speed a frame is 132 ms of the run). Off the run, the
+        // grid moves on without a dot
+        if (L && t > L.t) {
+            if (!run) { TT.next = Math.max(TT.next, TT.t0 + DOT_S * (Math.floor((t - TT.t0) / DOT_S + 1e-9) + 1)); }
+            while (TT.next <= t + 1e-9) {
+                const f = Math.min(1, Math.max(0, (TT.next - L.t) / (t - L.t))), k = Math.round((TT.next - TT.t0) / DOT_S);
+                keepMark(dots, [L.x + f * (p.x - L.x), L.y + f * (p.y - L.y), k % 2 === 0, TT.next]);
+                TT.next += DOT_S;
+            }
+        }
+        // the stand: the middle within STILL_MM and the heading within STILL_DEG of where it began, while the program runs
+        // (the robot idling after its end is not a stand in the run)
+        const S = TT.still;
+        if (run) {
+            if (S && Math.hypot(p.x - S[0], p.y - S[1]) <= STILL_MM && Math.abs(wrap180(p.heading - S[4])) <= STILL_DEG) { S[3] = t; } else {
+                if (S && S[3] - S[2] >= STILL_MIN_S) { keepMark(stills, S); }
+                TT.still = [p.x, p.y, t, t, p.heading];
+            }
+        } else if (S) {
+            if (S[3] - S[2] >= STILL_MIN_S) { keepMark(stills, S); }
+            TT.still = undefined;
+        }
+        // the turn on the spot: the heading's change between frames (the smaller way round: a frame turns far less than
+        // 180 degrees), added up while the middle stays within TURN_STEP_MM (the trail's own step) of where the turn began;
+        // the middle moving on ends it there. Not the trail's sample (`pushed`): with "Wheels too" on a wheel's 3 mm takes one
+        // each 1.9 degrees of a spin, and the turn would never reach TURN_MIN_DEG (review trail420 r1 B2). A frame that moves
+        // the middle a step or more opens none. Each one-way rotation is its own turn (review trail420 r2 B1): turning back
+        // more than STILL_DEG from its furthest ends it there, and the way back is a new turn from there (a settling of a
+        // degree is not); STILL_MIN_S quiet (TURN_QUIET_DEG) ends it too. The open turn: [x, y, h0, the turn, t, the turn
+        // where its quiet began, the quiet's start, its furthest]
+        if (tools.penNow && L) {
+            const T = TT.turn, dh = wrap180(p.heading - L.h);
+            if (T && Math.hypot(p.x - T[0], p.y - T[1]) > TURN_STEP_MM) {
+                if (Math.abs(T[3]) >= TURN_MIN_DEG) { keepMark(turns, T); }
+                TT.turn = undefined;
+            } else if (T) {
+                T[3] += dh;
+                if (Math.abs(T[3]) > Math.abs(T[7])) { T[7] = T[3]; }
+                if (Math.abs(T[3] - T[5]) > TURN_QUIET_DEG) { T[5] = T[3]; T[6] = t; }
+                if (Math.abs(T[7]) - Math.sign(T[7]) * T[3] > STILL_DEG + 1e-6) {
+                    const back = T[3] - T[7];
+                    T[3] = T[7];
+                    if (Math.abs(T[3]) >= TURN_MIN_DEG) { keepMark(turns, T); }
+                    TT.turn = [p.x, p.y, T[2] + T[7], back, t, back, t, back];
+                } else if (t - T[6] >= STILL_MIN_S - 1e-9) {
+                    if (Math.abs(T[3]) >= TURN_MIN_DEG) { keepMark(turns, T); }
+                    TT.turn = undefined;
+                }
+            } else if (dh !== 0 && Math.hypot(p.x - L.x, p.y - L.y) <= TURN_STEP_MM) { TT.turn = [L.x, L.y, L.h, dh, L.t, dh, t, dh]; }
+        } else if (TT.turn) {
+            if (Math.abs(TT.turn[3]) >= TURN_MIN_DEG) { keepMark(turns, TT.turn); }
+            TT.turn = undefined;
+        }
+        TT.last = { x: p.x, y: p.y, h: p.heading, t };
+    }
+    /** a program's end: a stand open then ends there; the line says the run */
+    /** `isRun`: what ended is what the measuring began with (its begin). A console line's end closes a stand and moves neither the last Run's end nor its clock (sim15_r1 2) */
+    function timeEnd(isRun) {
+        const S = TT.still;
+        if (S) { if (S[3] - S[2] >= STILL_MIN_S) { keepMark(stills, S); } TT.still = undefined; }
+        if (isRun && TT.last && TT.t0 !== undefined) { TT.end = TT.last.t; }
+        if (isRun && TT.last && TT.p0 !== undefined && TT.p1 === undefined) { TT.p1 = TT.last.t; }
+        timeText();
+    }
+    /** the turns on the spot, and with the box on the dots and the stands, over the trail */
+    function timeDraw() {
+        const px = (n) => n / view.k / dpr, open = TT.turn && Math.abs(TT.turn[3]) >= TURN_MIN_DEG ? [TT.turn] : [];
+        const S = TT.still && TT.still[3] - TT.still[2] >= STILL_MIN_S ? [TT.still] : [];
+        // nothing to draw: no canvas call at all, so a frame without time marks is a frame as before #420 (int11-1219p:
+        // G2.3 R14's "every course without lights makes the canvas calls of 8605b2454's sim.js")
+        if (!turns.length && !open.length && !(timeOn() && (dots.length || stills.length || S.length))) { return; }
+        const jr = document.body.classList.contains('junior');
+        ctx.strokeStyle = ctx.fillStyle = 'rgba(20,70,150,0.9)';
+        ctx.lineWidth = Math.max(1.2, px(1.5));
+        // a turn on the spot: an arc about the middle at the heading's angle, from where it began round to where it ended,
+        // an arrow head at its end; each time round further out (a spiral), its degrees and way beside it (not on Junior)
+        const R0 = Math.max(30, px(18)), G = Math.max(8, px(6)), HS = Math.max(8, px(7));
+        for (const [x, y, h0, sw] of [...turns, ...open]) {
+            // past TURN_DRAWN_DEG only its last two times round are drawn, from where they began (the words say the whole turn)
+            const d = Math.sign(sw) * Math.min(Math.abs(sw), TURN_DRAWN_DEG), hs = h0 + sw - d;
+            const n = Math.max(2, Math.ceil(Math.abs(d) / 5)), at = (i) => {
+                const a = (hs + (d * i) / n) * Math.PI / 180, r = R0 + (G * Math.abs(d) * i) / n / 360;
+                return [x + r * Math.cos(a), y + r * Math.sin(a), a, r];
+            };
+            ctx.beginPath();
+            for (let i = 0; i <= n; i++) { const [ax, ay] = at(i); if (i) { ctx.lineTo(ax, ay); } else { ctx.moveTo(ax, ay); } }
+            const [ex, ey, ea] = at(n), sg = sw > 0 ? 1 : -1, tx = -Math.sin(ea) * sg, ty = Math.cos(ea) * sg;
+            ctx.moveTo(ex - tx * HS - ty * HS * 0.5, ey - ty * HS + tx * HS * 0.5); ctx.lineTo(ex, ey); ctx.lineTo(ex - tx * HS + ty * HS * 0.5, ey - ty * HS - tx * HS * 0.5);
+            ctx.stroke();
+            if (!jr) { const [, , ma, mr] = at(n / 2); worldText(`${fmt(Math.abs(sw), 0)}° ${sw > 0 ? 'left' : 'right'}`, x + mr * 1.3 * Math.cos(ma), y + mr * 1.3 * Math.sin(ma)); }
+        }
+        if (!timeOn()) { return; }
+        // the dots: larger each whole second
+        ctx.beginPath();
+        for (const [x, y, whole] of dots) { const r = whole ? Math.max(3, px(3)) : Math.max(2, px(2)); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 2 * Math.PI); }
+        ctx.fill();
+        // the stands: a ring, larger the longer (its radius 1 + the square root of its seconds, in 6 mm), its seconds beside it
+        for (const [x, y, t0, t1] of [...stills, ...S]) {
+            const d = t1 - t0, r = Math.max(6, px(5)) * (1 + Math.sqrt(d));
+            ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke();
+            worldText(`${fmt(d, 1)} s`, x + r * 0.75, y + r * 0.75);
+        }
+    }
+    /** the line under the box: the last run's time, its stands and its turns on the spot, in words */
+    function timeText() {
+        const e = $('#trTimeOut');
+        if (!e) { return; }
+        const box = $('#trTime');
+        if (box && document.activeElement !== box) { box.checked = timeOn(); }
+        const t0 = TT.t0, open = TT.turn && Math.abs(TT.turn[3]) >= TURN_MIN_DEG ? [TT.turn] : [];
+        const turnsNow = [...turns, ...open].filter((q) => t0 === undefined || q[4] >= t0 - 1e-9);
+        const turned = turnsNow.length ? ` Turned on the spot ${turnsNow.length === 1 ? 'once' : `${turnsNow.length} times`}: ${turnsNow.map((q) => `${fmt(Math.abs(q[3]), 0)}° ${q[3] > 0 ? 'left' : 'right'}`).join(', ')}.` : '';
+        const err = errAt ? ` ${errText()}` : '';
+        if (!timeOn()) { setText(e, (turned + err).trim()); return; }
+        if (TT.end === undefined || t0 === undefined) { setText(e, `Run a program: a dot each ${DOT_S} s of the run (larger each second), close together where the robot went slowly; a ring where it stood still.${turned}${err}`); return; }
+        const st = stills.filter((q) => q[2] >= t0 - 1e-9), still = st.reduce((a, q) => a + q[3] - q[2], 0);
+        setText(e, `The last run: ${fmt(TT.end - t0, 1)} s, a dot each ${DOT_S} s (larger each second). `
+            + (st.length ? `Stood still ${fmt(still, 1)} s in ${st.length === 1 ? '1 place' : `${st.length} places`} (the rings).` : 'It never stood still.') + turned + err);
+    }
+    function setTime(on) {
+        tools.time = !!on;
+        say(tools.time ? `Time on the trail: a dot each ${DOT_S} s, a ring where the robot stood still.` : 'Time off the trail: the line only.');
+        timeText();
+        draw();
+    }
+    /** #437 finding 5 (b) (lane sim15): the end line is printed under a Run's output unless the box is unticked (remembered with the
+     *  layout); never on the Junior page, whose output is the child's own program's */
+    function endPrinted() { return layout.endLine !== false && !document.body.classList.contains('junior'); }
+    /** a Run's end: the line said, and printed (endPrinted) */
     function trailRunEnd(id) {
+        const er = eventsEnd(id, errText);   // #440: the events that wait and how it ended, before the Run's own end line
         const pl = practiceSaid;
         practiceSaid = null;
         const em = endMark();
-        if (!tools.text) { if (em) { say(em); } return; }
+        if (!tools.text) { if (er || em) { say([er, em].filter(Boolean).join(' ')); } return; }
         // the Run's practice line with it (lane cc8): written at once, the readout alone would drop that line, queued
         // (the end marker's words last; the one line below stays as cc8's rows find it)
-        if (em) { say([tools.text, pl, em].filter(Boolean).join(' ')); } else
+        if (er || em) { say([er, tools.text, pl, em].filter(Boolean).join(' ')); } else
         say(pl ? `${tools.text} ${pl}` : tools.text);
-        if (tools.print) { vscode.postMessage({ type: 'out', id, text: `${tools.text}\n` }); }
+        if (endPrinted()) { vscode.postMessage({ type: 'out', id, text: `${tools.text}\n` }); }
     }
     /** TR-1s (G8.2.1, CHK_DESIGN §12 "a drawn end marker"): with "Mark each run's end" on, a numbered marker where the
      *  robot really was when the Run ended (the worker's reading, sent before its done); its words join the run-end line,
@@ -3983,6 +4989,7 @@
     }
     /** a tool's lines, over the course */
     function toolsDraw() {
+        if (handP.on && handP.wsSeen !== (tools.ws.on && tools.ws.ans)) { handDrawSoon(); }   // TR-1s: the Workspace behind the hand path
         ctx.strokeStyle = ctx.fillStyle = '#c2410c';
         ctx.lineWidth = Math.max(1.5, 2 / view.k / dpr);
         const line = (a, b) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
@@ -4016,6 +5023,7 @@
         if (!tools.typed) {
             [p.x, p.y, wrap180(p.heading)].forEach((v, i) => { const f = $('#' + POSE_FIELDS[i]); const t = String(Math.round(v * 10) / 10); if (f.value !== t) { f.value = t; } });
         }
+        timeText();   // #420: the box as the page stands (Junior's default) and the line
     }
     function toolsPaneDom() {
         const field = (id, label, unit) => [el('label', { for: id }, label), el('div', {}, el('input', { type: 'number', id, step: 'any', oninput: () => { tools.typed = true; }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); placeTyped(); } } }), ` ${unit}`)];
@@ -4034,16 +5042,32 @@
             el('h2', {}, 'Pen and errors'),
             el('div', { class: 'actions' },
                 el('button', { class: 'btn', type: 'button', id: 'trPen', 'aria-pressed': 'true', title: 'Put the pen at the middle of the axle up or down: a program can too (simtrail.pen_up(), simtrail.pen_down())', onclick: togglePen }, 'Pen is down'),
-                el('button', { class: 'btn', type: 'button', id: 'trCsv', title: 'Copy the path drawn as x_mm,y_mm lines (with Wheels too on, each wheel\'s x and y after them)', onclick: () => { vscode.postMessage({ type: 'copy', text: trailCsv(), what: 'the path as CSV' }); say(`${trail.length} points copied.`); } }, 'Copy path as CSV')),
+                el('button', { class: 'btn', type: 'button', id: 'trCsv', title: 'Copy the path drawn as x_mm,y_mm lines (with Wheels too on, each wheel\'s x and y after them), then t_s, the seconds from the Run\'s start, and run, which Run', onclick: () => { vscode.postMessage({ type: 'copy', text: trailCsv(), what: 'the path as CSV' }); say(`${trail.length} points copied.`); } }, 'Copy path as CSV')),
             el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'trBelCsv', title: 'Copy the path the program believed (simtrail.believed) as CSV: believed and true x, y and heading, and where the truth came from', onclick: () => { vscode.postMessage({ type: 'copy', text: believedCsv(), what: 'the believed path as CSV' }); say(`${believed.length} believed points copied.`); } }, 'Copy believed path as CSV')),
             el('p', { class: 'sub', id: 'trBel' }, 'No believed path: a program draws one with simtrail.believed(x, y).'),
-            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trKeep', 'aria-describedby': 'trKeepOut', onchange: (e) => setKeep(e.target.checked) }), 'Keep earlier trails (faint, up to 10: each kept when the robot is put back)'),
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trKeep', 'aria-describedby': 'trKeepOut', onchange: (e) => setKeep(e.target.checked) }), 'Keep earlier trails (faint, up to 10: each kept when the robot is put back) and each Run\'s hand path'),
             el('p', { class: 'sub', id: 'trKeepOut' }),
+            // #436 rec 9 (maps16-1222q): the same program once for each value of one of its numbers
+            el('h2', {}, 'Try several values'),
+            el('p', { class: 'sub' }, 'Your program runs from the start once for each value of one number that it sets at its top, such as SPEED = 180. Your file is not changed.'),
+            el('div', { class: 'grid' },
+                el('label', { for: 'eaName' }, 'Number'), el('select', { id: 'eaName' }, el('option', { value: '' }, 'Press Run once first')),
+                el('label', { for: 'eaVals' }, 'Values'), el('input', { type: 'text', id: 'eaVals', placeholder: '120, 180, 240', autocomplete: 'off' }),
+                el('label', { for: 'eaLimit' }, 'Most seconds for each'), numIn(20, { id: 'eaLimit', min: 1, max: 600 })),
+            el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'eaBtn', title: 'Run the program in the editor once for each value, from the start each time. Each path stays on the floor, numbered', onclick: eachPress }, 'Run each value')),
+            el('p', { class: 'sub', id: 'eaOut', role: 'status' }),
+            el('div', { id: 'eaList', role: 'region', 'aria-label': 'Each value side by side', tabindex: '0', hidden: '' }),
+            // TR-1s batch trails (BATCH_TRAILS D3): the Fans box, ticked by default
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trFans', checked: '', 'aria-describedby': 'trFansOut', onchange: (e) => setFans(e.target.checked) }), 'Fans (each run of your last two challenge batches: the newest full, the one before faint)'),
+            el('p', { class: 'sub', id: 'trFansOut' }),
             el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trWheels', onchange: (e) => setWheels(e.target.checked) }), 'Wheels too (the left wheel dashed, the right dotted)'),
+            // #420 (lane trail420-1218p): on by default here, off on the Junior page (timeOn)
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trTime', checked: '', 'aria-describedby': 'trTimeOut', onchange: (e) => setTime(e.target.checked) }), 'Time on the trail (a dot each half second, larger each second; a ring where the robot stood still)'),
+            el('p', { class: 'sub', id: 'trTimeOut' }),
             el('div', { class: 'grid' }, ...['trTx:Target x:mm', 'trTy:Target y:mm', 'trTh:Target heading:°'].map((t) => t.split(':')).flatMap(([id, label, unit]) => [el('label', { for: id }, label), el('div', {}, el('input', { type: 'number', id, step: 'any', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); setTarget(); } } }), ` ${unit}`)])),
             el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'trTarget', title: 'The end-point and heading errors measure from this target: all empty, from the run\'s start', onclick: setTarget }, 'Set target')),
             el('p', { class: 'sub', id: 'trErr' }, 'Run a program: the errors show here.'),
-            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trPrint', onchange: (e) => { tools.print = e.target.checked; } }), 'Print these to the output when a run ends'),
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trPrint', ...(layout.endLine === false ? {} : { checked: '' }), onchange: (e) => { layout.endLine = e.target.checked; keepLayout(); } }), 'Print these to the output when a run ends'),
             el('h2', {}, 'Measure'),
             el('p', { class: 'sub' }, 'Drawn on the 2D view; the numbers here hold in 3D too.'),
             el('div', { class: 'actions' },
@@ -4052,6 +5076,7 @@
             el('div', { class: 'actions' },
                 el('label', { class: 'inline', id: 'trWsLabel' }, el('input', { type: 'checkbox', id: 'trWs', 'aria-describedby': 'trWsOut', onchange: (e) => setWs(e.target.checked) }), 'Workspace')),
             el('p', { class: 'sub', id: 'trWsOut' }),
+            ...handPathDom(),   // TR-1s hand path (ARM_HAND_PATH D5)
             ...['ruler', 'prot'].map((name) => {
                 const t = TOOLS[name], word = name === 'prot' ? 'Protractor' : 'Ruler';
                 const enter = (e) => { if (e.key === 'Enter') { e.preventDefault(); measure(name); } };
@@ -4080,6 +5105,185 @@
         );
     }
 
+    /* ---- TR-1s hand path (ARM_HAND_PATH; docs/design/ARM_HAND_PATH.md D1-D7; docs/SIMULATOR.md "The tools pane") ----------
+     * The hand's path in the arm's vertical plane, as the worker samples it (workerCore.ts: the Run's 10-tick grid, from the
+     * Run's start to the program's end, while the pen is down; `handPath` batches before each snapshot): a side view (s
+     * forward from the turntable's axis, z up from the floor), fitted to this Run's path at one scale for s and z (Fit all:
+     * every path kept too), the floor line, the shoulder's pivot, each stroke solid with a ring at its start, a square at its
+     * end, its chord dashed and the bow marked from its farthest point square to the chord; the paths kept under Keep earlier
+     * trails faint and dash-dot; the Workspace's reached cells behind. The text is the worker's (handPath.ts handPathText),
+     * said once at a stroke's or a Run's end. Off by default: the worker then has no sampler (D8). cfg.handMutant: test-only
+     * switches, never in the product's cfg (scripts/test_simulator.js handPathPanel): noKept, fitReach, boxAlways, noRunId */
+    const HM = cfg.handMutant || {};
+    /** the box; the run shown (the worker's id) and its strokes ([t, s, z, d, turn, ...] each); the shoulder's (s, z); the
+     *  paths kept (each its strokes) and the run last kept; Fit all; a draw asked; the Workspace answer last drawn */
+    const handP = { on: false, run: 0, strokes: [], pivot: null, kept: [], keptRun: -1, fitAll: false, raf: false, wsSeen: null };
+    const HP_N = 5;
+    /** the hand's mechanism (armWorkspace.ts handOf, in the panel: the first claw riding on an actuated arm, else the last arm
+     *  actuated or riding on one; -1 none) */
+    function handOfCfg(c) {
+        const act = (m) => m.type === 'arm' && ((m.servo !== null && m.servo !== undefined) || (m.motor !== null && m.motor !== undefined));
+        const onAct = (i, self) => { for (let p = self ? i : c[i].on; p !== null && p !== undefined; p = c[p].on) { if (act(c[p])) { return true; } } return false; };
+        const claw = c.findIndex((m, i) => m.type === 'claw' && onAct(i, false));
+        if (claw >= 0) { return claw; }
+        for (let i = c.length - 1; i >= 0; i--) { if (c[i].type === 'arm' && onAct(i, true)) { return i; } }
+        return -1;
+    }
+    /** why the box is off ('' when the robot has a hand) */
+    function handWhy() {
+        if (HM.boxAlways) { return ''; }
+        const m = wsHw().mechanisms || [];
+        if (!m.some((x) => x.type === 'arm')) { return 'the robot has no arm'; }
+        if (handOfCfg(m) < 0) { return 'none of its arms is on a servo or a motor'; }
+        return '';
+    }
+    function handPathDom() {
+        return [
+            el('div', { class: 'actions' },
+                el('label', { class: 'inline', id: 'hpLabel' }, el('input', { type: 'checkbox', id: 'hpBox', 'aria-describedby': 'hpOut', onchange: (e) => setHandPath(e.target.checked) }), 'Hand path'),
+                el('label', { class: 'inline', title: 'Fit the side view to every path drawn (the kept ones too), not to this Run\'s alone' }, el('input', { type: 'checkbox', id: 'hpFitAll', onchange: (e) => { handP.fitAll = e.target.checked; handDrawSoon(); } }), 'Fit all'),
+                el('button', { class: 'btn', type: 'button', id: 'hpCsv', title: 'Copy the hand\'s path as t_s,s_mm,z_mm,d_mm lines, a blank line between strokes', onclick: () => { vscode.postMessage({ type: 'copy', text: handCsv(), what: 'the hand path as CSV' }); say(`${handCount()} hand path points copied.`); } }, 'Copy hand path as CSV')),
+            el('canvas', { id: 'hpCanvas', width: '320', height: '200', hidden: '', role: 'img', 'aria-label': 'Side view of the hand\'s path', style: 'border:1px solid var(--vscode-panel-border, #8884);max-width:100%' }),
+            el('p', { class: 'sub', id: 'hpOut', role: 'status' }),
+        ];
+    }
+    /** the box as handP stands: ticked, or off and disabled with its reason as its title and its text */
+    function handBox() {
+        const box = $('#hpBox'), lab = $('#hpLabel'), out = $('#hpOut'), cv = $('#hpCanvas');
+        const why = handWhy();
+        if (why && handP.on) { handP.on = false; handClear(); toWorker({ type: 'hand-path', on: false, run: handP.run }); }
+        if (!box) { return; }
+        box.disabled = !!why;
+        box.checked = handP.on;
+        const title = why ? `Hand path: ${why}` : 'The hand\'s path in the arm\'s plane, seen from the side: drawn while the pen is down, from each Run\'s start to its program\'s end (lift the pen while homing)';
+        box.title = title;
+        if (lab) { lab.title = title; }
+        if (cv) { cv.hidden = !handP.on; }
+        if (why) { setText(out, `Hand path: ${why}.`); } else if (!handP.on) { setText(out, ''); }
+    }
+    /** the box ticked (or not): the worker told (its sampler on or off), said */
+    function setHandPath(on) {
+        if (on && handWhy()) { handBox(); say(`Hand path: ${handWhy()}.`); return; }
+        handP.on = !!on;
+        if (!handP.on) { handClear(); }
+        toWorker({ type: 'hand-path', on: handP.on, run: handP.run });
+        handBox();
+        setText($('#hpOut'), handP.on ? 'Hand path: on. Press Run: the hand\'s path is drawn while the pen is down (lift the pen while homing).' : '');
+        say(handP.on ? 'Hand path on: each Run draws the hand\'s path, seen from the side.' : 'Hand path off.');
+        handDrawSoon();
+    }
+    /** a restarted worker: the box as it was, its run ids counting on from the last one shown (in init, and again at ready) */
+    function handInit() { return handP.on ? { handRun: handP.run } : {}; }
+    function handResync() { if (handP.on) { toWorker({ type: 'hand-path', on: true, run: handP.run }); } }
+    /** nothing drawn: this Run's path and the kept ones */
+    function handClear() { handP.strokes = []; handP.kept.length = 0; handP.keptRun = -1; handP.pivot = null; handDrawSoon(); }
+    function handKeptClear() { handP.kept.length = 0; handP.keptRun = -1; handDrawSoon(); }
+    /** a new robot (hw) or course (geom): the kept paths cleared - the path shown too is never kept (it was another robot's
+     *  or course's), as the trail is cleared - and the box as the robot now is */
+    function handNewWorld() { handKeptClear(); handP.keptRun = handP.run; handBox(); }
+    const handCount = () => handP.strokes.reduce((a, st) => a + (st ? st.length / HP_N : 0), 0);
+    /** with Keep earlier trails on, the path shown goes to the kept ones: at a new Run's first batch, and at a put-down - once */
+    function handKeep() {
+        if (!tools.keep || HM.noKept || handP.keptRun === handP.run || handCount() < 2) { return; }
+        handP.kept.push(handP.strokes.filter(Boolean).map((st) => st.slice()));
+        if (handP.kept.length > MAX_KEPT) { handP.kept.shift(); }
+        handP.keptRun = handP.run;
+    }
+    /** a batch: a later run's starts a new path (the last one kept); an earlier run's is dropped (a late batch); its points
+     *  put at `from` in their stroke; the line, when it carries one, set and so said once */
+    function onHandPath(m) {
+        if (!handP.on || !m || typeof m.run !== 'number') { return; }
+        if (m.run < handP.run && !HM.noRunId) { return; }
+        if (m.run !== handP.run) { handKeep(); handP.run = m.run; handP.strokes = []; }
+        if (Array.isArray(m.pivot) && m.pivot.length === 2) { handP.pivot = m.pivot; }
+        if (Number.isInteger(m.stroke) && m.stroke >= 0 && Array.isArray(m.pts) && m.pts.length) {
+            const st = handP.strokes[m.stroke] || (handP.strokes[m.stroke] = []);
+            st.length = Math.min(st.length, Math.max(0, m.from) * HP_N);
+            for (const v of m.pts) { st.push(v); }
+        }
+        if (typeof m.text === 'string') { const e = $('#hpOut'); if (e) { e.textContent = ''; e.textContent = m.text; } }
+        handDrawSoon();
+    }
+    /** D7: t_s,s_mm,z_mm,d_mm, one line a point, a blank line between strokes (as handPath.ts csv()) */
+    function handCsv() {
+        const out = ['t_s,s_mm,z_mm,d_mm'];
+        handP.strokes.filter(Boolean).forEach((st, k) => {
+            if (k) { out.push(''); }
+            for (let i = 0; i < st.length; i += HP_N) { out.push(`${st[i].toFixed(3)},${st[i + 1].toFixed(1)},${st[i + 2].toFixed(1)},${st[i + 3].toFixed(1)}`); }
+        });
+        return out.join('\n') + '\n';
+    }
+    function handDrawSoon() { if (!handP.raf) { handP.raf = true; requestAnimationFrame(handDraw); } }
+    /** the side view: the scale fits this Run's path (Fit all: every path), with a margin, one scale for s and z */
+    function handDraw() {
+        handP.raf = false;
+        const cv = $('#hpCanvas');
+        if (!cv || !handP.on) { return; }
+        const g = cv.getContext('2d'), W = cv.width, Hc = cv.height;
+        const ws = tools.ws.on && tools.ws.ans && !tools.ws.ans.why ? tools.ws.ans : null;
+        handP.wsSeen = tools.ws.on && tools.ws.ans;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, W, Hc);
+        const cur = handP.strokes.filter((st) => st && st.length);
+        let s0 = Infinity, s1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        const add = (s, z) => { s0 = Math.min(s0, s); s1 = Math.max(s1, s); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
+        for (const p of handP.fitAll ? [cur, ...handP.kept] : [cur]) { for (const st of p) { for (let i = 0; i < st.length; i += HP_N) { add(st[i + 1], st[i + 2]); } } }
+        const pv = handP.pivot;
+        if (HM.fitReach && pv && Number.isFinite(s0)) {
+            // (the mutant: fitted to the arm's reach about its pivot, which hides a small bow)
+            let r = 0;
+            for (const st of cur) { for (let i = 0; i < st.length; i += HP_N) { r = Math.max(r, Math.hypot(st[i + 1] - pv[0], st[i + 2] - pv[1])); } }
+            add(pv[0] - r, pv[1] - r); add(pv[0] + r, pv[1] + r);
+        }
+        if (!Number.isFinite(s0)) { if (pv) { add(pv[0], pv[1]); } else { cv.setAttribute('aria-label', 'Side view of the hand\'s path: nothing drawn yet.'); return; } }
+        const M = 0.1, ds = Math.max(s1 - s0, 10), dz = Math.max(z1 - z0, 10);
+        const k = Math.min(W * (1 - 2 * M) / ds, Hc * (1 - 2 * M) / dz), sc = (s0 + s1) / 2, zc = (z0 + z1) / 2;
+        const X = (s) => W / 2 + (s - sc) * k, Y = (z) => Hc / 2 - (z - zc) * k;
+        handP.scale = k;
+        g.save();
+        g.beginPath(); g.rect(0, 0, W, Hc); g.clip();
+        // the Workspace's reached cells (never below the floor), behind everything
+        if (ws && Array.isArray(ws.plane)) {
+            const c = ws.cell;
+            g.fillStyle = 'rgba(123,63,160,0.12)';
+            for (const row of ws.plane) {
+                const z = row[0];
+                if (z < 0) { continue; }
+                for (let i = 1; i + 1 < row.length; i += 2) { g.fillRect(X(row[i] - c / 2), Y(z + c / 2), (row[i + 1] - row[i] + c) * k, c * k); }
+            }
+        }
+        // the floor, when in view
+        if (Y(0) >= 0 && Y(0) <= Hc) { g.strokeStyle = '#8a8a8a'; g.lineWidth = 1; g.setLineDash([]); g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(W, Y(0)); g.stroke(); g.fillStyle = '#8a8a8a'; g.fillText('floor', 4, Y(0) - 3); }
+        // the shoulder's pivot: a filled dot with a cross
+        if (pv) { g.fillStyle = g.strokeStyle = '#555'; g.beginPath(); g.arc(X(pv[0]), Y(pv[1]), 3, 0, 2 * Math.PI); g.fill(); g.beginPath(); g.moveTo(X(pv[0]) - 6, Y(pv[1])); g.lineTo(X(pv[0]) + 6, Y(pv[1])); g.moveTo(X(pv[0]), Y(pv[1]) - 6); g.lineTo(X(pv[0]), Y(pv[1]) + 6); g.stroke(); }
+        const line = (st) => { g.beginPath(); for (let i = 0; i < st.length; i += HP_N) { if (i) { g.lineTo(X(st[i + 1]), Y(st[i + 2])); } else { g.moveTo(X(st[i + 1]), Y(st[i + 2])); } } g.stroke(); };
+        // the kept paths: faint, dash-dot (A11Y_DESIGN W5: not by colour alone)
+        g.globalAlpha = 0.45; g.strokeStyle = '#6b7280'; g.lineWidth = 1.5; g.setLineDash([6, 3, 2, 3]);
+        for (const p of handP.kept) { for (const st of p) { line(st); } }
+        g.globalAlpha = 1;
+        // this Run's: each stroke solid, a ring at its start, a square at its end, its chord dashed, its bow marked
+        for (const st of cur) {
+            const n = st.length / HP_N, a = [st[1], st[2]], b = [st[(n - 1) * HP_N + 1], st[(n - 1) * HP_N + 2]];
+            g.strokeStyle = '#c2410c'; g.lineWidth = 2; g.setLineDash([]);
+            line(st);
+            g.beginPath(); g.arc(X(a[0]), Y(a[1]), 4, 0, 2 * Math.PI); g.stroke();
+            g.strokeRect(X(b[0]) - 4, Y(b[1]) - 4, 8, 8);
+            const ls = b[0] - a[0], lz = b[1] - a[1], L = Math.hypot(ls, lz);
+            if (n < 2 || L < 1e-9) { continue; }
+            g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); g.stroke(); g.setLineDash([]);
+            let bow = 0, at = 0;
+            for (let i = 0; i < st.length; i += HP_N) { const d = Math.abs(ls * (st[i + 2] - a[1]) - lz * (st[i + 1] - a[0])) / L; if (d > bow) { bow = d; at = i; } }
+            if (bow > 0) {
+                // the bow: from the farthest point, square to the chord, to its foot
+                const u = ((st[at + 1] - a[0]) * ls + (st[at + 2] - a[1]) * lz) / (L * L), fs = a[0] + u * ls, fz = a[1] + u * lz;
+                g.lineWidth = 2; g.beginPath(); g.moveTo(X(st[at + 1]), Y(st[at + 2])); g.lineTo(X(fs), Y(fz)); g.stroke();
+            }
+        }
+        g.restore();
+        const n = handCount(), kn = handP.kept.length;
+        cv.setAttribute('aria-label', `Side view of the hand's path: ${n} point${n === 1 ? '' : 's'} in ${cur.length} stroke${cur.length === 1 ? '' : 's'}${kn ? `, ${kn} earlier path${kn === 1 ? '' : 's'} kept (faint, dash-dot)` : ''}; fitted to ${handP.fitAll ? 'every path' : 'this Run\'s path'}, 1 mm = ${k.toFixed(2)} px.`);
+    }
+
     /* ---- the live plot (docs/curriculum/README.md §9 PLOT; docs/SIMULATOR.md "The plot") -------------------------------
      * Plots what a program could print, and nothing else: a channel is either a printed `name=value` or a getter of the
      * robot's own objects, named as Copy setup code names them, its value worked out as that getter's (the sign of a
@@ -4100,6 +5304,9 @@
     const PLOT_PAGE = 50;           // a table's rows at a time: a list a screen reader can walk
     const PLOT_TICKS = 12;          // the most ticks an axis rules: a count, so no pair of numbers can keep its loop going
     const PLOT_SAME = 1e-12;        // values closer than this share of their size are ruled as one value (a filter's 23 and 22.999999999999996)
+    const PLOT_H = 250;             // px, the plot's height (sim.css #plCanvas); the strips may make it taller
+    const PLOT_STRIP = 56;          // px, the least height of a strip on its own scale: up to 3 in PLOT_H, 4 to 6 grow the plot (owner, 2026-12-18: "56 px min, grow")
+    const PLOT_GAP = 10;            // px between two strips: a strip's lowest number and the next one's highest never meet
     /** a trace's look: told apart by its line and its marker (and its direct label), the colour only as well (README §9 PLOT);
      *  every ink at least 3:1 on --surface in both themes (a row measures it) */
     const PLOT_STYLES = [
@@ -4120,6 +5327,7 @@
         chans: new Map(),   // label -> channel, live first, then printed in the order they came
         key: '',            // the snapshot's shape the live channels were built from
         t0: undefined,      // the world's clock at the plot's zero
+        wall0: undefined,   // the computer's clock (ms) at the first sample kept: Save CSV's `started` (#426 F4)
         tLast: undefined,   // the last frame taken: a `done` repeats a frame
         x: 0,               // seconds since t0 of the last frame
         a0: [],             // each motor's angle at the Run's start: Motor() reads 0 there, as reset_angle(0) (evn.py Motor.__init__)
@@ -4128,7 +5336,7 @@
         carry: '',          // the start of a printed line whose end has not come
         skip: false,        // the rest of a line past PLOT_LINE is being passed over
         axis: '@auto',      // what the x axis is: @auto, @time, @line, or a printed channel's label (no name holds an @)
-        own: false,         // each trace on its own scale
+        own: false,         // each trace in its own strip, on its own scale, one time axis under them all (#402 rec 7)
         dropped: 0,         // samples pushed out of a full ring
         refused: 0,         // printed values under names past PLOT_PRINTED
         drawn: 0,           // when it was last drawn
@@ -4141,16 +5349,34 @@
         missed: false,      // the last Run came with the pane shut: nothing before the pane opened is here
         held: [],           // the x of each Run that came while paused with samples here: those up to it are an earlier Run's
         late: false,        // the last Run came while paused: its start was not taken
+        // sim15 (#436 finding 4, #426 finding 4, #420 finding 3): the run framed, the Runs before it, and where the robot was
+        end: undefined,     // the program ended here (x, s), and nothing is taken after it until a Run, Clear or Resume
+        cut: undefined,     // the last end, kept past a Resume: what an earlier Run's trace keeps
+        run: 0,             // the number (RUNS) of the Run these samples are from its start; 0: none is
+        past: [],           // the Runs before it, the oldest first, PLOT_PAST at most: { n, dur, chans: Map(label -> { x, y, ln, lo, hi }) }
+        pastOn: true,       // they are drawn
+        track: [],          // [x, the robot's x, y, heading, its last robot call's line (0-based) or undefined] a frame: for the
+                            // ghosts on the floor only, never a channel (what a program could print is all the plot holds)
+        lnNow: undefined,   // the running program's last robot call's line
+        names: false,       // the program's own numbers are asked for at the next Run (#436 finding 3)
+        nums: new Map(),    // their values now: 'variable total' -> 12
+        from: undefined,    // the samples are a scored run's, opened from the results card: { run, title, hw } (#426 finding 4)
     };
+    /** the Runs before the newest that stay on the plot: three with it */
+    const PLOT_PAST = 2;
     const plotOpen = () => document.body.classList.contains('plot');
     /** a number as words read it: three decimals, under 1 three figures (0.00012 stays 0.00012), never "-0" */
     const plotNum = (v) => (Number.isFinite(v) ? String(Number(Math.abs(v) < 1 ? v.toPrecision(3) : v.toFixed(3)) + 0) : '');
     /** a number in the CSV: in full, what the program printed */
     const plotFull = (v) => (Number.isFinite(v) ? String(v + 0) : '');
     const plotTicked = () => [...plot.chans.values()].filter((c) => c.style !== undefined);
+    /** normalized()'s four, in its order (docs/API_SENSORS.md: clear, red, green, blue) */
+    const PLOT_COLOUR_WORDS = ['clear', 'red', 'green', 'blue'];
+    /** a channel as the legend names it (#426 F5): its words first, then the code; a printed one is the learner's own name */
+    const plotName = (c) => (c.words ? `${c.words}, ${c.label}` : c.label);
     /** a channel and its ring: x seconds since the plot's zero, ln its printed line (0: a frame's, -1: the line breaks here) */
-    function plotChannel(label, unit, read) {
-        return { label, unit, read, x: new Float64Array(PLOT_MAX), y: new Float64Array(PLOT_MAX), ln: new Int32Array(PLOT_MAX), head: 0, n: 0, cut: false, style: undefined };
+    function plotChannel(label, unit, read, words) {
+        return { label, unit, read, words, x: new Float64Array(PLOT_MAX), y: new Float64Array(PLOT_MAX), ln: new Int32Array(PLOT_MAX), head: 0, n: 0, cut: false, style: undefined };
     }
     function plotRing(c, x, y, ln) {
         let i;
@@ -4165,20 +5391,25 @@
     function plotBreak() { for (const c of plot.chans.values()) { if (c.n) { c.cut = true; } } }
     /** the robot's getters, as the program of Copy setup code reads them (evn.py Motor.angle(), speed(); colorChip.ts
      *  normalized(), to within a count; DistanceSensor.distance(); IMU.heading(); battery.voltage()). Two keep a zero of
-     *  the program's, which the world does not: the angle and the heading, from the Run. The rest are the frame's own. */
+     *  the program's, which the world does not: the angle and the heading, from the Run. The rest are the frame's own.
+     *  Each has its words too (#426 F5): the part and the quantity as a learner says them, shown before the code in the list
+     *  and the key; normalized() is (clear, red, green, blue) (docs/API_SENSORS.md), so [0] is the clear channel, not red */
     function plotDefs(s) {
-        const db = rhw().driveBase, defs = [];
-        const mech = new Map((rhw().mechanisms || []).filter((m) => m.motor).map((m) => [m.motor, `${m.type}${m.motor}`]));
+        const hw = (plot.from && plot.from.hw) || rhw(), db = hw.driveBase, defs = [];
+        // #351: a part's own name from the robot file, else its type and port, as hardware.ts setupNames() gives them
+        const mech = new Map((hw.mechanisms || []).filter((m) => m.motor).map((m) => [m.motor, m.name || `${m.type}${m.motor}`]));
+        const named = (list, port, dflt) => { const p = (list || []).find((x) => x.port === port); return (p && p.name) || dflt; };
         s.motors.forEach((m, i) => {
             const left = m.port === db.leftPort, right = m.port === db.rightPort;
             const name = left ? 'left' : right ? 'right' : mech.get(m.port) || `motor${m.port}`;     // G7's motor4 = Motor(4)
             const sign = (left && db.leftMirrored) || (right && db.rightMirrored) ? -1 : 1;
-            defs.push([`${name}.angle()`, 'deg', (f) => Math.round((f.motors[i].angle - (plot.a0[i] || 0)) * sign)], [`${name}.speed()`, 'deg/s', (f) => Math.round(f.motors[i].speed * sign)]);
+            const part = left ? 'Left wheel' : right ? 'Right wheel' : `Motor ${m.port}`;
+            defs.push([`${name}.angle()`, 'deg', (f) => Math.round((f.motors[i].angle - (plot.a0[i] || 0)) * sign), `${part} angle`], [`${name}.speed()`, 'deg/s', (f) => Math.round(f.motors[i].speed * sign), `${part} speed`]);
         });
-        s.sensors.forEach((c, i) => { for (let k = 0; k < 4; k++) { defs.push([`sensor${c.port}.normalized()[${k}]`, '%', (f) => f.sensors[i].value[k]]); } });
-        s.distance.forEach((d, i) => { defs.push([`distance${d.port}.distance()`, 'mm', (f) => { const r = f.distance[i].range; return r === null || r === undefined ? NaN : Math.trunc(r); }]); });
-        if (s.imu) { defs.push(['imu.heading()', 'deg', (f) => f.imu.heading - plot.h0]); }
-        defs.push(['battery.voltage()', 'mV', (f) => f.packMv]);
+        s.sensors.forEach((c, i) => { for (let k = 0; k < 4; k++) { defs.push([`${named(hw.colorSensors, c.port, `sensor${c.port}`)}.normalized()[${k}]`, '%', (f) => f.sensors[i].value[k], `Colour sensor ${c.port} ${PLOT_COLOUR_WORDS[k]}`]); } });
+        s.distance.forEach((d, i) => { defs.push([`${named(hw.distanceSensors, d.port, `distance${d.port}`)}.distance()`, 'mm', (f) => { const r = f.distance[i].range; return r === null || r === undefined ? NaN : Math.trunc(r); }, `Distance sensor ${d.port}`]); });
+        if (s.imu) { defs.push([`${(hw.imu && hw.imu.name) || 'imu'}.heading()`, 'deg', (f) => f.imu.heading - plot.h0, 'Heading']); }
+        defs.push(['battery.voltage()', 'mV', (f) => f.packMv, 'Battery']);
         return defs;
     }
     /** the live channels for this robot: a new robot starts them empty, a tick staying on a name that stays */
@@ -4186,12 +5417,12 @@
         plot.key = key;
         const old = plot.chans;
         plot.chans = new Map();
-        for (const [label, unit, read] of plotDefs(s)) {
-            const c = plotChannel(label, unit, read);
+        for (const [label, unit, read, words] of plotDefs(s)) {
+            const c = plotChannel(label, unit, read, words);
             if (old.has(label)) { c.style = old.get(label).style; }
             plot.chans.set(label, c);
         }
-        for (const [label, c] of old) { if (!c.read) { plot.chans.set(label, c); } }
+        for (const [label, c] of old) { if (!c.read || c.own) { plot.chans.set(label, c); } }
         plotList();
     }
     const plotKey = (s) => [s.motors, s.sensors, s.distance].map((l) => l.map((d) => d.port).join()).join('/') + (s.imu ? '/imu' : '');
@@ -4200,7 +5431,7 @@
         // what runs apart from the panel: a Run challenge's scored runs, or a check's parts (CHK5b's notes)
         const scored = chal.busy ? (chal.presenter && chal.presenter.prefix === 'check' ? 'check' : 'challenge') : false;
         if (scored !== plot.scored) { plot.scored = scored; plotBreak(); plotShow(); }
-        return !scored && !plot.paused;
+        return !scored && !plot.paused && plot.end === undefined;
     }
     function plotDue() {
         const now = performance.now();
@@ -4212,11 +5443,14 @@
         if (key !== plot.key) { plotBuild(s, key); }
         if (s.t === plot.tLast) { return; }
         if (plot.t0 === undefined) { plot.t0 = s.t; }
+        if (plot.wall0 === undefined) { plot.wall0 = Date.now(); }
         // the world's clock went back (a new board): the plot's runs on from where it was
         if (s.t < plot.tLast) { plot.t0 = s.t - plot.x; plotBreak(); }
         plot.tLast = s.t;
         plot.x = s.t - plot.t0;
+        plotNums();
         for (const c of plot.chans.values()) { if (c.read) { plotPush(c, plot.x, c.read(s), 0); } }
+        if (s.pose) { plot.track.push([plot.x, s.pose.x, s.pose.y, s.pose.heading, running === undefined && !TT.ending ? undefined : plot.lnNow]); if (plot.track.length > PLOT_MAX) { plot.track.shift(); } }
         plotDue();
     }
     /** one printed line: its `name=value` pairs are one sample each, stamped with the last frame's time (`print` has no
@@ -4238,6 +5472,20 @@
             plotPush(c, plot.x, text === 'True' ? 1 : text === 'False' ? 0 : Number(text), ln);
         }
     }
+    /** #436 finding 3: the running program's own numbers, `list` of [name, value]: a channel each, "variable total", that every
+     *  frame from now takes with the robot's; one that is gone (deleted, or no number now) leaves a gap */
+    const numsOff = new Set();      // the ones the learner took off the plot: off again when the name comes back
+    function plotNames(list) { plot.nums = new Map((Array.isArray(list) ? list : []).map(([n, v]) => [`variable ${n}`, v])); }
+    function plotNums() {
+        for (const label of plot.nums.keys()) {
+            if (plot.chans.has(label)) { continue; }
+            const c = plotChannel(label, '', () => (plot.nums.has(label) ? plot.nums.get(label) : NaN));
+            c.own = true;
+            plot.chans.set(label, c);
+            if (!numsOff.has(label)) { plotTick(c, true, true); }
+            plotList();
+        }
+    }
     function plotOut(text) {
         if (!plotTakes()) { return; }
         const s = plot.carry + text;
@@ -4250,19 +5498,60 @@
         if (plot.carry.length > PLOT_LINE) { plot.carry = ''; plot.skip = true; }
         plotDue();
     }
-    /** everything taken goes; the printed names with no tick go with it, so one run's names do not fill the list for the next */
-    function plotClear() {
-        plotHush(false);
+    /** the program ended (a Stop and an error too): the plot stops with it, as the Hand path does, and marks the end. Paused,
+     *  or before the pane opened: nothing to stop */
+    function plotEnd() {
+        plot.lnNow = undefined;
+        plot.nums = new Map();
+        plot.cut = plot.x;
+        if (!plot.on || plot.paused) { return; }
+        plot.end = plot.x;
+        plotPauseUi();
+        plotShow();
+    }
+    /** the newest Run's traces go to the earlier ones, faint, when the next Run starts: what was taken from its start to its
+     *  end, whole or not at all (a Run that came while paused shares the plot with another, so it is not kept) */
+    function plotKeep() {
+        if (!plot.run || plot.held.length || plot.late) { return; }
+        const to = plot.cut === undefined ? Infinity : plot.cut, chans = new Map();
         for (const [label, c] of plot.chans) {
-            if (!c.read && c.style === undefined) { plot.chans.delete(label); continue; }
+            const x = [], y = [], ln = [];
+            let lo = Infinity, hi = -Infinity;
+            for (let k = 0; k < c.n; k++) {
+                const i = (c.head + k) % PLOT_MAX;
+                if (c.x[i] > to) { break; }
+                x.push(c.x[i]); y.push(c.y[i]); ln.push(c.ln[i]);
+                if (c.y[i] < lo) { lo = c.y[i]; }
+                if (c.y[i] > hi) { hi = c.y[i]; }
+            }
+            if (Number.isFinite(lo)) { chans.set(label, { x: Float64Array.from(x), y: Float64Array.from(y), ln: Int32Array.from(ln), lo, hi }); }
+        }
+        if (!chans.size) { return; }
+        plot.past.push({ n: plot.run, dur: Math.min(to, plot.x), chans });
+        while (plot.past.length > PLOT_PAST) { plot.past.shift(); }
+    }
+    /** everything taken goes; the printed names with no tick go with it, so one run's names do not fill the list for the next.
+     *  The Clear button takes the earlier Runs too (`all`) */
+    function plotClear(all) {
+        plotHush(false);
+        if (all) { plot.past = []; }
+        if (plot.from) { plot.from = undefined; plot.key = ''; }     // the panel's own robot names the channels again
+        plot.end = undefined; plot.cut = undefined; plot.run = 0; plot.track = [];
+        lineAt(undefined);
+        for (const [label, c] of plot.chans) {
+            // the program's own numbers go, ticked too: the next Run brings its own, and an old name would hold a trace
+            if (c.own || (!c.read && c.style === undefined)) { plot.chans.delete(label); continue; }
             c.head = 0; c.n = 0; c.cut = false;
         }
-        plot.t0 = undefined; plot.tLast = undefined; plot.x = 0;
+        plot.t0 = undefined; plot.tLast = undefined; plot.x = 0; plot.wall0 = undefined;
         plot.lines = 0; plot.carry = ''; plot.skip = false; plot.dropped = 0; plot.refused = 0;
         plot.cur = [undefined, undefined]; plot.page = undefined;
         plot.missed = false; plot.held = []; plot.late = false;
+        plot.nums = new Map();
+        plotPauseUi();
         plotList();
         plotShow();
+        draw();
     }
     /** the zeros of the program's getters, from frame s; no frame: none. They stand until the next Run: a restart carries
      *  the shafts over (workerCore.ts restore) and Apply leaves them (World.configure), so neither moves a motor's zero */
@@ -4277,22 +5566,79 @@
     }
     /** a Run: the plot starts from it, shut or open, unless paused (what is on screen is being read, and the pane says
      *  whose it is). Per Run, not per tick: shut, this still keeps nothing. */
-    function plotRun() {
+    function plotRun(id) {
         plotZero(snap);
-        if (!plot.paused) { plotClear(); plot.missed = !plot.on; return; }
+        runCount(pending.get(id));
+        plot.lnNow = undefined;
+        if (!plot.paused) { plotKeep(); plotClear(); plot.missed = !plot.on; plot.run = plot.on ? RUNS.n : 0; return; }
         plot.late = true;
+        // the samples kept are an earlier program's, and the editor's line would be marked in this one's file (sim15_r1 5)
+        for (const f of plot.track) { f[4] = undefined; }
+        lineAt(undefined);
         if (!plot.held.includes(plot.x) && [...plot.chans.values()].some((c) => c.n > 0)) { plot.held.push(plot.x); }
         plotShow();
     }
+    /** #426 finding 4 (lane simstate16): *Plot* beside a result on the card. That run (`i` of job `m`; `r`: its result) goes once
+     *  more in a worker of its own, apart from the panel, as every scored run does, and hands over what the plot takes of a Run
+     *  (challengeRun.ts RunPlot: what a program could print, and the prints); the pane then shows it whole. Nothing is sent to the
+     *  host and nothing is scored. A run is the same each time it goes; one that is not (its result differs) is never shown as
+     *  the scored one */
+    async function plotScored(m, i, r) {
+        const named = `run ${r.run}`, no = (words) => { showNote(words, true); say(words); };
+        if (pending.size || chLock) { no(pending.size ? `A program is running: open ${named} in Plot when it ends.` : `Runs are going: open ${named} in Plot when they end.`); return; }
+        let got;
+        await runJobLoop(m, {
+            prefix: 'plot', unit: 'run', busy: '', runs: 1, from: (Number.isInteger(m.from) ? m.from : 0) + i, hangs: false, plot: true,
+            limit: () => { const lv = chCfg.levels.find((l) => l.id === m.job.level); return Number.isFinite(m.limit) ? m.limit : lv ? lv.limit : 90; },
+            open: () => { chBusy(true); card.plotting(`opening ${named} in Plot…`); },
+            progress: () => {},
+            each: (d) => { got = d; },
+            done: () => {
+                card.plotting('done');
+                if (pending.size) { no(`A program is running: open ${named} in Plot when it ends.`); return; }
+                if (!got || !got.plot || JSON.stringify(got.result) !== JSON.stringify(r)) { no(`Plot could not open ${named}: it did not go the same way twice.`); return; }
+                plotLoad(got.plot, { run: r.run, title: m.title || '', level: m.purpose === 'round' ? undefined : m.job.level });
+            },
+            failed: (id, msg) => { card.plotting('done'); no(`Plot could not open ${named}: ${msg.replace(/^run \d+'s /, 'its ').replace(/^run \d+ /, 'it ')}.`); },
+        });
+    }
+    /** a scored run's frames and prints put in the plot, as a Run's come: from its start, to its end. The newest Run here goes to
+     *  the earlier ones, so the two are seen together */
+    function plotLoad(p, { run, title, level }) {
+        const here = level !== undefined && courseId === `challenge:${level}`, other = JSON.stringify(p.hw) !== JSON.stringify(rhw());
+        const zero = [plot.a0, plot.h0];
+        plotKeep();
+        plotClear(other);       // another robot's Runs have no place beside it
+        // an earlier program's prints go: this run's own are ticked as they come (review simstate16_r2 S2)
+        for (const [label, c] of plot.chans) { if (!c.read) { plot.chans.delete(label); } }
+        plot.paused = false;
+        plot.key = '';
+        plot.from = { run, title, hw: p.hw, cut: p.cut === true };
+        plotZero(p.frames[0]);
+        if (!plotOpen()) { setPane('plot'); }
+        let k = 0;
+        const said = (n) => { for (; k < p.prints.length && p.prints[k][0] <= n; k++) { plotOut(p.prints[k][1]); } };
+        p.frames.forEach((f, n) => { said(n); plotSnap(here ? f : { ...f, pose: undefined }); });
+        said(Infinity);
+        // no ticked trace has a sample: the two wheels' speeds, which every robot that drives has
+        if (!plotTicked().some((c) => c.n > 0)) {
+            for (const c of plot.chans.values()) { c.style = undefined; }
+            for (const c of plot.chans.values()) { if (/^(left|right)\.speed\(\)$/.test(c.label)) { plotTick(c, true, true); } }
+        }
+        [plot.a0, plot.h0] = zero;
+        plot.end = plot.x; plot.cut = plot.x;
+        plotPauseUi(); plotList(); plotShow();
+        say(`Run ${run} is in Plot: ${plotNum(plot.x)} ${plotNum(plot.x) === '1' ? 'second' : 'seconds'}.`);
+    }
     /** the pane opened, or the robot changed with it open */
     function plotOpened() {
-        if (snap) { const key = plotKey(snap); if (key !== plot.key) { plotBuild(snap, key); } }
+        if (snap && !plot.from) { const key = plotKey(snap); if (key !== plot.key) { plotBuild(snap, key); } }
         plotBreak();
         plotList();
         plotShow();
     }
-    /** a new robot (Apply, the host's): its channels are built again */
-    function plotHw() { plot.key = ''; if (plot.on) { plotOpened(); } }
+    /** a new robot (Apply, the host's): its channels are built again, and no earlier Run was this robot's */
+    function plotHw() { if (plot.from) { plotClear(true); } plot.key = ''; plot.past = []; plot.end = undefined; plot.cut = undefined; plot.run = 0; plot.track = []; plotPauseUi(); if (plot.on) { plotOpened(); } }
     /** a tick on or off: a free style on, at most PLOT_TRACES; false when refused */
     function plotTick(c, on, quiet) {
         if (!on) { c.style = undefined; return true; }
@@ -4312,16 +5658,20 @@
             const b = el('input', { type: 'checkbox', onchange: (e) => {
                 const on = e.target.checked, ok = plotTick(c, on);
                 e.target.checked = on && ok;
-                if (ok) { say(on ? `${c.label}: ${PLOT_STYLES[c.style].words}.` : `${c.label} off the plot.`); }
+                if (ok && c.own) { if (on) { numsOff.delete(c.label); } else { numsOff.add(c.label); } }
+                if (ok) { say(on ? `${plotName(c)}: ${PLOT_STYLES[c.style].words}.` : `${plotName(c)} off the plot.`); }
                 plotShow();
             } });
             b.checked = c.style !== undefined;
             c.box = b;
-            return el('label', { class: 'inline' }, b, c.label, c.unit ? ` (${c.unit})` : '');
+            // #426 F5: words first, the code after them (the limits paragraph and Copy setup code speak it)
+            return c.words ? el('label', { class: 'inline' }, b, `${c.words}${c.unit ? ` (${c.unit})` : ''} `, el('code', {}, c.label))
+                : el('label', { class: 'inline' }, b, c.label, c.unit ? ` (${c.unit})` : '');
         };
-        const all = [...plot.chans.values()], live = all.filter((c) => c.read), said = all.filter((c) => !c.read);
+        const all = [...plot.chans.values()], live = all.filter((c) => c.read && !c.own), mine = all.filter((c) => c.own), said = all.filter((c) => !c.read);
         box.replaceChildren(
             el('fieldset', { class: 'plGroup' }, el('legend', {}, 'The robot, as the setup code reads it'), ...(live.length ? live.map(row) : ['No frame from the simulator yet.'])),
+            ...(mine.length ? [el('fieldset', { class: 'plGroup' }, el('legend', {}, 'My program\'s numbers'), ...mine.map(row))] : []),
             el('fieldset', { class: 'plGroup' }, el('legend', {}, 'Printed name=value lines'), ...(said.length ? said.map(row) : ['None yet: print("error=%d" % e) makes a channel called error.'])));
         if (had) { had.box.focus(); }
         plotAxes();
@@ -4367,12 +5717,14 @@
     function plotView() {
         const cols = plotTicked();
         const rows = plotRows(cols);
+        // the Runs before, by what is ticked now: against time or the printed line (a printed value's axis has no place for them)
+        const past = (by, list) => (!plot.pastOn ? [] : plot.past.map((r) => ({ n: r.n, dur: r.dur, by, cols: list.map((c) => r.chans.get(c.label)) })).filter((r) => r.cols.some(Boolean)));
         let axis = plot.axis;
         if (axis === '@auto') {
             const burst = rows.length > 1 && rows[rows.length - 1].t - rows[0].t < rows.length * 0.001;
             axis = cols.length && cols.every((c) => !c.read) && burst ? (plot.chans.has('t') ? 't' : '@line') : '@time';
         }
-        if (axis === '@time') { return { name: 'Time (s)', at: (x) => `${plotNum(x)} s`, cols, rows, left: [] }; }
+        if (axis === '@time') { return { name: 'Time (s)', at: (x) => `${plotNum(x)} s`, cols, rows, left: [], time: true, past: past('x', cols) }; }
         // against a printed value only a printed line has an x
         const drawn = cols.filter((c) => !c.read), left = cols.filter((c) => c.read);
         const by = axis === '@line' ? undefined : plot.chans.get(axis);
@@ -4382,7 +5734,7 @@
             const x = by ? r.v[bi] : r.ln;
             if (Number.isFinite(x)) { r.x = x; r.v = r.v.slice(0, drawn.length); kept.push(r); }
         }
-        return { name: by ? `Printed ${axis}` : 'Printed line number', at: (x) => `${by ? axis : 'line'} ${plotNum(x)}`, cols: drawn, rows: kept, left, by };
+        return { name: by ? `Printed ${axis}` : 'Printed line number', at: (x) => `${by ? axis : 'line'} ${plotNum(x)}`, cols: drawn, rows: kept, left, by, past: by ? [] : past('ln', drawn) };
     }
     /** the step a ruled axis takes: 1, 2 or 5 of a power of ten, about `n` steps across */
     function plotStep(span, n) {
@@ -4430,52 +5782,133 @@
     function plotRanges(view) {
         const each = view.cols.map(() => [Infinity, -Infinity]);
         for (const r of view.rows) { r.v.forEach((v, i) => { if (Number.isFinite(v)) { if (v < each[i][0]) { each[i][0] = v; } if (v > each[i][1]) { each[i][1] = v; } } }); }
-        return { each, lo: Math.min(...each.map((e) => e[0])), hi: Math.max(...each.map((e) => e[1])) };
+        // `all`: with the earlier Runs' in, what the drawing's scale must hold; `each` stays the newest Run's, what the words say
+        const all = each.map(([a, b], i) => view.past.reduce(([lo, hi], r) => (r.cols[i] ? [Math.min(lo, r.cols[i].lo), Math.max(hi, r.cols[i].hi)] : [lo, hi]), [a, b]));
+        return { each, all, lo: Math.min(...all.map((e) => e[0])), hi: Math.max(...all.map((e) => e[1])) };
     }
+    /** a value's words beside the y axis, in `fits`: as the list gives it, else as a power with fewer figures */
+    function plotFit(v, fits) {
+        const all = [plotNum(v), ...[2, 1, 0].map((d) => v.toExponential(d).replace('+', ''))];
+        return all.find(fits) || all[all.length - 1];
+    }
+    /** a strip's two numbers, lowest and highest (r1 S1): to the span's own decimals and one more, as plotWord rules a tick,
+     *  so two different values never read the same; where either is too wide for `fits`, the lowest as plotFit gives it and
+     *  the highest as the span over it (`+0.0003`), so the two still differ; [lo words, hi words] */
+    function plotPair(lo, hi, fits) {
+        const step = 10 ** Math.floor(Math.log10(hi - lo)) / 10;
+        // a span past what a number holds (1e308 to -1e308): each end as plotFit gives it
+        if (!(step > 0) || !Number.isFinite(step)) { return [plotFit(lo, fits), plotFit(hi, fits)]; }
+        // plotWord's power, its figures never fewer than none: an end may be smaller than the step (1e7 under a 1e9 step)
+        const word = (v) => (Math.abs(v) >= 1e7 || (step < 1e-100 && v !== 0) ? v.toExponential(Math.max(0, Math.min(20, Math.ceil(Math.log10(Math.abs(v) / step))))).replace('+', '') : plotWord(v, step));
+        const a = word(lo), b = word(hi);
+        if (a !== b && fits(a) && fits(b)) { return [a, b]; }
+        return [plotFit(lo, fits), `+${plotFit(Number(word(hi - lo)), fits)}`];
+    }
+    /** the height `n` strips need: at least PLOT_STRIP px each, PLOT_GAP apart, in a plot whose rim is T over and B under
+     *  (the drawing's own px: the canvas's border, `edge`, is added, for its box holds the border); PLOT_H or taller */
+    const plotStripsH = (n, T, B, edge) => Math.max(PLOT_H, T + B + n * PLOT_STRIP + (n - 1) * PLOT_GAP + edge);
     function plotDraw(view, rng) {
         const cv = $('#plCanvas');
-        const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 430, H = cv.clientHeight || 250;
+        const L = 52, R = 10, T = 10, B = 34;
+        // on their own scales, a strip each (#402 rec 7): the canvas grows past PLOT_H when they need it
+        const n = view.cols.length, own = plot.own && n > 0 && view.rows.length > 0;
+        const want = own ? plotStripsH(n, T, B, (cv.offsetHeight - cv.clientHeight) || 0) : PLOT_H, tall = `${want}px`;
+        if (cv.style.height !== tall) { cv.style.height = tall; }
+        const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 430, H = cv.clientHeight || want;
         if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
         const g = cv.getContext('2d'), css = getComputedStyle(document.body);
         const ink = css.getPropertyValue('--text').trim() || '#808080', rule = css.getPropertyValue('--border-strong').trim() || '#808080';
+        // the grid is lighter than the axes, so a thin trace is the strongest thing on the plot (#402 rec 7)
+        const grid = css.getPropertyValue('--plot-grid').trim() || '#80808040';
         const words = css.getPropertyValue('--ink').trim() || ink;
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.clearRect(0, 0, W, H);
         g.font = '11px sans-serif';
         g.lineWidth = 1;
         g.fillStyle = ink; g.strokeStyle = rule;
-        const L = 52, R = 10, T = 10, B = 34, pw = W - L - R, ph = H - T - B;
+        // the strips laid out in the height the canvas has (its border off): each [top, height]
+        const pw = W - L - R, ph = H - T - B, sh = own ? (ph - (n - 1) * PLOT_GAP) / n : ph;
         plot.geo = undefined;
         if (!view.rows.length) { g.textAlign = 'center'; g.fillText(!view.cols.length ? 'Tick a channel to plot it' : plot.missed ? 'The last Run went with this pane shut' : 'Waiting for samples', L + pw / 2, T + ph / 2); return; }
         let x0 = Infinity, x1 = -Infinity;
         for (const r of view.rows) { if (r.x < x0) { x0 = r.x; } if (r.x > x1) { x1 = r.x; } }
+        for (const r of view.past) { for (const c of r.cols) { if (c && c.x.length) { const p = plotPast(c, r.by); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[p.length - 1]); } } }
         x1 += plotFlat(x0, x1);
         const pad = (a, b) => { const w = plotFlat(a, b); return w ? [a - w, b + w] : [a - (b - a) * 0.05, b + (b - a) * 0.05]; };
         const [y0, y1] = Number.isFinite(rng.lo) ? pad(rng.lo, rng.hi) : [0, 1];
         const px = (x) => L + (x - x0) / (x1 - x0) * pw;
+        // where trace i is drawn: [top, height], its strip's on their own scales, else the whole plot's
+        const band = (i) => (own ? [T + i * (sh + PLOT_GAP), sh] : [T, ph]);
         const yFor = (i) => {
-            const [a, b] = plot.own && Number.isFinite(rng.each[i][0]) ? pad(rng.each[i][0], rng.each[i][1]) : [y0, y1];
-            return (y) => T + ph - (y - a) / (b - a) * ph;
+            const [a, b] = own ? (Number.isFinite(rng.all[i][0]) ? pad(rng.all[i][0], rng.all[i][1]) : [0, 1]) : [y0, y1], [top, h] = band(i);
+            return (y) => top + h - (y - a) / (b - a) * h;
         };
-        // the axes: on their own scales the y axis is each trace's lowest to highest, which the key states
+        // a grid line across the plot at y, lighter than the axes and under every trace
+        const ruleAt = (Y) => { g.strokeStyle = grid; g.beginPath(); g.moveTo(L, Y); g.lineTo(L + pw, Y); g.stroke(); g.strokeStyle = rule; };
+        // the axes: the time axis under the plot, and a y axis beside each strip (one strip on a shared scale); no frame
+        // over or right of the plot, for it would only rule what the grid and the axes already rule
         g.setLineDash([]);
-        g.beginPath(); g.rect(L, T, pw, ph); g.stroke();
+        g.beginPath();
+        for (let i = 0; i < (own ? n : 1); i++) { const [top, h] = band(i); g.moveTo(L, top); g.lineTo(L, top + h); }
+        g.moveTo(L, T + ph); g.lineTo(L + pw, T + ph);
+        g.stroke();
         g.textAlign = 'center';
         // ticks are at least pw / 5 apart, and the y axis's end at L - 4: each word measured against its room
-        const wide = (w) => g.measureText(w).width;
+        const wide = (w) => g.measureText(w).width, fitsY = (w) => wide(w) <= L - 4;
         const xs = plotTicks(x0, x1, (w) => wide(w) <= pw / 5 - 4);
         for (const [x, tick] of xs.ticks) { g.fillText(tick, Math.min(px(x), W - wide(tick) / 2), T + ph + 13); g.beginPath(); g.moveTo(px(x), T + ph); g.lineTo(px(x), T + ph + 3); g.stroke(); }
         g.fillText(view.name, L + pw / 2, H - 6);
         g.textAlign = 'right';
         if (xs.base) { g.fillText(`x: ${xs.base} + tick`, L + pw, H - 6); }
-        if (plot.own) {
-            g.fillText('highest', L - 4, T + 10); g.fillText('lowest', L - 4, T + ph);
+        if (own) {
+            // each strip states its own two numbers, its lowest and highest, at their heights, each on a grid line (one
+            // number where the trace is one value); a strip with no number in it says so
+            view.cols.forEach((c, i) => {
+                const [lo, hi] = rng.all[i], yp = yFor(i), [top, h] = band(i);
+                if (!Number.isFinite(lo)) { g.fillText('no reading', L + pw / 2 + wide('no reading') / 2, top + h / 2 + 4); return; }
+                const said = plotFlat(lo, hi) ? [[lo, plotFit(lo, fitsY)]] : plotPair(lo, hi, fitsY).map((w, k) => [k ? hi : lo, w]);
+                for (const [v, w] of said) { ruleAt(yp(v)); g.fillText(w, L - 4, yp(v) + 4); }
+            });
         } else {
             const yp = yFor(0);
-            const ys = plotTicks(y0, y1, (w) => wide(w) <= L - 4);
-            for (const [y, tick] of ys.ticks) { g.fillText(tick, L - 4, yp(y) + 4); g.beginPath(); g.moveTo(L, yp(y)); g.lineTo(L + pw, yp(y)); g.stroke(); }
+            const ys = plotTicks(y0, y1, fitsY);
+            for (const [y, tick] of ys.ticks) { g.fillText(tick, L - 4, yp(y) + 4); ruleAt(yp(y)); }
             if (ys.base) { g.textAlign = 'left'; g.fillText(`y: ${ys.base} + tick`, L, T - 1); g.textAlign = 'right'; }
         }
+        // the program's start and end, on the time axis (#436 finding 4): a thin line each, its word at the foot
+        if (view.time && plot.run) {
+            g.textAlign = 'left'; g.fillStyle = ink;
+            for (const [x, w] of [[0, 'start'], ...(plot.end === undefined ? [] : [[plot.end, 'end']])]) {
+                if (x < x0 || x > x1) { continue; }
+                const X = px(x), room = X + wide(w) + 4 > L + pw;
+                g.strokeStyle = ink; g.setLineDash([1, 3]);
+                g.beginPath(); g.moveTo(X, T); g.lineTo(X, T + ph); g.stroke();
+                g.setLineDash([]);
+                g.textAlign = room ? 'right' : 'left';
+                g.fillText(w, X + (room ? -3 : 3), T + ph - 3);
+            }
+        }
+        // the Runs before, under the newest: each trace thin and faint in its own line, "run 2" where it ends (drawn below)
+        const tails = [];
+        for (const r of view.past) {
+            r.cols.forEach((c, i) => {
+                if (!c) { return; }
+                const st = PLOT_STYLES[view.cols[i].style], yp = yFor(i), at = plotPast(c, r.by);
+                g.setLineDash(st.dash); g.strokeStyle = `${st.ink}80`; g.lineWidth = 1;
+                g.beginPath();
+                let pen = false, lastX, tail;
+                for (let k = 0; k < at.length; k++) {
+                    if (c.ln[k] < 0 || !Number.isFinite(c.y[k])) { pen = false; continue; }
+                    const X = px(at[k]), Y = yp(c.y[k]);
+                    if (pen && Math.abs(X - lastX) < 0.5 && k < at.length - 1) { continue; }     // a sample a half pixel
+                    if (pen) { g.lineTo(X, Y); } else { g.moveTo(X, Y); pen = true; }
+                    lastX = X; tail = [X, Y];
+                }
+                g.stroke();
+                if (tail) { tails.push({ words: `run ${r.n}`, x: tail[0], y: tail[1] }); }
+            });
+        }
+        g.setLineDash([]);
         const ends = [];
         view.cols.forEach((c, i) => {
             const st = PLOT_STYLES[c.style], yp = yFor(i);
@@ -4509,7 +5942,7 @@
                 const X = px(r.x);
                 if (X >= next) { plotMark(g, st.mark, X, yp(v)); next = X + 54; }
             }
-            if (end) { plotMark(g, st.mark, end[0], end[1]); ends.push({ label: c.label, y: end[1], ink: st.ink, mark: st.mark }); }
+            if (end) { plotMark(g, st.mark, end[0], end[1]); ends.push({ label: c.label, y: end[1], ink: st.ink, mark: st.mark, band: band(i) }); }
         });
         // the cursors: a line each, named, A solid and B dashed
         plot.geo = { L, pw, x0, x1 };
@@ -4524,10 +5957,15 @@
         // the direct labels: at each trace's end, moved apart so that none lies on another, from the top and then from the
         // bottom, so that none runs past the plot
         g.textAlign = 'right';
-        ends.sort((a, b) => a.y - b.y);
-        let low = T + 10, high = T + ph - 2;
-        for (const e of ends) { e.at = Math.max(low, Math.min(e.y - 5, high)); low = e.at + 12; }
-        for (const e of ends.slice().reverse()) { e.at = Math.min(e.at, high); high = e.at - 12; }
+        if (own) {
+            // a label each strip, inside its own strip
+            for (const e of ends) { const [top, h] = e.band; e.at = Math.max(top + 10, Math.min(e.y - 5, top + h - 2)); }
+        } else {
+            ends.sort((a, b) => a.y - b.y);
+            let low = T + 10, high = T + ph - 2;
+            for (const e of ends) { e.at = Math.max(low, Math.min(e.y - 5, high)); low = e.at + 12; }
+            for (const e of ends.slice().reverse()) { e.at = Math.min(e.at, high); high = e.at - 12; }
+        }
         // each beside its trace's marker, for the ink alone is under 4.5:1 (1.4.3): the words in --ink, on a halo of the
         // plot's own ground, so that a label stays readable where a trace runs under it
         const ground = css.getPropertyValue('--surface').trim() || '#ffffff';
@@ -4538,7 +5976,20 @@
             g.strokeText(e.label, L + pw - 16, e.at);
             g.fillStyle = words; g.fillText(e.label, L + pw - 16, e.at);
         }
+        // the earlier Runs' numbers at their ends, each clear of the ones before it and of the direct labels
+        const taken = ends.map((e) => ({ x0: L + pw - 20 - wide(e.label), x1: L + pw, y: e.at }));
+        for (const q of tails) {
+            const w = wide(q.words), X = Math.max(L + w + 2, Math.min(q.x, L + pw));
+            let y = Math.max(T + 10, Math.min(q.y - 3, T + ph - 14));
+            for (let k = 0; k < 12 && taken.some((r) => X > r.x0 && X - w < r.x1 && Math.abs(y - r.y) < 11); k++) { y = y - 11 < T + 10 ? y + 11 * (k + 1) : y - 11; }
+            taken.push({ x0: X - w, x1: X, y });
+            g.textAlign = 'right'; g.lineWidth = 3; g.strokeStyle = ground;
+            g.strokeText(q.words, X, y);
+            g.fillStyle = words; g.fillText(q.words, X, y);
+        }
     }
+    /** an earlier Run's channel on the axis: its seconds, or its printed lines */
+    const plotPast = (c, by) => (by === 'ln' ? c.ln : c.x);
     /** the row at or after `at`, the last if there is none: rows run in order of { t, ln }, whatever the x axis */
     function plotFind(rows, at) {
         let lo = 0, hi = rows.length - 1;
@@ -4565,6 +6016,7 @@
             lines.push(`B less A: ${view.at(b.x - a.x)}, ${dv.join(', ')}.`);
         }
         setText($('#plRead'), lines.join('\n'));
+        setText($('#plFloor'), [0, 1].map((i) => (on[i] ? floorWords(i) : '')).filter(Boolean).join('\n'));
         ['#plA', '#plB'].forEach((id, i) => {
             const s = $(id);
             plotOff(s, !rows.length);
@@ -4578,7 +6030,74 @@
         if (!r) { say('There is nothing to read yet.'); return; }
         plot.cur[i] = { t: r.t, ln: r.ln };
         plotShow();
+        draw();
+        const f = i ? undefined : trackAt(r.t);
+        if (!i) { lineAt(f && f[4]); }
         say(plotAt(view, 'AB'[i], r));
+    }
+    /* ---- the plot and the floor linked (#420 finding 3, #436 finding 4; lane sim15-1222p) ------------------------------------
+     * A cursor draws where the robot was at its time as a dashed ghost on the floor (2D view), lettered A or B, with words under
+     * the cursors, and cursor A marks the program's last robot call then in the editor (simPanel.ts `run-line-at`); a click on
+     * the trail puts A at that time. The place is said of the floor and never plotted, tabled or copied as a channel. A pen that
+     * was up draws no trail to click, and the ghost still stands where the robot was: it is the robot that is shown, not its pen. */
+    /** no frame this near a time, s: the plot was not taking then, or the floor is another one since */
+    const TRACK_NEAR_S = 0.5;
+    /** the frame at or after plot time t (the last one past it): plot.track's entry, undefined with none within TRACK_NEAR_S */
+    function trackAt(t) {
+        const k = plot.track;
+        if (!k.length) { return undefined; }
+        let lo = 0, hi = k.length - 1;
+        while (lo < hi) { const m = (lo + hi) >> 1; if (k[m][0] < t) { lo = m + 1; } else { hi = m; } }
+        return Math.abs(k[lo][0] - t) <= TRACK_NEAR_S ? k[lo] : undefined;
+    }
+    /** the floor changed (another course laid): where the robot was on the last one is not drawn, said or marked on this one */
+    let floorWas;
+    function plotFloorGone() {
+        if (!plot.track.length) { return; }
+        plot.track = []; plot.cur = [undefined, undefined];
+        lineAt(undefined);
+        plotShow();
+    }
+    /** cursor i's place on the floor, in words; '' when it is off */
+    function floorWords(i) {
+        const c = plot.cur[i], f = c && trackAt(c.t);
+        if (!f) { return ''; }
+        return `On the floor, ${'AB'[i]}: ${EVNCard.poseText({ x: f[1], y: f[2], heading: f[3] })}${f[4] === undefined ? '' : `; the last robot call was line ${f[4] + 1}`}.`;
+    }
+    /** cursor A's line, marked in the editor by the extension; undefined: no mark. Posted on a change only */
+    let lineShown;
+    function lineAt(ln) { if (ln === lineShown) { return; } lineShown = ln; vscode.postMessage({ type: 'run-line-at', ...(ln === undefined ? {} : { ln }) }); }
+    function ghostsDraw() {
+        if (!plot.on || builder() || !geom) { return; }
+        plot.cur.forEach((c, i) => {
+            const f = c && trackAt(c.t);
+            if (!f) { return; }
+            const { front, rear, half } = robotShape(), px = (n) => n / view.k / dpr;
+            ctx.save();
+            ctx.translate(f[1], f[2]);
+            ctx.rotate(f[3] * Math.PI / 180);
+            ctx.strokeStyle = 'rgba(17,21,24,0.75)';
+            ctx.lineWidth = Math.max(1.5, px(1.5));
+            ctx.setLineDash(i ? [px(2), px(3)] : [px(7), px(4)]);
+            ctx.beginPath();
+            ctx.rect(rear, -half, front - rear, 2 * half);
+            ctx.moveTo(0, 0); ctx.lineTo(front, 0);
+            ctx.stroke();
+            ctx.restore();
+            worldText('AB'[i], f[1], f[2]);
+        });
+    }
+    /** a click on the floor within `near` CSS px of this Run's trail: cursor A goes to the time the robot was there. The trail's
+     *  samples and the plot run on one world clock */
+    function trailClick(x, y, near) {
+        if (plot.t0 === undefined || TT.t0 === undefined || !plot.view || !plot.view.rows.length) { return; }
+        let best, gap = (near + 4) / view.k;
+        for (const s of trail) { const d = Math.hypot(s[0] - x, s[1] - y); if (s[8] === TT.run && d <= gap) { gap = d; best = s; } }
+        if (!best) { return; }
+        // only where the plot was taking: a drive from the terminal after the program's end draws on in the same trail
+        const t = best[7] + TT.t0 - plot.t0;
+        if (!trackAt(t) || t > plot.track[plot.track.length - 1][0] + 0.05) { say('The plot has no samples from there.'); return; }
+        plotPlace(0, plotFind(plot.view.rows, { t, ln: 0 }));
     }
     /** the row nearest x on the axis shown */
     function plotNear(x) {
@@ -4597,7 +6116,7 @@
         if (!q || !plot.view.rows.length) { return; }
         plotPlace(e.shiftKey ? 1 : 0, plotNear(q.x0 + (e.offsetX - q.L) / q.pw * (q.x1 - q.x0)));
     }
-    function plotCursorsOff() { plot.cur = [undefined, undefined]; plotShow(); say('Cursors off.'); }
+    function plotCursorsOff() { plot.cur = [undefined, undefined]; lineAt(undefined); plotShow(); draw(); say('Cursors off.'); }
     /** the table: what the plot shows, PLOT_PAGE rows at a time; a cell's '-' is no sample in that row, 'none' a reading of no number */
     function plotTable(view) {
         const n = view.rows.length, last = Math.max(0, Math.ceil(n / PLOT_PAGE) - 1) * PLOT_PAGE;
@@ -4652,10 +6171,20 @@
         const head = (c) => (c.unit ? `${c.label} (${c.unit})` : c.label === 'time_s' || c.label === 'line' || c.label === 'run' ? `printed ${c.label}` : c.label);
         return body.length ? [['time_s', ...(plot.held.length ? ['run'] : []), ...(lines ? ['line'] : []), ...cols.map(head)].join(','), ...body, ''].join('\n') : '';
     }
+    /** #426 F4: what Save CSV's file says it was (the extension writes it as the data logger's `# key: value` lines and names
+     *  the file by it, src/sim/plotFile.ts): when the first sample here was taken, the course as its list names it, the
+     *  robot's name, the field's seed when it has one, and how many Runs the samples cross. Copy CSV stays the bare table:
+     *  a paste into a spreadsheet's cells */
+    function plotMeta() {
+        const sel = $('#course'), o = sel && sel.selectedOptions && sel.selectedOptions[0], r = rhw() || {};
+        if (plot.from) { return { ...(plot.wall0 !== undefined ? { started: plot.wall0 } : {}), course: plot.from.title, robot: (plot.from.hw && plot.from.hw.name) || '', scored: plot.from.run }; }
+        const seed = snap && snap.field && typeof snap.field.seed === 'number' ? snap.field.seed : undefined;
+        return { ...(plot.wall0 !== undefined ? { started: plot.wall0 } : {}), course: o ? o.textContent : String(courseId || ''), robot: typeof r.name === 'string' ? r.name : '', ...(seed !== undefined ? { seed } : {}), runs: plot.held.length + 1 };
+    }
     function plotExport(type, words) {
         const text = plotCsv();
         if (!text) { say('Nothing to export: tick a channel, and take some samples.'); return; }
-        vscode.postMessage({ type, text, what: 'the plot as CSV' });
+        vscode.postMessage({ type, text, what: 'the plot as CSV', ...(type === 'plot-save' ? { meta: plotMeta() } : {}) });
         say(plot.held.length ? `${words} These samples cross a Run: the run column marks whose each row is, each Run from its own zeros.` : words);
     }
     /** the plot's drawing and its words: the words say all that the picture does */
@@ -4673,10 +6202,10 @@
             const [lo, hi] = rng.each[i], u = c.unit ? ` ${c.unit}` : '';
             let now = '';
             for (let k = view.rows.length - 1; k >= 0 && !now; k--) { const v = view.rows[k].v[i]; if (Number.isFinite(v)) { now = plotNum(v); } }
-            setText(key.children[i] || key.appendChild(el('li')), `${c.label}: ${PLOT_STYLES[c.style].words}${Number.isFinite(lo) ? `, from ${plotNum(lo)} to ${plotNum(hi)}${u}, now ${now}${u}` : ', no samples'}`);
+            setText(key.children[i] || key.appendChild(el('li')), `${plotName(c)}: ${PLOT_STYLES[c.style].words}${Number.isFinite(lo) ? `, from ${plotNum(lo)} to ${plotNum(hi)}${u}, now ${now}${u}` : ', no samples'}`);
         });
         const chans = [...plot.chans.values()], samples = chans.reduce((a, c) => a + c.n, 0), bytes = chans.reduce((a, c) => a + c.x.byteLength + c.y.byteLength + c.ln.byteLength, 0);
-        const parts = [plot.scored === 'check' ? 'A check is running: it runs apart from this panel, and nothing is taken until it ends.' : plot.scored ? 'A scored run is on: it runs apart from this panel, and nothing is taken until it ends.' : plot.paused ? 'Paused: nothing is taken, the run goes on.' : 'Taking samples.',
+        const parts = [plot.scored === 'check' ? 'A check is running: it runs apart from this panel, and nothing is taken until it ends.' : plot.scored ? 'A scored run is on: it runs apart from this panel, and nothing is taken until it ends.' : plot.paused ? 'Paused: nothing is taken, the run goes on.' : plot.from ? '' : plot.end !== undefined ? `The program ended at ${plotNum(plot.end)} s, and the plot stopped with it. Resume takes samples again.` : 'Taking samples.',
             ...(plot.missed ? [`The last Run went with this pane shut, and nothing is kept while it is shut: ${view.rows.length ? 'these samples start from when it opened' : 'press Run with it open'}.`] : []),
             ...(plot.held.length ? ['Some or all of these samples are from before the last Run, which came while paused.'] : []),
             ...(plot.late && !plot.paused ? ['The last Run\'s start is missing: it came while paused, and nothing was taken until the resume.'] : []),
@@ -4685,14 +6214,32 @@
             ...(plot.dropped ? [`Each channel keeps its last ${PLOT_MAX} samples: ${plot.dropped} older ones have gone.`] : []),
             ...(plot.refused ? [`${PLOT_PRINTED} printed names at most: ${plot.refused} values under other names were left out.`] : []),
             `Kept: ${samples} samples of ${chans.length} channels in ${Math.round(bytes / 1024)} kB.`];
-        setText($('#plInfo'), parts.join(' '));
-        $('#plCanvas').setAttribute('aria-label', view.cols.length ? `Plot against ${view.name.toLowerCase()} of ${view.cols.map((c) => c.label).join(', ')}: the list below it gives each trace in words.` : 'Plot: no channel ticked.');
+        $('#plFrom').hidden = !plot.from;
+        setText($('#plFrom'), plot.from ? `Run ${plot.from.run} of ${plot.from.title || 'the challenge'}, as it was scored.${plot.from.cut ? ' It printed too much to keep: the last lines are not here.' : ''} Press Run or Clear for the robot here.` : '');
+        setText($('#plInfo'), parts.filter(Boolean).join(' '));
+        // the earlier Runs in words: whose each is, how long it ran, and each trace's lowest and highest
+        const old = view.past.map((r) => `${runName(r.n)}, ${plotNum(r.dur)} s: ${r.cols.map((c, i) => (c ? `${view.cols[i].label} ${c.lo === c.hi ? 'at' : `from ${plotNum(c.lo)} to`} ${plotNum(c.hi)}${view.cols[i].unit ? ` ${view.cols[i].unit}` : ''}` : '')).filter(Boolean).join(', ')}`);
+        setText($('#plRuns'), old.length ? `Now: ${plot.from ? `scored run ${plot.from.run}` : plot.run ? runName(plot.run) : 'no Run'}. Before it, faint: ${old.join('; ')}.` : '');
+        $('#plCanvas').setAttribute('aria-label', view.cols.length ? `Plot against ${view.name.toLowerCase()} of ${view.cols.map((c) => c.label).join(', ')}${plot.own ? ', each in its own strip on its own scale, one axis under them all' : ''}: the list below it gives each trace in words.` : 'Plot: no channel ticked.');
+    }
+    /** Pause, or Resume while nothing is taken: paused by the button, or stopped with the program (not pressed then) */
+    function plotPauseUi() {
+        const b = $('#plPause');
+        if (!b) { return; }
+        b.textContent = plot.paused || plot.end !== undefined ? 'Resume' : 'Pause';
+        b.setAttribute('aria-pressed', String(plot.paused));
     }
     function plotPause() {
+        if (plot.from) { plotClear(); say('Plot running: the scored run is gone from it.'); return; }
+        if (plot.end !== undefined && !plot.paused) {
+            plot.end = undefined;
+            plotBreak(); plotPauseUi();
+            say('Plot running on: the robot as it stands, after the program.');
+            plotShow();
+            return;
+        }
         plot.paused = !plot.paused;
-        const b = $('#plPause');
-        b.textContent = plot.paused ? 'Resume' : 'Pause';
-        b.setAttribute('aria-pressed', String(plot.paused));
+        plotPauseUi();
         if (!plot.paused) { plotBreak(); }
         say(plot.paused ? 'Plot paused: nothing is taken until you resume, and the run goes on.' : 'Plot running.');
         plotShow();
@@ -4835,8 +6382,9 @@
     function plotPaneDom() {
         return el('div', { id: 'plotPane', class: 'pane' },
             el('h2', {}, 'Plot'),
-            el('p', { class: 'sub' }, 'What a program could print, against time. Open this before you press Run: nothing is kept while it is shut, and a Run starts it again, shut or open. To compare two Runs, print both from one program, or Copy CSV after each.'),
+            el('p', { class: 'sub' }, 'What a program could print, against time. Open this before you press Run: nothing is kept while it is shut, and a Run starts it again, shut or open. The two Runs before the newest stay, faint and numbered: change one number, press Run from start, and compare. A cursor shows where the robot was then on the floor; a click on the trail puts cursor A there.'),
             el('p', { class: 'sub', id: 'plLimits' }, 'The robot\'s channels are the setup code\'s objects, unchanged, from the Run. After reset_angle(), a calibration, a Motor made later or a second one on its port, or another gear, unit or axis they differ: for an exact value, print it.'),
+            el('p', { id: 'plFrom', hidden: '' }),
             el('canvas', { id: 'plCanvas', role: 'img', 'aria-label': 'Plot: no channel ticked.', onclick: plotClick }),
             el('ul', { id: 'plKey', class: 'plKey' }),
             ...['A', 'B'].map((n, i) => el('div', { class: 'plCursor' },
@@ -4846,13 +6394,19 @@
                 el('label', { class: 'inline' }, 'at ', el('input', { type: 'number', step: 'any', id: `pl${n}t`, 'aria-label': `Cursor ${n} at this x`, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); plotGo(i); } } })),
                 el('button', { class: 'btn', type: 'button', id: `pl${n}Go`, title: `Put cursor ${n} on the sample nearest this x (Enter in the field does the same)`, onclick: () => plotGo(i) }, 'Go'))),
             el('p', { class: 'sub', id: 'plRead' }),
+            el('p', { class: 'sub', id: 'plFloor' }),
             el('div', { class: 'actions' },
+                el('button', { class: 'btn', type: 'button', id: 'plRun', title: RUN_START_TITLE, onclick: runFromStart }, 'Run from start'),
                 el('button', { class: 'btn', type: 'button', id: 'plPause', 'aria-pressed': 'false', title: 'Stop taking samples, to read what is there; the run goes on', onclick: plotPause }, 'Pause'),
-                el('button', { class: 'btn', type: 'button', id: 'plClear', title: 'Throw away the samples taken so far', onclick: () => { plotClear(); say('Plot cleared.'); } }, 'Clear'),
+                el('button', { class: 'btn', type: 'button', id: 'plClear', title: 'Throw away the samples taken so far, and the earlier Runs', onclick: () => { plotClear(true); say('Plot cleared.'); } }, 'Clear'),
                 el('button', { class: 'btn', type: 'button', id: 'plCurOff', title: 'Take both cursors off the plot', onclick: plotCursorsOff }, 'Cursors off'),
                 el('button', { class: 'btn', type: 'button', id: 'plListen', 'aria-pressed': 'false', title: 'Play the first ticked trace as a tone: the higher the value, the higher the note (two octaves from its lowest to its highest); silent where there is no reading', onclick: plotListen }, 'Listen')),
             el('label', { class: 'inline' }, 'Against ', el('select', { id: 'plAxis', onchange: (e) => { plot.axis = e.target.value; plotShow(); } })),
-            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'plOwn', onchange: (e) => { plot.own = e.target.checked; plotShow(); } }), 'Each trace on its own scale'),
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'plOwn', onchange: (e) => { plot.own = e.target.checked; plotShow(); } }), 'Each trace in its own strip, on its own scale'),
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'plPast', checked: '', 'aria-describedby': 'plRuns', onchange: (e) => { plot.pastOn = e.target.checked; plotShow(); say(plot.pastOn ? 'The two Runs before are shown, faint.' : 'Only the newest Run is shown.'); } }), 'The two Runs before (faint, numbered at their ends)'),
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'plNames', 'aria-describedby': 'plNamesOut', onchange: (e) => { plot.names = e.target.checked; say(plot.names ? 'The next Run draws your program\'s numbers.' : 'The next Run leaves your program\'s numbers out.'); } }), 'My program\'s numbers'),
+            el('p', { class: 'sub', id: 'plNamesOut' }, 'From the next Run: up to six numbers that your program changes, such as count or total, with no print. A name inside a def is not one of them.'),
+            el('p', { class: 'sub', id: 'plRuns' }),
             el('p', { class: 'sub', id: 'plInfo' }, '-'),
             el('div', { class: 'actions' },
                 el('button', { class: 'btn', type: 'button', id: 'plTableBtn', 'aria-expanded': 'false', 'aria-controls': 'plTableBox', title: 'The samples as a table: what the plot shows, as text', onclick: plotTableToggle }, 'Table'),
@@ -4869,6 +6423,40 @@
 
     /* ---- the configurator ---------------------------------------------------------------------------------- */
     function numIn(value, attrs) { return el('input', { type: 'number', value: String(value), step: 'any', ...attrs }); }
+
+    /* Read from my board (#423 rec 5, maps16-1222q; src/sim/boardRobot.ts): the board's values put into the form, each said,
+     * and each one that stays with its reason. Nothing is applied: Apply is the learner's, as after typing them */
+    let boardHw;            // the last answer: { from, kept } or { error }; asking: { ask: the form as it was sent }
+    /** the robot as the form has it, the robot in use left as it is (readForm() makes the form's the one in use) */
+    function formHw() { const used = hw, form = readForm(); hw = used; plotHw(); return form; }
+    function boardRead() {
+        if (!cfg.boardRobot) { return []; }
+        const b = boardHw || {};
+        return [
+            el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'cfgBoard', title: 'Fill in the ports and sizes that the connected board has stored. Your board is only read, and nothing changes until you press Apply', onclick: () => {
+                if (boardHw && boardHw.ask) { return; }
+                clearErr(); const form = formHw(); boardHw = { ask: JSON.stringify(form) }; vscode.postMessage({ type: 'board-hw', hw: form }); boardSaid();
+            } }, 'Read from my board')),
+            el('div', { id: 'cfgBoardSaid', class: 'sub', role: 'status' }, ...boardWords(b)),
+        ];
+    }
+    const boardWords = (b) => (b.ask ? [el('p', {}, 'Reading the board…')] : b.error ? [el('p', { class: 'err' }, b.error)] : b.from ? [
+        el('p', {}, b.from.length ? 'From your board, in the form now. Press Apply to use them.' : 'Your board holds nothing to fill in.'),
+        ...(b.from.length ? [el('ul', {}, ...b.from.map((t) => el('li', {}, t)))] : []),
+        ...(b.kept.length ? [el('p', {}, 'Not from the board:'), el('ul', {}, ...b.kept.map((t) => el('li', {}, t)))] : []),
+    ] : []);
+    /** the answer said in the region that is there already, so a screen reader hears it */
+    function boardSaid() { const s = $('#cfgBoardSaid'); if (s) { s.textContent = ''; s.append(...boardWords(boardHw || {})); } }
+    function onBoardHw(m) {
+        // edited while the board was read: the edit is the learner's and stays
+        const same = !!boardHw && boardHw.ask === JSON.stringify(formHw());
+        if (!m.error && !same) { m = { error: 'The form changed while the board was read, and it stays as you left it. Press Read from my board again.' }; }
+        boardHw = m.error ? { error: m.error } : { from: m.from, kept: m.kept };
+        const keep = document.activeElement && document.activeElement.id === 'cfgBoard';
+        if (!m.error) { const b = boardHw, used = hw; boardHw = undefined; hw = m.hw; buildConfig(); hw = used; boardHw = b; }   // the form alone: Apply makes it the robot
+        boardSaid();
+        if (keep && $('#cfgBoard')) { $('#cfgBoard').focus(); }
+    }
 
     function buildConfig() {
         const f = $('#cfgForm');
@@ -4887,6 +6475,7 @@
                 el('label', { for: 'fWheel' }, 'Wheel diameter'), el('div', {}, numIn(db.wheelDiameter, { id: 'fWheel', min: 10, max: 300 }), ' mm'),
                 el('label', { for: 'fTrack' }, 'Axle track'), el('div', {}, numIn(db.axleTrack, { id: 'fTrack', min: 30, max: 600 }), ' mm'),
             ),
+            ...boardRead(),
             // the drive base presets (src/sim/engine/drivePresets.ts applyDrivePreset: a test compares them): the drive
             // base, the chassis and the name written into the form, the rest kept; Apply checks and applies it
             el('div', { class: 'actions' }, ...(cfg.drivePresets || []).map((p) => el('button', {
@@ -4944,9 +6533,19 @@
                 el('label', { for: 'fImu' }, 'IMU'), el('label', { class: 'inline' }, imuOn, 'on I2C port ', numIn(hw.imu ? hw.imu.port : freePort(), { id: 'fImuPort', min: 1, max: 16, step: 1 })),
             ),
         );
+        // SA-5: the compass (src/sim/engine/compass.ts); its port offered free of the IMU's box beside it
+        const cmpOn = el('input', { type: 'checkbox', id: 'fCompass' });
+        cmpOn.checked = !!hw.compass;
+        f.append(
+            el('h2', {}, 'Compass'),
+            el('p', { class: 'sub' }, 'A QMC5883L lying flat on the robot: its heading, clockwise, 0° when the robot faces the top of the mat. The simulated field has no iron in it, so the motors do not bend it as they do on a real robot.'),
+            el('div', { class: 'grid' },
+                el('label', { for: 'fCompass' }, 'Compass'), el('label', { class: 'inline' }, cmpOn, 'on I2C port ', numIn(hw.compass ? hw.compass.port : freePort([hw.imu ? 0 : freePort()]), { id: 'fCompassPort', min: 1, max: 16, step: 1 })),
+            ),
+        );
         periphConfig(f);
         mechConfig(f);
-        $('#setup').textContent = setupCode(hw);
+        showSetup();
     }
 
     /* servos, touch arrays and ADCs with their switches (src/sim/engine/peripherals.ts): a card per device, a row per
@@ -5060,7 +6659,7 @@
         // nor touch: review lidar4b r1 S2, A11Y_DESIGN.md's visible-reason rule)
         const carryWhy = carried >= 0 && gone ? el('p', { class: 'sub', id: `mCarry${i}`, style: 'grid-column:1/-1' }, `Carries distance sensor ${carried + 1}: set its "rides on" to chassis, or remove it, before removing this mechanism.`) : null;
         if (carryWhy) { gone.setAttribute('aria-describedby', carryWhy.id); }
-        return el('div', { class: 'sensor pdev', 'data-kind': 'mech' }, head, ...(carryWhy ? [carryWhy] : []),
+        return el('div', { class: 'sensor pdev', 'data-kind': 'mech', 'data-name': m.name }, head, ...(carryWhy ? [carryWhy] : []),
             // a turntable's card hides what it ignores (length, thick, level) and shows its zero / min / max read-only (from its
             // servo's travel); a rider on a turntable mounts on its top (ARM-1, §4)
             el('label', {}, 'type', type), ...MECH_KEYS.filter((k) => !(tt && TT_SIX.includes(k) && !['zero', 'min', 'max'].includes(k))).map((k) => {
@@ -5084,9 +6683,13 @@
                 if (v !== '') { m[k] = Number(v); }
             }
             for (const k of ['contacts', 'held']) { const v = $(`.m_${k}P`, c).value.trim(); if (v !== '') { m[k] = { port: Number(v), channel: Number($(`.m_${k}C`, c).value || 0) }; } }
+            // #351 (review smallfix r1 S1): only a mechanism on a motor has a variable, so its name goes when the motor does
+            if (m.motor !== undefined) { Object.assign(m, nameOf(c)); }
             return m;
         });
     }
+    /** #351: a part's own name (the robot file's, hardware.ts setupNames), kept on its card through every Apply */
+    function nameOf(c) { return c.dataset.name ? { name: c.dataset.name } : {}; }
     /** a card's title and its remove button: `key` names the list in hw - readForm() makes a new hw, so the list is looked up
      *  after it (review r1: the list captured at build time was the old one); `after(removed)` fixes what pointed at it */
     function pdevHead(title, key, i, after) {
@@ -5094,7 +6697,7 @@
     }
     function servoCard(s, i) {
         const type = el('select', { class: 'pType' }, ...SERVO_TYPES.map((t) => { const o = el('option', { value: t }, t); if (t === s.type) { o.selected = true; } return o; }));
-        return el('div', { class: 'sensor pdev', 'data-kind': 'servo' }, pdevHead(`Servo ${i + 1}`, 'servos', i),
+        return el('div', { class: 'sensor pdev', 'data-kind': 'servo', 'data-name': s.name }, pdevHead(`Servo ${i + 1}`, 'servos', i),
             el('label', {}, 'servo port', numIn(s.port, { class: 'pPort', min: 1, max: 4, step: 1 })),
             el('label', {}, 'type', type),
             el('label', {}, 'stall torque (N m)', numIn(torqueShown(s), { class: 'pTorque', min: 0.01, max: 5, placeholder: 'auto' })));
@@ -5115,13 +6718,13 @@
         return adc ? { input: n('.wCh'), volts: n('.wV'), pressed: n('.wP'), contact: $('.wOn', row).checked ? contact : null } : { channel: n('.wCh'), contact };
     }
     function touchCard(t, i) {
-        return el('div', { class: 'sensor pdev', 'data-kind': 'touch' }, pdevHead(`Touch array ${i + 1}`, 'touchArrays', i),
+        return el('div', { class: 'sensor pdev', 'data-kind': 'touch', 'data-name': t.name }, pdevHead(`Touch array ${i + 1}`, 'touchArrays', i),
             el('label', {}, 'I2C port', numIn(t.port, { class: 'pPort', min: 1, max: 16, step: 1 })),
             el('button', { class: 'btn', type: 'button', onclick: () => { readForm(); const e = hw.touchArrays[i].electrodes; e.push({ channel: Math.min(11, e.length), contact: swDefault() }); buildConfig(); } }, '+ switch'),
             ...t.electrodes.map((e) => swRow('channel', 11, e, false)));
     }
     function adcCard(a, i) {
-        return el('div', { class: 'sensor pdev', 'data-kind': 'adc' }, pdevHead(`ADC ${i + 1}`, 'adcs', i),
+        return el('div', { class: 'sensor pdev', 'data-kind': 'adc', 'data-name': a.name }, pdevHead(`ADC ${i + 1}`, 'adcs', i),
             el('label', {}, 'I2C port', numIn(a.port, { class: 'pPort', min: 1, max: 16, step: 1 })),
             el('button', { class: 'btn', type: 'button', onclick: () => { readForm(); const n = hw.adcs[i].inputs; n.push({ input: Math.min(3, n.length), volts: 0, pressed: 3.3, contact: swDefault() }); buildConfig(); } }, '+ input'),
             ...a.inputs.map((e) => swRow('input', 3, e, true)));
@@ -5133,16 +6736,16 @@
             const port = Number($('.pPort', c).value), rows = [...c.querySelectorAll('.sw')];
             if (c.dataset.kind === 'servo') {
                 const tq = $('.pTorque', c).value.trim();
-                out.servos.push({ port, type: $('.pType', c).value, ...(tq === '' ? {} : { torque: Number(tq) }) });
-            } else if (c.dataset.kind === 'touch') { out.touchArrays.push({ port, electrodes: rows.map((r) => readSw(r, 'channel', false)) }); }
-            else if (c.dataset.kind === 'adc') { out.adcs.push({ port, inputs: rows.map((r) => readSw(r, 'input', true)) }); }
+                out.servos.push({ port, type: $('.pType', c).value, ...(tq === '' ? {} : { torque: Number(tq) }), ...nameOf(c) });
+            } else if (c.dataset.kind === 'touch') { out.touchArrays.push({ port, electrodes: rows.map((r) => readSw(r, 'channel', false)), ...nameOf(c) }); }
+            else if (c.dataset.kind === 'adc') { out.adcs.push({ port, inputs: rows.map((r) => readSw(r, 'input', true)), ...nameOf(c) }); }
         }
         return out;
     }
 
-    /** the lowest I2C port no device of the robot has */
-    function freePort() {
-        const used = new Set([...hw.colorSensors.map((s) => s.port), ...(hw.distanceSensors || []).map((s) => s.port), ...(hw.imu ? [hw.imu.port] : []),
+    /** the lowest I2C port no device of the robot has, nor one of `not` */
+    function freePort(not = []) {
+        const used = new Set([...not, ...hw.colorSensors.map((s) => s.port), ...(hw.distanceSensors || []).map((s) => s.port), ...(hw.imu ? [hw.imu.port] : []), ...(hw.compass ? [hw.compass.port] : []),
             ...(hw.touchArrays || []).map((s) => s.port), ...(hw.adcs || []).map((s) => s.port)]);
         let p = 1; while (used.has(p)) { p++; }
         return p;
@@ -5156,7 +6759,7 @@
         // LIDAR-4b (LIDAR_SCAN.md §10.6): on a mechanism (`on`) the offsets are from its tip, in its frame, and the height
         // -100..100 (the chassis' 5..400 without it)
         const rides = s.on !== undefined && s.on !== null;
-        return el('div', { class: 'sensor dist', 'data-i': String(i) },
+        return el('div', { class: 'sensor dist', 'data-i': String(i), 'data-name': s.name },
             el('div', { class: 't' }, `Distance sensor ${i + 1}`, el('button', { class: 'x', type: 'button', title: 'Remove this sensor', onclick: () => { readForm(); hw.distanceSensors.splice(i, 1); buildConfig(); } }, '×')),
             el('label', {}, 'I2C port', numIn(s.port, { class: 'dPort', min: 1, max: 16, step: 1 })),
             el('label', { title: 'On the chassis, or riding an arm\'s tip or a turntable\'s top: it moves with that mechanism' }, 'rides on', onSelect(s, i)),
@@ -5222,7 +6825,7 @@
     }
 
     function sensorCard(s, i) {
-        return el('div', { class: 'sensor', 'data-i': String(i) },
+        return el('div', { class: 'sensor', 'data-i': String(i), 'data-name': s.name },
             el('div', { class: 't' }, `Sensor ${i + 1}`, el('button', { class: 'x', type: 'button', title: 'Remove this sensor', onclick: () => { readForm(); hw.colorSensors.splice(i, 1); buildConfig(); } }, '×')),
             el('label', {}, 'I2C port', numIn(s.port, { class: 'sPort', min: 1, max: 16, step: 1 })),
             el('label', {}, 'forward', numIn(s.forward, { class: 'sFwd', min: -300, max: 300 })),
@@ -5370,7 +6973,7 @@
             colorSensors: [...document.querySelectorAll('.sensor:not(.dist):not(.pdev):not(.cam):not(.lidar)')].map((c) => ({ port: n('.sPort', c), forward: n('.sFwd', c), left: n('.sLeft', c), height: n('.sH', c),
                 // a downward sensor carries no facing / cal keys (today's robots stay as they were)
                 ...(c.querySelector('.sFace')?.value === 'forward' ? { facing: 'forward' } : {}),
-                ...($('.sCal', c).value.trim() !== '' ? { cal: n('.sCal', c) } : {}) })),
+                ...($('.sCal', c).value.trim() !== '' ? { cal: n('.sCal', c) } : {}), ...nameOf(c) })),
             distanceSensors: [...document.querySelectorAll('.sensor.dist')].map((c) => ({ port: n('.dPort', c), forward: n('.dFwd', c), left: n('.dLeft', c), height: n('.dH', c), angle: n('.dA', c),
                 // TC-1's keys only off their defaults (a stored or standard robot compares as it did)
                 ...(c.querySelector('.dTilt') && c.querySelector('.dBeam')?.value === 'cone' && n('.dTilt', c) !== 0 ? { tilt: n('.dTilt', c) } : {}),
@@ -5378,8 +6981,9 @@
                 // LIDAR-4b (§10.6): the mechanism it rides (chassis: no key)
                 ...onOf(c),
                 // LIDAR-1 (docs/design/LIDAR_SCAN.md §2.3): the pan servo, its arm and reverse (none: no key)
-                ...panOf(c) })),
-            imu: $('#fImu').checked ? { port: n('#fImuPort') } : null,
+                ...panOf(c), ...nameOf(c) })),
+            imu: $('#fImu').checked ? { port: n('#fImuPort'), ...(hw.imu && hw.imu.name ? { name: hw.imu.name } : {}) } : null,
+            ...($('#fCompass').checked ? { compass: { port: n('#fCompassPort'), ...(hw.compass && hw.compass.name ? { name: hw.compass.name } : {}) } } : {}),
             ...readPeriph(),
             mechanisms: readMech(),
             cameras: readCams(),
@@ -5412,30 +7016,9 @@
         return i < 0 ? '' : `Colour sensor ${i + 1}: its cal (${h.colorSensors[i].cal} mm) must be at most its height (${h.colorSensors[i].height} mm) when it looks down.`;
     }
 
-    /** the program lines this robot needs (hardware.ts setupCode, without its comments) */
-    function setupCode(h) {
-        const db = h.driveBase;
-        const dir = (m) => (m ? ', Direction.COUNTERCLOCKWISE' : '');
-        const ds = h.distanceSensors || [];
-        const sv = h.servos || [], ta = h.touchArrays || [], ad = h.adcs || [];
-        const names = ['Motor', 'Direction', 'DriveBase', 'ColorSensor', ...(ds.length ? ['DistanceSensor'] : []), ...(h.imu ? ['IMU'] : []),
-            ...(sv.length ? ['Servo'] : []), ...(ta.length ? ['TouchArray'] : []), ...(ad.length ? ['ADC'] : []), 'wait'];
-        const lines = [`from evn import ${names.join(', ')}`, '',
-            `left = Motor(${db.leftPort}${dir(db.leftMirrored)})`,
-            `right = Motor(${db.rightPort}${dir(db.rightMirrored)})`,
-            `robot = DriveBase(left, right, wheel_diameter=${db.wheelDiameter}, axle_track=${db.axleTrack})`];
-        for (const s of h.colorSensors) { lines.push(`sensor${s.port} = ColorSensor(${s.port})`); }
-        for (const s of ds) { lines.push(`distance${s.port} = DistanceSensor(${s.port})`); }
-        if (h.imu) { lines.push(`imu = IMU(${h.imu.port})`); }
-        for (const s of sv) { lines.push(`servo${s.port} = Servo(${s.port}, "${s.type}")`); }
-        for (const t of ta) { lines.push(`touch${t.port} = TouchArray(${t.port})`); }
-        for (const a of ad) {
-            lines.push(`adc${a.port} = ADC(${a.port})`);
-            if (a.inputs.length > 1 || (a.inputs.length && a.inputs[0].input !== 0)) { lines.push(`adc${a.port}.inputs([${a.inputs.map((i) => i.input).join(', ')}])`); }
-        }
-        for (const m of h.mechanisms || []) { if (m.motor) { lines.push(`${m.type}${m.motor} = Motor(${m.motor})`); } }
-        return lines.join('\n') + '\n';
-    }
+    /** #351 (review smallfix r1 B1): one generator - the #setup box and Copy setup code take their text from the host's
+     *  hardware.ts setupCode() (simPanel.ts 'setup-code' / 'copy-setup'), never from a copy of it here */
+    function showSetup() { vscode.postMessage({ type: 'setup-code', seq: ++setupSeq, hw }); }
 
     /* ---- the map builder ------------------------------------------------------------------------------------ */
     // A map is tiles of the library on a 300 mm grid: { version: 1, name, tiles: [{ id, col, row, rot }], start }.
@@ -5587,7 +7170,43 @@
     const VIC = { r: (o) => o.radius || (o.type === 'victim' ? 22.5 : o.form === 'image' ? 22.5 : 15), css: (o) => (o.type === 'victim' ? (o.kind === 'live' ? '#c8ccd2' : '#141414') : o.form === 'image' ? (o.look === 'live' ? '#9a9fa5' : '#111') : (o.look === 'live' ? '#a3a7ab' : '#262626')) };
     const isVic = (o) => o.type === 'victim' || o.type === 'fakeVictim';
 
+    /* ---- floor pictures (#429 rec 8, maps16-1222q; tiles.ts MapPicture): one picture on one empty cell -------------- */
+    const FP = self.evnFloorPictures;
+    const picId = () => (pickObj && pickObj.startsWith('picture:') ? pickObj.slice(8) : undefined);
+    const picWord = (id) => (FP ? FP.word(id) : id);
+    const picAt = (col, row) => (draft.pictures || []).findIndex((q) => q.col === col && q.row === row);
+    /** is a picture under these cells [col0, row0, col1, row1]? */
+    const picsUnder = (r) => (draft.pictures || []).some((q) => q.col >= r[0] && q.col < r[2] && q.row >= r[1] && q.row < r[3]);
+    const PIC_THERE = 'A picture is there: move or remove the picture first.';
+    /** why no picture goes on this cell ('' : it may), `but` a picture's own index */
+    function picBlocked(col, row, but = -1) {
+        if (!Number.isInteger(col) || !Number.isInteger(row) || Math.abs(col) > 60 || Math.abs(row) > 60) { return 'A cell\'s column and row are whole numbers from -60 to 60.'; }
+        const k = picAt(col, row);
+        if (tileAt(col, row) >= 0 || zoneHas(col, row) || (k >= 0 && k !== but)) { return `Cell (${col}, ${row}) is not empty: a picture has a cell of its own.`; }
+        return '';
+    }
+    function placePic(id, col, row) {
+        const why = picBlocked(col, row);
+        if (why) { $('#mapErr').textContent = why; mapPane(); return; }
+        draft.pictures = [...(draft.pictures || []), { picture: id, col, row }];
+        edited();
+        say(`${picWord(id)} placed at (${col}, ${row}).`);
+    }
+    function movePic(i, col, row) {
+        const why = picBlocked(col, row, i);
+        if (why) { mapPane(); $('#mapErr').textContent = why; draw(); return; }
+        draft.pictures[i].col = col; draft.pictures[i].row = row;
+        edited();
+    }
+    function removePic(i) {
+        draft.pictures.splice(i, 1);
+        if (!draft.pictures.length) { delete draft.pictures; }
+        selPic = undefined;
+        edited();
+    }
+
     function placeObject(type, x, y, low) {
+        if (picId()) { placePic(picId(), Math.floor(x / 300), Math.floor(y / 300)); return; }
         draft.objects = draft.objects || [];
         // seated where it is put (the snapped point: on a slope the click's own point is up to 1 mm off)
         const o = { type, x: snap5(x), y: snap5(y), ...OBJ_DEFAULTS[type] };
@@ -5655,8 +7274,8 @@
     function zoneHas(col, row) { const z = draft.zone; return !!z && col >= z.col && col < z.col + z.cols && row >= z.row && row < z.row + z.rows; }
     /** a tile on the zone's cells (nothing goes there) */
     function zoneOver(z, t) { const r = rectOf(t); return r[0] < z.col + z.cols && z.col < r[2] && r[1] < z.row + z.rows && z.row < r[3]; }
-    function zoneBlocked(z) { return draft.tiles.some((t) => zoneOver(z, t)); }
-    const ZONE_FULL = 'The evacuation zone goes on empty cells: move or remove the tiles there first.';
+    function zoneBlocked(z) { return draft.tiles.some((t) => zoneOver(z, t)) || picsUnder([z.col, z.row, z.col + z.cols, z.row + z.rows]); }
+    const ZONE_FULL = 'The evacuation zone goes on empty cells: move or remove the tiles and pictures there first.';
 
     /** put the zone down with its bottom-left cell here (the draft's moved, what lies in it with it) */
     function placeZone(col, row) {
@@ -5753,6 +7372,7 @@
     function draftBounds() {
         const rs = draft.tiles.map((t) => rectOf(t));
         if (draft.zone) { const z = draft.zone; rs.push([z.col, z.row, z.col + z.cols, z.row + z.rows]); }
+        for (const q of draft.pictures || []) { rs.push([q.col, q.row, q.col + 1, q.row + 1]); }
         if (!rs.length) { return [-150, -150, 1650, 1650]; }
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const r of rs) { x0 = Math.min(x0, r[0]); y0 = Math.min(y0, r[1]); x1 = Math.max(x1, r[2]); y1 = Math.max(y1, r[3]); }
@@ -5762,6 +7382,7 @@
     function placeTile(id, col, row, rot) {
         const t = { id, col, row, rot };
         if (draft.zone && zoneOver(draft.zone, t)) { $('#mapErr').textContent = 'The evacuation zone is there: a tile goes beside it (its doorways are where the line comes in and goes out).'; mapPane(); return; }
+        if (picsUnder(rectOf(t))) { $('#mapErr').textContent = PIC_THERE; mapPane(); return; }
         const z = autoZ(id, col, row, rot);
         if (z > 0) { t.z = z; }
         // what was on those cells goes
@@ -5776,6 +7397,7 @@
         t.rot = (t.rot + d) % 4;
         // not onto the evacuation zone (a long ramp turned beside it: review evaczone r1 S3)
         if (draft.zone && zoneOver(draft.zone, t)) { t.rot = (t.rot + 4 - d) % 4; $('#mapErr').textContent = 'The evacuation zone is there: turned, the tile would lie on it.'; mapPane(); return; }
+        if (picsUnder(rectOf(t))) { t.rot = (t.rot + 4 - d) % 4; $('#mapErr').textContent = PIC_THERE; mapPane(); return; }
         // review rcjnotes r1 N4: a turn that would lie on another tile is refused, never replacing it (no undo here)
         const hit = tileHit(i);
         if (hit) { t.rot = (t.rot + 4 - d) % 4; $('#mapErr').textContent = `Turned, #${defOf(t).id} would lie on #${defOf(hit).id}: a turn does not replace a tile. ${REPLACE_HOW}`; mapPane(); draw(); return; }
@@ -5828,9 +7450,11 @@
         const col = Math.floor(x / 300), row = Math.floor(y / 300);
         const i = tileAt(col, row);
         startMode = false;
-        if (i < 0) { $('#mapErr').textContent = 'The start goes on a tile.'; mapPane(); return; }
+        // a map of pictures alone starts on a picture's cell (tiles.ts pictureStart); one with tiles on a tile
+        const onPic = i < 0 && !draft.tiles.length && picAt(col, row) >= 0;
+        if (i < 0 && !onPic) { $('#mapErr').textContent = draft.tiles.length || !draft.pictures ? 'The start goes on a tile.' : 'The start goes on a picture.'; mapPane(); return; }
         const u = x - col * 300, v = y - row * 300;
-        const def = defOf(draft.tiles[i]);
+        const def = onPic ? {} : defOf(draft.tiles[i]);
         let side;
         if (def.role === 'start' && Math.abs(u - 150) < 90 && Math.abs(v - 150) < 90) { side = 'C'; }
         else { side = [['S', v], ['N', 300 - v], ['W', u], ['E', 300 - u]].sort((a, b) => a[1] - b[1])[0][0]; }
@@ -5882,7 +7506,7 @@
         if (!Array.isArray(draft.tiles)) { draft.tiles = []; }
         dirty = !!unsaved;
         if (TE.on) { teClose(); }
-        sel = undefined; pick = undefined; startMode = false; greenMode = false; mapInfo = undefined; pickObj = undefined; selObj = undefined; zoneMode = false; selZone = false;
+        sel = undefined; pick = undefined; startMode = false; greenMode = false; mapInfo = undefined; pickObj = undefined; selObj = undefined; zoneMode = false; selZone = false; selPic = undefined;
         $('#mapName').value = draft.name || '';
         $('#mapErr').textContent = '';
         checkSoon();
@@ -5973,6 +7597,8 @@
         for (let x = Math.floor(x0 / 300) * 300; x < x1; x += 300) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
         for (let y = Math.floor(y0 / 300) * 300; y < y1; y += 300) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
         ctx.stroke();
+        // the pictures, each on its cell of paper
+        (draft.pictures || []).forEach((q, i) => { drawPicCell(q.picture, q.col, q.row, i === selPic ? '#a8977b' : 'rgba(0,0,0,0.25)', i === selPic ? 6 * px : px); });
         // the tiles, lowest first (a bridge over the tile under it, see-through)
         const order = draft.tiles.map((t, i) => i).sort((a, b) => spanOf(draft.tiles[a])[1] - spanOf(draft.tiles[b])[1]);
         for (const i of order) {
@@ -6005,7 +7631,7 @@
             ctx.stroke();
             ctx.setLineDash([]);
             startArrow(mapInfo.start);
-        }
+        } else if (mapInfo && mapInfo.ok && draft.pictures && !draft.tiles.length) { startArrow(mapInfo.start); }
         // the tile about to be placed, or the start about to be set
         if (hover && pick) {
             const t = { id: pick, col: hover.col, row: hover.row, rot: pickRot };
@@ -6024,9 +7650,20 @@
             ctx.strokeStyle = '#5f9e88';
             ctx.lineWidth = 4 * px;
             ctx.strokeRect(hover.col * 300, hover.row * 300, 300, 300);
+        } else if (hoverPt && picId()) {
+            const col = Math.floor(hoverPt[0] / 300), row = Math.floor(hoverPt[1] / 300);
+            ctx.globalAlpha = 0.55; drawPicCell(picId(), col, row, picBlocked(col, row) ? '#b5523b' : '#5f9e88', 4 * px); ctx.globalAlpha = 1;
         } else if (hoverPt && pickObj) {
             drawObject({ type: pickObj, x: snap5(hoverPt[0]), y: snap5(hoverPt[1]), ...OBJ_DEFAULTS[pickObj] }, false, true);
         }
+    }
+
+    /** a floor picture's cell in the builder: paper, the picture as the floor and the print have it, its edge */
+    function drawPicCell(id, col, row, css, w) {
+        const x = col * 300, y = row * 300;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 300, 300);
+        if (FP) { FP.paintAll(ctx, [{ picture: id, rect: [x, y, x + 300, y + 300] }]); }
+        ctx.strokeStyle = css; ctx.lineWidth = w; ctx.strokeRect(x, y, 300, 300);
     }
 
     function overlapsCells(a, b) {
@@ -6109,6 +7746,30 @@
         }
     }
 
+    /** the floor pictures as buttons, drawn once; which one is being placed is set at every change */
+    function pictureList() {
+        const box = $('#pictures');
+        if (!box || !FP) { return; }
+        if (!box.childElementCount) {
+            for (const id of FP.IDS) {
+                const d = window.devicePixelRatio || 1;
+                const cv = el('canvas', { width: String(Math.round(64 * d)), height: String(Math.round(64 * d)), 'aria-hidden': 'true' }), c = cv.getContext('2d');
+                c.setTransform(d, 0, 0, -d, 0, 64 * d);
+                c.fillStyle = '#ffffff'; c.fillRect(0, 0, 64, 64);
+                FP.paint(c, id, 32, 32, 58);
+                box.append(el('button', { type: 'button', class: 'tile', 'data-picture': id, 'aria-pressed': 'false', title: `${picWord(id)}: a picture on a cell of its own`,
+                    onclick: () => { pickObj = picId() === id ? undefined : `picture:${id}`; pick = undefined; startMode = false; greenMode = false; zoneMode = false; sel = undefined; selObj = undefined; selZone = false; selPic = undefined; palette(); mapPane(); draw(); } }, cv, el('span', { class: 'nm' }, picWord(id))));
+            }
+        }
+        for (const b of box.children) { toggled(b, b.dataset.picture === picId()); }
+        // the pictures on the map, by name: the way to one without a mouse
+        const s = $('#mapPics'), have = draft.pictures || [];
+        s.textContent = '';
+        s.append(el('option', { value: '' }, have.length ? `Choose one of ${have.length}` : 'None yet'), ...have.map((q, i) => el('option', { value: String(i) }, `${picWord(q.picture)} (${q.col}, ${q.row})`)));
+        s.value = selPic === undefined ? '' : String(selPic);
+        s.disabled = !have.length;
+    }
+
     function mapList() {
         const s = $('#mapLoad');
         if (!s) { return; }
@@ -6132,28 +7793,34 @@
         for (const [id, type] of [['#mapObs', 'obstacle'], ['#mapBump', 'bump'], ['#mapDebris', 'debris'], ['#mapLive', 'live'], ['#mapDead', 'dead'], ['#mapFake', 'fake'], ['#mapImage', 'image']]) { toggled($(id), pickObj === type); }
         toggled($('#mapZone'), zoneMode);
         if (selZone && !draft.zone) { selZone = false; }
+        if (pick || pickObj || startMode || greenMode || zoneMode || sel !== undefined || selObj !== undefined || selZone || !(draft.pictures || [])[selPic]) { selPic = undefined; }
+        const pc = selPic !== undefined ? draft.pictures[selPic] : undefined;
+        pictureList();
         const t = sel !== undefined ? draft.tiles[sel] : undefined;
         const def = t && defOf(t);
         const ob = selObj !== undefined && draft.objects ? draft.objects[selObj] : undefined;
         const zn = selZone ? draft.zone : undefined;
         const OBJ_NAME = { obstacle: 'an obstacle', bump: 'a speed bump', debris: 'a piece of debris', live: 'a live victim', dead: 'a dead victim', fake: 'a fake victim', image: 'a fake victim\'s image', victim: 'a victim', fakeVictim: 'a fake victim' };
         $('#mapSel').textContent = pick ? `Placing #${pick} ${tdef(pick).name}, turned ${pickRot * 90}°: click the grid (R turns it, Esc stops). It takes the height of the tile it joins.`
+            : picId() ? `Placing a picture, ${picWord(picId())}: click an empty cell, or set its column and row below (Esc stops).`
             : pickObj ? `Placing ${OBJ_NAME[pickObj]}: click where it goes (Shift+click: on the tile under a bridge; Esc stops). Select it to set its size; R turns it 15°.`
                 : zoneMode ? `Click the cell for the evacuation zone's bottom-left corner (${draft.zone ? 'it moves there' : '4 x 3 cells, 120 x 90 cm with its walls'}; Esc stops). The line ends at its entrance and begins again at its exit: put a tile's line up to each doorway.`
                 : zn ? `The evacuation zone at (${zn.col}, ${zn.row}), ${zn.cols} x ${zn.rows} cells: drag it to move it, R turns it, Delete removes it. Set its doorways and evacuation points below.`
                 : startMode ? 'Click a tile near the side the robot comes in by (a Start tile: near its middle).'
                     : greenMode ? 'Click a dashed square to put a green marker down, a marker to take it up. Before a junction, a marker on the robot\'s left turns it left, on its right turns it right, one on each side turns it round; none sends it straight on.'
                         : ob ? `${OBJ_NAME[ob.type][0].toUpperCase()}${OBJ_NAME[ob.type].slice(1)} at (${ob.x}, ${ob.y}) mm, turned ${ob.rot || 0}°: drag it to move it, R turns it, Delete removes it.`
+                            : pc ? `A picture, ${picWord(pc.picture)}, at (${pc.col}, ${pc.row}): drag it to move it, Delete removes it.`
                             : def ? `#${def.id} ${def.name} at (${t.col}, ${t.row}), turned ${t.rot * 90}°.` : 'Pick a tile below, then click the grid to place it.';
         $('#mapRot').disabled = !t && !pick && !ob && !zn;
-        $('#mapDel').disabled = !t && !ob && !zn;
-        mapProps(t, def, ob, zn);
+        $('#mapDel').disabled = !t && !ob && !zn && !pc;
+        if (picId()) { $('#mapRot').disabled = true; }
+        mapProps(t, def, ob, zn, pc);
         mapReport();
     }
 
     /** the selected tile's height and seesaw, or the selected object's sizes, or the evacuation zone's doorways,
      *  evacuation points, height and walls */
-    function mapProps(t, def, ob, zn) {
+    function mapProps(t, def, ob, zn, pc) {
         const box = $('#mapProps');
         box.textContent = '';
         const field = (label, value, attrs, set, unit) => {
@@ -6166,7 +7833,18 @@
             s.addEventListener('change', () => set(s.value));
             return [el('label', {}, label), s];
         };
-        if (zn) {
+        if (pc || picId()) {
+            // a picture's cell in numbers: without a mouse it is placed and moved here
+            const at = pc || picCell, num = (id, v) => numIn(v, { min: -60, max: 60, step: 1, id });
+            const c = num('picCol', at.col), r = num('picRow', at.row);
+            const read = () => { picCell = { col: Number(c.value), row: Number(r.value) }; return picCell; };
+            box.append(el('div', { class: 'grid' }, el('label', { for: 'picCol' }, 'Column'), c, el('label', { for: 'picRow' }, 'Row'), r),
+                el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'picGo', onclick: () => {
+                    const q = read();
+                    if (pc) { movePic(selPic, q.col, q.row); } else { placePic(picId(), q.col, q.row); }
+                    const again = $('#picGo'); if (again) { again.focus(); }
+                } }, pc ? 'Move it there' : 'Place it there')));
+        } else if (zn) {
             const doors = [];
             for (const side of ['S', 'E', 'N', 'W']) {
                 const n = side === 'S' || side === 'N' ? zn.cols : zn.rows;
@@ -6294,16 +7972,27 @@
         const box = $('#mapReport');
         if (!box) { return; }
         box.textContent = '';
-        if (!draft.tiles.length && !draft.zone) { box.append(el('p', { class: 'sub' }, 'An empty map: place a Start tile (#1), the tiles of the course and a Goal (#99).')); return; }
+        printPane();
+        if (!draft.tiles.length && !draft.zone && !draft.pictures) { box.append(el('p', { class: 'sub' }, 'An empty map: place a Start tile (#1), the tiles of the course and a Goal (#99).')); return; }
         if (!mapInfo) { return; }
         if (!mapInfo.ok) { box.append(el('p', { class: 'err' }, mapInfo.error)); return; }
-        const r = mapInfo.report;
+        const r = mapInfo.report, pics = (draft.pictures || []).length;
+        if (pics) { box.append(el('p', {}, `${pics} picture${pics === 1 ? '' : 's'}: on the floor and on paper only. The simulated robot does not see them; a real robot's colour sensor sees the printed ones.`)); }
+        if (!draft.tiles.length && !draft.zone) { return; }
         box.append(el('p', {}, `${r.tiles} tile${r.tiles === 1 ? '' : 's'}${r.markers ? `, ${r.markers} green marker${r.markers === 1 ? '' : 's'}` : ''}; the line from the start crosses ${r.onRoute}: ${(r.length / 1000).toFixed(2)} m${r.loop ? ', a loop' : r.endsAtGoal ? ', to the Goal' : ''}.`));
         const hz = r.hazards || {};
         const parts = [['zones', 'evacuation zone'], ['ramps', 'ramp tile'], ['raised', 'raised tile'], ['bridges', 'bridge'], ['seesaws', 'seesaw'], ['bumps', 'speed bump'], ['debris', 'piece of debris'], ['obstacles', 'obstacle']]
             .filter(([k]) => hz[k]).map(([k, n]) => `${hz[k]} ${hz[k] === 1 ? n : n === 'piece of debris' ? 'pieces of debris' : n + 's'}`);
         if (parts.length) { box.append(el('p', { class: 'sub' }, `3D: ${parts.join(', ')}.`)); }
         if (r.warnings.length) { box.append(el('ul', { class: 'warn' }, ...r.warnings.map((w) => el('li', {}, w)))); }
+    }
+
+    /** Print true to size: how many sheets the map takes on the paper chosen (the extension's count: mapPrint.ts), or why
+     *  there is nothing to print */
+    function printPane() {
+        const p = $('#mapSheets'), n = mapInfo && mapInfo.ok && mapInfo.sheets, paper = $('#mapPaper').value;
+        p.textContent = n && n.why ? n.why : n ? `${n[paper]} sheets of ${paper}, the first says how to put them together.` : 'Place a tile or a picture to print the map.';
+        $('#mapPrint').disabled = !n || !!n.why;
     }
 
     /** a toggle's state, said and shown (A11Y_DESIGN.md §5 W5): `attr` aria-pressed (a switch) or aria-expanded (a pane's
@@ -6314,20 +8003,23 @@
      * the view) ----
      * Docked (the Dock readouts toggle, body.docked; sim.css): the HUD is a column of its own beside the field, the
      * course's canvas the rest of the stage, so nothing covers the robot or the field; the default where the window is
-     * DOCK_MIN_PX wide or more, else over the field as before. Each card that grows - the sensors' bars, the referee's
+     * DOCK_MIN_PX wide or more, else over the field as before - but for a panel of DOCK_NARROW_PX or less (the browser IDE's
+     * split editor on a tablet or a 1366 px screen), where the cards are as wide as the field and hid the whole WRO table: there
+     * they are docked under it (sim.css @media 760 px; lane first17). Each card that grows - the sensors' bars, the referee's
      * settings and events (RCJ), the WRO referee's notes and switch - folds behind a disclosure button (aria-expanded,
      * aria-controls naming what it hides): the sensors open by default, the referees' parts open while docked and folded
      * over the field. The learner's choices are kept in the webview's state (vscode.setState) when it has one. */
-    const DOCK_MIN_PX = 1000;
+    const DOCK_MIN_PX = 1000, DOCK_NARROW_PX = 480;
     const layout = (() => { try { const st = vscode.getState && vscode.getState(); return st && typeof st.layout === 'object' && st.layout ? { ...st.layout } : {}; } catch { return {}; } })();
     function keepLayout() { try { if (vscode.setState) { vscode.setState({ ...((vscode.getState && vscode.getState()) || {}), layout }); } } catch { /* no state here */ } }
-    const docked = () => (typeof layout.dock === 'boolean' ? layout.dock : window.innerWidth >= DOCK_MIN_PX);
+    const docked = () => (typeof layout.dock === 'boolean' ? layout.dock : window.innerWidth >= DOCK_MIN_PX || window.innerWidth <= DOCK_NARROW_PX);
     /** the folds: [button id, the id of what it hides, open by default] */
     const FOLDS = [['sensFold', 'bars', () => true], ['refFold', 'refMore', () => docked()], ['wroFold', 'wroMore', () => docked()]];
     const foldOpen = (id, dflt) => (layout.fold && typeof layout.fold[id] === 'boolean' ? layout.fold[id] : dflt());
     function layoutUi() {
         document.body.classList.toggle('docked', docked());
         toggled($('#dockBtn'), docked());
+        moreUi();
         for (const [id, part, dflt] of FOLDS) {
             const open = foldOpen(id, dflt), b = $('#' + id), x = $('#' + part);
             toggled(b, open, 'aria-expanded');
@@ -6335,6 +8027,39 @@
         }
     }
     function setDock(on) { layout.dock = !!on; keepLayout(); layoutUi(); }
+    /* #431 (lane panel431): More, the header's disclosure of the tools a first run does not need - closed until the learner
+     * opens it, then open until they close it (layout.more, kept as Dock readouts is). Its box follows the button in the
+     * header, so Tab goes from More into its tools (a11y_simpanel.js panel431Rows) */
+    const moreOpen = () => layout.more === true;
+    function moreUi() {
+        const open = moreOpen(), box = $('#moreBox');
+        toggled($('#moreBtn'), open, 'aria-expanded');
+        if (box) { box.hidden = !open; }
+    }
+    function setMore(on) { layout.more = !!on; keepLayout(); moreUi(); }
+    /* #431: Run is the header's primary button, but a challenge's Run challenge (#chBox) is the course's own primary: one
+     * obvious Run on every course. Disabled while a program runs (Stop is the press then), as Stop is disabled while none does */
+    function runUi() {
+        const b = $('#runBtn');
+        if (!b) { return; }
+        const box = $('#chBox');
+        b.classList.toggle('primary', !(box && !box.hidden));
+        b.setAttribute('aria-disabled', String(pending.size > 0));
+        for (const id of ['#runStartBtn', '#plRun']) { const s = $(id); if (s) { s.setAttribute('aria-disabled', String(pending.size > 0)); } }
+    }
+    /* #436 finding 5 (lane sim15): Back to start, then Run, in one press. The extension picks the program as Run does and marks
+     * its exec `fromStart`; the robot goes back when that exec comes (the 'exec' case), never on the press */
+    const RUN_START_TITLE = 'Put the robot back at the start, then run the program in the editor: one press for a clean try';
+    // Run and Run from start are off by aria-disabled, not `disabled`: the keyboard stays on the button for the next try
+    // (sim15_r1 7), and a press while a program runs says why
+    function runsNow() {
+        if (pending.size) { say('A program is running. Stop it first.'); }
+        return pending.size > 0;
+    }
+    function runFromStart() {
+        if (runsNow()) { return; }
+        vscode.postMessage({ type: 'run-program', fromStart: true });
+    }
     /* the default follows the window until the learner chooses (simui-1204p): read once at load, a panel opened 1100 px
      * wide and narrowed to a split editor's 680 px kept the HUD docked under a field squeezed to a third of the panel */
     window.addEventListener('resize', () => {
@@ -6369,6 +8094,9 @@
         } else {
             pick = undefined; pickObj = undefined; startMode = false; greenMode = false; zoneMode = false; hover = undefined;
         }
+        // in a small panel a tool's button goes behind More as its pane closes (sim.css): the keyboard stays, on More (lane first17)
+        const at = document.activeElement;
+        if (at && ['plotBtn', 'cfgBtn', 'mapBtn'].includes(at.id) && !at.getClientRects().length) { $('#moreBtn').focus(); }
         userView = false;
         if (name === 'builder' && mode3d) { canvas.hidden = false; canvas3d.hidden = true; } else if (mode3d) { canvas.hidden = true; canvas3d.hidden = false; }
         resize();
@@ -6401,12 +8129,12 @@
                 el('button', { class: 'btn', type: 'button', title: 'Open a map from a file', onclick: () => vscode.postMessage({ type: 'map-import' }) }, 'Import…'),
                 el('button', { class: 'btn', type: 'button', title: 'Open a field saved by the RCJ Map Editor (its JSON, as the rescue CMS saves it)', onclick: () => vscode.postMessage({ type: 'map-import-rcj' }) }, 'Import RCJ field…'),
             ),
-            el('div', { class: 'err', id: 'mapErr' }),
+            el('div', { class: 'err', id: 'mapErr', role: 'status' }),
             el('div', { class: 'card selbox' },
                 el('div', { id: 'mapSel' }),
                 el('div', { class: 'actions' },
                     el('button', { class: 'btn', type: 'button', id: 'mapRot', title: 'Turn it a quarter turn, an object 15° (R)', onclick: () => { if (pick) { pickRot = (pickRot + 1) % 4; mapPane(); draw(); } else if (selObj !== undefined) { rotateObject(selObj, 1); } else if (selZone) { rotateZone(); } else if (sel !== undefined) { rotateTile(sel, 1); } } }, 'Turn'),
-                    el('button', { class: 'btn', type: 'button', id: 'mapDel', title: 'Remove it (Delete)', onclick: () => { if (selObj !== undefined) { removeObject(selObj); } else if (selZone) { removeZone(); } else if (sel !== undefined) { removeTile(sel); } } }, 'Remove'),
+                    el('button', { class: 'btn', type: 'button', id: 'mapDel', title: 'Remove it (Delete)', onclick: () => { if (selObj !== undefined) { removeObject(selObj); } else if (selZone) { removeZone(); } else if (sel !== undefined) { removeTile(sel); } else if (selPic !== undefined) { removePic(selPic); } } }, 'Remove'),
                     el('button', { class: 'btn', type: 'button', id: 'mapStart', 'aria-pressed': 'false', title: 'Set where the robot starts: click a tile near the side it comes in by', onclick: () => { startMode = !startMode; greenMode = false; zoneMode = false; pick = undefined; palette(); mapPane(); draw(); } }, 'Set start'),
                     el('button', { class: 'btn', type: 'button', id: 'mapGreen', 'aria-pressed': 'false', title: 'Put green intersection markers down: click a dashed square at a junction (click again to take it up)', onclick: () => { greenMode = !greenMode; startMode = false; zoneMode = false; pick = undefined; pickObj = undefined; palette(); mapPane(); draw(); } }, 'Green markers'),
                 ),
@@ -6425,11 +8153,25 @@
                 el('div', { id: 'mapProps' }),
             ),
             el('div', { id: 'mapReport' }),
+            el('h2', {}, 'Print the map'),
+            el('p', { class: 'sub' }, 'A PDF of the floor, true to size: print it at 100 % (Actual size), measure the 100 mm lines on it, then glue the sheets together. The line on paper is as wide and as long as the simulated one.'),
+            el('div', { class: 'grid' }, el('label', { for: 'mapPaper' }, 'Paper'),
+                el('select', { id: 'mapPaper', 'aria-describedby': 'mapSheets', onchange: () => printPane() }, el('option', { value: 'A4' }, 'A4'), el('option', { value: 'A3' }, 'A3'))),
+            el('p', { class: 'sub', id: 'mapSheets' }),
+            el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'mapPrint', 'aria-describedby': 'mapSheets', title: 'Save the map as a PDF to print', onclick: () => {
+                $('#mapErr').textContent = '';
+                vscode.postMessage({ type: 'map-print', paper: $('#mapPaper').value, map: { ...draft, name: $('#mapName').value.trim() || 'My map' } });
+            } }, 'Save as PDF…')),
             el('h2', {}, 'Tiles'),
             el('p', { class: 'sub' }, 'Under each tile: how many this map uses, of how many one competition set has (the library is examples, rules 3.1.4: a map may use any number). A ramp climbs from the height it is given at its drawn bottom; a tile placed next to another takes its height there.'),
             el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'tileNew', title: 'Draw a tile of your own: any design within the rules (3.1.4: the library is examples); a placed tile\'s Edit a copy starts from its print', onclick: () => teOpen({ name: '', elements: [] }) }, 'New tile…')),
             el('div', { id: 'tileEd', class: 'card', hidden: '' }),
             el('div', { id: 'palette' }),
+            el('h2', {}, 'Pictures'),
+            el('p', { class: 'sub' }, 'A picture lies on an empty cell: one cell, one picture. It is for the eye and for the printed map; it changes no rule and no score.'),
+            el('div', { class: 'grid' }, el('label', { for: 'mapPics' }, 'On this map'),
+                el('select', { id: 'mapPics', title: 'Select a picture of this map, to move or remove it', onchange: (e) => { const v = e.target.value; pick = undefined; pickObj = undefined; startMode = false; greenMode = false; zoneMode = false; sel = undefined; selObj = undefined; selZone = false; selPic = v === '' ? undefined : Number(v); palette(); mapPane(); draw(); } })),
+            el('div', { id: 'pictures' }),
         );
     }
 
@@ -6722,9 +8464,10 @@
         const btimeBox = el('input', { type: 'checkbox', id: 'btime', onchange: (e) => { setBtime(e.target.checked); } });
         btimeBox.checked = btime;
         const app = $('#app');
+        app.textContent = '';   // the page's first words, there before its scripts (simPanel.ts html)
         app.append(
             el('header', {},
-                el('h1', {}, 'EVN Simulator'),
+                el('h1', {}, 'EVN simulator'),
                 el('span', { id: 'status', class: 'chip' }, el('span', { class: 'dot' }), el('span', { id: 'statusText' }, 'starting')),
                 el('span', { id: 'conn', class: 'chip', title: 'What the extension is doing with the simulated board' }),
                 el('button', { id: 'licence', class: 'chip', type: 'button', onclick: () => vscode.postMessage({ type: 'licence' }) }),
@@ -6736,6 +8479,8 @@
                     // why a fixed level's box is greyed, for a screen reader (the input's title is out of reach: review chk57 r2 N3)
                     el('span', { class: 'sr', id: 'chRunsWhy' }),
                     el('button', { class: 'btn primary', id: 'chRun', title: 'Run the program in the editor on this challenge, every run from its own start, and score it', onclick: () => chStart() }, 'Run challenge'),
+                    // #431 fix 5: the level's par and the learner's best score, beside Run challenge (card.js goal)
+                    el('span', { class: 'v', id: 'chGoal', hidden: '' }),
                     // P0c-2r §5.12 (R14): one round of a rounds level, a rehearsal (never recorded or savable)
                     el('button', { class: 'btn', id: 'chTryRound', type: 'button', hidden: '', title: 'Try one round of this level: its value, its edit window and its runs, for practice (not recorded, not for sealing)', onclick: () => chTryRound() }, 'Try a round'),
                     // CFD §13.7 (lane eng-g41cal): a calibrate level's calibration run (never scored or sealed)
@@ -6754,29 +8499,45 @@
                 el('span', { class: 'chip', id: 'wroSeed', hidden: '', title: 'The seed the field was laid from (and the next one, after Randomise)' }),
                 el('button', { class: 'btn', id: 'wroEnd', hidden: '', disabled: '', title: 'End the run (the team\'s STOP, General Rules 10.7.5): it is scored once the robot stands still', onclick: () => wroEndRun() }, 'End run'),
                 el('label', { class: 'inline' }, 'Speed', speedSel),
-                el('label', { class: 'inline', title: BTIME_TITLE }, btimeBox, 'Board time'),
                 el('button', { class: 'btn', id: 'resetBtn', title: 'Put the robot back at the start (when no program runs)', onclick: () => { place(undefined); } }, 'Back to start'),
-                el('button', { class: 'btn', id: 'dockBtn', type: 'button', 'aria-pressed': 'false', title: 'Put the readouts (the time, the sensors, the referee) in a column beside the field, so they cover none of it; off: over the field', onclick: () => setDock(!docked()) }, 'Dock readouts'),
-                el('button', { class: 'btn', id: 'followBtn', title: 'Keep the robot in the view (in 3D: follow it from behind, close up, the robot low in the view)', 'aria-pressed': 'false', onclick: (e) => { follow = !follow; toggled(e.currentTarget, follow); if (v3) { v3.follow = follow; } if (!follow) { userView = false; fit(); draw(); } } }, 'Follow'),
-                el('button', { class: 'btn', id: 'camBtn', hidden: '', 'aria-pressed': 'false', title: 'Show the first camera\'s picture (its newest frame at its release, as your program gets it)', onclick: () => camPreviewToggle() }, 'Camera'),
-                el('button', { class: 'btn on only3d-btn', id: 'modelsBtn', 'aria-pressed': 'true', title: 'Draw the EVN board and the sensors as their models (off: the plain boxes); looks only, the simulation is the same', onclick: (e) => { const on = !(v3 && v3.models); if (v3) { v3.models = on; } toggled(e.currentTarget, on); draw(); } }, 'Models'),
-                el('button', { class: 'btn', id: 'view3dBtn', 'aria-pressed': 'false', title: 'See the course and the robot in 3D (drag to turn the view, Shift+drag to move it, scroll to zoom)', onclick: () => set3d(!mode3d) }, '3D'),
-                el('button', { class: 'btn', id: 'btnBtn', title: 'The board\'s user button (hold to press): evn.button.pressed()', onpointerdown: () => pressButton(true), onpointerup: () => pressButton(false), onpointerleave: () => pressButton(false) }, 'Button'),
-                el('button', { class: 'btn', id: 'newBtn', title: 'A first line follower for this robot, in your projects folder: run it with Ctrl+F5', onclick: () => vscode.postMessage({ type: 'new-program' }) }, 'New program'),
+                el('button', { class: 'btn', id: 'newBtn', title: 'A first program for this robot, in your projects folder: a square on a floor with no line, a line follower on a line course. Then press Run', onclick: () => vscode.postMessage({ type: 'new-program' }) }, 'New program'),
+                // #431 (lane panel431): Run beside Stop - the Python program in the editor, run on this board (simPanel.ts runFromPanel; the
+                // editor's own Run, evn.runFile). Primary unless a challenge's Run challenge is shown (runUi): one obvious Run
+                el('button', { class: 'btn primary', id: 'runBtn', type: 'button', title: 'Run the program in the editor on the simulated robot, always (Ctrl+F5, on a Mac Ctrl+Cmd+R, runs it on the board in use)', onclick: () => { if (!runsNow()) { vscode.postMessage({ type: 'run-program' }); } } }, 'Run'),
                 el('button', { class: 'btn stop', id: 'stopBtn', title: 'Stop the program (Ctrl-C): every motor coasts', disabled: '', onclick: () => vscode.postMessage({ type: 'stop' }) }, 'Stop'),
+                el('button', { class: 'btn', id: 'camBtn', hidden: '', 'aria-pressed': 'false', title: 'Show the first camera\'s picture (its newest frame at its release, as your program gets it)', onclick: () => camPreviewToggle() }, 'Camera'),
+                // #431: Tools, Plot and Configure robot stay in view - the lessons name them (owner 2026-12-18 "Keep the three in view")
+                // and Map builder (review r2 B3, answer (a), the owner's to take): 80 lines of the lessons give its click path
                 el('button', { class: 'btn', id: 'toolsBtn', 'aria-expanded': 'false', 'aria-controls': 'toolsPane', title: 'Type the robot\'s start pose, nudge it, the pen and the errors, the grid, ruler, protractor and markers, by keyboard: the values as text', onclick: () => setPane(toolsOpen() ? '' : 'tools') }, 'Tools'),
                 el('button', { class: 'btn', id: 'plotBtn', 'aria-expanded': 'false', 'aria-controls': 'plotPane', title: 'Plot any motor, sensor or printed name=value channel against time', onclick: () => setPane(plotOpen() ? '' : 'plot') }, 'Plot'),
-                el('button', { class: 'btn', id: 'mapBtn', 'aria-expanded': 'false', 'aria-controls': 'mapPane', title: 'Build a course of Rescue Line tiles', onclick: () => setPane(builder() ? '' : 'builder') }, 'Map builder'),
                 el('button', { class: 'btn', id: 'cfgBtn', 'aria-expanded': 'false', 'aria-controls': 'cfgPane', title: 'The simulated robot\'s hardware', onclick: () => setPane(document.body.classList.contains('config') ? '' : 'config') }, 'Configure robot'),
+                el('button', { class: 'btn', id: 'mapBtn', 'aria-expanded': 'false', 'aria-controls': 'mapPane', title: 'Build a course of Rescue Line tiles', onclick: () => setPane(builder() ? '' : 'builder') }, 'Map builder'),
+                // #431: the tools a first run does not need, behind one disclosure (open stays open, remembered: layout.more); Tab and a
+                // screen reader reach each one in the box that follows the button. Board time is here (owner 2026-12-18 "Into More")
+                el('button', { class: 'btn', id: 'moreBtn', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'moreBox', title: 'Show or hide the other tools: Run from start, Say position, Say events, Board time, Dock readouts, Follow, 3D, Button', onclick: () => setMore(!moreOpen()) }, 'More'),
+                el('div', { id: 'moreBox', role: 'group', 'aria-label': 'More tools', hidden: '' },
+                    // #436 finding 5, #440 finding 6 (lane sim15): here and not beside Run - the header keeps to 14 controls (#431)
+                    el('button', { class: 'btn', id: 'runStartBtn', type: 'button', title: RUN_START_TITLE, onclick: runFromStart }, 'Run from start'),
+                    el('button', { class: 'btn', id: 'sayBtn', type: 'button', title: 'Say where the robot is, as text a screen reader speaks: its place, how far it is off the line, and how much of the course is done', onclick: () => sayPose() }, 'Say position'),
+                    el('button', { class: `btn${layout.events === true ? ' on' : ''}`, id: 'evBtn', type: 'button', 'aria-pressed': String(layout.events === true), title: 'Say when a program starts and how it ends, and when the robot passes a gate, leaves or rejoins the line, touches something or stops, and print it with its time in the terminal: at most one line a second', onclick: () => setEvents(layout.events !== true) }, 'Say events'),
+                    el('label', { class: 'inline', title: BTIME_TITLE }, btimeBox, 'Board time'),
+                    el('button', { class: 'btn', id: 'dockBtn', type: 'button', 'aria-pressed': 'false', title: 'Put the readouts (the time, the sensors, the referee) in a column beside the field, so they cover none of it; off: over the field', onclick: () => setDock(!docked()) }, 'Dock readouts'),
+                    el('button', { class: 'btn', id: 'followBtn', title: 'Keep the robot in the view (in 3D: follow it from behind, close up, the robot low in the view)', 'aria-pressed': 'false', onclick: (e) => { follow = !follow; toggled(e.currentTarget, follow); if (v3) { v3.follow = follow; } if (!follow) { userView = false; fit(); draw(); } } }, 'Follow'),
+                    el('button', { class: 'btn', id: 'view3dBtn', 'aria-pressed': 'false', title: 'See the course and the robot in 3D (drag to turn the view, Shift+drag to move it, scroll to zoom)', onclick: () => set3d(!mode3d) }, '3D'),
+                    el('button', { class: 'btn on only3d-btn', id: 'modelsBtn', 'aria-pressed': 'true', title: 'Draw the EVN board and the sensors as their models (off: the plain boxes); looks only, the simulation is the same', onclick: (e) => { const on = !(v3 && v3.models); if (v3) { v3.models = on; } toggled(e.currentTarget, on); draw(); } }, 'Models'),
+                    el('button', { class: 'btn', id: 'btnBtn', title: 'The board\'s user button (hold to press): evn.button.pressed()', onpointerdown: () => pressButton(true), onpointerup: () => pressButton(false), onpointerleave: () => pressButton(false) }, 'Button'),
+                ),
             ),
             el('div', { class: 'main' },
                 el('div', { class: 'stage' },
                     canvas, canvas3d,
-                    el('div', { class: 'hud' },
+                    el('div', { class: 'hud', onclick: (e) => { const c = e.target.closest('.chal, .chk'); if (c && c.hidden) { e.currentTarget.scrollTop = 0; } } },
                         el('div', { class: 'card' }, el('div', { class: 'row' },
-                            el('span', { title: 'The run\'s stopwatch: from the moment the robot first moved after it was put down' }, el('span', { class: 'k' }, 'time '), el('span', { class: 'v', id: 'hT' }, '-')),
+                            el('span', { title: 'The course\'s stopwatch: it starts when the robot first moves after it was put down and stops at the course\'s finish, not at your program\'s end' }, el('span', { class: 'k' }, 'time '), el('span', { class: 'v', id: 'hT' }, '-')),
+                            el('span', { title: 'Your program\'s time: from its start to its end' }, el('span', { class: 'k' }, 'program '), el('span', { class: 'v', id: 'hP' }, '-')),
                             el('span', {}, el('span', { class: 'k' }, 'off the line '), el('span', { class: 'v', id: 'hLine' }, '-')),
                             el('span', {}, el('span', { class: 'k' }, 'course '), el('span', { class: 'v', id: 'hProg' }, '-')),
+                            el('span', { id: 'hBestBox', hidden: '', title: 'The most of this course that one Run from its start has done since you opened the Simulator' }, el('span', { class: 'k' }, 'best '), el('span', { class: 'v', id: 'hBest' }, '-')),
                             el('span', {}, el('span', { class: 'k' }, 'battery '), el('span', { class: 'v', id: 'hBat' }, '-')),
                             el('span', { class: 'only3d', title: 'How high the robot\'s wheels stand (mm), and its pitch (nose up +) and roll (left side up +)' }, el('span', { class: 'k' }, 'height '), el('span', { class: 'v', id: 'hZ' }, '-')),
                             el('span', { class: 'finish', id: 'hFin' }),
@@ -6820,11 +8581,12 @@
                     el('div', { class: 'hint run-only only2d' }, 'Drag the robot to move it, its handle to turn it (Shift: 15° steps), or use Tools by keyboard. Drag the floor to pan, scroll to zoom.'),
                     el('div', { class: 'hint run-only only3d-view' }, 'Drag to turn the view, Shift+drag (or a right drag) to move it, scroll to zoom. Follow follows the robot. The robot is moved in the 2D view.'),
                     el('div', { class: 'hint build-only' }, 'Click to place the picked tile, drag a tile to move it, R or a right click turns it, Delete removes it. Drag the floor to pan, scroll to zoom.'),
+                    el('div', { class: 'rigline only3d-view', id: 'rigLine', hidden: '' }),
                     el('div', { class: 'note card', id: 'note', hidden: '' }),
                     el('div', { class: 'cue card run-only', id: 'trCue', hidden: '' }, 'Robot selected: the arrow keys move it. Escape lets go', el('span', { class: 'only2d' }, ', or click the floor'), '.'),
                     card.region(),
                     el('div', { class: 'campv card', id: 'camPv', hidden: '' }, el('canvas', { id: 'camPvC', role: 'img', width: '320', height: '240', 'aria-label': 'The first camera\'s newest frame' }), el('div', { class: 'camx', id: 'camX', hidden: '', 'aria-hidden': 'true' }), el('div', { class: 'camhsv', id: 'camHsv' }), el('div', { class: 'hsvpad', id: 'camHsvPad', role: 'group', 'aria-label': 'Move the crosshair' }), el('div', { class: 'camst', id: 'camSt' })),
-                    el('div', { class: 'loading', id: 'loading' }, 'Starting the simulated board (Python)…'),
+                    el('div', { class: 'loading', id: 'loading' }, el('p', { id: 'loadText' }, `${LOAD_WORDS.files}…`), el('progress', { id: 'loadBar', max: '100', value: '0', 'aria-labelledby': 'loadText' })),
                 ),
                 el('aside', {},
                     el('div', { id: 'cfgPane', class: 'pane' },
@@ -6834,7 +8596,7 @@
                         el('div', { class: 'actions' },
                             el('button', { class: 'btn primary', type: 'button', onclick: () => { clearErr(); const h = readForm(); const why = camRefusal(h) || calRefusal(h); if (why) { $('#cfgErr').textContent = why; return; } vscode.postMessage({ type: 'apply-hw', hw: h }); } }, 'Apply'),
                             el('button', { class: 'btn', type: 'button', onclick: () => { clearErr(); vscode.postMessage({ type: 'default-hw' }); } }, 'Defaults'),
-                            el('button', { class: 'btn', type: 'button', title: 'Copy the program lines this robot needs', onclick: () => vscode.postMessage({ type: 'copy', text: setupCode(readForm()) }) }, 'Copy setup code'),
+                            el('button', { class: 'btn', type: 'button', title: 'Copy the program lines this robot needs', onclick: () => vscode.postMessage({ type: 'copy-setup', hw: readForm() }) }, 'Copy setup code'),
                         ),
                         el('h2', {}, 'This robot in a program'),
                         el('pre', { class: 'code', id: 'setup' }),
@@ -6853,6 +8615,7 @@
         mapList();
         buildConfig();
         wsBox();
+        handBox();   // TR-1s hand path: off by default, disabled with its reason when the robot has no hand
         cfgWarn(cfg.hwWarnings);
         setLicence(cfg.licence);
         if (cfg.configure) { setPane('config'); }

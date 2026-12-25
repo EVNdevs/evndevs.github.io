@@ -1,3 +1,5 @@
+![The EVN ALPHA board from above, its buttons on the right edge. From the top: the ON/OFF button, the USB-C port, the Reset button, the BOOTSEL button and the User button. The labels of Reset and BOOTSEL are orange.](buttons.jpg)
+
 ## What firmware is
 
 The firmware is the program that lives inside the board and makes it an EVN ALPHA: it runs MicroPython,
@@ -42,7 +44,7 @@ The extension waits up to 90 seconds for that drive, so there is no rush.
   is skipped for up to a minute - if the flash then says the board did not appear, flash again). On macOS and Linux a second board's drive (`RPI-RP2 1`) is looked for too.
 - **Motors coast** while the board reboots - a robot up on blocks will free-wheel for a moment. Keep
   wheels off the ground.
-- The battery pack powers the motors; USB alone powers the board but not the motors.
+- The board's two cells power the board and the motors; USB alone only charges them.
 - When it is done the status bar shows the port, for example **EVN: COM7**, and this step ticks itself
   off.
 

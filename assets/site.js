@@ -154,6 +154,11 @@
     return m ? m.getAttribute('content') || '' : '';
   })();
 
+  /* the text of a part of an address, or the part as it stands when it is cut short ("%E0"): a broken link opens its page
+     (secjs16 J16); and whether `o` has a name of its own, never one every object answers to (an address that ends in "constructor") */
+  function decoded(part) { try { return decodeURIComponent(part); } catch (e) { return part; } }
+  function own(o, name) { return Object.prototype.hasOwnProperty.call(o, name); }
+
   /* "#/api/motor" -> { doc: 'api', slug: 'motor' }; "#/start/vs-code" -> { doc: 'start', slug: 'vs-code' } (a page of
      PAGES); "#/for/teachers" -> { doc: 'home', slug: 'teachers' }; anything unknown is the home page. */
   function parseRoute() {
@@ -165,10 +170,10 @@
     if (!h) { return { doc: 'home', slug: '' }; }
     var m = /^([a-z\-]+)\/?(.*)$/.exec(h);
     if (!m) { return { doc: 'home', slug: '' }; }
-    var doc = m[1], slug = slugify(decodeURIComponent(m[2] || ''));
+    var doc = m[1], slug = slugify(decoded(m[2] || ''));
     if (doc === 'for') { return { doc: 'home', slug: slug }; }
-    if (PAGES[doc]) { return { doc: doc, slug: slug }; }
-    if (!DOCS[doc]) { return { doc: 'home', slug: '' }; }
+    if (own(PAGES, doc)) { return { doc: doc, slug: slug }; }
+    if (!own(DOCS, doc)) { return { doc: 'home', slug: '' }; }
     return { doc: doc, slug: slug };
   }
 
@@ -253,7 +258,7 @@
       if (!href) { continue; }
       var m = /^(?:\.\.\/)?(?:docs\/)?([A-Z_]+)\.md(?:#(.*))?$/.exec(href);
       if (m && BY_FILE[m[1]]) {
-        a.setAttribute('href', '#/' + BY_FILE[m[1]] + '/' + (m[2] ? slugify(decodeURIComponent(m[2])) : ''));
+        a.setAttribute('href', '#/' + BY_FILE[m[1]] + '/' + (m[2] ? slugify(decoded(m[2])) : ''));
         continue;
       }
       if (/^#/.test(href)) { continue; }                       // same-document anchor, fixed below
@@ -276,7 +281,7 @@
     for (var i = 0; i < links.length; i++) {
       var f = links[i].getAttribute('href').slice(1);
       if (f.charAt(0) === '/') { continue; }                   // already a route
-      links[i].setAttribute('href', '#/' + doc + '/' + slugify(decodeURIComponent(f)));
+      links[i].setAttribute('href', '#/' + doc + '/' + slugify(decoded(f)));
     }
   }
 
@@ -1407,7 +1412,7 @@
       w0.appendChild(p);
     });
 
-    /* --- the story and its credit (every public page credits EVN's two creators) --- */
+    /* --- the story and its credit (the owner, 2026-12-22, OQ 869: who makes EVN, and what Heng Teng Yi did) --- */
     var st = section('The story');
     st.node.id = 'story';
     var sg = el('div', 'story-grid');
@@ -1428,10 +1433,11 @@
     sg.appendChild(prose);
 
     var credit = el('div', 'credit');                 // not an <aside>: a complementary landmark inside <main> fails axe
-    credit.appendChild(el('span', 'kicker', 'Created by'));
-    [['Kenneth Chow', 'Strategic Lead and mentor. Founded the Centre of Robotics Excellence in 2014.',
+    credit.appendChild(el('span', 'kicker', 'Who made EVN'));
+    [['Kenneth Chow', 'Makes EVN at the Centre of Robotics Excellence (CORE), Singapore. Founded the Centre in 2014.',
       [['linkedin.com/in/kc-robotics', 'https://www.linkedin.com/in/kc-robotics/'], ['github.com/kenchow96', 'https://github.com/kenchow96']]],
-     ['Heng Teng Yi', 'Technical Lead and mentee. Author and maintainer of the EVN Arduino library.',
+     ['Heng Teng Yi', 'Carried out the EVN ALPHA board’s mechanical and electrical design, wrote the EVN Arduino library, and handled ' +
+      'sourcing and manufacturing for the Kickstarter campaign.',
       [['linkedin.com/in/heng-teng-yi', 'https://www.linkedin.com/in/heng-teng-yi/'], ['github.com/HTY2003', 'https://github.com/HTY2003']]]]
       .forEach(function (person) {
         var pb = el('div', 'person');
@@ -1516,23 +1522,24 @@
   var PATHS = [
     ['browser', 'In the browser', 'Nothing to install: Chrome or Edge, and a USB cable.', [
       ['Open the browser IDE in Chrome or Edge.', 'Open the browser IDE', 'ide/'],
-      ['The board needs the MicroPython firmware on it: a browser cannot put it there.', 'Putting the firmware on',
-       '#/getting-started/4-put-the-firmware-on-the-board'],
-      'Plug the board in with the USB cable and switch it on, press Choose the board port, pick An EVN ALPHA on USB, then Connect.',
+      ['Switch the board on and plug the USB cable in. Is the board new? Press Put the firmware on in the first steps, once.',
+       'Putting the firmware on', '#/getting-started/4-put-the-firmware-on-the-board'],
+      'Press Choose the board port, pick An EVN ALPHA on USB, then your board, then Connect.',
       'Open an example under Examples, put the wheels off the ground and press Run.'],
      [['Programs: run, stop, ports and units', '#/programs/']]],
     ['vs-code', 'In VS Code', 'The extension, with the firmware inside it.', [
       ['Install VS Code 1.106 or newer.', 'code.visualstudio.com', 'https://code.visualstudio.com/'],
       ['Download the extension and install it: Extensions view, the … menu, Install from VSIX.', 'Downloads', '#/downloads'],
-      'Run EVN: Install mpremote once.',
+      ['Install Python 3: on Windows tick Add python.exe to PATH if the installer shows that box. Then close VS Code and open it again.', 'python.org', 'https://www.python.org/downloads/'],
+      'Press Ctrl+Shift+P (on a Mac Cmd+Shift+P), type EVN: Install mpremote and press Enter, once.',
       'Plug the board in, switch it on and run EVN: Flash MicroPython firmware.',
-      'Open motor_minimal under Examples, plug a motor into port 1 and press Ctrl+F5.'],
+      'In the EVN ALPHA side bar open Examples, then Motor, then Minimal, plug a motor into port 1 and press Ctrl+F5 (on a Mac, Ctrl+Cmd+R).'],
      [['Getting started, step by step', '#/getting-started'], ['Troubleshooting', '#/troubleshooting']]],
     ['board', 'With a board', 'Switching the EVN ALPHA on, and its first set-up.', [
-      'Insert the two 18650 cells in the order the card shows, minding the + and - marks.',
+      'Insert the two 18650 cells in the order the card shows, minding the + and - marks. Protected 18650 cells do not fit the holder.',
       'Press ON/OFF: the red LED lights while the board is on.',
       'Connect the USB-C cable to your computer: the green LED lights.',
-      ['Calibrate the motors, the IMU and the sensors from the Board view.', 'Calibrating your robot', '#/calibration/']],
+      ['Later, when a program has run: calibrate the motors, the IMU and the sensors from the Board view, in the browser IDE or in VS Code.', 'Calibrating your robot', '#/calibration/']],
      [['Switch the board on', '#/getting-started/2-switch-the-board-on'], ['The board: buttons, lights and pins', '#/board/']]]
   ];
 
@@ -1589,8 +1596,8 @@
       ['simulator', 'wro-robomission', 'WRO RoboMission'], ['simulator', 'the-referee', 'The RoboCup Junior referee'],
       ['simulator', 'configuring-the-robot', 'Configuring the robot']]],
     ['data', 'See and record data', [['board-view'], ['data-logger'], ['notebook']]],
-    ['teachers', 'For teachers', [['https://learn.coresg.tech/preview/', 'The lessons: a free preview'],
-      ['simulator', 'running-a-challenge', 'Running a challenge'], ['simulator', 'licence', 'The simulator licence']]],
+    ['teachers', 'For teachers', [['https://learn.coresg.tech/preview/', 'EVN Learn: a free preview'],
+      ['simulator', 'running-a-challenge', 'Running a challenge'], ['simulator', 'licence', 'The EVN Learn licence']]],
     ['boards', 'The board', [['board'], ['calibration'], ['bluetooth'], ['api-sensors'], ['api-displays'], ['api-extended']]],
     ['updates', 'Updates and changes', [['commands'], ['changelog'], ['changelog-full']]]
   ];
@@ -1726,7 +1733,7 @@
       var ext = j.extension || {}, fw = j.firmware || {};
       var g = el('div', 'dl-grid');
       g.appendChild(dlCard('VS Code extension', ext.version,
-        'The tooling: the block editor, the Python autocomplete, the Board panel and the live console. ' +
+        'The tooling: the block editor, the Python autocomplete, the Board view and the live console. ' +
         'It carries the firmware below and flashes it for you.',
         [['Download the VSIX', ext.vsix, true], ['Release notes', '#/changelog', false]]));
       g.appendChild(dlCard('MicroPython firmware', fw.version,
@@ -1739,7 +1746,11 @@
       note.appendChild(el('code', null, '…'));
       note.appendChild(document.createTextNode(' menu → '));
       note.appendChild(el('strong', null, 'Install from VSIX…'));
-      note.appendChild(document.createTextNode(' → pick the file. Then run '));
+      note.appendChild(document.createTextNode(' → pick the file. Install '));
+      var py = el('a', null, 'Python 3');
+      py.href = 'https://www.python.org/downloads/';
+      note.appendChild(py);
+      note.appendChild(document.createTextNode(' too, then press Ctrl+Shift+P (on a Mac Cmd+Shift+P) and run '));
       note.appendChild(el('code', null, 'EVN: Install mpremote'));
       note.appendChild(document.createTextNode(' once. '));
       var older = el('a', null, 'Older versions of the extension');   // the versions page (#202): GitHub Releases
@@ -1769,7 +1780,7 @@
       var txt = el('div', 'txt');
       txt.appendChild(el('h3', null, 'No install: the EVN IDE in your browser'));
       txt.appendChild(el('p', null,
-        'The same editor, the same blocks and the same board panel, running as a web page. It talks to ' +
+        'The same editor, the same blocks and the same Board view, running as a web page. It talks to ' +
         'the board over Web Serial, so it needs a Chromium browser (Chrome or Edge) and a USB cable.'));
       // SITE-28 (#102): the caveat on the card too - a closed tab cannot stop a program (docs/WEB.md)
       txt.appendChild(el('p', null,
@@ -1820,6 +1831,18 @@
       b3.href = './';
       acts.appendChild(b3);
       w.appendChild(acts);
+      if (au.page.open) {                                         // the competition teams' page: a WRO table in one press
+        w.appendChild(el('h2', 'aud-cards-h', au.page.open.title));
+        w.appendChild(el('p', null, au.page.open.line));
+        var tables = el('div', 'actions');
+        au.page.open.links.forEach(function (t) {
+          var tb = el('a', 'btn btn-ghost', t[0]);
+          linkTo(tb, t[1]);
+          tb.setAttribute('aria-label', t[0] + ' table: open it in the simulator');
+          tables.appendChild(tb);
+        });
+        w.appendChild(tables);
+      }
       w.appendChild(el('h2', 'aud-cards-h', 'What it does'));      // the cards' h3s under an h2 (review site76_r8b S3)
       var grid = el('div', 'fgrid');
       (data.features || []).filter(function (f) { return f.audience === au.id; })

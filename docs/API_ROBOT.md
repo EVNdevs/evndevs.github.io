@@ -55,6 +55,8 @@ More in `examples/01_board/`.
 
 An EV3, NXT or other encoder motor on a motor port. The motor **model** (EV3 Large, EV3 Medium, NXT, JGA25-370, Pololu 25D, CHR-GM16-030PA, CM22-2230 or a custom motor) is the base of every gain and limit; a short self-calibration (`calibrate()`) then refines them for your motor. More in `examples/02_motor/`.
 
+![Four motors on an EVN ALPHA: an EV3 Large on motor port 1, an EV3 Medium on 2 and an NXT motor on 3, each by its LEGO cable, and a Pololu 25D gearmotor on motor port 4's pins](images/ports-motors.jpg)
+
 **Constructor**
 
 ```python
@@ -279,7 +281,7 @@ The rated no-load speeds behind `full_speed()`, scaled by the voltage the motor 
 - EV3 Large 1050, EV3 Medium 1560 and NXT 1020 deg/s at 9 V;
 - the JGA25 462 deg/s at its 6 V rating;
 - the Pololu 25D 6000 deg/s at 12 V;
-- the CHR-GM16 1290 deg/s at its 9 V cap;
+- the CHR-GM16 1290 deg/s at 9 V;
 - the CM22-2230 1110 deg/s at 12 V.
 
 The firmware also caps every move at what the calibrated motor can do at the present battery voltage, so a program never asks for a speed the battery cannot deliver. Higher limits are accepted but are outside the tested range.
@@ -314,8 +316,8 @@ Tell the board once which motor is on a port. Then every `Motor(port)` — in an
 
 - `"JGA25-370 6V 77RPM"` (`"jga25"`): a 6 V, 77 rpm, 1:78 gearmotor with an 11 cpr hall encoder, 3432 counts per revolution. It is rated 6 V but not capped: it runs on the pack like the other motors (`m.settings(max_voltage=6000)` holds it to its rating). EV3 Large control class. Limits: its no-load speed at the voltage it runs on (about 600 deg/s on the pack, 462 at 6 V) and 2400 deg/s².
 - `"Pololu 25D 9.7:1 HP 12V"` (`"pololu25d_9_7"`): Pololu #4842, a 12 V high-power 9.68:1 gearmotor with a 48 CPR encoder, 464.64 counts per revolution. 1000 rpm = 6000 deg/s no-load at 12 V, about 3500 deg/s on the pack; its 12 V rating is above the pack, so no cap binds. EV3 Medium control class, limits 3000 deg/s and 20000 deg/s². Its stall current is above the port's 3 A rating, so never hold it stalled.
-- `"CHR-GM16-030PA 9V 1:63"` (`"chr16_63"`): a 16 mm 9 V gearmotor, 1:63, with a 7 ppr hall encoder on the motor shaft, 1764 counts per revolution. 215 rpm = 1290 deg/s no-load at 9 V; the port is capped at 9 V, above the 2S pack, so it never binds. EV3 Large control class, limits 900 deg/s and 10000 deg/s². The family runs 1:10 to 1:360, and another ratio is a custom motor with 7 × 4 × the ratio counts.
-- `"CM22-2230 12V 1:49"` (`"cm22_49"`): a 22 mm 12 V planetary gearmotor, 1:49, with a 16 ppr hall encoder on the motor shaft, 3136 counts per revolution. 185 rpm = 1110 deg/s no-load at 12 V, about 760 deg/s on the pack; the port is capped at 12 V, above the pack, so it never binds. EV3 Large control class, limits 700 deg/s and 5000 deg/s².
+- `"CHR-GM16-030PA 9V 1:63"` (`"chr16_63"`): a 16 mm 9 V gearmotor, 1:63, with a 7 ppr hall encoder on the motor shaft, 1764 counts per revolution. 215 rpm = 1290 deg/s no-load at 9 V. Its 9 V rating is above the 2S pack, so no cap binds. EV3 Large control class, limits 900 deg/s and 10000 deg/s². The family runs 1:10 to 1:360, and another ratio is a custom motor with 7 × 4 × the ratio counts.
+- `"CM22-2230 12V 1:49"` (`"cm22_49"`): a 22 mm 12 V planetary gearmotor, 1:49, with a 16 ppr hall encoder on the motor shaft, 3136 counts per revolution. 185 rpm = 1110 deg/s no-load at 12 V, about 760 deg/s on the pack; its 12 V rating is above the pack, so no cap binds. EV3 Large control class, limits 700 deg/s and 5000 deg/s².
   - Do not hold it stalled: on a full pack its stall reaches the gearbox's 8.5 kg·cm maximum and about 5× its rated current.
   - Its figures were measured on two bare motors and its 1:49 checked by turning the shaft against a mark.
   - The family runs 1:3.5 to 1:510, and another ratio is a custom motor with 16 × 4 × the ratio counts.
@@ -372,7 +374,7 @@ DriveBase(left_motor, right_motor, wheel_diameter, axle_track, *, imu=None, comp
 | Parameter | Meaning |
 | :--- | :--- |
 | `left_motor`, `right_motor` | two open `Motor` objects. Each motor's `positive_direction` is its forward direction (a mirrored left motor: `Motor(4, Direction.COUNTERCLOCKWISE)`), and its `gears=` make the values wheel degrees |
-| `wheel_diameter` | mm, 1..1000 (`ValueError` otherwise) |
+| `wheel_diameter` | mm, 1..1000 (`ValueError` otherwise): one number for both wheels, or `(left, right)` with each wheel's own, at most a tenth apart (0.2.83 firmware; the simulator takes one number) |
 | `axle_track` | mm, 1..2000 (`ValueError` otherwise), the **effective** track between the tyres' contact patches. Measure it with one `turn(360)` against a floor mark. Then rebuild the base with the measured value (the base builds its `Pose` from it) |
 | `imu`, `compass` | the I2C ports 1–16 of existing `IMU` / `Compass` objects (keyword-only; `OSError` if no object is on that port). Either one makes the base build and own a `Pose` |
 | `declination` | degrees added to the compass heading, east positive; needs `compass=` (`ValueError` without it) |
@@ -424,6 +426,8 @@ The base holds that `Pose`, so it is never collected under the loop. `robot.clos
 | `drive(speed, steering)` with `speed_unit=SpeedUnit.PERCENT` | drive like LEGO's move steering until the next command, both in % (-100..100, clamped). `speed` is the faster wheel's % of the robot's full speed (the slower motor's `full_speed()`, negative = backwards); `steering` sets the slower wheel to `speed × (1 − 2 × |steering| / 100)`: 0 straight, 50 pivots on the inner wheel, 100 spins in place, positive = right - the same steering gives the same path at any speed. It drives through `drive()`: the same ramps, the same scaling when a wheel cannot go that fast, the same `use_gyro` behaviour. By keyword the name says the unit: `turn_rate=` here, or `steering=` on a robot in mm/s, raises `TypeError` |
 | `stop()`, `brake()` | coast / brake both wheels; return once the wheels have taken it (at most 2 ms), so a file write straight after is not refused |
 | `hold()` | stop the robot and actively hold it in place (Pybricks): both wheels are held where they are, until the next command. A moving robot brakes as hard as its motors can (it can skid; use `straight()` / `turn()` or `drive(0, 0)` for a gentle stop) and the wheels are pulled back to where they were at the call. A robot already holding after a `then=Stop.HOLD` move is left exactly where it holds. With `use_gyro(True)` its place and heading are held. Returns once the wheels have taken it, as `stop()` |
+
+**A move never ends?** A motor port with nothing plugged in counts by itself, and the robot may wait for that wheel for ever: it stands still or creeps round in a curve. Press **Stop**, then check both motor plugs and both port numbers.
 
 ### Measuring
 

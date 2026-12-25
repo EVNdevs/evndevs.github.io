@@ -6,7 +6,7 @@ The *Board* view shows what the board is doing right now, and lets you drive eve
 
 ## Where it is
 
-The *Board* and *Console* views live in the **secondary side bar**: *View → Appearance → Secondary Side Bar*, or **Ctrl+Alt+B**. **Board panel** under *Start* opens it too. Both can stay open beside your program; drag them elsewhere if you prefer.
+The *Board* and *Console* views live in the **secondary side bar**: *View → Appearance → Secondary Side Bar*, or **Ctrl+Alt+B** (on a Mac, **Cmd+Alt+B**). **Board view** under *Start* opens it too. Both can stay open beside your program; drag them elsewhere if you prefer.
 
 ## The live console
 
@@ -20,16 +20,20 @@ The line at the top of the view says which state you are in:
 
 **Read the board**, in the view's header, reads the firmware, the files and the I2C devices again when you ask.
 
-Two things to know:
+Good to know:
 
 - **A program the board started by itself is never interrupted.** If `main.py` is running (started from the user button), the console row says so and only watches. Its output reaches the **Console** view (brought up when the console finds it) and the **EVN Board output** panel, and the status bar shows `main.py running on the board` with the red **Stop**, as for a Run. Press the row's stop button (*Stop the board's program and connect*) to take the board over.
 - **The link gets out of the way.** Run, the REPL, an upload, a reset or a flash take the port; the console lets go and comes back a second after the port is free. Turn `evn.console.enabled` off if it should never hold the port.
+- **One VS Code window has the board.** With two windows open, the board belongs to the one that connected first, and it keeps it through your Runs, a reset and a re-plug. The other window says *the board is open in another VS Code window* and names it.
+- **Take over** brings the board to the window you are in. It is offered in that message and when you press Connect, Run, Reset, **Read the board** or any button of this view there, or Record in the [data logger](DATA_LOGGER.md). The first window stops the motors, lets go and says it was taken over; **Connect** there takes it back.
+- **When Take over has to wait.** A window with the REPL open, a data recording running, or a program running on the board keeps the board, and the message says which. **Stop** works from either window: the one with the board stops the motors, and then Take over works.
+- **A closed window frees the board.** Closing a window, or Disconnect in it, frees the board for the other within a few seconds. A window that crashed frees it at once, one that hangs within a minute. If the crashed window left a motor running, the other window stops it as it connects. It cannot while a line of that window is still running, or over Bluetooth: then a message says that a motor may still be running, with a **Stop** button.
 
 ## The firmware and battery rows
 
 The **firmware** row shows the firmware the board runs, next to the one this extension brings. When the board's is older, the row turns into a warning with a **Flash** button, and the extension offers the flash once.
 
-The **battery** row shows the pack voltage and both cell voltages (the pack is always two cells). It turns into a warning under `evn.battery.warnVolts` (7.0 V by default, 3.5 V a cell), and an error under 6.6 V or with either cell under 3.3 V (the rule `evn.battery.low()` uses), until the pack is back at 6.75 V and both cells at 3.375 V. A low pack is worth checking when motors behave oddly. The status bar shows the same warning while the console is connected; set `evn.battery.warnVolts` to 0 to turn it off.
+The **battery** row shows the pack voltage and both cell voltages (the pack is always two cells). It turns into a warning under `evn.battery.warnVolts` (7.0 V by default, 3.5 V a cell). It turns into an error under 6.6 V or with either cell under 3.3 V (the rule `evn.battery.low()` uses), and stays one until the pack is back at 6.75 V and both cells at 3.375 V. A low pack is worth checking when motors behave oddly. The status bar shows the same warning while the console is connected; set `evn.battery.warnVolts` to 0 to turn it off.
 
 A read is refused while a program runs, because the program holds the port. Stop the program, or close the *EVN ALPHA* terminal, first. Without `mpremote`, the view offers an **Install mpremote** button.
 
@@ -38,6 +42,10 @@ A read is refused while a program runs, because the program holds the port. Stop
 Give the board a name once with **EVN: Name this board**, or the tag button on the port row. The status bar then reads `EVN: Kenneth's robot (COM7)`.
 
 The extension knows each board by its USB serial number, so it finds yours again whatever port name the computer gives it next time.
+
+## Where each port is
+
+Press **Where each port is** for a drawing of the board from above: motor ports 1 to 4, I2C ports 1 to 16, the serial and servo ports, and the buttons. The same is written in words below it. Right-click a port's row and choose *Show where this port is* to see that port marked.
 
 ## Driving the ports
 
@@ -69,6 +77,8 @@ The row's icon shows the calibration at a glance:
 - a warning: calibrated for another motor, *calibrate again warm*, a calibration the board warns about, or not yet stored. The tooltip says which, with the date;
 - a spinner: calibrating now.
 
+**Details** in the row's tooltip opens the calibration's figures.
+
 The calibration also finds which way the encoder counts. A non-LEGO motor wired the other way round then simply works. That flip belongs to the port: when you swap the motor, say so with the gear, which clears it.
 
 Choosing a different motor clears the port's calibration; right-click *Clear calibration* does it by hand.
@@ -79,7 +89,7 @@ Choosing a different motor clears the port's calibration; right-click *Clear cal
 
 - The arrow, **Jog this motor 90° forward**, turns it 90° at 200 deg/s and lets it coast: the quickest check after wiring a motor. While the motor moves or holds, the arrow is **Stop this motor** instead.
 - Right-click for **Jog this motor 90° back**, **Run this motor at a speed...** (deg/s; negative runs backwards), **Run this motor to an angle...**, **Run this motor for a time...** and **Stop this motor**.
-- **Test this motor (speed, angle)...** (right-click) is one picker: type the speed and the angle as one entry, `200, 90` (a negative speed turns the other way, as `run_angle`), or pick a turn: ±90° or one revolution at 200 deg/s, ±30° at 100 deg/s, or the last turn you used on that port. Each turns from where the shaft is and lets it coast. The three runs above are its last entries too.
+- **Test this motor (speed, angle)...** (right-click) is one picker. Type the speed and the angle as one entry, `200, 90` (a negative speed turns the other way, as `run_angle`). Or pick a turn: ±90° or one revolution at 200 deg/s, ±30° at 100 deg/s, or the last turn you used on that port. Each turns from where the shaft is and lets it coast. The three runs above are its last entries too.
 
 The row keeps counting while the motor turns. While the port calibrates there is no jog.
 
@@ -106,7 +116,7 @@ The board lists the sensors and displays it finds on ports 1 to 16, each identif
 On a device it knows:
 
 - **Set a property of this device...** offers what can be set (a colour sensor's gain, its integration time, …), then asks for the value.
-- **Read this device live...** asks what to show (`hsv`, `rgb`, `lux`, `distance`, `heading`, …). The row then shows it four times a second, with a [chart](#the-charts) in the *Console* view. The eye-closed button stops it. A live reading is remembered for that board and comes back when the console reconnects.
+- **Read this device live...** asks what to show (`hsv`, `rgb`, `lux`, `distance`, `heading`, …). The row then shows it four times a second, with a [chart](#the-charts) in the *Console* view. The eye-closed button stops it. `lux` can read *Too bright*: there is more light than the sensor can measure at its setting. Move the light away, or set a lower gain. A live reading is remembered for that board and comes back when the console reconnects.
 - An IMU, compass, colour sensor, gesture sensor, HiTechnic colour sensor or TCS3430 also has a **pulse** button that calibrates it. The row then reads *calibrated*, with the date in the tooltip; right-click for **Clear calibration**. [Calibrating your robot](CALIBRATION.md) walks through each one.
 - A **VL53L1X** row shows its offset calibration the same way. It is calibrated from a program (`calibrate_offset(mm)`), with no button.
 
@@ -152,4 +162,4 @@ While a device is read live (**Read this device live...**), a small chart of it 
 
 ![The Console view under the Board tree, on the EVN simulator, with the strip chart of a live read: "port 5 · distance" with the latest value, a few seconds of readings and the scale at the right edge](images/console-chart.png)
 
-The chart goes when you stop the reading. If the sensor starts raising errors, the curve stands still and the header turns red. A reading that is not a number or a short list of them (`hsv`, which is a dict) has no chart. The charts cost the board nothing extra: they use the telemetry the rows already get.
+The chart goes when you stop the reading. If the sensor starts raising errors, the curve stands still and the header turns red. A reading that is not a number or a short list of them (`hsv`, which is a dict) has no chart. While `lux` is *Too bright* the line has a gap. The charts cost the board nothing extra: they use the telemetry the rows already get.

@@ -7,15 +7,40 @@ What to check when something does not work, and how to report a problem.
 1. **Is the board switched on?** The red LED is lit while it is. Switched off, the USB cable only charges the cells and the computer never sees the board. Press ON/OFF.
 2. **Is the cable a data cable?** Some USB-C cables only charge. Try another cable.
 3. **Is the firmware on it?** A new board has none yet: [put the firmware on the board](GETTING_STARTED.md#4-put-the-firmware-on-the-board).
-4. **Does the status bar say `EVN: mpremote missing`?** Run **EVN: Install mpremote**. On Linux, see [below](#linux-mpremote-will-not-install).
+4. **Does the status bar say `EVN: mpremote missing`?** It needs [Python 3](https://www.python.org/downloads/): install that first, then close VS Code and open it again. Then run **EVN: Install mpremote**. On Linux, see [below](#linux-mpremote-will-not-install).
 
-The status bar can take up to ten seconds to catch up after a change. *View → Output*, then **EVN ALPHA log** in the list, shows what the extension tried.
+The status bar can take up to ten seconds to catch up after a change. After **EVN: Install mpremote**, or a `pip install mpremote` typed in VS Code's terminal, it keeps looking for ten minutes. Installed it in a Command Prompt or outside VS Code? Click the status bar, or switch to another window and back. *View → Output*, then **EVN ALPHA log** in the list, shows what the extension tried.
+
+## A remote window: WSL, SSH, a container or a codespace
+
+The status bar says **EVN: no board on WSL** (or *on the remote computer*, *the container*, *the codespace*). In such a window VS Code runs the extension on the computer that holds your folder. The extension sees only the boards of that computer, not one plugged into the computer in front of you.
+
+**The board is plugged into the computer in front of you:**
+
+1. Choose *File → Close Remote Connection*, or press **Close remote connection** in the extension's message. In a WSL window, **WSL: Reopen in Windows** (in the Command Palette) opens the same folder in Windows.
+2. Open your program's folder on this computer. If the program is on the other computer, copy or download it first.
+3. No EVN in the new window? Install the extension there: VS Code keeps one set of extensions per computer.
+
+**VS Code is in a browser**, or this computer has no VS Code? Use the [EVN ALPHA IDE](https://evn.coresg.tech/ide/) in Chrome or Edge: it reaches a board plugged into this computer.
+
+**The board is plugged into the other computer**, a Raspberry Pi over SSH for example: it is found as usual. Install mpremote there with **EVN: Install mpremote**. If mpremote is in another Python there, set `evn.pythonPath` in the **Remote** settings, not in your User settings.
+
+- **WSL** has no USB of its own. Microsoft's guide [Connect USB devices](https://learn.microsoft.com/en-us/windows/wsl/connect-usb) shows how to hand it the board. The other programs of Windows cannot use the board while WSL has it.
+- **A container** sees a board only if it was started with it, on a Linux computer: `--device=/dev/ttyACM0`.
+- **A codespace** is a computer in the cloud. No board can be plugged into it.
+- **To flash the firmware**, use a window on the computer that has the board. WSL and a computer without a desktop do not open the `RPI-RP2` drive by themselves ([Linux: no RPI-RP2 drive](#linux-no-rpi-rp2-drive-during-a-flash)).
 
 ## The port is "in use"
 
 Only one program can hold the board's port at a time. One board at a time works per VS Code window; the *EVN ALPHA* terminal holds the port, and every other command closes that terminal first.
 
-If another tool holds the port (a serial monitor, a second VS Code window), close it. **Disconnect the live console (free the port)** lets go of the port when you want another tool to use it (a paused console still reads the port).
+If another tool holds the port (a serial monitor, mpremote in a terminal), close it. **Disconnect the live console (free the port)** lets go of the port when you want another tool to use it (a paused console still reads the port).
+
+A second VS Code window does not compete for the board: it says *the board is open in another VS Code window* and names that window, and nothing in it fails. Click **Take over** to bring the board to this window, or Disconnect it in the other window, or close that window ([The Board view](BOARD_VIEW.md#the-live-console)). There is no need to switch the board off and on.
+
+This holds for one board on the USB cable in one window and on Bluetooth in the other, too. If you moved a Bluetooth module to another board, pair it again (**Pair the Bluetooth module**): until then the windows take it for the board it was on.
+
+**Flash firmware on a board that is in use** says who uses it and asks first: a program of this window, the board's own `main.py`, or another VS Code window. A program is stopped only when you press **Stop it and flash**; another window that is running one keeps the board. When a program outside VS Code has the port, the message names it where your computer can tell (Windows often cannot). Close it and press **Try again**, or press **Use the BOOTSEL button** to flash with the button on the board instead.
 
 ## Linux: the board is found but cannot be opened
 
@@ -52,7 +77,7 @@ If the drive still does not appear, try another cable: a charge-only cable carri
 
 A board with no firmware comes back in BOOTSEL mode, and the extension says so: flash it.
 
-**The flash says the board did not come back.** The extension reports **firmware flashed** only when the board answers with the new version within 40 s. A board that stays in BOOTSEL mode, comes back silent or answers with another version is reported as such. Flash again; if it fails again, [report it](#reporting-problems).
+**The flash says the board did not come back.** The extension reports **firmware flashed** (or that the board reports the version that was flashed) only when the board answers with the new version within 40 s. A message that the drive went away during the copy means that the firmware may be only half on the board: check the cable. A board that stays in BOOTSEL mode, comes back silent or answers with another version is reported as such. Flash again; if it fails again, [report it](#reporting-problems).
 
 ### More than one board on USB
 
@@ -86,9 +111,31 @@ Run **EVN: Check Python setup** with the file open. It says what applies and off
 
 ## The motors do not move
 
-- **Are the cells in and charged?** The motors run from the cells, not from USB. The *Board* view's battery row shows the pack voltage.
+- **Are the cells in and charged?** The motors run from the cells, not from USB. Protected 18650 cells do not fit the holder. The *Board* view's battery row shows the pack voltage.
 - **Is the program on the right port?** `Motor(1)` is the port marked **1** on the board.
 - **A non-LEGO motor runs away and stops with a `RuntimeError`.** Its encoder counts the other way. [Calibrate it](CALIBRATION.md#motors) once.
+
+## The robot moves by itself, or never answers, when it is switched on
+
+A file on the board named `boot.py` runs at every start. One that starts `main.py` by itself, drives a motor or never ends can keep you out.
+
+**Firmware 0.2.83 and older:** the held user button skips `main.py` only. Lift the wheels off the table, connect the USB cable and run **EVN: Open REPL**. Press Ctrl-C there to end a `boot.py` that never ends, then type `import os; os.rename('boot.py', 'old_boot.py')`.
+
+**Firmware 0.2.84 or later** (not out when 0.2.83 came): hold the user button while you switch the board on, and let go when the blue light blinks. Neither `boot.py` nor `main.py` runs then. Connect the USB cable, run **EVN: Open REPL** and type `import os; os.rename('boot.py', 'old_boot.py')`. `boot.py` stays off until you switch the board off and on again. A Bluetooth console that it starts is off too.
+
+If the board still does not answer, [flash the firmware](GETTING_STARTED.md#4-put-the-firmware-on-the-board). That does not remove your files, so `boot.py` runs again after it.
+
+## The robot misbehaves on the table
+
+The program worked before, or works in the simulator, and the real robot does something else. Go down this list in order, and run the program again after each fix. The quick checks and the common causes come first.
+
+1. **The battery row.** Look at the *battery* row of the [Board view](BOARD_VIEW.md#the-firmware-and-battery-rows). A warning or an error there means a low pack: motors turn weakly and moves fall short. Charge it before you change any code.
+2. **The cables and the ports.** Push every plug fully in. Check that each motor and sensor is on the port the program names: `Motor(1)` is the port marked **1**. Turn a wheel by hand: its row in the Board view should count. If a row counts while its wheel stands still, no motor is plugged into that port. Such a port can look like this in a program: the robot creeps round in a curve or stands still, `straight()` or `turn()` never ends, or the `Pose` says that a standing robot moves. Press **Stop**, then check both motor plugs.
+3. **The calibration page.** Open [the calibration page](CALIBRATION.md#what-is-calibrated-the-calibration-page). It shows what is calibrated and what is not. Calibrate again after you swap a motor, move a sensor, or change the room's light for a colour sensor.
+4. **The wheels and the slop.** Hold the robot and wiggle each wheel. A loose axle, a wheel rubbing on a beam, a dusty tyre or a slippery table makes the same program end in a new place each time. If it is wrong by the same amount every time, measure the wheels and the axle track again, and put those numbers in [`DriveBase`](API_ROBOT.md#drivebase--two-motors-as-a-robot).
+5. **The program's own log.** Still wrong? Let the program write down what it saw. Record the sensor and the motors with [`evn.DataLog`](DATA_LOGGER.md#logging-from-your-own-program), or print each decision, then find the first line that is not what you expected.
+
+Change one thing at a time. Two changes at once cannot tell you which one fixed it.
 
 ## Known limitations of this build
 

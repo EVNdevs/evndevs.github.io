@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 8–9 · Wheels and speed",
+ "order": 3010,
  "levels": [
   {
    "file": "drag-race/level-1.v1.json",
@@ -20,6 +22,19 @@
    "id": "drag-race-2",
    "version": 1,
    "sha256": "4a9d6eae6b0cde98747a6d329923d3c6478981a558255e94934dac5707076b31",
+   "current": false,
+   "title": "Drag race · Level 2: 81.6 mm wheels",
+   "limit": 20,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "drag-race/level-2.v2.json",
+   "id": "drag-race-2",
+   "version": 2,
+   "sha256": "dbca06c2c1ce3db36c11ad72dcdfb332230457f96b0083f0865e207d8fcd04b4",
    "current": true,
    "title": "Drag race · Level 2: 81.6 mm wheels",
    "limit": 20,
@@ -33,6 +48,19 @@
    "id": "drag-race-3",
    "version": 1,
    "sha256": "ae5a7baf7c432cd88c17701aa64b4cc566c28af34a3e1b3f60b6b6aea1526dfc",
+   "current": false,
+   "title": "Drag race · Level 3: A 300 g load",
+   "limit": 20,
+   "runs": {
+    "default": 5,
+    "fixed": 5
+   }
+  },
+  {
+   "file": "drag-race/level-3.v2.json",
+   "id": "drag-race-3",
+   "version": 2,
+   "sha256": "e76b47a104da697ba7f104cdfb045faf1379e01400dfe83ccc82f136da2a9ad3",
    "current": true,
    "title": "Drag race · Level 3: A 300 g load",
    "limit": 20,

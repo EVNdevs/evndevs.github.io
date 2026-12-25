@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 11–12 · Robots for people",
+ "order": 6040,
  "levels": [
   {
    "file": "shared-space/level-1.v1.json",

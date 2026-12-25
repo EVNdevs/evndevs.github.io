@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 14–15 · Line following at speed",
+ "order": 9030,
  "levels": [
   {
    "file": "line-grand-prix/level-1.v1.json",

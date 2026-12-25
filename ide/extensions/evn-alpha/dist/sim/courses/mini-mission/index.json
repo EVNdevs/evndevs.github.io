@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 9–10 · Missions",
+ "order": 4030,
  "levels": [
   {
    "file": "mini-mission/level-1.v1.json",

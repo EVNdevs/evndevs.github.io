@@ -2,7 +2,7 @@
   "name": "evn-alpha-micropython",
   "displayName": "EVN ALPHA MicroPython",
   "description": "Early-access tooling for the EVN ALPHA robotics controller: flash the MicroPython firmware, run programs, open the REPL, autocomplete for the evn motor API, and a Blockly block editor that generates MicroPython.",
-  "version": "0.2.82",
+  "version": "0.2.83",
   "publisher": "evn-alpha",
   "license": "MIT",
   "preview": true,
@@ -53,8 +53,14 @@
   "browser": "./dist/web/extension.js",
   "capabilities": {
     "untrustedWorkspaces": {
-      "supported": true,
-      "description": "The extension reads its own files and the programs you open; the board is reached over a port you choose."
+      "supported": "limited",
+      "description": "In Restricted Mode a folder's own settings cannot choose the Python the extension runs (evn.pythonPath), the board port Python opens (evn.port) or the folder the extension writes your projects to (evn.projectsFolder), or turn off the simulator camera stream's token (evn.simulator.sbc.requireToken), and notebooks do not run.",
+      "restrictedConfigurations": [
+        "evn.pythonPath",
+        "evn.port",
+        "evn.projectsFolder",
+        "evn.simulator.sbc.requireToken"
+      ]
     },
     "virtualWorkspaces": {
       "supported": true,
@@ -62,6 +68,12 @@
     }
   },
   "contributes": {
+    "jsonValidation": [
+      {
+        "fileMatch": "*.evnfloor.json",
+        "url": "./assets/courses/schema/evn-own-level-1.schema.json"
+      }
+    ],
     "commands": [
       {
         "command": "evn.selectPort",
@@ -145,7 +157,7 @@
       },
       {
         "command": "evn.profile.delete",
-        "title": "Delete my progress here",
+        "title": "My progress: delete it here",
         "category": "EVN"
       },
       {
@@ -178,6 +190,12 @@
         "title": "New blocks file here (choose a folder)",
         "category": "EVN",
         "icon": "$(new-file)"
+      },
+      {
+        "command": "evn.openCopy",
+        "title": "Open a copy of another pair's program or map (credited)",
+        "category": "EVN",
+        "icon": "$(copy)"
       },
       {
         "command": "evn.runBlocks",
@@ -382,6 +400,12 @@
       },
       {
         "category": "EVN",
+        "command": "evn.console.takeOver",
+        "title": "Take over the board from another VS Code window",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "category": "EVN",
         "command": "evn.console.startNow",
         "title": "Start now (the board runs main.py)",
         "icon": "$(play)"
@@ -549,6 +573,12 @@
       },
       {
         "category": "EVN",
+        "command": "evn.showPorts",
+        "title": "Show where each port is (a drawing of the board)",
+        "shortTitle": "Show where this port is"
+      },
+      {
+        "category": "EVN",
         "command": "evn.calibration.needed",
         "title": "Calibrate what needs it..."
       },
@@ -689,7 +719,7 @@
       },
       {
         "command": "evn.simulator.newProgram",
-        "title": "New line-follower program for the simulated robot",
+        "title": "New program for the simulated robot",
         "category": "EVN"
       },
       {
@@ -699,18 +729,18 @@
       },
       {
         "command": "evn.simulator.enterLicence",
-        "title": "Enter a simulator licence key",
+        "title": "Enter a licence key",
         "category": "EVN",
         "icon": "$(key)"
       },
       {
         "command": "evn.simulator.showLicence",
-        "title": "Show the simulator licence",
+        "title": "Show the licence",
         "category": "EVN"
       },
       {
         "command": "evn.simulator.removeLicence",
-        "title": "Remove the simulator licence key",
+        "title": "Remove the licence key",
         "category": "EVN"
       },
       {
@@ -719,8 +749,18 @@
         "category": "EVN"
       },
       {
+        "command": "evn.simulator.runFromStart",
+        "title": "Run from start (simulator)",
+        "category": "EVN"
+      },
+      {
         "command": "evn.simulator.sayPose",
         "title": "Say the robot's position",
+        "category": "EVN"
+      },
+      {
+        "command": "evn.sayProgramLine",
+        "title": "Say where the program is",
         "category": "EVN"
       },
       {
@@ -729,13 +769,33 @@
         "category": "EVN"
       },
       {
+        "command": "evn.simulator.openOwnFloor",
+        "title": "Open an own floor file...",
+        "category": "EVN"
+      },
+      {
+        "command": "evn.simulator.newOwnFloor",
+        "title": "New own floor file...",
+        "category": "EVN"
+      },
+      {
         "command": "evn.challenge.makeTeacherKey",
         "title": "Make a teacher key (for challenge submissions)",
         "category": "EVN"
       },
       {
+        "command": "evn.challenge.showSigningCode",
+        "title": "Show my signing code (teachers)",
+        "category": "EVN"
+      },
+      {
         "command": "evn.challenge.openSubmission",
         "title": "Open a challenge submission",
+        "category": "EVN"
+      },
+      {
+        "command": "evn.challenge.sealWork",
+        "title": "Seal work for your teacher",
         "category": "EVN"
       },
       {
@@ -766,6 +826,11 @@
       {
         "command": "evn.openJuniorLesson",
         "title": "Open a lesson in Junior mode",
+        "category": "EVN"
+      },
+      {
+        "command": "evn.junior.openFloor",
+        "title": "Open the empty floor in Junior mode",
         "category": "EVN"
       },
       {
@@ -927,11 +992,27 @@
           "when": "false"
         },
         {
+          "command": "evn.revealProjectsFolder",
+          "when": "evn.hasFileExplorer"
+        },
+        {
           "command": "evn.addOfflineLessons",
           "when": "evn.offlineOn"
         },
         {
           "command": "evn.openOfflineLessons",
+          "when": "evn.offlineOn"
+        },
+        {
+          "command": "evn.openJuniorLesson",
+          "when": "evn.offlineOn"
+        },
+        {
+          "command": "evn.junior.openFloor",
+          "when": "evn.offlineOn"
+        },
+        {
+          "command": "evn.junior.resetPin",
           "when": "evn.offlineOn"
         },
         {
@@ -1265,6 +1346,11 @@
           "group": "0_console@3"
         },
         {
+          "command": "evn.console.takeOver",
+          "when": "view == evn.board && evn.console.otherWindow",
+          "group": "navigation@1"
+        },
+        {
           "command": "evn.resetBoard",
           "when": "view == evn.board",
           "group": "1_board@1"
@@ -1325,6 +1411,11 @@
           "group": "0_console@3"
         },
         {
+          "command": "evn.console.takeOver",
+          "when": "view == evn.console && evn.console.otherWindow",
+          "group": "navigation@0"
+        },
+        {
           "command": "evn.dataLogger.open",
           "when": "view == evn.board",
           "group": "navigation@5"
@@ -1336,6 +1427,11 @@
         }
       ],
       "view/item/context": [
+        {
+          "command": "evn.showPorts",
+          "when": "view == evn.board && viewItem =~ /^evnBoard(MotorPort|ServoPort|SerialPort|Device(Known|Watched|$))/",
+          "group": "9_where@1"
+        },
         {
           "command": "evn.update",
           "when": "view == evn.start && viewItem == evnUpdateAvailable && !isWeb",
@@ -1825,13 +1921,20 @@
       {
         "command": "evn.stopMotors",
         "key": "ctrl+shift+f5",
-        "mac": "cmd+shift+f5"
+        "mac": "cmd+shift+f5",
+        "when": "!inDebugMode"
       },
       {
         "command": "evn.runBlocks",
         "key": "ctrl+f5",
         "mac": "ctrl+cmd+r",
         "when": "activeCustomEditorId == evn.blocksEditor"
+      },
+      {
+        "command": "evn.simulator.runFromStart",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "activeWebviewPanelId == 'evn.simulator'"
       },
       {
         "command": "evn.simulator.sayPose",
@@ -1890,7 +1993,7 @@
       {
         "id": "evnblocks",
         "aliases": [
-          "EVN Blocks"
+          "EVN blocks"
         ],
         "extensions": [
           ".evnblocks"
@@ -1904,7 +2007,7 @@
     "customEditors": [
       {
         "viewType": "evn.blocksEditor",
-        "displayName": "EVN ALPHA Blocks",
+        "displayName": "EVN blocks",
         "selector": [
           {
             "filenamePattern": "*.evnblocks"
@@ -1914,7 +2017,7 @@
       },
       {
         "viewType": "evn.dataLogViewer",
-        "displayName": "EVN ALPHA data log",
+        "displayName": "EVN data log",
         "selector": [
           {
             "filenamePattern": "*.csv"
@@ -1924,7 +2027,7 @@
       },
       {
         "viewType": "evn.frameViewer",
-        "displayName": "EVN ALPHA frame viewer (H, S, V)",
+        "displayName": "EVN frame viewer (H, S, V)",
         "selector": [
           {
             "filenamePattern": "*.jpg"
@@ -1945,18 +2048,19 @@
         "evn.port": {
           "type": "string",
           "default": "",
-          "description": "Which board to use. The USB serial number of an EVN ALPHA (for example E46320165B5F2A36) — the board is then found again whatever COM number Windows gives it — or a port name such as COM7 or /dev/ttyACM0, which is what a Bluetooth port needs. \"EVN: Select board port\" stores the serial number for an EVN ALPHA. Leave empty to auto-detect the EVN ALPHA (USB 2e8a:000a)."
+          "description": "Which board to use. The USB serial number of an EVN ALPHA (for example E46320165B5F2A36) — the board is then found again whatever COM number Windows gives it — or a port name such as COM7 or /dev/ttyACM0, which is what a Bluetooth port needs. \"EVN: Select board port\" stores the serial number for an EVN ALPHA. Leave empty to auto-detect the EVN ALPHA (USB 2e8a:000a). In Restricted Mode a folder's own value is not used."
         },
         "evn.pythonPath": {
           "type": "string",
           "default": "",
-          "description": "Python interpreter used to run mpremote. Leave empty to use the Python extension's selected interpreter, then `py -3` / `python3` / `python` from PATH."
+          "scope": "machine",
+          "description": "Python interpreter used to run mpremote. Leave empty to use the Python extension's selected interpreter (not when the folder sets python.defaultInterpreterPath, nor in Restricted Mode), then `py -3` / `python3` / `python` from PATH. A user setting only: the extension runs this program as soon as VS Code starts, so a folder's settings cannot change it."
         },
         "evn.retestPython": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "For EVN: Re-test jobs (offline) only: the absolute path to the pinned stack's Python, which runs the learner's PC script. Never looked up on PATH; a relative path is refused. Not evn.pythonPath (that one runs mpremote)."
+          "description": "For EVN: Re-test jobs (offline) only: the absolute path to the pinned stack's Python, which runs the learner's PC script. Never looked up on PATH; a relative path is refused. Not evn.pythonPath (that one runs mpremote). To find it: on Windows run py -3 -c \"import sys; print(sys.executable)\" (best a Python installed for all users, which a re-tested script cannot change, rather than a venv's Scripts\\python.exe or one installed for this user only; the Microsoft Store's WindowsApps alias is refused); on macOS or Linux run python3 -c \"import sys; print(sys.executable)\" (a venv's bin/python, /usr/bin/python3)."
         },
         "evn.panels.openIn": {
           "type": "string",
@@ -1996,17 +2100,23 @@
           "default": 47800,
           "minimum": 1024,
           "maximum": 65530,
-          "description": "The simulator's camera stream for your own programs (OpenCV): its HTTP port on 127.0.0.1 (http://127.0.0.1:47800/cam/1/stream.mjpg), and the serial bridge's ports beside it (Serial1 on +1, Serial2 on +2: socket://127.0.0.1:47801). Taken: the next free block of six; the port in use is in the Simulator panel and in ~/.evn/sim-endpoints.json."
+          "description": "The simulator's camera stream for your own programs (OpenCV): its HTTP port on 127.0.0.1 (http://127.0.0.1:47800/cam/1/stream.mjpg), and the serial bridge's ports beside it (Serial1 on +1, Serial2 on +2: socket://127.0.0.1:47801). Taken: the next free block of six; the port in use is in the Simulator panel and in ~/.evn/sim-endpoints.json. A change applies when you close the Simulator panel and open it again."
         },
         "evn.simulator.sbc.requireToken": {
           "type": "boolean",
           "default": true,
-          "description": "The simulator's camera stream answers only requests with your token (?token= or Authorization: Bearer; kept in ~/.evn/sim-token). Leave on for a shared PC: other users' programs can reach 127.0.0.1 too."
+          "description": "The simulator's camera stream answers only requests with your token (?token= or Authorization: Bearer; kept in ~/.evn/sim-token). Leave on for a shared PC: other users' programs can reach 127.0.0.1 too. Turned on, it applies at once: a program that reads the stream without your token is disconnected. In Restricted Mode a folder's own value is not used."
         },
         "evn.simulator.sbc.endpointsFile": {
           "type": "boolean",
           "default": true,
-          "description": "Write the simulator's camera stream port, its serial bridge's ports and your token to ~/.evn/sim-endpoints.json (readable by you only) while the Simulator panel is open, for your programs to find them."
+          "description": "Write the simulator's camera stream port, its serial bridge's ports and your token to ~/.evn/sim-endpoints.json (readable by you only) while the Simulator panel is open, for your programs to find them. A change applies when you close the Simulator panel and open it again."
+        },
+        "evn.simulator.sbc.browserLink": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Browser IDE only, experimental: the simulator's serial bridge for a program started with EVN: Run PC program, so a challenge that closes its loop through your PC runs in the browser. Needs a browser with JSPI (a current Chrome or Edge), with this tab kept in front during a run. Off: those challenges need VS Code on the desktop. Reload the window after changing it."
         },
         "evn.blocks.renderer": {
           "type": "string",
@@ -2036,7 +2146,7 @@
         "evn.projectsFolder": {
           "type": "string",
           "default": "",
-          "description": "Folder that holds your EVN programs (.py and .evnblocks), shown in the EVN ALPHA sidebar under \"My projects\". Leave empty for \"EVN Projects\" in your Documents folder (or in your home folder when there is no Documents). It is created when the extension starts."
+          "description": "Folder that holds your EVN programs (.py and .evnblocks), shown in the EVN ALPHA side bar under \"My projects\". Leave empty for \"EVN Projects\" in your Documents folder (or in your home folder when there is no Documents). It is created when the extension starts. In Restricted Mode a folder's own value is not used."
         },
         "evn.python.hover": {
           "type": "string",
@@ -2066,6 +2176,32 @@
           "default": "on",
           "description": "A plain-language hint under the error when a program you run stops with one (on the board or in the simulator). It points to the line and where to look; it never says what the error means. It applies from the next run."
         },
+        "evn.python.runningLine": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "enumDescriptions": [
+            "While a program runs in the simulator, the line of its last robot call is marked in the editor, with \"last robot call\" at its end",
+            "No mark (the program runs the same either way)"
+          ],
+          "default": "on",
+          "description": "Mark the line of the program's last robot call (a motor, a sensor, a wait), while it runs in the simulator. It moves at most 10 times a second, once a second when motion is reduced (VS Code's Reduce Motion setting), and never scrolls the editor. \"EVN: Say where the program is\" says the line. It applies from the next run."
+        },
+        "evn.python.errorLine": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "enumDescriptions": [
+            "After a program stops with an error, its line is marked in the editor and listed in Problems until you next edit the file",
+            "No mark: the error is only in the terminal"
+          ],
+          "default": "on",
+          "description": "Mark the line a program stopped at with an error (in the simulator or on the board): a squiggle, an entry in Problems, the error at the line's end, the traceback on hover. Stopping a program marks nothing."
+        },
         "evn.python.completion": {
           "type": "string",
           "enum": [
@@ -2080,6 +2216,34 @@
           ],
           "default": "auto",
           "description": "Completion (after evn. or a Motor, DriveBase ... variable and its dot) and parameter hints in a call for the evn module in Python files, from the extension's own copy of the stubs (typings/evn.pyi)."
+        },
+        "evn.python.warnings": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Underline names with no value, and members evn does not have, only where no Pylance / Pyright / BasedPyright does",
+            "Always, also next to the language server's own warnings",
+            "Never"
+          ],
+          "default": "auto",
+          "description": "Before you run a program that uses evn: underline a name that has no value and a member that evn does not have. A warning never stops a run."
+        },
+        "evn.python.units": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Show the unit (mm, deg, ms ...) after each number in a call to evn",
+            "No units in the editor"
+          ],
+          "default": "on",
+          "description": "Show the unit after each number in a call to evn, such as mm in robot.straight(200). The editor shows it; it is not in your program."
         },
         "evn.docsUrl": {
           "type": "string",
@@ -2119,7 +2283,7 @@
           "type": "string",
           "default": "https://learn.coresg.tech",
           "scope": "application",
-          "description": "Web address of the lessons site. \"EVN: Open lessons\" opens it, signed in with the simulator licence key kept here when that key unlocks the lessons (the key is sent to this address only, never put in a link). https only (http only to this computer), so it is a user setting only (a folder's settings cannot change it)."
+          "description": "Web address of the lessons site. \"EVN: Open lessons\" opens it, signed in with the licence key kept here when that key unlocks the lessons (the key is sent to this address only, never put in a link). https only (http only to this computer), so it is a user setting only (a folder's settings cannot change it)."
         },
         "evn.updates.check": {
           "type": "boolean",
@@ -2183,25 +2347,25 @@
           "id": "evn.start",
           "name": "Start",
           "icon": "media/evn-n-cambria.svg",
-          "contextualTitle": "EVN ALPHA",
+          "contextualTitle": "EVN start",
           "visibility": "visible",
-          "initialSize": 3
+          "initialSize": 7
         },
         {
           "id": "evn.projects",
           "name": "My projects",
           "icon": "media/evn-n-cambria.svg",
-          "contextualTitle": "EVN ALPHA projects",
+          "contextualTitle": "EVN projects",
           "visibility": "visible",
-          "initialSize": 4
+          "initialSize": 8
         },
         {
           "id": "evn.examples",
           "name": "Examples",
           "icon": "media/evn-n-cambria.svg",
-          "contextualTitle": "EVN ALPHA examples",
+          "contextualTitle": "EVN examples",
           "visibility": "visible",
-          "initialSize": 4
+          "initialSize": 8
         }
       ],
       "evnBoard": [
@@ -2217,7 +2381,7 @@
           "id": "evn.console",
           "name": "Console",
           "icon": "media/evn-n-cambria.svg",
-          "contextualTitle": "EVN ALPHA console",
+          "contextualTitle": "EVN console",
           "visibility": "visible"
         }
       ]
@@ -2235,13 +2399,23 @@
       },
       {
         "view": "evn.board",
-        "when": "!evn.hasMpremote && evn.hasPython",
+        "when": "!evn.hasMpremote && evn.hasPython && evn.remoteWindow && remoteName != codespaces",
+        "contents": "This window works on a remote computer (WSL, SSH or a container), so it cannot see a board plugged into another one.\n\nTo use that board, choose File > Close Remote Connection, then open your program's folder on the computer that has the board. In Chrome or Edge, use the [EVN ALPHA IDE](https://evn.coresg.tech/ide/).\n\nIs the board plugged into the remote computer? The extension needs mpremote there, a small Python tool.\n\n[Install mpremote](command:evn.installMpremote)\n\nAlready installed in another Python? Set evn.pythonPath in the [Remote settings](command:workbench.action.openRemoteSettings).\n\nNo board at hand? [Open the simulator](command:evn.simulator.open): a simulated robot that runs your programs, with no board and no Python."
+      },
+      {
+        "view": "evn.board",
+        "when": "!evn.hasMpremote && evn.hasPython && evn.remoteWindow && remoteName == codespaces",
+        "contents": "This window works on a codespace, a computer in the cloud, so no board can be plugged into it.\n\nTo use a board, open your program's folder in VS Code on this computer, or use the [EVN ALPHA IDE](https://evn.coresg.tech/ide/) in your browser.\n\nNo board at hand? [Open the simulator](command:evn.simulator.open): a simulated robot that runs your programs, with no board and no Python."
+      },
+      {
+        "view": "evn.board",
+        "when": "!evn.hasMpremote && evn.hasPython && !evn.remoteWindow",
         "contents": "The extension talks to the board with mpremote, a small Python tool.\n\n[Install mpremote](command:evn.installMpremote)\n\nAlready installed in another Python? [Set the Python path](command:workbench.action.openSettings?%5B%22evn.pythonPath%22%5D).\n\nNo board at hand? [Open the simulator](command:evn.simulator.open): a simulated robot that runs your programs, with no board and no Python."
       },
       {
         "view": "evn.board",
         "when": "!evn.hasMpremote && !evn.hasPython && evn.webSerial",
-        "contents": "No serial port has been granted to this page yet.\n\n[Choose the board port](command:evn.selectPort)\n\nChoose \"An EVN ALPHA on USB\": the browser then opens its own list, which shows only boards with the EVN ALPHA's USB id (another Pico board can show too), each named by its port. Pick yours and press Connect; the browser remembers it. For a Bluetooth link choose \"Any serial port\" and pick the module's port.\n\nNo board at hand? [Open the simulator](command:evn.simulator.open): a simulated robot that runs your programs, with no board and no Python."
+        "contents": "No board is connected to this page yet.\n\n[Choose the board port](command:evn.selectPort)\n\nA new board? [Put its firmware on](command:evn.flashFirmware) first: without it the board is not in the list.\n\nChoose \"An EVN ALPHA on USB\": the browser then opens its own list, which shows only boards with the EVN ALPHA's USB id (another Pico board can show too), each named by its port. Pick yours and press Connect; the browser remembers it. For a Bluetooth link choose \"Any serial port\" and pick the module's port.\n\nNo board at hand? [Open the simulator](command:evn.simulator.open): a simulated robot that runs your programs, with no board and no Python."
       },
       {
         "view": "evn.board",
@@ -2259,7 +2433,7 @@
           {
             "id": "evn.step.mpremote",
             "title": "Install mpremote",
-            "description": "The extension talks to the board with mpremote, a small Python tool. This step needs Python 3 on your computer.\n[Install mpremote](command:evn.installMpremote)",
+            "description": "The extension talks to the board with mpremote, a small Python tool. This step needs [Python 3](https://www.python.org/downloads/) on your computer.\n[Install mpremote](command:evn.installMpremote)",
             "when": "evn.hasPython",
             "media": {
               "markdown": "media/walkthrough/mpremote.md"
@@ -2291,13 +2465,13 @@
             },
             "completionEvents": [
               "onCommand:evn.flashFirmware",
-              "onContext:evn.boardConnected"
+              "onContext:evn.realBoardConnected"
             ]
           },
           {
             "id": "evn.step.run",
             "title": "Run an example",
-            "description": "Pick an example in the Examples section of the EVN ALPHA sidebar and press its Run button. Keep the wheels off the ground.\n[Show the examples](command:evn.examples.focus)",
+            "description": "Pick an example in the Examples section of the EVN ALPHA side bar and press its Run button. Keep the wheels off the ground.\n[Show the examples](command:evn.examples.focus)",
             "media": {
               "markdown": "media/walkthrough/run.md"
             },
@@ -2310,7 +2484,7 @@
           {
             "id": "evn.step.program",
             "title": "Write your own program",
-            "description": "Create a Python or blocks program. It is saved in your projects folder and runs with Ctrl+F5.\n[New Python program](command:evn.newPythonProject)\n[New blocks program](command:evn.newBlocksProject)\nWant autocomplete for evn in every Python file, not only inside your projects folder? [Turn it on](command:evn.enableGlobalAutocomplete)",
+            "description": "Create a Python or blocks program. It is saved in your projects folder and runs with Ctrl+F5 (on a Mac, Ctrl+Cmd+R).\n[New Python program](command:evn.newPythonProject)\n[New blocks program](command:evn.newBlocksProject)\nWant autocomplete for evn in every Python file, not only inside your projects folder? [Turn it on](command:evn.enableGlobalAutocomplete)",
             "media": {
               "markdown": "media/walkthrough/program.md"
             },
@@ -2337,9 +2511,31 @@
       {
         "id": "evn.gettingStartedWeb",
         "title": "Get started with the EVN ALPHA in your browser",
-        "description": "Nothing to install: connect the board over Web Serial, run an example, write a program and upload it as main.py.",
+        "description": "Nothing to install: run a program on a simulated robot, or connect the board over Web Serial.",
         "when": "isWeb",
         "steps": [
+          {
+            "id": "evn.web.step.simulator",
+            "title": "No board? Run a program on the simulator",
+            "description": "Press Open the simulator. In its panel press New program, then Run: a simulated robot drives a square. No board is needed.\n[Open the simulator](command:evn.simulator.open)",
+            "media": {
+              "markdown": "media/walkthrough/web-simulator.md"
+            },
+            "completionEvents": [
+              "onContext:evn.simulator.programRan"
+            ]
+          },
+          {
+            "id": "evn.web.step.firmware",
+            "title": "New board? Put its firmware on",
+            "description": "The firmware is the program inside the board that runs your Python. A new board needs it once, before it can connect. Switch the board on and plug it in, then press the button: it says the two steps and downloads the file.\n[Put the firmware on](command:evn.flashFirmware)",
+            "media": {
+              "markdown": "media/walkthrough/web-firmware.md"
+            },
+            "completionEvents": [
+              "onContext:evn.realBoardConnected"
+            ]
+          },
           {
             "id": "evn.web.step.connect",
             "title": "Connect the board",
@@ -2348,14 +2544,13 @@
               "markdown": "media/walkthrough/port-web.md"
             },
             "completionEvents": [
-              "onContext:evn.boardConnected",
-              "onCommand:evn.selectPort"
+              "onContext:evn.realBoardConnected"
             ]
           },
           {
             "id": "evn.web.step.run",
             "title": "Run an example",
-            "description": "Pick an example in the Examples section of the EVN ALPHA sidebar and press its Run button. Keep the wheels off the ground. Press Stop (or the board's user button) before closing the tab: closing it does not stop the motors.\n[Show the examples](command:evn.examples.focus)",
+            "description": "Pick an example in the Examples section of the EVN ALPHA side bar and press its Run button. Keep the wheels off the ground. Press Stop (or the board's user button) before closing the tab: closing it does not stop the motors.\n[Show the examples](command:evn.examples.focus)",
             "media": {
               "markdown": "media/walkthrough/web-run.md"
             },

@@ -1,6 +1,10 @@
+![The side bar. Under Start, New Python program and New blocks program are marked 1. Under My projects, the program square.py has a Run button, marked 2, and an Upload as main.py button, marked 3.](program.png)
+
+**1** makes a new program, **2** runs it on the board, **3** puts it on the board as `main.py`.
+
 ## Two ways to write a program
 
-The **Start** section of the EVN ALPHA sidebar has two buttons:
+The **Start** section of the EVN ALPHA side bar has two buttons:
 
 - **New Python program** - a `.py` file with a couple of lines to get you going.
 - **New blocks program** - a Scratch-style block editor. Drag blocks from the toolbox on the left; the

@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Scenes from the lessons",
+ "order": 90001,
  "levels": [
   {
    "file": "scenes/level-4.v1.json",
@@ -34,6 +36,18 @@
    "current": true,
    "title": "Scene · Ten-cell corridor",
    "limit": 60,
+   "runs": {
+    "default": 5
+   }
+  },
+  {
+   "file": "scenes/level-16.v1.json",
+   "id": "green-line",
+   "version": 1,
+   "sha256": "e9d7648732d98983e53fcd0fbb8441649ca9f6bf461c7d643db23a2c65263d50",
+   "current": true,
+   "title": "Scene · A very thin green line",
+   "limit": 120,
    "runs": {
     "default": 5
    }

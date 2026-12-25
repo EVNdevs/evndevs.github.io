@@ -1,8 +1,8 @@
 EVN_ALPHA_MicroPython.uf2
-source: worktree-relmerge-1216 9f56cce776 (main a9f87e9700 with int9-1216 and rel82-1216). Since 0.2.81: the version string alone; no C source changed.
-built: 2026-12-16 (MicroPython v1.26.1, pico-sdk 2.3.0; SOURCE_DATE_EPOCH=1797422400 = noon UTC 2026-12-16; made on 2026-12-16)
+source: worktree-relrun83 b359721ec7 (worktree-perf83-1223p cea9f32cce, walk83-1223p cc04a0f077 and main 3588ea9696). Since 0.2.82: #388, #390, #452, #460, #463 and the layout (perf83 image 1).
+built: 2026-12-23 (MicroPython v1.26.1, pico-sdk 2.3.0; SOURCE_DATE_EPOCH=1798027200 = noon UTC 2026-12-23; made on 2026-12-24)
 flash: single-line 03h boot2, PICO_FLASH_SPI_CLKDIV=4
 toolchain: arm-none-eabi-gcc 15.2.1 (Arm GNU Toolchain 15.2.Rel1), pico-sdk 2.3.0, MicroPython v1.26.1
-md5: a30e792308730a02ffee10d46121a00b
+md5: c72a2fea291b09463b803d2b0df71786
 reproduce: cmake -G Ninja -DEVN_MICROPYTHON=ON -DEVN_LSM6DSV=OFF -DEVN_LSM6DSV_IMAGE=OFF -DEVN_MPU6500_BZ_DROP_ON_JUMP=ON -DEVN_PWM_STAGGER=ON -DEVN_BENCH_PWM_CTR=OFF -DEVN_LAYOUT_LOCK=<repo>/micropython/layout + ninja with SOURCE_DATE_EPOCH = noon UTC of the built: date (py/makeversionhdr.py embeds MICROPY_BUILD_DATE, GCC __DATE__); release_public.py does this and refuses on an md5 mismatch
-version: 0.2.82
+version: 0.2.83

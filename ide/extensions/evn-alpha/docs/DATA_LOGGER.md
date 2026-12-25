@@ -6,6 +6,8 @@ The data logger records what the board measures (motor angles, sensor readings, 
 
 Press the graph button at the top of the *Board* view, or run **EVN: Open data logger**. It opens beside your program.
 
+If another VS Code window has the board, the page says so and has a **Take over** button: press it, then Record. A recording that is running is never cut short this way: the other window is told to stop it first.
+
 The logger needs the [live console](BOARD_VIEW.md#the-live-console): the board idle, not running a program.
 
 The board itself does the recording. Its firmware samples each source at the rate the source makes new readings, keeps them in the board's memory and never lets the recording delay the motors. The logger then fetches what was recorded.
@@ -20,7 +22,7 @@ The board itself does the recording. Its firmware samples each source at the rat
 
 Tick what to record and choose each source's **rate**:
 
-- **max** records every new reading, and never the same reading twice. A motor gives up to 1000 a second (its engine's tick; about 820 on a board, about 460 with an IMU on the bus), an IMU 200 a second, a compass 75, the battery 25.
+- **max** records every new reading, and never the same reading twice. A motor gives up to 1000 a second (its engine's tick), an IMU 200, a compass 75, the battery 25. Measured on a board (2026-09-26), a motor gave about 820 a second with nothing on I2C, and about 460 with an IMU on the bus.
 - **1000 Hz down to 1 Hz** otherwise. A rate above the source's own gives the source's.
 - Over Bluetooth every reading is held to 50 Hz.
 
@@ -63,7 +65,7 @@ They are plain CSV, one row per value:
 
 `time_s` is the board's own clock, in seconds since Record, to the microsecond. A gap or jitter in the data is the board's, not the cable's.
 
-Excel opens the file as it is; filter the `quantity` column. In Python: `pandas.read_csv(f, comment='#')`, or **Open in notebook** to read it in the extension's own Python ([The notebook](NOTEBOOK.md)).
+Excel opens the file as it is, with `°C`, `mm/s²` and your notes as written (the file starts with a UTF-8 byte-order mark, which Excel looks for); filter the `quantity` column. In Python: `pandas.read_csv(f, comment='#')`, or `open(f, encoding='utf-8-sig')` in a reader of your own, or **Open in notebook** to read it in the extension's own Python ([The notebook](NOTEBOOK.md)).
 
 ## Logging from your own program
 

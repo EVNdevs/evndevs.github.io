@@ -102,6 +102,7 @@
         "evn_drivebase_drive",
         "evn_drivebase_steer",
         "evn_drivebase_stop",
+        "evn_drivebase_speed",
         "evn_drivebase_speeds",
         "evn_drivebase_accel",
         "evn_drivebase_reset",

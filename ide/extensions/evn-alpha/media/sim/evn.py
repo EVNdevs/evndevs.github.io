@@ -6,7 +6,9 @@ button, led, UART, and the constants. The motors and the sensors are the simulat
 else of the firmware's API is present by name and says plainly that the simulated robot does not have it.
 """
 import _evnsim as _s
+import gc as _gc
 import math as _math
+import weakref as _weakref
 import struct as _struct
 from array import array as _array
 
@@ -38,6 +40,9 @@ _s_cs_ranges, _s_cs_wait, _s_cs_bind = _s.cs_ranges, _s.cs_wait, _s.cs_bind
 _s_cs_raw, _s_cs_norm, _s_cs_pct, _s_cs_rgb, _s_cs_hsv = _s.cs_raw, _s.cs_norm, _s.cs_pct, _s.cs_rgb, _s.cs_hsv
 _s_ds_get, _s_ds_open, _s_ds_raw, _s_ds_set = _s.ds_get, _s.ds_open, _s.ds_raw, _s.ds_set
 _s_imu_open, _s_imu_rate, _s_imu_state = _s.imu_open, _s.imu_rate, _s.imu_state
+# HT-94 (runtime.ts FFI_OPTS): [0] the drive bases' epoch, [1..4] each port's motor generation, written by the runtime; None
+# where the runtime does not offer it (the switch off, a run's wall), and every call is then today's
+_GEN = getattr(_s, "_gens", None)
 _s_adrc_new, _s_adrc_status, _s_adrc_free, _s_adrc_live = _s.adrc_new, _s.adrc_status, _s.adrc_free, _s.adrc_live
 _s_adrc_limits, _s_adrc_dt_max, _s_adrc_set, _s_adrc_reset = _s.adrc_limits, _s.adrc_dt_max, _s.adrc_set, _s.adrc_reset
 _s_adrc_update, _s_adrc_out, _s_adrc_f, _s_adrc_b = _s.adrc_update, _s.adrc_out, _s.adrc_f, _s.adrc_b
@@ -84,8 +89,11 @@ _F32_MIN = 1.1754943508222875e-38
 
 
 def _num32(v, what):
-    """_num, then the board's float32 test: 'must be a finite number' past float32's range; under its normal range +-0"""
-    if not -_F32_INF < _num(v, what) < _F32_INF:
+    """evn_mp_finite_float: what mp_obj_get_float takes (a bool is 0 / 1; a str is "can't convert str to float"), then the
+    float32 test: 'must be a finite number' past float32's range; under its normal range +-0"""
+    if type(v) is not float and type(v) is not int:
+        v = float(v) if type(v) is bool else _float_of(v)
+    if not -_F32_INF < v < _F32_INF:   # a nan too
         raise ValueError("%s must be a finite number" % what)
     if v and -_F32_MIN < v < _F32_MIN:
         return _math.copysign(0.0, v)
@@ -375,7 +383,8 @@ class Control:
             return (int(round(m._out_speed(sp / k))), acc, int(round(m._torque_now())))
         sp = ac = dc = -1
         if speed is not None:
-            if not _num32(speed, "speed limit") > 0:
+            speed = _num32(speed, "speed limit")
+            if not speed > 0:
                 raise ValueError("speed limit must be positive")
             sp = m._in_speed(speed) * k
         if acceleration is not None:
@@ -389,7 +398,8 @@ class Control:
                 raise ValueError("acceleration must be positive")
             ac, dc = up * k, down * k
         if torque is not None:
-            if not _num32(torque, "torque limit") > 0:
+            torque = _num32(torque, "torque limit")
+            if not torque > 0:
                 raise ValueError("torque limit must be positive")
         _s_m_limits(m.port, sp, ac, dc)
         if torque is not None:
@@ -408,10 +418,14 @@ class Control:
         m = self._m
         if speed is None and position is None:
             return (float(m._out_speed(self._tol[0])), float(self._tol[1]))
-        if speed is not None and _num32(speed, "speed tolerance") < 0:
-            raise ValueError("speed tolerance must not be negative")
-        if position is not None and not _num32(position, "position tolerance") > 0:
-            raise ValueError("position tolerance must be positive")
+        if speed is not None:
+            speed = _num32(speed, "speed tolerance")
+            if speed < 0:
+                raise ValueError("speed tolerance must not be negative")
+        if position is not None:
+            position = _num32(position, "position tolerance")
+            if not position > 0:
+                raise ValueError("position tolerance must be positive")
         if speed is not None:
             self._tol[0] = float(m._in_speed(speed))
         if position is not None:
@@ -422,8 +436,10 @@ class Control:
         m = self._m
         if speed is None and time is None:
             return (float(m._out_speed(self._stall[0])), int(self._stall[1]))
-        if speed is not None and _num32(speed, "stall speed") < 0:
-            raise ValueError("stall speed must not be negative")
+        if speed is not None:
+            speed = _num32(speed, "stall speed")
+            if speed < 0:
+                raise ValueError("stall speed must not be negative")
         if time is not None:
             t = _int(time)
             if not 0 <= t <= 10000:
@@ -528,6 +544,7 @@ class Motor:
                 for m in (base.left, base.right):
                     if m._base is base:
                         m._base = None
+                base._drop_pose()
                 base._why = "drive base closed: Motor(%d) was replaced by a newer Motor(%d); create a new DriveBase" % (port, port)
         self._gen = _s_m_claim(port)
         _motors[port] = self
@@ -552,7 +569,7 @@ class Motor:
     def _live(self):
         if self._closed:
             raise RuntimeError("motor closed; create a new Motor")
-        if _s_m_gen(self.port) != self._gen:
+        if (_s_m_gen(self.port) if _GEN is None else _GEN[self.port]) != self._gen:
             raise RuntimeError("Motor(%d) was replaced by a newer Motor(%d)" % (self.port, self.port))
 
     def _full_shaft(self):
@@ -580,12 +597,15 @@ class Motor:
         """torque_limit_effective_mnm: the torque limit, else the torque of max_voltage"""
         return self._torque if self._torque > 0 else _v_to_torque(_s_m_model(self.port), self._vmax)
 
-    def _apply_cap(self):
+    def _cap_mv(self):
         """apply_voltage_cap: min(max_voltage, the torque limit's voltage), at least 1 mV"""
         cap = self._vmax
         if self._torque > 0:
             cap = min(cap, _torque_to_v(_s_m_model(self.port), self._torque))
-        cap = max(1, cap)
+        return max(1, cap)
+
+    def _apply_cap(self):
+        cap = self._cap_mv()
         _s_m_vcap(self.port, cap / 1000.0 if cap < 9000 else 0)
 
     def _then(self, then):
@@ -598,19 +618,31 @@ class Motor:
 
     # measuring
     def angle(self):
-        self._live()
+        # _live() inlined (HT-94: the getter a polling program calls most, PERF_DESIGN.md §4.2's poll shape): the same
+        # checks, in its order, with its messages
+        if self._closed:
+            raise RuntimeError("motor closed; create a new Motor")
+        p = self.port
+        if (_s_m_gen(p) if _GEN is None else _GEN[p]) != self._gen:
+            raise RuntimeError("Motor(%d) was replaced by a newer Motor(%d)" % (p, p))
         th = _s_m_angle(self.port)
         return int(round(th * self._sign / self._ratio - self._off))
 
     def reset_angle(self, angle=None, /):
         self._live()
+        a = 0 if angle is None else _num32(angle, "angle")   # judged first: a refused call changes nothing
         # the count without the encoder's jitter (docs/design/ARM_NOISE.md: a reset on a noisy reading would bias the run)
         th = _s_m_count(self.port)
-        self._off = th * self._sign / self._ratio - (0 if angle is None else _num32(angle, "angle"))
+        self._off = th * self._sign / self._ratio - a
 
     def speed(self):
         self._live()
-        w = _s_m_state(self.port)[1]
+        if _GEN is None:
+            w = _s_m_state(self.port)[1]
+        else:
+            # HT-94: the numbers in _cs_f (a float where the JS Array gave an int: the same value in every sum below)
+            r = _s_m_state(self.port, _cs_g)
+            w = _cs_f[1] if r == _cs_g else _ffi_again(r, _s_m_state, 2, self.port)[1]
         return int(round(self._out_speed(w * self._sign / self._ratio)))
 
     def load(self, *, output=False):
@@ -655,8 +687,7 @@ class Motor:
         speed = self._in_speed(speed)
         # the board's two paths (evn_motor.c:1335-1356): an int judged exactly, a float through evn_mp_finite_float and
         # then as its float32 (2147483647.0 rounds up to 2147483648.0 there), each with the board's message
-        _num(time, "time")
-        if type(time) is float:
+        if type(time) is not int:
             time = _num32(time, "time")
             if time < 0:
                 raise ValueError("time must not be negative")
@@ -696,24 +727,28 @@ class Motor:
 
     def run_until_stalled(self, speed, then=Stop.COAST, duty_limit=None):
         self._live()
-        if then == Stop.NONE:
-            raise ValueError("then=Stop.NONE: the motor cannot keep running after the stall")
+        # both `then` checks, the speed, duty_limit: the board's order (evn_motor.c motor_run_until_stalled), each refused
+        # before anything moves
         self._then(then)
+        if then == Stop.NONE:
+            raise ValueError("run_until_stalled cannot continue after a stall: then=Stop.NONE is not allowed")
+        speed = _num32(speed, "speed")
         if duty_limit is not None:
-            d = _num32(duty_limit, "duty_limit")
-            if not 0 < d <= 100:
-                raise ValueError("duty_limit must be 0..100 %")
-            # the stall force: this share of settings()' max_voltage (the pack, when that is above it)
-            _s_m_vcap(self.port, min(self._vmax, 8400) / 1000.0 * d / 100.0)
-        self.run(speed)
-        sw = StopWatch()
-        while not (sw.time() > 150 and _s_m_stalled(self.port)):
-            _s_wait(5)
-            if _s_interrupted():
-                break
-        a = self.angle()
-        _s_m_stop(self.port, then if then != Stop.COAST_SMART else Stop.COAST)
-        self._apply_cap()
+            # held to 0..100, a share of the cap in force: settings()' max_voltage (9000 mV from the start, whatever the pack
+            # gives) or a torque limit's voltage; never under 1 mV (0 % pushes with nothing, it is no "uncapped")
+            d = max(0.0, min(100.0, _num32(duty_limit, "duty_limit")))
+            _s_m_vcap(self.port, max(1, int(self._cap_mv() * d / 100.0)) / 1000.0)
+        try:
+            self.run(speed)
+            sw = StopWatch()
+            while not (sw.time() > 150 and _s_m_stalled(self.port)):
+                _s_wait(5)
+                if _s_interrupted():
+                    break
+            a = self.angle()
+            _s_m_stop(self.port, then)
+        finally:
+            self._apply_cap()   # put back on a Ctrl-C too
         return a
 
     def track_target(self, target_angle, /):
@@ -789,6 +824,34 @@ class Motor:
 
 # ---------------------------------------------------------------- the drive base
 
+def _db_near_rel(a, b):
+    """evn_drivebase.c near_rel, in float32: |a - b| <= 1e-3 |b|"""
+    a, b = _as_f32(a), _as_f32(b)
+    return abs(_as_f32(a - b)) <= _as_f32(_as_f32(1e-3) * abs(b))
+
+
+def _db_owns(m, p):
+    """wheel_base_owns_live_pose: the Motor's open base built the Pose p"""
+    b = m._base
+    return b is not None and p is not None and not b._why and b._owns_pose and b.pose is p
+
+
+def _db_pose_matches(left, right, wd, at, what):
+    """check_pose_matches: the running Pose on the same physics as the base"""
+    c = _ps_config()
+    if c is None:
+        raise ValueError("%s: the Pose is not running" % what)
+    if int(c[0]) != left.port - 1 or int(c[1]) != right.port - 1:
+        raise ValueError("%s: the Pose must use this base's left and right motors, in that order" % what)
+    if int(c[2]) != (-1 if left._sign < 0 else 1) or int(c[3]) != (-1 if right._sign < 0 else 1):
+        raise ValueError("%s: the Pose's reverse_left / reverse_right must match the motors' positive_direction" % what)
+    if not _db_near_rel(c[4], left._ratio) or not _db_near_rel(c[4], right._ratio):
+        raise ValueError("%s: the Pose's gear_ratio must equal the motors' gears" % what)
+    if not _db_near_rel(c[5], wd) or not _db_near_rel(c[6], at):
+        raise ValueError("%s: the Pose's wheel_diameter and axle_track must equal the base's (rebuild the DriveBase "
+                         "with the measured values; it builds its Pose from them)" % what)
+
+
 class DriveBase:
     def __init__(self, left_motor, right_motor, wheel_diameter, axle_track, *, imu=None, compass=None,
                  declination=None, pose=None, speed_unit=SpeedUnit.DEG_S):
@@ -823,13 +886,46 @@ class DriveBase:
         wd, at = f32(wheel_diameter, "wheel_diameter"), f32(axle_track, "axle_track")
         if not (1 < wd < 1000 and 1 < at < 2000):
             raise ValueError("wheel_diameter 1..1000 mm, axle_track 1..2000 mm")
-        if imu is not None or compass is not None or pose is not None:
-            raise OSError("the simulated DriveBase drives on its encoders: imu=, compass= and pose= (a Pose's fused "
-                          "heading) are not simulated yet - read an IMU() yourself for the heading")
+        # the base's Pose (evn_drivebase.c:1016-1088): given (pose=), or built from the base's geometry (imu= /
+        # compass=: build_own_pose, through Pose itself) - everything that can raise judged before an old base goes
+        want_own = imu is not None or compass is not None
+        if pose is not None:
+            if want_own or declination is not None:
+                raise ValueError("pose= or imu= / compass= / declination=, not both")
+            if type(pose) is not Pose:
+                raise TypeError("pose must be an evn.Pose")
+            if not pose._open():
+                raise ValueError("pose= is closed")
         if declination is not None:
-            raise ValueError("declination= needs compass=")
-        # wheels with different gears are allowed: the binding refuses them only when it builds a Pose (imu= /
-        # compass=, refused above)
+            if compass is None:
+                raise ValueError("declination= needs compass=")
+            d = f32(declination, "declination")
+            if d < -180.0 or d > 180.0:
+                raise ValueError("declination must be -180..180 degrees")
+        if want_own:
+            if imu is not None:
+                _ps_imu_port(imu)
+            if compass is not None:
+                _ps_compass_port(compass)
+            # wheels with different gears are allowed: the binding refuses them only when it builds a Pose
+            if not _db_near_rel(left_motor._ratio, right_motor._ratio):
+                raise ValueError("the two wheels must have the same gears for the base to build a Pose")
+            live = _ps_live_obj()
+            if live is not None and not _db_owns(left_motor, live) and not _db_owns(right_motor, live):
+                live = None     # no strong reference of ours through the collection
+                _ps_collect()   # evn_drivebase.c: a dropped Pose the collector has not reached is not "existing"
+                live = _ps_live_obj()
+                if live is not None and not _db_owns(left_motor, live) and not _db_owns(right_motor, live):
+                    raise OSError("a Pose object already exists: pass it as pose=, or close() it")
+        if pose is not None:
+            _db_pose_matches(left_motor, right_motor, wd, at, "pose")
+        # a Pose an old base built and this one is given is handed over, ownership included
+        handed = False
+        if pose is not None:
+            for m in (left_motor, right_motor):
+                if _db_owns(m, pose):
+                    m._base._owns_pose = False
+                    handed = True
         olds = []
         for m in (left_motor, right_motor):
             if m._base is not None:
@@ -843,6 +939,7 @@ class DriveBase:
         self._unit = speed_unit
         self._why = None
         self.pose = None
+        self._owns_pose = False
         # _chk: a body rig course refuses a drive base (the runtime's ERR, raised here: lane lb4bw review w1 r1 S6)
         self._id = _chk(_s_db_new(left_motor.port, right_motor.port, left_motor._sign * left_motor._ratio,
                                   right_motor._sign * right_motor._ratio, wheel_diameter, axle_track))
@@ -854,15 +951,32 @@ class DriveBase:
             for m in (b.left, b.right):
                 if m._base is b:
                     m._base = None
+            b._drop_pose()
+        if pose is not None:
+            self.pose, self._owns_pose = pose, handed
+        elif want_own:
+            kw = {"imu": imu} if imu is not None else {}
+            self.pose = Pose(left_motor.port, right_motor.port, wheel_diameter=wd, axle_track=at,
+                             gear_ratio=left_motor._ratio, reverse_left=left_motor._sign < 0,
+                             reverse_right=right_motor._sign < 0, **kw)
+            self._owns_pose = True
         left_motor._base = self
         right_motor._base = self
+
+    # HT-94: the bases' epoch at this base's last open answer from db_closed (-1: none yet)
+    _ep = -1
 
     def _live(self):
         if self._why:
             raise RuntimeError(self._why)
-        why = _s_db_closed(self._id)
-        if why:
-            raise RuntimeError(why)
+        # db_closed answers the same while no base has been made, closed or reset since (the runtime moves the epoch at each)
+        if _GEN is None or _GEN[0] != self._ep:
+            # the epoch read before the call (review simspeed r1 N2): an answer is never filed under a later epoch
+            ep = -1 if _GEN is None else _GEN[0]
+            why = _s_db_closed(self._id)
+            if why:
+                raise RuntimeError(why)
+            self._ep = ep
         # a wheel closed behind the base's back raises its own "motor closed" (evn_drivebase.c db_self)
         self.left._live()
         self.right._live()
@@ -877,7 +991,7 @@ class DriveBase:
 
     def _then(self, then, straight=True):
         if then == Stop.NONE:
-            raise ValueError("then=Stop.NONE: use drive()")
+            raise ValueError("then=Stop.NONE is not supported by DriveBase (use drive())")
         if then not in (Stop.COAST, Stop.BRAKE, Stop.HOLD, Stop.COAST_SMART):
             raise ValueError("then must be a Stop value")
         return then
@@ -902,8 +1016,8 @@ class DriveBase:
 
     def curve(self, radius, angle, then=Stop.HOLD, wait=True):
         self._go()
-        _num32(radius, "radius")
-        _num32(angle, "angle")
+        radius = _num32(radius, "radius")
+        angle = _num32(angle, "angle")
         path = abs(radius) * abs(angle) * 3.14159265 / 180.0
         sgn = -1 if radius < 0 else 1
         # forwards along a positive radius; a positive angle turns clockwise (to the right)
@@ -914,7 +1028,8 @@ class DriveBase:
 
     def arc(self, radius, distance=None, angle=None, then=Stop.HOLD, wait=True):
         self._go()
-        if not abs(_num32(radius, "radius")) > 0:
+        radius = _num32(radius, "radius")
+        if not abs(radius) > 0:
             raise ValueError("radius must not be zero (use turn())")
         if (distance is None) == (angle is None):
             raise ValueError("give exactly one of distance= and angle=")
@@ -992,17 +1107,27 @@ class DriveBase:
         self._go()
         _chk(_s_db_stop(self._id, Stop.HOLD))
 
+    def _state(self):
+        """db_state's four numbers: a JS Array, or (HT-94) _cs_f itself, read at once (state() copies it) - floats where the
+        JS Array gave an int, the same values, each taken through int(round()) or float() below"""
+        if _GEN is None:
+            return _s_db_state(self._id)
+        r = _s_db_state(self._id, _cs_g)
+        return _cs_f if r == _cs_g else _ffi_again(r, _s_db_state, 4, self._id)
+
     def distance(self):
         self._live()
-        return int(round(_s_db_state(self._id)[0]))
+        return int(round(self._state()[0]))
 
     def angle(self):
         self._live()
-        return int(round(_s_db_state(self._id)[2]))
+        return int(round(self._state()[2]))
 
     def state(self):
         self._live()
-        s = _s_db_state(self._id)
+        s = self._state()
+        if s is _cs_f:
+            s = s[:4]
         if self._unit == SpeedUnit.PERCENT:
             fm, ft = self._full()
             return (float(s[0]), float(s[1] * 100.0 / fm), float(s[2]), float(s[3] * 100.0 / ft))
@@ -1021,8 +1146,9 @@ class DriveBase:
         return _s_db_stalled(self._id)
 
     def use_gyro(self, use_gyro=_UNSET, *, wait=_UNSET, timeout=_UNSET):
-        """drivebase_use_gyro's arguments and refusals. A simulated base never holds a pose (imu=, compass= and pose= are
-        refused above), so use_gyro() reads False and use_gyro(True) ends as the board's does on a base with no pose."""
+        """drivebase_use_gyro's arguments and refusals. The gyro-held drive (drive_follow.c, the follower) is not
+        simulated yet (SIMAPI SA-4b, the drive-train module's increment 4): use_gyro() reads False, use_gyro(True) on
+        a base with no pose ends as the board's does, and on one with a pose says so; the base's pose (base.pose) runs."""
         self._live()
         kw = wait is not _UNSET or timeout is not _UNSET
         if use_gyro is _UNSET:
@@ -1038,7 +1164,11 @@ class DriveBase:
                 raise ValueError("timeout must be >= 0 ms")
         if not use_gyro:
             return None
-        raise ValueError("use_gyro needs a pose: DriveBase(..., imu=port) builds one, pose= takes yours")
+        if _ps_live_obj() is None:
+            raise ValueError("use_gyro needs a pose: DriveBase(..., imu=port) builds one, pose= takes yours")
+        _db_pose_matches(self.left, self.right, self._d, self._t, "use_gyro")   # check_pose_matches
+        raise OSError("use_gyro(True): the gyro-held drive is not simulated yet - the simulated base drives on its "
+                      "encoders; read its pose (base.pose.heading()) to correct the drive yourself")
 
     def settings(self, straight_speed=None, straight_acceleration=None, turn_rate=None, turn_acceleration=None):
         self._live()
@@ -1048,8 +1178,11 @@ class DriveBase:
         # speed through evn_mp_finite_float and positive, an acceleration through parse_accel (a number or (accel, decel),
         # each part finite under the argument's name, both positive)
         def speed(v, what):
-            if v is not None and not _num32(v, what) > 0:
-                raise ValueError("%s must be positive" % what)
+            if v is not None:
+                v = _num32(v, what)
+                if not v > 0:
+                    raise ValueError("%s must be positive" % what)
+            return v
 
         def pair(a, what):
             if a is None:
@@ -1072,9 +1205,9 @@ class DriveBase:
             ss = r[0] * 100.0 / fm if pct else r[0]
             tr = r[3] * 100.0 / ft if pct else r[3]
             return (int(round(ss)), sa, int(round(tr)), ta)
-        speed(straight_speed, "straight_speed")
+        straight_speed = speed(straight_speed, "straight_speed")
         sa, sd = pair(straight_acceleration, "straight_acceleration")
-        speed(turn_rate, "turn_rate")
+        turn_rate = speed(turn_rate, "turn_rate")
         ta, td = pair(turn_acceleration, "turn_acceleration")
         ss = -1 if straight_speed is None else (straight_speed * fm / 100.0 if pct else straight_speed)
         tr = -1 if turn_rate is None else (turn_rate * ft / 100.0 if pct else turn_rate)
@@ -1097,6 +1230,14 @@ class DriveBase:
         for m in (self.left, self.right):
             if m._base is self:
                 m._base = None
+        self._drop_pose()
+
+    def _drop_pose(self):
+        """drivebase_close's end: a Pose the base built goes with it; one it was given stays the program's"""
+        p, own = self.pose, self._owns_pose
+        self.pose, self._owns_pose = None, False
+        if own and p is not None:
+            p.close()
 
     def _wheels(self):
         w = _s_db_wheels(self._id)
@@ -1203,12 +1344,26 @@ def _cs_again(r, f, b, n, *a):
     raise RuntimeError("colour sensor: the runtime returned %r" % (r,))
 
 
+def _ffi_again(r, f, n, *a):
+    """HT-94's getters' slow path (m_state, db_state, ds_get: the binding is their LAST argument, review simspeed r1 B1):
+    the arrays bound again (r == -1) and the call made again, its n numbers from _cs_f; or the error r stands for"""
+    global _cs_g
+    if r == -1:
+        _cs_g = _s_cs_bind(_cs_f, _cs_i)
+        r = f(*a, _cs_g)
+    if r == _cs_g:
+        return tuple(_cs_f[:n])
+    _chk(r)
+    raise RuntimeError("the runtime returned %r" % (r,))
+
+
 class ColorSensor:
     def __init__(self, port, /):
         port = _int(port)
         if not 1 <= port <= 16:
             raise ValueError("port must be 1..16")
         _chk(_s_cs_open(port))
+        _s.dl_dev(3, port, 1)       # the driver attached: hal_datalog_source_open
         self.port = port
         self._closed = False
         self._wait_ms = 0.0
@@ -1375,8 +1530,13 @@ class ColorSensor:
         s = x + y + z
         if s <= 0:
             return 0
-        n = (x / s - 0.3320) / (0.1858 - y / s)
-        return int(449 * n ** 3 + 3525 * n ** 2 + 6823.3 * n + 5520.33)
+        den = 0.1858 - y / s
+        if abs(den) < 1e-3:
+            return 0   # on the pole
+        n = (x / s - 0.3320) / den
+        if abs(n) > 10:
+            return 0   # far outside McCamy's fit
+        return int(min(65535, max(0, 449 * n ** 3 + 3525 * n ** 2 + 6823.3 * n + 5520.33)) + 0.5)
 
     def age(self):
         self._live()
@@ -1418,6 +1578,8 @@ class ColorSensor:
         return 0x44
 
     def close(self):
+        if not self._closed:
+            _s.dl_dev(3, self.port, 0)
         self._closed = True
 
 
@@ -1431,6 +1593,7 @@ class DistanceSensor:
         if not 1 <= port <= 16:
             raise ValueError("port must be 1..16")
         _chk(_s_ds_open(port))
+        _s.dl_dev(4, port, 1)
         self.port = port
         self._closed = False
         self._budget = 33.0
@@ -1444,8 +1607,13 @@ class DistanceSensor:
 
     def distance(self):
         self._live()
-        r = _chk(_s_ds_get(self.port))
-        return None if r[0] is None else int(r[0])
+        if _GEN is None:
+            r = _chk(_s_ds_get(self.port))
+            return None if r[0] is None else int(r[0])
+        # HT-94: the range in _cs_f[0], NaN for none (a range is an integer or none, never NaN: runtime.ts ds_get)
+        r = _s_ds_get(self.port, _cs_g)
+        v = _cs_f[0] if r == _cs_g else _ffi_again(r, _s_ds_get, 1, self.port)[0]
+        return None if v != v else int(v)
 
     def read(self):
         self._live()
@@ -1515,6 +1683,8 @@ class DistanceSensor:
         return _chk(_s_ds_get(self.port))[2]
 
     def close(self):
+        if not self._closed:
+            _s.dl_dev(4, self.port, 0)
         self._closed = True
 
     def __enter__(self):
@@ -1568,7 +1738,11 @@ class IMU:
             for k in _IMU_STATE:
                 setattr(self, k, getattr(old, k))
             _imu_live[port] = self
+            _ps_imu_sync()
+            _dl_imu_sync(port)
             return
+        if old is not None:
+            _s.dl_imu(port, 0, 0.0, 360.0, 2000.0, 2.0)     # the driver starts again: a logged IMU gives nothing till it runs
         _chk(_s_imu_open(port))
         _imu_gen[port] = _imu_gen.get(port, 0) + 1
         self._gen = _imu_gen[port]
@@ -1587,6 +1761,8 @@ class IMU:
         self._ready = False
         r = self._row()
         self._yaw0 = r[0]
+        _ps_imu_sync()      # the driver's state, as a Pose reads it (hal_mpu6500_state)
+        _dl_imu_sync(port)
 
     def _live(self):
         if self._closed:
@@ -1622,6 +1798,7 @@ class IMU:
         self._live()
         r = self._row()
         self._yaw0 = r[0] + _num(angle, "angle") * self._settings[2] / 360.0 * _AXES[self._top][2]
+        _dl_imu_sync(self.port)
 
     def quaternion(self):
         self._live()
@@ -1699,8 +1876,9 @@ class IMU:
     def up(self):
         """The Side that faces up (Side.TOP when level)."""
         self._live()
-        self._need_dmp()
-        g = self._gravity(self._row())
+        r = self._row()
+        # with the DMP off the board reads the side from the accelerometer (hal_mpu6500_up, up_from), it does not raise
+        g = self._gravity(r) if self._dmp else self._acc(r)
         a = max(range(3), key=lambda i: abs(g[i]))
         return ((Side.FRONT, Side.LEFT, Side.TOP) if g[a] >= 0 else (Side.BACK, Side.RIGHT, Side.BOTTOM))[a]
 
@@ -1730,6 +1908,7 @@ class IMU:
             if _num(v, "setting") <= 0:
                 raise ValueError("settings must be positive")
             self._settings[i] = float(min(3600, max(1, v))) if i == 2 else float(v)
+        _dl_imu_sync(self.port)
 
     def temperature(self):
         self._live()
@@ -1743,7 +1922,7 @@ class IMU:
         self._live()
         return None
 
-    def calibrate_gyro(self, samples=500):
+    def calibrate_gyro(self, samples=500, /):
         self._live()
         if not 1 <= samples <= 65535:
             raise ValueError("samples must be 1..65535")
@@ -1784,6 +1963,7 @@ class IMU:
         if self._dmp and (g != 2000 or a != 2):
             raise ValueError("the DMP runs at 2000 dps / 2 g; use dmp(False) for other ranges")
         self._ranges = (g, a)
+        _dl_imu_sync(self.port)
 
     def filter(self, *, gyro=None, accel=None):
         self._live()
@@ -1839,6 +2019,8 @@ class IMU:
             self._ranges = (2000, 2)
         # leaving the DMP samples at the raw sample_rate() again (hal_mpu6500.c reconfigure / period_of), not at 200 Hz
         self._apply_rate()
+        _ps_imu_sync()
+        _dl_imu_sync(self.port)
 
     def axes(self, *, top=None, front=None):
         self._live()
@@ -1851,6 +2033,8 @@ class IMU:
         if t.strip("-") == f.strip("-"):
             raise ValueError("top and front must be different axes")
         self._top, self._front = t, f
+        _ps_imu_sync()      # the driver's remap: a Pose reads the body frame's packets (hal_mpu6500_set_axes)
+        _dl_imu_sync(self.port)
 
     def age(self):
         self._live()
@@ -1862,6 +2046,8 @@ class IMU:
             _imu_gen[self.port] = self._gen + 1
             _imu_live.pop(self.port, None)
             self._closed = True
+            _ps_imu_sync()      # the driver parked: a Pose's IMU source goes (pose_service imu_state_now)
+            _dl_imu_sync(self.port)
 
     def __enter__(self):
         return self
@@ -2277,7 +2463,10 @@ def imu_calibration(port):
 
 
 def compass_calibration(port):
-    raise OSError("the simulated robot has no compass")
+    port = _int(port)
+    if not 1 <= port <= 16:
+        raise ValueError("port must be 1..16")
+    return _cp_dict(port)
 
 
 def vl53l1x_calibration(port):
@@ -2328,18 +2517,19 @@ def bootloader():
 # evn.DataLog: micropython/modules/evn_datalog.c's part - the argument shapes, the messages, the file's text - over the
 # firmware's record core (hal/hal_datalog_core.inc: the tables, the sizing, "only new readings", the fold, the halving,
 # the rows) in WebAssembly (src/sim/engine/datalog.ts; docs/curriculum/SIMAPI_DESIGN.md §3c). The sources are the
-# world's, written into the module's feed after every world tick: a Motor, evn.battery, evn.button and log()'s rows.
-# The sensors are SA-3b's (add() refuses them). Until a PC builds the module with the pinned wasi-sdk 34
-# (datalogWasm.ts holds none), DataLog() raises OSError, as the absent name did.
+# world's, written into the module's feed after every world tick: a Motor, evn.battery, evn.button, log()'s rows and the
+# robot's sensors (SA-3b, src/sim/engine/datalogSensors.ts). A tree whose datalogWasm.ts holds no module raises OSError
+# at DataLog().
 _s_dl_ok, _s_dl_alloc, _s_dl_open, _s_dl_add, _s_dl_src = _s.dl_ok, _s.dl_alloc, _s.dl_open, _s.dl_add, _s.dl_src
 _s_dl_start, _s_dl_secs, _s_dl_stop, _s_dl_free, _s_dl_forget = _s.dl_start, _s.dl_secs, _s.dl_stop, _s.dl_free, _s.dl_forget
 _s_dl_running, _s_dl_row, _s_dl_l, _s_dl_c, _s_dl_rate = _s.dl_running, _s.dl_row, _s.dl_l, _s.dl_c, _s.dl_rate
 _s_dl_recs, _s_dl_table, _s_dl_head, _s_m_driving = _s.dl_recs, _s.dl_table, _s.dl_head, _s.m_driving
 _s_dl_live = _s.dl_live
+_s_dl_src_sensor, _s_dl_dev_open, _s_dl_dev_hz, _s_dl_adc_input = _s.dl_src_sensor, _s.dl_dev_open, _s.dl_dev_hz, _s.dl_adc_input
 
 # hal_datalog.h evn_datalog_kind_t; tools/simwasm/datalog/exports.c's getter indexes (LF_*, CF_*)
 _DL_MOTOR, _DL_BATTERY, _DL_BUTTON, _DL_USER = 0, 1, 2, 11
-_DL_FED = (_DL_MOTOR, _DL_BATTERY, _DL_BUTTON)          # the sources the simulator feeds (SA-3)
+_DL_COLOR, _DL_DISTANCE, _DL_COMPASS, _DL_IMU, _DL_TOUCH, _DL_ADC = 3, 4, 7, 8, 9, 10
 _LF_RUNNING, _LF_START_US, _LF_STOP_US, _LF_POLLS, _LF_COST_MAX, _LF_COST_TOTAL = 0, 4, 5, 6, 7, 8
 _CF_KIND, _CF_PORT, _CF_QUANTITY, _CF_PARTS, _CF_CFG_PERIOD = 0, 1, 2, 3, 4
 _CF_HALVINGS, _CF_N, _CF_DROPPED, _CF_TAKEN, _CF_SAME = 9, 11, 13, 14, 15
@@ -2357,13 +2547,25 @@ def _dl_table():
     return _dl_tables
 
 
+def _dl_imu_sync(port):
+    """the IMU object in force on `port` to the logger, which reads the driver's live state at each reading
+    (hal_datalog.c acquire_imu): called wherever that state changes"""
+    o = _imu_live.get(port)
+    if o is None:
+        _s.dl_imu(port, 0, 0.0, 360.0, 2000.0, 2.0)
+        return
+    t, f = _AXES[o._top], _AXES[o._front]
+    _s.dl_imu(port, 2 if o._dmp else 1, float(o._yaw0), float(o._settings[2]), float(o._ranges[0]), float(o._ranges[1]),
+              *(f + _cross(t, f) + t))
+
+
 def _dl_kind_of(o):
     """evn_datalog.c kind_of(): the source's kind, or None"""
     if o is battery:
         return _DL_BATTERY
     if o is button:
         return _DL_BUTTON
-    for cls, kind in ((Motor, 0), (ColorSensor, 3), (DistanceSensor, 4), (IMU, 8), (TouchArray, 9), (ADC, 10)):
+    for cls, kind in ((Motor, 0), (ColorSensor, 3), (DistanceSensor, 4), (Compass, 7), (IMU, 8), (TouchArray, 9), (ADC, 10)):
         if isinstance(o, cls):
             return kind
     return None
@@ -2417,7 +2619,7 @@ class DataLog:
         self._k = None                  # the module's block (evn_datalog.c self->mem), at the first start
         self._l = False                 # a logger laid out in it (self->l)
         self._size = size
-        self._cfgs = []                 # [kind, port, quantity, parts, arg, period_us, rate hint]
+        self._cfgs = []                 # [kind, port, quantity, parts, arg, period_us, rate hint, palette]
         self._sources = []
         self._headers = tuple(headers)
         self._name, self._extension = name, extension
@@ -2427,7 +2629,7 @@ class DataLog:
         self._saved = False
         self._closed = False
         if headers:                     # the program's own rows: one channel, its parts the headers
-            self._cfgs.append([_DL_USER, 0, 0, len(headers), 0, 0, 100.0])
+            self._cfgs.append([_DL_USER, 0, 0, len(headers), 0, 0, 100.0, ()])
             self._user = 0
 
     def __repr__(self):
@@ -2485,12 +2687,25 @@ class DataLog:
         if kind == _DL_MOTOR:
             source._live()              # evn_mp_motor_from_obj: a closed Motor raises
             port = source.port - 1
-        elif kind not in _DL_FED:
-            raise OSError("DataLog: logging a %s is not simulated yet (a Motor, evn.battery, evn.button and log() "
-                          "rows are: docs/curriculum/SIMAPI_DESIGN.md SA-3b)" % kname)
-        if input is not None:
+        elif kind not in (_DL_BATTERY, _DL_BUTTON):
+            if kind == _DL_IMU:
+                source._live()          # evn_mp_imu_check: a closed or replaced IMU raises, as its own calls do
+            port = source._port if kind in (_DL_COMPASS, _DL_TOUCH, _DL_ADC) else source.port
+            if not _s_dl_dev_open(kind, port):
+                raise ValueError("%s on port %d is closed" % (kname, port))
+        # a colour channel's palette is the sensor's detectable_colors() now, at most 16
+        pal = source._detect[:16] if kind == _DL_COLOR and quantity == "color" else ()
+        arg = 0
+        if kind == _DL_ADC:
+            if input is not None:
+                arg = _int(input)
+                if not 0 <= arg <= 7:
+                    raise ValueError("input must be 0..7")
+            else:
+                arg = _s_dl_adc_input(port)     # as voltage() picks it
+        elif input is not None:
             raise ValueError("input= is for an ADC")
-        self._cfgs.append([kind, port, q, 0, 0, period, 0.0])
+        self._cfgs.append([kind, port, q, 0, arg, period, 0.0, pal])
         self._sources.append(source)
         return len(self._cfgs) - 1
 
@@ -2535,11 +2750,15 @@ class DataLog:
         if not _s_dl_open(self._k):
             raise RuntimeError("DataLog: could not lay the buffer out")
         for i, c in enumerate(self._cfgs):
-            hz = {_DL_MOTOR: 1000, _DL_BATTERY: 25, _DL_BUTTON: 1000}.get(c[0], 100)   # hal_datalog_source_hz
+            sensor = c[0] not in (_DL_MOTOR, _DL_BATTERY, _DL_BUTTON, _DL_USER)
+            hz = _s_dl_dev_hz(c[0], c[1]) if sensor else {_DL_MOTOR: 1000, _DL_BATTERY: 25, _DL_BUTTON: 1000}.get(c[0], 100)   # hal_datalog_source_hz
             if not _s_dl_add(self._k, c[0], c[1], c[2], c[3], c[4], c[5], c[6], hz):
                 raise ValueError("channel %d cannot be logged (is its device still open?)" % i)
             f = frames[i]
-            _s_dl_src(i, c[0], c[2], f[0], f[1], f[2], f[3])
+            if sensor:
+                _s_dl_src_sensor(i, c[0], c[2], c[1], c[4], *[x for p in c[7] for x in (p.h, p.s, p.v)])
+            else:
+                _s_dl_src(i, c[0], c[2], f[0], f[1], f[2], f[3])
         if not _s_dl_start(self._k, self._on_full, len(self._cfgs)):
             raise ValueError("size is too small for these channels (each needs room for 8 samples)")
         self._l = True
@@ -2631,7 +2850,7 @@ class DataLog:
         d["channels"] = chans
         return d
 
-    def save(self, path=None):
+    def save(self, path=None, /):
         import os as _os
         self._open()
         if not self._l:
@@ -2714,7 +2933,7 @@ class DataLog:
                     else:
                         label = q[0]
                     out.append("%s,%s,%s,%s,%s,%s,\n" % (stamp, dev, portno if portno else "", label,
-                                                         _dl_value(_f32(words[r * rw + 1 + j]), flags),
+                                                         _dl_value(_f32(words[r * rw + 1 + j]), flags, kind, self._cfgs[i][7]),
                                                          "" if kind == _DL_USER else q[2]))
         return "".join(out)
 
@@ -2731,11 +2950,30 @@ class DataLog:
             print("DataLog: not saved (%s: %s)" % (type(e).__name__, e))
 
 
-def _dl_value(v, flags):
-    """evn_datalog.c print_value() for a CSV cell: empty for NaN / infinite, an integer for an integer quantity, an
-    integral value as one, else %.7g (a text quantity has no source in SA-3)"""
+_DL_SIDES = ("FRONT", "BACK", "LEFT", "RIGHT", "TOP", "BOTTOM")
+_DL_STATUS = ("valid", "sigma fail", "signal fail", "phase fail", "hardware fail", "min range fail")
+
+
+def _dl_text(kind, palette, i):
+    """hal_datalog_text: a text quantity's value `i` as its name, or None (an own colour of the palette prints its number)"""
+    if kind == _DL_IMU:
+        return _DL_SIDES[i] if 0 <= i < 6 else None
+    if kind == _DL_DISTANCE:
+        return _DL_STATUS[i] if 0 <= i < 6 else "no update"
+    if kind == _DL_COLOR and 0 <= i < len(palette):
+        c = palette[i]
+        return _COLOR_NAMES.get((c.h, c.s, c.v))
+    return None
+
+
+def _dl_value(v, flags, kind=_DL_USER, palette=()):
+    """evn_datalog.c print_value() for a CSV cell: empty for NaN / infinite, a text quantity's name, an integer for an
+    integer quantity, an integral value as one, else %.7g"""
     if v != v or v in (float("inf"), float("-inf")):
         return ""
+    if flags & _DL_F_TEXT:
+        name = _dl_text(kind, palette, int(v))
+        return "%d" % int(v) if name is None else name
     if flags & _DL_F_INT:
         return "%d" % _dl_lroundf(v)
     if abs(v) < 1.0e6 and v == int(v):
@@ -2786,6 +3024,282 @@ def _program_end():
     _dl_active = None
 
 
+# ---------------------------------------------------------------- the compass
+
+# evn.Compass: micropython/modules/evn_compass.c's part - the checks in its order, its words, its waits - over the
+# firmware's own driver, fit and calibration store in WebAssembly on a simulated QMC5883L (src/sim/engine/compass.ts;
+# docs/curriculum/SIMAPI_DESIGN.md §3e, SA-5). The module is asked for only when a program uses it (_s.cp_*).
+_CP_NOTE_BUSY = ("calibrated for now, but not stored: a motor is driving and another calibration waits for the flash - "
+                 "stop the motors and calibrate again")
+_CP_NOTE_FAILED = ("calibrated, but the flash write failed: the record is kept for now and the next "
+                   "stored_calibration() retries the write (a power-off before that loses it)")
+_cp_notes = {}       # s_store_note: port -> why storing the last calibration there did not work
+
+
+def _cp_axis_name(a):
+    return ("-z", "-y", "-x", "?", "x", "y", "z")[a + 3]
+
+
+def _cp_axis(v):
+    if not isinstance(v, str):
+        raise TypeError("can't convert '%s' object to str implicitly" % type(v).__name__)
+    s, sign = v, 1
+    if s[:1] in ("-", "+"):
+        sign = -1 if s[0] == "-" else 1
+        s = s[1:]
+    if s in ("x", "X", "y", "Y", "z", "Z"):
+        return sign * ("xyz".index(s.lower()) + 1)
+    raise ValueError("axis must be 'x', 'y', 'z' or '-x', '-y', '-z'")
+
+
+def _cp_array(v, what, n=3):
+    if not isinstance(v, (tuple, list)):
+        raise TypeError("object '%s' isn't a tuple or list" % type(v).__name__)
+    if len(v) != n:
+        raise ValueError(what)
+    return v
+
+
+def _cp_dict(port):
+    """evn_compass.c cal_dict(): a port's stored calibration (a change a motor kept out of flash is written first)"""
+    r = [x for x in _s.cp_rec(port)]
+    valid, waits = bool(r[0]), bool(r[1])
+    if _cp_notes.get(port) is _CP_NOTE_FAILED and not waits:
+        _cp_notes.pop(port)
+    return {
+        "port": port, "calibrated": valid, "busy": bool(r[2]), "stored": valid and not waits, "pending": waits,
+        "stamp": int(r[3]), "planar": bool(r[4]), "coverage": _f32v(r[5] / r[6]) if valid and r[6] else None,
+        "residual": float(r[11]) if valid else None, "field": float(r[12]) if valid else None, "samples": int(r[7]),
+        "chip": ("none", "QMC5883L", "HMC5883L")[int(r[8])] if valid else None,
+        "top": _cp_axis_name(int(r[9])) if valid else None, "front": _cp_axis_name(int(r[10])) if valid else None,
+        "offset": (float(r[13]), float(r[14]), float(r[15])), "error": _cp_notes.get(port),
+    }
+
+
+class Compass:
+    """A QMC5883L compass on I2C port 1..16, flat on the robot: the firmware's driver on a simulated chip. The field is
+    level, north the mat's top, with no iron in it."""
+
+    def __init__(self, port, /):
+        port = _int(port)
+        if not 1 <= port <= 16:
+            raise ValueError("port must be 1..16")
+        if not _s.cp_fitted() or not _s.cp_probe(port):
+            raise OSError("no QMC5883L/HMC5883L on port %d (I2C 0x0d/0x1e)" % port)
+        self._port = port
+        if not _s.cp_attach(port):
+            raise OSError(_PS_EIO)
+        budget = int(_s.cp_info(port)[9]) // 1000 + 50
+        t0 = _s_now_ms()
+        while not len(_s.cp_row(port)):
+            if _s_now_ms() - t0 > budget:
+                _s.cp_detach(port)
+                raise OSError(110)            # MP_ETIMEDOUT
+            _s_wait(1)
+
+    def _gone(self):
+        raise OSError("compass on port %d not responding" % self._port)
+
+    def _cfg(self):
+        c = _s.cp_info(self._port)
+        if not c[0]:
+            raise ValueError("Compass is closed")
+        return c
+
+    def _qmc(self):
+        c = self._cfg()
+        if not c[8]:
+            self._gone()
+        return c
+
+    def _row(self):
+        self._cfg()
+        r = _s.cp_row(self._port)
+        if not len(r):
+            self._gone()
+        return r
+
+    def _wait_new(self, seq, budget):
+        t0 = _s_now_ms()
+        while not _s.cp_new(self._port, seq):
+            if _s_now_ms() - t0 > budget:
+                self._gone()
+            _s_wait(1)
+
+    def __repr__(self):
+        c = _s.cp_info(self._port)
+        if not c[0]:
+            return "Compass(%d, closed)" % self._port
+        return "Compass(%d, %s, data_rate=%d, range=%d G, oversampling=%d, top=%s, front=%s, calibrated=%s)" % (
+            self._port, ("none", "QMC5883L", "HMC5883L")[int(c[8])], c[1], c[2], c[3], _cp_axis_name(int(c[4])),
+            _cp_axis_name(int(c[5])), bool(c[6]))
+
+    def raw(self):
+        r = self._row()
+        return (int(r[0]), int(r[1]), int(r[2]))
+
+    def field(self):
+        r = self._row()
+        return (float(r[6]), float(r[7]), float(r[8]))
+
+    def field_strength(self):
+        return float(self._row()[9])
+
+    def heading_confidence(self):
+        return float(self._row()[10])
+
+    def heading(self):
+        return float(self._row()[11])
+
+    def read(self):
+        c = self._cfg()
+        self._wait_new(_s.cp_seq(self._port), (int(c[11]) + 3 * int(c[10])) // 1000 + 50)
+        return float(_s.cp_heading(self._port))         # of the sample it waited for
+
+    def north(self, heading=0, /):
+        self._row()                                     # the sample the module turns into `heading`
+        _s.cp_north(self._port, float(_num32(heading, "heading")))
+
+    def temperature(self):
+        self._qmc()
+        return float(self._row()[12])
+
+    def overflow(self):
+        return bool(self._row()[3])
+
+    def overrun(self):
+        return bool(self._row()[4])
+
+    def chip(self):
+        return ("none", "QMC5883L", "HMC5883L")[int(self._cfg()[8])]
+
+    def axes(self, **kw):
+        c = self._cfg()
+        t, f = int(c[4]), int(c[5])
+        if not kw:
+            return (_cp_axis_name(t), _cp_axis_name(f))
+        top, front = self._axes_kw(**kw)
+        t = t if top is None else _cp_axis(top)
+        f = f if front is None else _cp_axis(front)
+        if not _s.cp_axes(self._port, t, f):
+            raise ValueError("top and front must be different axes")
+
+    @staticmethod
+    def _axes_kw(top=None, front=None):
+        return top, front
+
+    def _setting(self, what, v, words):
+        seq = _s.cp_seq(self._port)
+        ok = _s.cp_set(self._port, what, v) if 0 <= v <= 1000 else -1
+        if ok < 0:
+            raise ValueError(words)
+        if not ok:
+            self._gone()
+        self._wait_new(seq, 3 * int(_s.cp_info(self._port)[10]) // 1000 + 400)
+
+    def data_rate(self, hz=_UNSET, /):
+        c = self._qmc()
+        if hz is _UNSET:
+            return float(c[1])
+        hz = _num32(hz, "data_rate")
+        self._setting(1, int(hz + 0.5) if hz >= 0 else -1, "QMC5883L data_rate must be 10, 50, 100 or 200")
+
+    def range(self, g=_UNSET, /):
+        c = self._qmc()
+        if g is _UNSET:
+            return float(c[2])
+        g = _num32(g, "range")
+        self._setting(2, int(g + 0.5) if g >= 0 else -1, "QMC5883L range must be 2 or 8")
+
+    def oversampling(self, n=_UNSET, /):
+        c = self._qmc()
+        if n is _UNSET:
+            return int(c[3])
+        self._setting(3, _int(n), "QMC5883L oversampling must be 64, 128, 256 or 512")
+
+    def bias(self, n=_UNSET, /):
+        self._qmc()
+        raise ValueError("bias is an HMC5883L feature")
+
+    def self_test(self, *, negative=False, raw=False):
+        self._qmc()
+        raise ValueError("self_test is an HMC5883L feature")
+
+    def calibrate(self, planar=False):
+        self._cfg()
+        if not _s.cp_cal_start(self._port, bool(planar)):
+            self._gone()
+
+    def calibrate_progress(self):
+        self._cfg()
+        p = _s.cp_cal_progress(self._port)
+        return (int(p[0]), _f32v(p[1] / p[2]))
+
+    def calibrate_directions(self):
+        if not self._cfg()[7]:
+            raise ValueError("calibrate() was not started")
+        p = _s.cp_cal_progress(self._port)
+        return (int(p[3]), int(p[4]), bool(p[5]))
+
+    def calibrate_stop(self):
+        if not self._cfg()[7]:
+            raise ValueError("calibrate() was not started")
+        total = _s.cp_cal_progress(self._port)[2]
+        fit = _s.cp_cal_stop(self._port)
+        if not len(fit):
+            raise ValueError("calibration refused: not enough samples or directions (still collecting - turn through "
+                             "more orientations and stop again)")
+        _cp_notes.pop(self._port, None)
+        stored = _s.cp_store(self._port, clock())
+        if stored == -2:
+            _cp_notes[self._port] = _CP_NOTE_BUSY
+        elif stored < 0:
+            _cp_notes[self._port] = _CP_NOTE_FAILED
+        return (float(fit[0]), _f32v(fit[1] / total), int(fit[2]))
+
+    def calibrate_cancel(self):
+        self._cfg()
+        _s.cp_cal_cancel(self._port)
+
+    def stored_calibration(self):
+        self._cfg()
+        return _cp_dict(self._port)
+
+    def clear_calibration(self):
+        self._cfg()
+        st = _s.cp_store_clear(self._port)
+        if st == -2:
+            raise RuntimeError("a motor is driving and another calibration waits for the flash: stop the motors and "
+                               "clear again")
+        _s.cp_cal_cancel(self._port)
+        _cp_notes.pop(self._port, None)
+        _s.cp_cal_set(self._port)
+        if st < 0:
+            raise OSError(_PS_EIO)
+        return st > 0
+
+    def calibration(self, offset=_UNSET, matrix=_UNSET, /):
+        self._cfg()
+        if offset is _UNSET:
+            v = [float(x) for x in _s.cp_cal_get(self._port)]
+            return (tuple(v[:3]), (tuple(v[3:6]), tuple(v[6:9]), tuple(v[9:12]))) if v else None
+        if offset is None and matrix is _UNSET:
+            _s.cp_cal_set(self._port)
+            return None
+        off = [float(_num32(x, "offset")) for x in _cp_array(offset, "offset must have 3 values")]
+        mat = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+        if matrix is not _UNSET and matrix is not None:
+            mat = [float(_num32(x, "matrix")) for row in _cp_array(matrix, "matrix must be 3 rows of 3")
+                   for x in _cp_array(row, "matrix must be 3 rows of 3")]
+        _s.cp_cal_set(self._port, *off, *mat)
+
+    def age(self):
+        return int(self._row()[5])
+
+    def close(self):
+        _s.cp_detach(self._port)
+
+
 # ---------------------------------------------------------------- what the simulated robot does not have (yet)
 
 def _absent(name, what):
@@ -2793,11 +3307,10 @@ def _absent(name, what):
         if port is None:
             raise OSError("the simulated robot has no %s" % what)
         raise OSError("no %s on port %s: the simulated robot has a drive base, colour and distance sensors, an IMU, "
-                      "servos, touch arrays and ADCs (the hardware configurator)" % (what, port))
+                      "a compass, servos, touch arrays and ADCs (the hardware configurator)" % (what, port))
     return type(name, (), {"__init__": __init__})
 
 
-Compass = _absent("Compass", "compass")
 GestureSensor = _absent("GestureSensor", "APDS-9960 gesture sensor")
 EnvSensor = _absent("EnvSensor", "BME280 environment sensor")
 MatrixLED = _absent("MatrixLED", "matrix LED")
@@ -2811,9 +3324,377 @@ HiTechnicCompass = _absent("HiTechnicCompass", "HiTechnic compass")
 HuskyLens = _absent("HuskyLens", "HuskyLens")
 VL53L1X = _absent("VL53L1X", "VL53L1X distance sensor")
 TCS3430 = _absent("TCS3430", "TCS3430 colour sensor")
-Pose = _absent("Pose", "Pose estimator (not simulated yet)")
 Flash = _absent("Flash", "flash block device (its files are the Simulator panel's)")
 Icon = _absent("Icon", "matrix LED icon set (no matrix LED)")
+
+
+# ---------------------------------------------------------------- evn.Pose: the firmware's pose stack (SA-4)
+# The binding of micropython/modules/evn_pose.c (its arguments, their order of checks and its messages) over the
+# firmware's own motion/pose_service.c, pose_core1.c, pose_ekf.c and pose_xfer.c compiled to WebAssembly
+# (src/sim/engine/pose.ts, tools/simwasm/pose/; docs/curriculum/SIMAPI_DESIGN.md SA-4; OQ 420 re-ruled (b) by the
+# owner 2026-12-20). The estimate is the firmware's: the wheels' encoders and the IMU's packets are fed to it as the
+# board's tick and driver hand them over. Not simulated: a compass source (SA-5b: the module's compass driver answers LOST), the follower
+# of DriveBase.use_gyro(True) (drive_follow.c: increment 4), Pose(_test=True) and _step() (a bench hook).
+
+_s_ps_ok, _s_ps_imu_mode, _s_ps_start, _s_ps_stop, _s_ps_end = _s.ps_ok, _s.ps_imu_mode, _s.ps_start, _s.ps_stop, _s.ps_end
+_s_ps_active, _s_ps_state, _s_ps_live, _s_ps_configured = _s.ps_active, _s.ps_state, _s.ps_live, _s.ps_configured
+_s_ps_config, _s_ps_reset, _s_ps_geometry, _s_ps_noise = _s.ps_config, _s.ps_reset, _s.ps_geometry, _s.ps_noise
+_s_ps_noise_check, _s_ps_set_noise = _s.ps_noise_check, _s.ps_set_noise
+_s_ps_stats, _s_ps_bias, _s_ps_slices = _s.ps_stats, _s.ps_bias, _s.ps_slices
+
+# The Pose object the service runs for (evn_pose.c s_live_obj), held WEAKLY as the board's is not a GC root (B-008): a
+# Pose dropped without close() is finalised and stops its service; _ps_token names the live one (a finaliser that runs
+# after the weak reference has gone still knows whether it was), _ps_live_obj() reads it.
+_ps_ref = None
+_ps_token = 0
+_ps_next = 0
+_ps_modes = {}          # the IMU modes last handed to the module: port -> 2 DMP, 1 raw
+_PS_NOISE = ("gyro_noise", "compass_noise", "accel_noise", "lateral_noise", "gyro_bias_walk", "accel_bias_walk")
+_PS_SRC = ((1, "wheels"), (2, "imu"), (4, "compass"))
+_PS_EIO = 5             # mp_raise_OSError(MP_EIO): the motor core did not answer
+
+
+def _ps_live_obj():
+    """evn_mp_pose_live: the live Pose while the service runs, else None (a world started again stops it)"""
+    o = _ps_ref() if _ps_ref is not None else None
+    if o is None or o._closed or o._token != _ps_token or not _s_ps_active():
+        return None
+    return o
+
+
+def _ps_collect():
+    """gc_collect() before an "already exists" decision (evn_pose.c B-008-fix, evn_drivebase.c): a dropped Pose in a
+    reference cycle is finalised now, never later"""
+    if _s_ps_active():
+        _gc.collect()
+
+
+def _ps_imu_sync():
+    """the IMU objects' modes to the module, as the MPU-6500 driver's state says them to the Pose (hal_mpu6500_state:
+    RUNNING_DMP, RUNNING, PARKED once closed): called after IMU(), dmp() and close()"""
+    now = {}
+    for p, o in _imu_live.items():
+        t, f = _AXES[o._top], _AXES[o._front]
+        now[p] = (2 if o._dmp else 1,) + f + _cross(t, f) + t    # the mode, then the body rows (IMU._body's)
+    for p in set(now) | set(_ps_modes):
+        if now.get(p, 0) != _ps_modes.get(p, 0):
+            _s_ps_imu_mode(p, *(now.get(p) or (0,)))
+    _ps_modes.clear()
+    _ps_modes.update(now)
+
+
+def _ps_float(v):
+    """(float)mp_obj_get_float(v): an exact float, int or bool, or an instance's __float__; float32 (inf past its range,
+    NaN kept)"""
+    if type(v) not in (float, int, bool):
+        v = _float_of(v)
+    try:
+        v = float(v)
+    except OverflowError:               # an int past a double: mpz_as_float gives inf
+        v = float("inf") if v > 0 else float("-inf")
+    return v if v != v else _as_f32(v)
+
+
+def _ps_finite(v):
+    return v == v and v not in (float("inf"), float("-inf"))
+
+
+def _ps_imu_port(v):
+    """imu=: an I2C port with a live IMU object on it (evn_pose.c / evn_drivebase.c, the shipping MPU-6500 side)"""
+    p = _int(v)
+    if not 1 <= p <= 16:
+        raise ValueError("imu must be an I2C port 1..16")
+    if p not in _imu_live:
+        raise OSError("no IMU object on port %d (build evn.IMU(%d) first)" % (p, p))
+    return p
+
+
+def _ps_compass_port(v):
+    p = _int(v)
+    if not 1 <= p <= 16:
+        raise ValueError("compass must be an I2C port 1..16")
+    if not _s.cp_fitted() or not _s.cp_info(p)[0]:
+        raise OSError("no Compass object on port %d (build evn.Compass(%d) first)" % (p, p))
+    raise OSError("a Pose or DriveBase with a compass is not simulated yet (Compass(%d) itself is)" % p)
+
+
+def _ps_names(bits):
+    return tuple(n for b, n in _PS_SRC if bits & b)
+
+
+def _ps_config():
+    c = _s_ps_config()
+    return None if len(c) < 12 else [_f32(c[i]) for i in range(12)]
+
+
+class Pose:
+    """evn.Pose on the simulated robot: the firmware's estimator (wheels and the IMU's gyro; no compass source in the
+    simulator). One per robot; a second on the same sources takes the first over."""
+
+    def __init__(self, left=None, right=None, wheel_diameter=None, axle_track=None, *, gear_ratio=None, imu=None,
+                 compass=None, reverse_left=False, reverse_right=False, declination=None, imu_offset=None, _test=False):
+        global _ps_ref, _ps_token, _ps_next
+        self._closed = True
+        self._replaced = False
+        self._token = 0
+        _ps_collect()   # evn_pose.c: a dropped, uncollected Pose stops its service first (B-008-fix)
+        la = ra = 255
+        ls = -1 if reverse_left else 1
+        rs = -1 if reverse_right else 1
+        gear, wd, at, ip, cp, decl, ox, oy = 1.0, 56.0, 112.0, 0, 0, 0.0, 0.0, 0.0
+        have_left, have_right = left is not None, right is not None
+        if have_left != have_right:
+            raise ValueError("give both left and right motor ports, or neither")
+        if have_left:
+            l, r = _int(left), _int(right)
+            if not (1 <= l <= 4 and 1 <= r <= 4):
+                raise ValueError("motor ports must be 1..4")
+            if l == r:
+                raise ValueError("left and right must be different ports")
+            la, ra = l - 1, r - 1
+            if wheel_diameter is None or axle_track is None:
+                raise ValueError("wheel_diameter and axle_track (mm) are needed with motor ports")
+            wd, at = _ps_float(wheel_diameter), _ps_float(axle_track)
+            if not (1.0 < wd < 1000.0 and 1.0 < at < 2000.0):
+                raise ValueError("wheel_diameter 1..1000 mm, axle_track 1..2000 mm")
+            if gear_ratio is not None:
+                gear = _ps_float(gear_ratio)
+                if not (gear > 0.0) or not _ps_finite(gear):
+                    raise ValueError("gear_ratio must be > 0")
+        else:
+            ls = rs = 1     # pose_service_default_config's: the signs are read only with motor ports
+        if imu is not None:
+            ip = _ps_imu_port(imu)
+        if compass is not None:
+            cp = _ps_compass_port(compass)
+        if imu_offset is not None:
+            if ip == 0:
+                raise ValueError("imu_offset needs imu=")
+            if have_left:
+                raise ValueError("imu_offset applies only to a Pose without motor ports (with wheels the accelerometer "
+                                 "is not used)")
+            if not isinstance(imu_offset, (tuple, list)):
+                raise TypeError("object '%s' isn't a tuple or list" % type(imu_offset).__name__)
+            if len(imu_offset) != 2:
+                raise ValueError("imu_offset must be (x_mm, y_mm): forward and left of the axle mid-point")
+            fx, fy = _ps_float(imu_offset[0]), _ps_float(imu_offset[1])
+            if not (_ps_finite(fx) and _ps_finite(fy)) or abs(fx) > 1000.0 or abs(fy) > 1000.0:
+                raise ValueError("imu_offset within +-1000 mm")
+            ox, oy = _as_f32(fx * _as_f32(0.001)), _as_f32(fy * _as_f32(0.001))     # ox * 0.001f in float32
+        if declination is not None:
+            decl = _ps_float(declination)
+            if not _ps_finite(decl) or decl < -180.0 or decl > 180.0:
+                raise ValueError("declination must be -180..180 degrees")
+        if _test:
+            raise OSError("Pose(_test=True) is a bench hook the simulated robot does not have")
+        # one Pose per robot; a live one on the same sources is taken over (evn_pose.c, OPEN_QUESTIONS #25)
+        old = _ps_live_obj()
+        if old is not None:
+            c = _ps_config()
+            if c is None or int(c[0]) != la or int(c[1]) != ra or int(c[7]) != ip or int(c[8]) != cp or int(c[9]) != 0:
+                raise OSError("a Pose object already exists (one per robot; close() it first)")
+            old._closed = True
+            old._replaced = True
+            _ps_ref, _ps_token = None, 0
+            _s_ps_stop()
+        if not _s_ps_ok():
+            raise OSError("the simulator's pose module did not load")
+        _ps_imu_sync()
+        rc = _s_ps_start(la, ra, ls, rs, gear, wd, at, ip, cp, decl, ox, oy)
+        if rc == -2:
+            raise OSError(_PS_EIO)
+        if rc != 0:
+            raise ValueError("Pose needs at least one source: motor ports, imu= or compass=")
+        self._closed = False
+        _ps_next += 1
+        self._token = _ps_token = _ps_next
+        _ps_ref = _weakref.ref(self)
+
+    def _live(self):
+        if self._replaced:
+            raise ValueError("Pose was replaced by a newer Pose on the same sources")
+        if self._closed or self._token != _ps_token or not _s_ps_active():
+            raise ValueError("Pose is closed")      # the token: a world started again ran another Pose (sim only)
+
+    def _open(self):
+        """evn_mp_pose_open: not closed, the service running, and this the object it runs for"""
+        return _ps_live_obj() is self
+
+    def _out(self):
+        self._live()
+        r = _s_ps_state()
+        if not r[0]:
+            raise OSError(_PS_EIO)
+        return [_f32(r[i]) for i in range(1, 12)] + [r[12], r[13]]
+
+    def __repr__(self):
+        if self._replaced:
+            return "Pose(replaced)"
+        if self._closed or self._token != _ps_token or not _s_ps_active():
+            return "Pose(closed)"
+        c = _ps_config()
+        s = "Pose("
+        if c[0] < 4:
+            s += "left=%d, right=%d, wheel_diameter=%d, axle_track=%d" % (c[0] + 1, c[1] + 1, int(c[5]), int(c[6]))
+        else:
+            s += "no wheels"
+        if c[7]:
+            s += ", imu=%d" % c[7]
+        if c[10] != 0.0 or c[11] != 0.0:
+            s += ", imu_offset=(%d, %d)" % (int(_as_f32(c[10] * 1000.0)), int(_as_f32(c[11] * 1000.0)))
+        if c[8]:
+            s += ", compass=%d" % c[8]
+        s += ", live=" + ("+".join(_ps_names(_s_ps_live())) or "none")
+        r = _s_ps_state()
+        if r[0]:
+            s += ", x=%d mm, y=%d mm, heading=%d deg" % (int(_f32(r[1])), int(_f32(r[2])), int(_f32(r[3])))
+        return s + ")"
+
+    def position(self):
+        o = self._out()
+        return (o[0], o[1])
+
+    def heading(self):
+        return self._out()[2]
+
+    def velocity(self):
+        o = self._out()
+        return (o[3], o[4])
+
+    def state(self):
+        o = self._out()
+        return (o[0], o[1], o[2], o[3], o[4])
+
+    def covariance(self):
+        o = self._out()
+        return (o[5], o[6], o[7])
+
+    def parameters(self):
+        o = self._out()
+        return (o[8], o[9], o[10])
+
+    def bounded(self):
+        return bool(self._out()[12])
+
+    def sources(self):
+        self._live()
+        return _ps_names(_s_ps_live())
+
+    def configured(self):
+        self._live()
+        return _ps_names(_s_ps_configured())
+
+    def settings(self, *, wheel_diameter=None, axle_track=None, gyro_noise=None, compass_noise=None, accel_noise=None,
+                 lateral_noise=None, gyro_bias_walk=None, accel_bias_walk=None):
+        self._live()
+        c = _ps_config()
+        given = (gyro_noise, compass_noise, accel_noise, lateral_noise, gyro_bias_walk, accel_bias_walk)
+        vals = [0.0] * 6
+        mask = 0
+        for i, v in enumerate(given):
+            if v is not None:
+                vals[i] = _ps_float(v)
+                mask |= 1 << i
+        geometry = wheel_diameter is not None or axle_track is not None
+        if not geometry and mask == 0:
+            return (c[5], c[6])
+        r = _s_ps_noise_check(mask, *vals)
+        if r[0] == -2:
+            raise OSError(_PS_EIO)
+        if r[0] >= 0:
+            raise ValueError("%s must be %g..%g" % (_PS_NOISE[r[0]], _f32(r[1]), _f32(r[2])))
+        if geometry:
+            if c[0] > 3:
+                raise ValueError("settings() needs motor ports")
+            wd = c[5] if wheel_diameter is None else _ps_float(wheel_diameter)
+            at = c[6] if axle_track is None else _ps_float(axle_track)
+            rc = _s_ps_geometry(wd, at)
+            if rc == -2:
+                raise OSError(_PS_EIO)
+            if rc != 0:
+                raise ValueError("wheel_diameter 1..1000 mm, axle_track 1..2000 mm")
+        if mask:
+            rc = _s_ps_set_noise(mask, *vals)
+            if rc == -2:
+                raise OSError(_PS_EIO)
+            if rc != 0:
+                raise ValueError("settings(): a noise figure out of range")
+        return None
+
+    def noise(self):
+        self._live()
+        n = _s_ps_noise()
+        if len(n) < 6:
+            raise OSError(_PS_EIO)
+        return tuple(_f32(n[i]) for i in range(6))
+
+    def reset(self, x=None, y=None, heading=None):
+        self._live()
+        x = 0.0 if x is None else _ps_float(x)
+        y = 0.0 if y is None else _ps_float(y)
+        h = 0.0 if heading is None else _ps_float(heading)
+        if not (_ps_finite(x) and _ps_finite(y) and _ps_finite(h)):
+            raise ValueError("values must be finite")
+        if not _s_ps_reset(x, y, h):
+            raise OSError(_PS_EIO)
+
+    def close(self):
+        global _ps_ref, _ps_token
+        if not self._closed:
+            self._closed = True
+            if self._token and self._token == _ps_token:
+                _ps_ref, _ps_token = None, 0
+                _s_ps_stop()
+
+    def __del__(self):
+        # the board's finaliser is close() (B-008): a dropped Pose stops its service (at once here: the live Pose is
+        # held weakly, as the board's s_live_obj is not a GC root)
+        try:
+            self.close()
+        except Exception:               # noqa: BLE001 - the interpreter going away
+            pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+    def _step(self, *a):
+        self._live()
+        raise ValueError("_step needs Pose(_test=True)")
+
+    def _stats(self):
+        self._live()
+        return tuple(_s_ps_stats())
+
+    def _bias(self):
+        self._live()
+        b = _s_ps_bias()
+        return (_f32(b[0]), _f32(b[1]))
+
+    def _slices(self):
+        self._live()
+        return tuple(_s_ps_slices())
+
+
+_program_end_dl = _program_end
+
+
+def _program_end():
+    """the program's end (boot.py reset() before the soft reset's sweep): the Pose service stopped, as the board's
+    soft reset stops it (pose_service_stop), then the DataLog's end (evn_mp_datalog_program_end)"""
+    global _ps_ref, _ps_token
+    o = _ps_ref() if _ps_ref is not None else None
+    if o is not None:
+        o._closed = True
+    _ps_ref, _ps_token = None, 0
+    try:
+        _s_ps_end()
+    except Exception:                   # noqa: BLE001 - no module: no Pose ran
+        pass
+    _ps_modes.clear()
+    _program_end_dl()
 
 
 # ---------------------------------------------------------------- servos, touch arrays and ADCs (peripherals.ts)

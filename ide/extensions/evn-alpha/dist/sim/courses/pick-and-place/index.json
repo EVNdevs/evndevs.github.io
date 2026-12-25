@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 17–18 · Arms and hands",
+ "order": 12030,
  "levels": [
   {
    "file": "pick-and-place/level-1.v1.json",

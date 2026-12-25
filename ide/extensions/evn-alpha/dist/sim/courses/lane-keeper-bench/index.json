@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 15–16 · Lane keeping",
+ "order": 10031,
  "levels": [
   {
    "file": "lane-keeper-bench/level-1.v1.json",

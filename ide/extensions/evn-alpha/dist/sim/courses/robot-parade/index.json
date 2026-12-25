@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 6–7 · Again and again",
+ "order": 1040,
  "levels": [
   {
    "file": "robot-parade/level-1.v1.json",

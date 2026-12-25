@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 10–11 · Point to point",
+ "order": 5020,
  "levels": [
   {
    "file": "obstacle/level-1.v1.json",

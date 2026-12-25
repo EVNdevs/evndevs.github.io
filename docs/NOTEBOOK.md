@@ -34,6 +34,8 @@ log = evn_nb.read_log(evn_nb.data())
 print(log)
 ```
 
+![A new notebook in the browser IDE with its first cell run: the cell's Python, and under it what the newest log holds](images/notebook-first-cell.png)
+
 - `evn_nb.data()` is the newest CSV in **Data**. `evn_nb.data('run1.csv')` is the file `run1.csv` there.
 - `evn_nb.read_log(path)` reads any CSV the EVN tools write: a log from the data logger, a log your program saved with
   `DataLog`, a file of captured points, or a plain CSV with a header row.
@@ -63,9 +65,12 @@ You can also read files with plain Python: `open()`, the `csv` module, `os.listd
   - `evn_nb.table()` prints the table of the last chart in the cell's output.
 - **Check this cell** (in the cell's `...` menu) runs a lesson's check on a cell that has one and writes the verdict,
   `PASS ...` or `FAIL ...`, under the cell. Checks ship for some lessons; for a check this version does not have, the
-  command tells you so.
+  command tells you so. A PASS is kept in your progress on this computer, with a copy of the cell; a FAIL is not. Some checks
+  ask for your prediction first: a wrong one fails nothing, and an empty box skips it.
+- **Next step: ...** is a button in the message after a PASS. It opens your lesson in the browser, at the part after the check.
 
-pandas, OpenCV and scikit-learn are not in the notebook. A cell that imports one says so in one line.
+pandas and scikit-learn are not in the notebook. A cell that imports one says so in one line. OpenCV (`import cv2`) works in
+the browser IDE's notebook, not in VS Code's.
 
 ## Your files
 
@@ -74,6 +79,7 @@ Before each cell runs, the notebook's Python gets a copy of the notebook's folde
 
 - A file you changed yourself while the cell ran is never written over. The cell's version is saved beside it as
   `name (notebook).csv`, and the cell's output says so.
+- A file a cell makes in a hidden folder (`.name`), in `Submissions` or in `__pycache__` is not written back.
 - A file deleted in a cell is not deleted on your computer.
 - One file can be up to 32 MB, and all the files together up to 64 MB, newest first. A file left out is named in the
   cell's output with the line that brings it in, for example `await evn_nb.copy_in('Data/long_run.csv')` (up to
@@ -83,6 +89,8 @@ Before each cell runs, the notebook's Python gets a copy of the notebook's folde
 ## Its limits
 
 - **No internet.** The notebook's Python cannot open a web page or download a package.
+- **People you trust.** Run only notebooks and programs from people you trust: a program can read the files in your
+  projects folder.
 - **`input()` does not work.** Put the value in the cell instead, for example `name = 'Ada'`.
 - **Stop** (the square beside a running cell) stops the cell.
   - On the desktop the variables stay. A cell that does not stop within 3 seconds has its Python started again, and
@@ -103,7 +111,7 @@ The browser IDE keeps the notebook's Python and its packages once they have load
 open, the network can go and notebooks keep running, a new kernel included (after a restart, or in another
 notebook). A reload of the page needs the network until a later version keeps the whole IDE offline.
 
-The first time a browser runs a notebook that uses NumPy and Matplotlib, it downloads about 19 MB (about 34 MB with
+The first time a browser runs a notebook that uses NumPy and Matplotlib, it downloads about 20 MB (about 35 MB with
 SciPy too); after that, about 24 KB. If the browser's site data is cleared while a notebook is open, a restart of the notebook's Python needs the
 network again.
 
@@ -146,4 +154,4 @@ Command Palette.
 - **A spreadsheet.** Excel, Numbers or Google Sheets open a log as it is; filter the `quantity` column
   ([Recording data](DATA_LOGGER.md#the-files)).
 - **Python on your computer.** Any Python 3 reads the same files, with the packages you install
-  (`pandas.read_csv(f, comment='#')` reads a log).
+  (`pandas.read_csv(f, comment='#')` reads a log; a reader of your own opens it with `encoding='utf-8-sig'`).

@@ -397,7 +397,8 @@
         const types = list ? list.filter((t, i) => known(t) && list.indexOf(t) === i)
             : junior.CATALOGUE.filter((c) => c.grade <= grade).map((c) => c.type);
         if (opts && opts.editor && !opts.junior) { return editorCategories(types, opts.editor); }
-        if (types.length <= FLAT_MAX && !(opts && opts.categories)) {
+        // lane jrplay-1218p: `flat` keeps a longer list flat (a Grade 1 play floor, JD-17: no word categories for non-readers)
+        if ((types.length <= FLAT_MAX || (opts && opts.flat)) && !(opts && opts.categories)) {
             return { kind: 'flyoutToolbox', contents: types.map(item) };
         }
         const contents = [];

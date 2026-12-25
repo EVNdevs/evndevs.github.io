@@ -33,8 +33,10 @@
     const INK = '#111518';
     /** a picture's side, as a share of its square's side */
     const FILL = 0.8;
+    // WATER: #8fd0ee until #417 made the left side the light blue #8faae0 (40 apart in RGB, under P-floorpic's 48);
+    // #a6e3f0 is 63 from it and further from every other Junior colour and floor paint
     const BROWN = '#8d5a2b', TRUNK = '#7a4a22', LEAF = '#1b5e20', LEAF2 = '#558b2f', GREY = '#8c8c8c', STONE = '#d5d8db',
-        WATER = '#8fd0ee', WAVE = '#2a6f97', PINK = '#f48fb1', ORANGE = '#f08a24', PURPLE = '#9575cd', WOOD = '#c8955a',
+        WATER = '#a6e3f0', WAVE = '#2a6f97', PINK = '#f48fb1', ORANGE = '#f08a24', PURPLE = '#9575cd', WOOD = '#c8955a',
         CREAM = '#fff3d6', SAND = '#e0c49a', SLATE = '#78909c', PALE = '#ffe7a3', ROOF = '#c4553a', LOAF = '#d9a35b', CAT = '#8a8f94';
 
     /** lane jrleft2-1204p (grade-g1g2-1204p's Left; G01.md G1.1 "a star printed in the middle, a yellow smiley ring 60 mm

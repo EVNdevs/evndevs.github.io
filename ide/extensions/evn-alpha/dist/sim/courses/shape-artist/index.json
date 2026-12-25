@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 9–10 · Angles and turns",
+ "order": 4010,
  "levels": [
   {
    "file": "shape-artist/level-1.v1.json",

@@ -90,6 +90,10 @@ A format or speed change on an open port pauses the port (its receiver included)
 
 Any I2C device on I2C port 1..16, through the board's multiplexers, for chips that are not standard peripherals. More in `examples/20_i2c/`; in blocks, **Serial and I2C** > **I2C** ([blocks reference](BLOCKS.md#serial-and-i2c-the-raw-ports)).
 
+It plugs in where the standard modules do, on the same four wires:
+
+![Four modules on an EVN ALPHA's I2C ports, on port 1, 6, 11 and 16, each on four wires: SDA, SCL, power and ground](images/ports-i2c.jpg)
+
 **Constructor**
 
 ```python
@@ -376,7 +380,7 @@ Bench diagnostics, not for programs:
   - steps that integrated a time gap: over 100 ms between two of the motor core's steps, whose exact encoder travel is integrated as one arc instead of being lost;
   - compass samples dropped for a field that is not the Earth's.
 - `_slices()`: the estimator's work on the motor core since the Pose started: ticks, publishes, predictions, rows, compass steps, commands, torn snapshots, snapshot retries, re-framings, refused commands. A rate is the difference of two reads.
-- `_bias()`: the filter's gyro bias and its sigma in deg/s, counter-clockwise positive — the filter's frame, not the heading's.
+- `_bias()`: the filter's gyro bias and its sigma in deg/s, counterclockwise positive — the filter's frame, not the heading's.
 - `_step(...)`: one filter step on SI values, for a `Pose(_test=True)` object, whose `sources()` reads empty: no driver feeds it.
 
 For the motors: `evn._nudges(port)` counts the hold nudges and `evn._hunt_breaks(port)` the times the motor control re-settled a hold that swung to and fro (0.2.65; off on an EV3 Large). Each counts on motor port 1-4 since the board started. `_hunt_breaks` counts 0-255 and wraps, so take the difference of two reads, modulo 256.

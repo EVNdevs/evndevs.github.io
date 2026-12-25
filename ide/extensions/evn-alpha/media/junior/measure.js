@@ -85,7 +85,7 @@
     const DIR_DEG = { ahead: 0, left: 90, round: 180, right: -90 };
     /** the colours the *colour* block names (word.COLOR.*; the default palette's six) */
     const COLOURS = ['RED', 'YELLOW', 'GREEN', 'BLUE', 'WHITE', 'NONE'];
-    const SWATCH = { RED: '#d7262b', YELLOW: '#f4c20d', GREEN: '#1f9a3c', BLUE: '#1f5fd1', WHITE: '#ffffff', NONE: '#2b2b2b' };
+    const SWATCH = { RED: '#d7262b', YELLOW: '#f2c200', GREEN: '#1f9a3c', BLUE: '#1f5fd1', WHITE: '#ffffff', NONE: '#2b2b2b' };
     /** a number typed: at most this many digits */
     const MAX_DIGITS = 3;
 
@@ -166,29 +166,36 @@
 
     /* ---- the pictures (24-unit paths; marked placeholders with the page's, OQ 685) -------------------------------- */
     const ICON = {
-        ruler: '<rect x="2" y="8" width="20" height="8" rx="1.5" fill="#ffd23f" stroke="#111518" stroke-width="1.4"/><path d="M5 8v4M8 8v2.5M11 8v4M14 8v2.5M17 8v4M20 8v2.5" stroke="#111518" stroke-width="1.3"/>',
+        ruler: '<rect x="2" y="8" width="20" height="8" rx="1.5" fill="#f2c200" stroke="#111518" stroke-width="1.4"/><path d="M5 8v4M8 8v2.5M11 8v4M14 8v2.5M17 8v4M20 8v2.5" stroke="#111518" stroke-width="1.3"/>',
         end1: '<circle cx="12" cy="12" r="9" fill="#fff" stroke="#c2410c" stroke-width="2.4"/><path d="M10.5 8.5l2-1.5v10" fill="none" stroke="#111518" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
         end2: '<circle cx="12" cy="12" r="9" fill="#fff" stroke="#c2410c" stroke-width="2.4"/><path d="M9.3 9.5a2.7 2.7 0 1 1 4.6 2l-4.6 5h5.6" fill="none" stroke="#111518" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
         mark: '<path d="M12 21s-6-6.2-6-10.5a6 6 0 0 1 12 0C18 14.8 12 21 12 21z" fill="#7b2cbf" stroke="#111518" stroke-width="1.3"/><circle cx="12" cy="10.5" r="2.4" fill="#fff"/>',
         clear: '<path d="M12 21s-6-6.2-6-10.5a6 6 0 0 1 12 0C18 14.8 12 21 12 21z" fill="#d9c7ea" stroke="#111518" stroke-width="1.2"/><path d="M4 4l16 16" stroke="#d7263d" stroke-width="2.6" stroke-linecap="round"/>',
-        token: '<circle cx="12" cy="12" r="8.5" fill="#ffd23f" stroke="#111518" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#111518" stroke-width="1.2"/>',
+        token: '<circle cx="12" cy="12" r="8.5" fill="#f2c200" stroke="#111518" stroke-width="1.6"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#111518" stroke-width="1.2"/>',
         flag: '<path d="M6 21V3" stroke="#111518" stroke-width="2" stroke-linecap="round"/><path d="M6.8 4h11l-3 4 3 4h-11z" fill="#d7263d" stroke="#111518" stroke-width="1.2" stroke-linejoin="round"/>',
         flagsClear: '<path d="M6 21V3" stroke="#111518" stroke-width="2" stroke-linecap="round"/><path d="M6.8 4h11l-3 4 3 4h-11z" fill="#f2b8c0" stroke="#111518" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 4l17 17" stroke="#d7263d" stroke-width="2.6" stroke-linecap="round"/>',
         put: '<path d="M12 3v12" stroke="#111518" stroke-width="2.4" stroke-linecap="round"/><path d="M7 10.5l5 5 5-5" fill="none" stroke="#111518" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="5" y="18" width="14" height="3" rx="1" fill="#1e9e4a"/>',
-        reading: '<rect x="4" y="3" width="13" height="18" rx="1.5" fill="#fff" stroke="#111518" stroke-width="1.4"/><path d="M7 8h7M7 11.5h7M7 15h4" stroke="#111518" stroke-width="1.3"/><path d="M15 19l5-9 1.8 1-5 9-2.3 1z" fill="#ffd23f" stroke="#111518" stroke-width="1.1"/>',
+        reading: '<rect x="4" y="3" width="13" height="18" rx="1.5" fill="#fff" stroke="#111518" stroke-width="1.4"/><path d="M7 8h7M7 11.5h7M7 15h4" stroke="#111518" stroke-width="1.3"/><path d="M15 19l5-9 1.8 1-5 9-2.3 1z" fill="#f2c200" stroke="#111518" stroke-width="1.1"/>',
         ok: '<circle cx="12" cy="12" r="10" fill="#1e9e4a" stroke="#111518" stroke-width="1.2"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
         cancel: '<circle cx="12" cy="12" r="10" fill="#f4f5f6" stroke="#111518" stroke-width="1.3"/><path d="M8 8l8 8M16 8l-8 8" stroke="#111518" stroke-width="2.4" stroke-linecap="round"/>',
         del: '<path d="M9 5h11v14H9l-6-7z" fill="#f4f5f6" stroke="#111518" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 9l5 6M17 9l-5 6" stroke="#111518" stroke-width="2" stroke-linecap="round"/>',
         up: '<path d="M12 4l7 8h-4.5v8h-5v-8H5z" fill="#1f6fd1" stroke="#111518" stroke-width="1.3" stroke-linejoin="round"/>',
-        happy: '<circle cx="12" cy="12" r="10.5" fill="#ffd23f" stroke="#111518" stroke-width="1.3"/><circle cx="8.7" cy="10.5" r="1.3" fill="#111518"/><circle cx="15.3" cy="10.5" r="1.3" fill="#111518"/><path d="M7 14.5q5 5 10 0" fill="none" stroke="#111518" stroke-width="1.8" stroke-linecap="round"/>',
-        sad: '<circle cx="12" cy="12" r="10.5" fill="#9db4c9" stroke="#111518" stroke-width="1.3"/><path d="M6.5 8.2l3.2 1.2M17.5 8.2l-3.2 1.2" stroke="#111518" stroke-width="1.4" stroke-linecap="round"/><circle cx="8.7" cy="10.5" r="1.3" fill="#111518"/><circle cx="15.3" cy="10.5" r="1.3" fill="#111518"/><path d="M7.5 17.5q4.5-4.5 9 0" fill="none" stroke="#111518" stroke-width="1.8" stroke-linecap="round"/>',
+        happy: '<circle cx="12" cy="12" r="10.5" fill="#f2c200" stroke="#111518" stroke-width="1.3"/><circle cx="8.7" cy="10.5" r="1.3" fill="#111518"/><circle cx="15.3" cy="10.5" r="1.3" fill="#111518"/><path d="M7 14.5q5 5 10 0" fill="none" stroke="#111518" stroke-width="1.8" stroke-linecap="round"/>',
+        sad: '<circle cx="12" cy="12" r="10.5" fill="#9db4c9" stroke="#111518" stroke-width="1.3"/><path d="M6.5 8.6l3.2-1.2M17.5 8.6l-3.2-1.2" stroke="#111518" stroke-width="1.4" stroke-linecap="round"/><circle cx="8.7" cy="10.5" r="1.3" fill="#111518"/><circle cx="15.3" cy="10.5" r="1.3" fill="#111518"/><path d="M7.5 17.5q4.5-4.5 9 0" fill="none" stroke="#111518" stroke-width="1.8" stroke-linecap="round"/>',
     };
     /** the cursor's arrows: the up arrow turned (left a quarter turn to the left, and so on) */
     const ARROW_DEG = { up: 0, left: -90, down: 180, right: 90 };
     const arrowIcon = (d) => '<g transform="rotate(' + ARROW_DEG[d] + ' 12 12)">' + ICON.up + '</g>';
-    /** a facing's picture: the robot (its front the arrow's head, its red side its right) turned by `deg` from facing up */
+    /** the robot's sides as the simulator paints them (media/junior/wristband.js RIGHT / LEFT, #417 r1 S1): Node requires
+     *  the file; on the page it is the global evnJuniorWristband, which simPanel.ts loads before the Junior scripts */
+    const sideColours = () => {
+        const W = typeof module === 'object' && module.exports ? require('./wristband.js') : self.evnJuniorWristband;
+        return { right: W.RIGHT, left: W.LEFT };
+    };
+    /** a facing's picture: the robot (its front the arrow's head, its red side its right) turned by `deg` from facing up;
+     *  each side an INK-edged strip (the light left blue is 2.3:1 on the body alone, #417 r1 S3) */
     const facingIcon = (deg) => '<g transform="rotate(' + (-deg) + ' 12 12)"><rect x="6" y="7" width="12" height="12" rx="2" fill="#f4f5f6" stroke="#111518" stroke-width="1.3"/>'
-        + '<rect x="16.4" y="9" width="2.4" height="8" fill="#d7263d"/><rect x="5.2" y="9" width="2.4" height="8" fill="#1f5fd1"/><path d="M12 2l4.5 5h-9z" fill="#111518"/></g>';
+        + '<rect x="16.4" y="9" width="2.4" height="8" fill="' + sideColours().right + '" stroke="#111518" stroke-width="0.6"/><rect x="5.2" y="9" width="2.4" height="8" fill="' + sideColours().left + '" stroke="#111518" stroke-width="0.6"/><path d="M12 2l4.5 5h-9z" fill="#111518"/></g>';
     const svg = (inner) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + inner + '</svg>';
 
     /* ---- the tally (the teacher's, behind the gear): per lesson and pair, for the page's life ------------------------- */
@@ -212,7 +219,7 @@
             for (const c of kids) { if (c !== null && c !== undefined) { e.append(c); } }
             return e;
         };
-        const btn = (id, icon, key, onclick, extra, values) => el('button', Object.assign({ type: 'button', id, class: 'jr-btn', 'aria-label': T(key, values), title: T(key, values), html: svg(icon), onclick }, extra || {}));
+        const btn = (id, icon, key, onclick, extra, values) => el('button', Object.assign({ type: 'button', id, class: 'jr-btn', 'aria-label': T(key, values), title: T(key, values), html: svg(ICON[icon]), onclick }, extra || {}));
         const $ = (id) => doc.getElementById(id);
         const start = () => { const a = api(); const s = a && a.start ? a.start() : null; return isPose(s) ? s : (pose() || { x: 0, y: 0, heading: 90 }); };
         const pose = () => { const a = api(); const p = a && a.pose ? a.pose() : null; return isPose(p) ? p : null; };
@@ -260,11 +267,11 @@
             if (M.spent) { square(M.spent, '#8a6d00', true, 2); }
             if (M.token) {
                 const c = centreOf(M.token, st, mm);
-                ctx.save(); ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#111518'; ctx.lineWidth = px(3);
+                ctx.save(); ctx.fillStyle = '#f2c200'; ctx.strokeStyle = '#111518'; ctx.lineWidth = px(3);
                 ctx.beginPath(); ctx.arc(c.x, c.y, mm * 0.28, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
                 ctx.beginPath(); ctx.arc(c.x, c.y, mm * 0.14, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
             }
-            if (M.mode && M.cursor) { square(M.cursor, '#1f6fd1', true, 4); }
+            if (M.mode && M.cursor) { square(M.cursor, '#111518', true, 4); }
             M.marks.forEach(([x, y], i) => {
                 ctx.save(); ctx.fillStyle = '#7b2cbf'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = px(2);
                 ctx.beginPath(); ctx.arc(x, y, px(13), 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); ctx.restore();
@@ -292,7 +299,7 @@
                 }
                 ctx.restore();
                 r.forEach(([x, y], i) => {
-                    ctx.save(); ctx.fillStyle = M.grab === i ? '#ffd23f' : '#ffffff'; ctx.strokeStyle = '#c2410c'; ctx.lineWidth = px(3);
+                    ctx.save(); ctx.fillStyle = M.grab === i ? '#f2c200' : '#ffffff'; ctx.strokeStyle = '#c2410c'; ctx.lineWidth = px(3);
                     ctx.beginPath(); ctx.arc(x, y, px(12), 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); ctx.restore();
                     text(String(i + 1), x, y, 14, '#111518');
                 });

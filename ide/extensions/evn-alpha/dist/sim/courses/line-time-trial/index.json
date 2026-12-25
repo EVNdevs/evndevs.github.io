@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 8–9 · Smooth line following",
+ "order": 3020,
  "levels": [
   {
    "file": "line-time-trial/level-1.v1.json",

@@ -37,6 +37,8 @@ Upload and the other commands close the REPL first and take the port themselves.
 >>> help()
 ```
 
+![The first four lines typed at the prompt in the EVN ALPHA terminal, on the simulated robot: the motor turned 90 degrees and print(m.angle()) answered 90](images/repl-session.png)
+
 `help()` prints a short guide to the `evn` module. `help(m)` lists everything a motor object has, and
 `help('modules')` lists the modules on the board. Type `m.` and press **Tab** to see the names that can follow; Tab
 also completes a name you have started.

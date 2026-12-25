@@ -1,6 +1,8 @@
 {
  "format": "evn-course-index/1",
  "generated": "node scripts/course_index.js --write; do not edit",
+ "group": "Ages 11–12 · Rescue line",
+ "order": 6030,
  "levels": [
   {
    "file": "full-rescue-line/level-1.v1.json",

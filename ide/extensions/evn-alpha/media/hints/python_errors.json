@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "about": "Plain-language hints for the commonest Python errors (docs/ACCESSIBILITY.md). Each row: an error type and a pattern for its message as the board prints it (board) and as the simulator prints it (sim); the hint names the line and where to look. Patterns use JavaScript named groups (?<name>...). Setting: evn.python.errorHints.",
+  "about": "Plain-language hints for the commonest Python errors (docs/ACCESSIBILITY.md). Each row: an error type and a pattern for its message as the board prints it (board) and as the simulator prints it (sim); the hint names the line and where to look; listed: the hint instead, where the editor's list opens after the dot. needs: what the program's own line must show, or there is no hint: word (the name asked for), sign (one of + - * / % & | ^ < > @), own-name (a name that gets its value in this function; needed on the board, whose message does not say which case it is). Patterns use JavaScript named groups (?<name>...). Setting: evn.python.errorHints.",
   "rows": [
     {
       "id": "unexpected-indent",
@@ -50,13 +50,50 @@
       "id": "name-undefined",
       "board": {
         "type": "NameError",
-        "pattern": "^name '(?<name>[^']*)' isn't defined$"
+        "pattern": "^name '(?<name>[^'“”„‟‘’‚‛‐‑‒–—−（）［］｛｝，：；．！？＝＋－＊／＜＞＂＇％＃＿]*)' isn't defined$"
       },
       "sim": {
         "type": "NameError",
         "pattern": "^name '(?<name>[^']*)' is not defined$"
       },
-      "hint": "Line {line}: look at '{name}' here and where it first appears above."
+      "hint": "Line {line}: look at '{name}' here, at the first lines of the program, and at each line above with = or def."
+    },
+    {
+      "id": "typed-sign",
+      "board": {
+        "type": "NameError",
+        "pattern": "^name '[^'“”„‟‘’‚‛‐‑‒–—−（）［］｛｝，：；．！？＝＋－＊／＜＞＂＇％＃＿]*(?<sign>[“”„‟‘’‚‛‐‑‒–—−（）［］｛｝，：；．！？＝＋－＊／＜＞＂＇％＃＿])[^']*' isn't defined$"
+      },
+      "sim": {
+        "type": "SyntaxError",
+        "pattern": "^invalid character '(?<sign>[“”„‟‘’‚‛‐‑‒–—−（）［］｛｝，：；．！？＝＋－＊／＜＞＂＇％＃＿])' \\(U\\+[0-9A-F]{4}\\)$"
+      },
+      "hint": "Line {line}: look for {sign} on this line; delete it and type that sign again from the keyboard."
+    },
+    {
+      "id": "number-letters",
+      "board": {
+        "type": "SyntaxError",
+        "pattern": "^invalid syntax for (?:number|integer(?: with base \\d+: .*)?)$"
+      },
+      "sim": {
+        "type": "SyntaxError",
+        "pattern": "^invalid (?:decimal|hexadecimal|octal|binary) literal$"
+      },
+      "hint": "Line {line}: look at each number on this line, and at any letter or sign joined to it."
+    },
+    {
+      "id": "local-unset",
+      "board": {
+        "type": "NameError",
+        "pattern": "^local variable referenced before assignment$"
+      },
+      "sim": {
+        "type": "UnboundLocalError",
+        "pattern": "^cannot access local variable '[^']*' where it is not associated with a value$"
+      },
+      "needs": "own-name",
+      "hint": "Line {line}: a name on this line gets its value inside this function; look at which of those lines runs first."
     },
     {
       "id": "no-module-simtrail",
@@ -82,19 +119,106 @@
           "pattern": "^no module named '(?<name>[^']*)'(?:: .*)?$"
         }
       ],
-      "hint": "Line {line}: look at the module name '{name}'; EVN's own module is called evn."
+      "hint": "Line {line}: look at the module name '{name}'; EVN's own module is evn, and yours must be a .py file beside your program."
+    },
+    {
+      "id": "name-not-in-module",
+      "board": {
+        "type": "ImportError",
+        "pattern": "^can't import name (?<name>\\S+)$"
+      },
+      "sim": {
+        "type": "ImportError",
+        "pattern": "^cannot import name '(?<name>[^']*)' from '[^']*' \\(.*\\)$"
+      },
+      "hint": "Line {line}: look at '{name}' here letter by letter, capitals too, and at the module name after the word from."
+    },
+    {
+      "id": "none-attribute",
+      "board": {
+        "type": "AttributeError",
+        "pattern": "^'NoneType' object has no attribute '(?<attr>[^']*)'$"
+      },
+      "sim": {
+        "type": "AttributeError",
+        "pattern": "^'NoneType' object has no attribute '(?<attr>[^']*)'(?: and no __dict__ for setting new attributes)?$"
+      },
+      "needs": "word",
+      "hint": "Line {line}: this line asks None for '{attr}'; look at what is before '{attr}', and at the line that gave it its value."
     },
     {
       "id": "no-attribute",
       "board": {
         "type": "AttributeError",
-        "pattern": "^(?:'[^']*' object|type object '[^']*'|module '[^']*') has no attribute '(?<attr>[^']*)'$"
+        "pattern": "^(?:type object |module )?'(?<type>(?!NoneType')[^']*)'(?: object)? has no attribute '(?<attr>[^']*)'$"
       },
       "sim": {
         "type": "AttributeError",
-        "pattern": "^(?:'[^']*' object|type object '[^']*'|module '[^']*') has no attribute '(?<attr>[^']*)'$"
+        "pattern": "^(?:type object |module )?'(?<type>(?!NoneType')[^']*)'(?: object)? has no attribute '(?<attr>[^']*)'(?: and no __dict__ for setting new attributes)?$"
       },
-      "hint": "Line {line}: look at '{attr}' here; hover the name before the dot to see what it has."
+      "needs": "word",
+      "hint": "Line {line}: this line asks '{type}' for '{attr}'; look at '{attr}' letter by letter, and at where '{type}' came from.",
+      "listed": "Line {line}: delete '{attr}', type the dot after {obj} again and read the list of what '{type}' has."
+    },
+    {
+      "id": "none-value",
+      "board": [
+        {
+          "type": "TypeError",
+          "pattern": "^unsupported types? for \\w+: (?:'[^']*', )?'NoneType'(?:, '[^']*')?$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^can't convert NoneType to (?:int|float)$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^can't convert 'NoneType' object to \\w+ implicitly$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^'NoneType' object (?:isn't (?:subscriptable|iterable|callable)|doesn't support item (?:assignment|deletion))$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^object of type 'NoneType' has no len\\(\\)$"
+        }
+      ],
+      "sim": [
+        {
+          "type": "TypeError",
+          "pattern": "^unsupported operand type\\(s\\) for .+: (?:'NoneType' and '[^']*'|'[^']*' and 'NoneType')$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^'[^']+' not supported between instances of (?:'NoneType' and '[^']*'|'[^']*' and 'NoneType')$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^can only concatenate \\w+ \\(not \"NoneType\"\\) to \\w+$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^'NoneType' object (?:is not (?:subscriptable|iterable|callable)|does not support item (?:assignment|deletion)|cannot be interpreted as an integer)$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^object of type 'NoneType' has no len\\(\\)$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^bad operand type for .+: 'NoneType'$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^.+ must be a .+, not 'NoneType'$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^%\\w format: a(?:n integer| real number) is required, not NoneType$"
+        }
+      ],
+      "hint": "Line {line}: a value used here is None; look at what each call on this line gives back, and where each name got its value."
     },
     {
       "id": "arguments-own",
@@ -181,38 +305,51 @@
       "board": [
         {
           "type": "TypeError",
-          "pattern": "^unsupported types for \\w+: '[^']*', '[^']*'$"
+          "pattern": "^unsupported types for \\w+: '(?!NoneType')[^']*', '(?!NoneType')[^']*'$"
         },
         {
           "type": "TypeError",
-          "pattern": "^can't convert '[^']*' object to \\w+ implicitly$"
+          "pattern": "^can't convert '(?!NoneType')[^']*' object to \\w+ implicitly$"
         }
       ],
       "sim": [
         {
           "type": "TypeError",
-          "pattern": "^unsupported operand type\\(s\\) for .+: '[^']*' and '[^']*'$"
+          "pattern": "^unsupported operand type\\(s\\) for .+: '(?!NoneType')[^']*' and '(?!NoneType')[^']*'$"
         },
         {
           "type": "TypeError",
-          "pattern": "^can only concatenate \\w+ \\(not \"[^\"]*\"\\) to \\w+$"
+          "pattern": "^can only concatenate \\w+ \\(not \"(?!NoneType\")[^\"]*\"\\) to \\w+$"
         },
         {
           "type": "TypeError",
-          "pattern": "^'[^']+' not supported between instances of '[^']*' and '[^']*'$"
+          "pattern": "^'[^']+' not supported between instances of '(?!NoneType')[^']*' and '(?!NoneType')[^']*'$"
         }
       ],
+      "needs": "sign",
       "hint": "Line {line}: look at the values on each side of the sign on this line."
+    },
+    {
+      "id": "whole-number",
+      "board": {
+        "type": "TypeError",
+        "pattern": "^can't convert float to int$"
+      },
+      "sim": {
+        "type": "TypeError",
+        "pattern": "^'float' object cannot be interpreted as an integer$"
+      },
+      "hint": "Line {line}: only whole numbers fit in one place here; look at each number and name here, and at each / that made one."
     },
     {
       "id": "not-callable",
       "board": {
         "type": "TypeError",
-        "pattern": "^'[^']*' object isn't callable$"
+        "pattern": "^'(?!NoneType')[^']*' object isn't callable$"
       },
       "sim": {
         "type": "TypeError",
-        "pattern": "^'[^']*' object is not callable$"
+        "pattern": "^'(?!NoneType')[^']*' object is not callable$"
       },
       "hint": "Line {line}: look for round brackets ( ) after a name that holds a value, not a function."
     },
@@ -239,6 +376,18 @@
         "pattern": "^(?:list|tuple|string|bytes|bytearray|array|range)(?: assignment)? index out of range$"
       },
       "hint": "Line {line}: look at the number in [ ] and how many items there are; the first item is number 0."
+    },
+    {
+      "id": "calls-without-end",
+      "board": {
+        "type": "RuntimeError",
+        "pattern": "^maximum recursion depth exceeded$"
+      },
+      "sim": {
+        "type": "RecursionError",
+        "pattern": "^maximum recursion depth exceeded\\b.*$"
+      },
+      "hint": "Line {line}: calls inside calls went too deep here; look at each call in this function, and at the lines that run before it."
     },
     {
       "id": "port-range",
