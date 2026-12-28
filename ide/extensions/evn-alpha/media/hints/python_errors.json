@@ -1,6 +1,30 @@
 {
   "v": 1,
-  "about": "Plain-language hints for the commonest Python errors (docs/ACCESSIBILITY.md). Each row: an error type and a pattern for its message as the board prints it (board) and as the simulator prints it (sim); the hint names the line and where to look; listed: the hint instead, where the editor's list opens after the dot. needs: what the program's own line must show, or there is no hint: word (the name asked for), sign (one of + - * / % & | ^ < > @), own-name (a name that gets its value in this function; needed on the board, whose message does not say which case it is). Patterns use JavaScript named groups (?<name>...). Setting: evn.python.errorHints.",
+  "about": "Plain-language hints for the commonest Python errors (docs/ACCESSIBILITY.md). Each row: an error type and a pattern for its message as the board prints it (board) and as the simulator prints it (sim); the hint names the line and where to look; listed: the hint instead, where the editor's list opens after the dot. near: the hint instead, where the name differs in its capitals alone from one that the program has by then, or from one of Python's own (near). needs: what the program's own line must show, or there is no hint: word (the name asked for), sign (one of + - * / % & | ^ < > @), own-name (a name that gets its value in this function; needed on the board, whose message does not say which case it is). lacks: on the board, the hint instead, for a module, a name of a module or a text's function that the simulator's Python has and the board's has not (names; looks: what to write in its place; neither: the hint for the modules of unused, which the simulator imports and cannot use; the same list as src/boardLacks.ts). Patterns use JavaScript named groups (?<name>...). Setting: evn.python.errorHints.",
+  "lacks": {
+    "hint": "Line {line}: the EVN ALPHA's Python has no {lack}, though the simulator has it. Run the program there, or do this step another way.",
+    "look": "Line {line}: the EVN ALPHA's Python has no {lack}, though the simulator has it. Look at {look}.",
+    "neither": "Line {line}: the EVN ALPHA's Python has no {lack}, and the simulator cannot use it. Do this step another way.",
+    "unused": "concurrent multiprocessing subprocess threading",
+    "looks": {
+      "math.hypot": "math.sqrt of the squares, added up",
+      "math.dist": "math.sqrt of the squared differences, added up",
+      "math.fsum": "sum(...) in its place",
+      "math.exp2": "2 ** x in its place",
+      "collections.Counter": "a dictionary and its get(key, 0)",
+      "collections.defaultdict": "a dictionary and its setdefault()"
+    },
+    "names": {
+      "module": "__future__ abc argparse base64 bisect calendar codecs concurrent configparser contextlib copy csv ctypes dataclasses datetime decimal difflib enum fractions functools glob hashlib inspect itertools logging multiprocessing numbers operator pathlib pickle platform pprint queue secrets shutil socket statistics string subprocess tempfile textwrap threading timeit traceback types typing unittest urllib uuid warnings weakref zlib",
+      "math": "cbrt comb fma gcd isqrt lcm log1p nextafter perm prod remainder sumprod ulp hypot dist fsum exp2",
+      "random": "Random SystemRandom betavariate binomialvariate choices expovariate gammavariate gauss getstate lognormvariate normalvariate paretovariate randbytes sample setstate shuffle triangular vonmisesvariate weibullvariate",
+      "collections": "Counter defaultdict ChainMap",
+      "re": "findall finditer fullmatch split escape subn IGNORECASE MULTILINE DOTALL I M S",
+      "heapq": "heappushpop heapreplace merge nlargest nsmallest",
+      "os": "path",
+      "str": "rjust ljust zfill capitalize swapcase casefold expandtabs removeprefix removesuffix format_map isalnum isdecimal isnumeric isascii isidentifier isprintable istitle maketrans"
+    }
+  },
   "rows": [
     {
       "id": "unexpected-indent",
@@ -56,7 +80,8 @@
         "type": "NameError",
         "pattern": "^name '(?<name>[^']*)' is not defined$"
       },
-      "hint": "Line {line}: look at '{name}' here, at the first lines of the program, and at each line above with = or def."
+      "hint": "Line {line}: look at '{name}' here, at the first lines of the program, and at each line above with = or def.",
+      "near": "Line {line}: look at '{name}' here letter by letter, capitals too, beside '{near}', a name that works here."
     },
     {
       "id": "typed-sign",
@@ -216,6 +241,10 @@
         {
           "type": "TypeError",
           "pattern": "^%\\w format: a(?:n integer| real number) is required, not NoneType$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^can't convert NoneType to (?:int|float)$"
         }
       ],
       "hint": "Line {line}: a value used here is None; look at what each call on this line gives back, and where each name got its value."
@@ -235,14 +264,15 @@
       "sim": [
         {
           "type": "TypeError",
-          "pattern": "^\\w+\\(\\) takes (?:from \\d+ to )?\\d+ positional arguments? but \\d+ (?:was|were) given$"
+          "pattern": "^(?:(?<evn>wait|stop_all|calibration|clear_calibration|configure_motor|motor_config|color_calibration|imu_calibration|compass_calibration|vl53l1x_calibration|set_stop_button|core1_status|reset_cause|clock|autostart|reset|bootloader)(?=\\()|\\w+)\\(\\) takes (?:from \\d+ to )?\\d+ positional arguments? but \\d+ (?:was|were) given$"
         },
         {
           "type": "TypeError",
-          "pattern": "^\\w+\\(\\) missing \\d+ required (?:positional|keyword-only) arguments?: .*$"
+          "pattern": "^(?:(?<evn>wait|stop_all|calibration|clear_calibration|configure_motor|motor_config|color_calibration|imu_calibration|compass_calibration|vl53l1x_calibration|set_stop_button|core1_status|reset_cause|clock|autostart|reset|bootloader)(?=\\()|\\w+)\\(\\) missing \\d+ required (?:positional|keyword-only) arguments?: .*$"
         }
       ],
-      "hint": "Line {line}: count the values in this call and the names in the def line of the function it calls."
+      "hint": "Line {line}: count the values in this call and the names in the def line of the function it calls.",
+      "evn": "Line {line}: count the values in the call on this line; hover the name to see what it takes."
     },
     {
       "id": "arguments-api",
@@ -266,6 +296,10 @@
         {
           "type": "TypeError",
           "pattern": "^'\\w+' argument required$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^drive\\(\\) missing (?:turn_rate|steering)$"
         }
       ],
       "sim": [
@@ -283,10 +317,26 @@
         },
         {
           "type": "TypeError",
-          "pattern": "^\\w+\\.\\w+\\(\\) missing \\d+ required (?:positional|keyword-only) arguments?: .*$"
+          "pattern": "^\\w+\\.\\w+\\(\\) missing \\d+ required (?:positional|keyword-only) arguments?: (?!'self').*$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^drive\\(\\) missing (?:turn_rate|steering)$"
         }
       ],
       "hint": "Line {line}: count the values in the call on this line; hover the name to see what it takes."
+    },
+    {
+      "id": "comma-in-number",
+      "board": {
+        "type": "SyntaxError",
+        "pattern": "^positional arg after keyword arg$"
+      },
+      "sim": {
+        "type": "SyntaxError",
+        "pattern": "^positional argument follows keyword argument$"
+      },
+      "hint": "Line {line}: look at each comma between the brackets; a number takes a point, as in 62.4, never a comma."
     },
     {
       "id": "unknown-keyword",
@@ -315,15 +365,15 @@
       "sim": [
         {
           "type": "TypeError",
-          "pattern": "^unsupported operand type\\(s\\) for .+: '(?!NoneType')[^']*' and '(?!NoneType')[^']*'$"
+          "pattern": "^unsupported operand type\\(s\\) for .+: '(?!NoneType'|(?:method|function|builtin_function_or_method)')[^']*' and '(?!NoneType'|(?:method|function|builtin_function_or_method)')[^']*'$"
         },
         {
           "type": "TypeError",
-          "pattern": "^can only concatenate \\w+ \\(not \"(?!NoneType\")[^\"]*\"\\) to \\w+$"
+          "pattern": "^can only concatenate \\w+ \\(not \"(?!(?:NoneType|method|function|builtin_function_or_method)\")[^\"]*\"\\) to \\w+$"
         },
         {
           "type": "TypeError",
-          "pattern": "^'[^']+' not supported between instances of '(?!NoneType')[^']*' and '(?!NoneType')[^']*'$"
+          "pattern": "^'[^']+' not supported between instances of '(?!NoneType'|(?:method|function|builtin_function_or_method)')[^']*' and '(?!NoneType'|(?:method|function|builtin_function_or_method)')[^']*'$"
         }
       ],
       "needs": "sign",
@@ -390,26 +440,207 @@
       "hint": "Line {line}: calls inside calls went too deep here; look at each call in this function, and at the lines that run before it."
     },
     {
-      "id": "port-range",
+      "id": "quote-marks",
+      "board": {
+        "type": "TypeError",
+        "pattern": "^can't convert str to (?:int|float)$"
+      },
+      "sim": [
+        {
+          "type": "TypeError",
+          "pattern": "^can't convert str to (?:int|float)$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^'str' object cannot be interpreted as an integer$"
+        }
+      ],
+      "hint": "Line {line}: look at each value here, with quote marks \"\" or without, and at where each name here got its value."
+    },
+    {
+      "id": "call-brackets",
+      "sim": [
+        {
+          "type": "TypeError",
+          "pattern": "^unsupported operand type\\(s\\) for .+: (?:'(?:method|function|builtin_function_or_method)' and '(?!NoneType')[^']*'|'(?!NoneType')[^']*' and '(?:method|function|builtin_function_or_method)')$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^'[^']+' not supported between instances of (?:'(?:method|function|builtin_function_or_method)' and '(?!NoneType')[^']*'|'(?!NoneType')[^']*' and '(?:method|function|builtin_function_or_method)')$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^can only concatenate \\w+ \\(not \"(?:method|function|builtin_function_or_method)\"\\) to \\w+$"
+        },
+        {
+          "type": "TypeError",
+          "pattern": "^can't convert (?:method|function|builtin_function_or_method) to (?:int|float)$"
+        }
+      ],
+      "hint": "Line {line}: look for a name with no ( ) after it, here or on a line above that gave a name its value."
+    },
+    {
+      "id": "class-brackets",
+      "sim": {
+        "type": "TypeError",
+        "pattern": "^(?<cls>\\w+)\\.\\w+\\(\\) missing \\d+ required positional arguments?: 'self'(?:,? and .*|, .*)?$"
+      },
+      "hint": "Line {line}: look for {cls} with no ( ) after it, here or on a line above that gave a name its value."
+    },
+    {
+      "id": "names-in-call",
+      "board": {
+        "type": "TypeError",
+        "pattern": "^function doesn't take keyword arguments$"
+      },
+      "sim": {
+        "type": "TypeError",
+        "pattern": "^[\\w.]+\\(\\) got some positional-only arguments passed as keyword arguments: '.*'$"
+      },
+      "hint": "Line {line}: look for a name and an = sign inside the brackets; hover the call to see which values it takes, in order."
+    },
+    {
+      "id": "stop-value",
       "board": {
         "type": "ValueError",
-        "pattern": "^port must be 1\\.\\.(?:4 \\(Port\\.A\\.\\.Port\\.D\\)|16)$"
+        "pattern": "^then must be a Stop value$"
       },
       "sim": {
         "type": "ValueError",
-        "pattern": "^port must be 1\\.\\.(?:4 \\(Port\\.A\\.\\.Port\\.D\\)|16)$"
+        "pattern": "^then must be a Stop value$"
+      },
+      "hint": "Line {line}: hover the call to see which value is which; the one called then takes Stop.HOLD, Stop.BRAKE or Stop.COAST."
+    },
+    {
+      "id": "made-twice",
+      "board": [
+        {
+          "type": "RuntimeError",
+          "pattern": "^(?:drive base closed: )?(?<what>(?:Motor|Servo|IMU)\\(\\d+\\)) was replaced by a newer .*$"
+        },
+        {
+          "type": "ValueError",
+          "pattern": "^(?:drive base closed: )?(?<what>(?:Motor|Servo|IMU)\\(\\d+\\)) was replaced by a newer .*$"
+        }
+      ],
+      "sim": [
+        {
+          "type": "RuntimeError",
+          "pattern": "^(?:drive base closed: )?(?<what>(?:Motor|Servo|IMU)\\(\\d+\\)) was replaced by a newer .*$"
+        },
+        {
+          "type": "ValueError",
+          "pattern": "^(?:drive base closed: )?(?<what>(?:Motor|Servo|IMU)\\(\\d+\\)) was replaced by a newer .*$"
+        }
+      ],
+      "hint": "Line {line}: look for each line that makes {what}, and at any that a loop runs again; the one made last works."
+    },
+    {
+      "id": "a-motor",
+      "board": {
+        "type": "TypeError",
+        "pattern": "^expected an evn\\.Motor$"
+      },
+      "sim": {
+        "type": "TypeError",
+        "pattern": "^expected an evn\\.Motor$"
+      },
+      "hint": "Line {line}: look at the values here that stand for motors; each must be a motor that Motor( ) made."
+    },
+    {
+      "id": "digits",
+      "board": {
+        "type": "ValueError",
+        "pattern": "^invalid syntax for (?:integer with base \\d+: .*|number)$"
+      },
+      "sim": {
+        "type": "ValueError",
+        "pattern": "^(?:invalid literal for int\\(\\) with base \\d+: .*|could not convert string to float: .*)$"
+      },
+      "hint": "Line {line}: look letter by letter at what int( ) or float( ) gets on this line."
+    },
+    {
+      "id": "unpack",
+      "board": {
+        "type": "ValueError",
+        "pattern": "^(?:too many values to unpack \\(expected \\d+\\)|need more than \\d+ values to unpack)$"
+      },
+      "sim": {
+        "type": "ValueError",
+        "pattern": "^(?:too many values to unpack \\(expected \\d+(?:, got \\d+)?\\)|not enough values to unpack \\(expected (?:at least )?\\d+, got \\d+\\))$"
+      },
+      "hint": "Line {line}: count the names that this line fills and the values that come to them; hover a call to see what it gives."
+    },
+    {
+      "id": "key",
+      "board": {
+        "type": "KeyError",
+        "pattern": "^(?!popitem\\(\\)|pop from an empty set$).+$"
+      },
+      "sim": {
+        "type": "KeyError",
+        "pattern": "^(?!['\"](?:popitem\\(\\)|pop from)).+$"
+      },
+      "needs": "key",
+      "hint": "Line {line}: look at the key this line asks for, capitals too, and at each line that puts a key in."
+    },
+    {
+      "id": "port-range",
+      "board": {
+        "type": "ValueError",
+        "pattern": "^(?:port must be 1\\.\\.(?:4 \\(Port\\.A\\.\\.Port\\.D\\)|16)|servo must be 1\\.\\.4|uart must be 1 \\(Serial1\\) or 2 \\(Serial2\\)|angle must be 0\\.\\.\\d+|channel must be 0\\.\\.12 .*|gain must be 1, 4, 16 or 60|(?:straight_speed|turn_rate|acceleration|speed limit|torque limit|full speed) must be positive|wheel_diameter 1\\.\\.1000 mm, axle_track 1\\.\\.2000 mm)$"
+      },
+      "sim": {
+        "type": "ValueError",
+        "pattern": "^(?:port must be 1\\.\\.(?:4 \\(Port\\.A\\.\\.Port\\.D\\)|16)|servo must be 1\\.\\.4|uart must be 1 \\(Serial1\\) or 2 \\(Serial2\\)|angle must be 0\\.\\.\\d+|channel must be 0\\.\\.12 .*|gain must be 1, 4, 16 or 60|(?:straight_speed|turn_rate|acceleration|speed limit|torque limit|full speed) must be positive|wheel_diameter 1\\.\\.1000 mm, axle_track 1\\.\\.2000 mm)$"
       },
       "hint": "Line {line}: look at each number given to a call on this line; the message above says which numbers it takes."
+    },
+    {
+      "id": "chip-tcs34725",
+      "board": {
+        "type": "OSError",
+        "pattern": "^no TCS34725 on port \\d+ .*$"
+      },
+      "sim": {
+        "type": "OSError",
+        "pattern": "^no TCS34725 on port \\d+ .*$"
+      },
+      "hint": "Line {line}: look at the device this line uses; TCS34725 is the chip behind ColorSensor."
+    },
+    {
+      "id": "chip-vl53l0x",
+      "board": {
+        "type": "OSError",
+        "pattern": "^no VL53L0X on port \\d+ .*$"
+      },
+      "sim": {
+        "type": "OSError",
+        "pattern": "^no VL53L0X on port \\d+ .*$"
+      },
+      "hint": "Line {line}: look at the device this line uses; VL53L0X is the chip behind DistanceSensor."
+    },
+    {
+      "id": "chip-mpu6500",
+      "board": {
+        "type": "OSError",
+        "pattern": "^no MPU-6500 on port \\d+ .*$"
+      },
+      "sim": {
+        "type": "OSError",
+        "pattern": "^no MPU-6500 on port \\d+ .*$"
+      },
+      "hint": "Line {line}: look at the device this line uses; MPU-6500 is the chip behind IMU."
     },
     {
       "id": "device-no-answer",
       "board": {
         "type": "OSError",
-        "pattern": "^(?:\\[Errno (?:5|19|110)\\] (?:EIO|ENODEV|ETIMEDOUT)|16|.+ on port \\d+ not responding|no .+ on port \\d+ .*)$"
+        "pattern": "^(?:\\[Errno (?:5|19|110)\\] (?:EIO|ENODEV|ETIMEDOUT)|16|.+ on port \\d+ not responding|no (?!(?:TCS34725|VL53L0X|MPU-6500) on ).+ on port \\d+ .*)$"
       },
       "sim": {
         "type": "OSError",
-        "pattern": "^(?:the simulated robot has no .+|no .+ on port .+|\\[Errno 110\\] ETIMEDOUT)$"
+        "pattern": "^(?:the simulated robot has no .+|no (?!(?:TCS34725|VL53L0X|MPU-6500) on ).+ on port .+|\\[Errno 110\\] ETIMEDOUT)$"
       },
       "hint": "Line {line}: look at the device this line uses."
     }

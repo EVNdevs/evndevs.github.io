@@ -1,4 +1,15 @@
-"""EVN ALPHA MicroPython API (autocomplete stub).
+"""The parts of your robot, for your program: motors, sensors, the battery, the light and the button. The program's
+first line brings in the names that you use.
+
+Example::
+
+    from evn import Motor, wait
+
+    arm = Motor(3)
+    arm.run_angle(200, 90)  # a quarter turn
+    wait(500)               # half a second
+
+EVN ALPHA MicroPython API (autocomplete stub).
 
 Everything a program needs is in this module:
 
@@ -16,7 +27,14 @@ after ``*`` is keyword-only.
 from typing import Iterator, List, Optional, Sequence, Set, Tuple, Type, Union, overload
 
 version: str
-"""Firmware API version string, e.g. "0.1.0"."""
+"""The version of the board's EVN program, as text.
+
+Example::
+
+    import evn
+
+    print(evn.version)
+"""
 
 
 class Port:
@@ -28,16 +46,37 @@ class Port:
 
 
 class Direction:
-    """The positive direction of a ``Motor`` (``Motor(port, positive_direction=...)``)."""
-    CLOCKWISE: int  # = 0, the firmware's positive direction (physically clockwise looking at the shaft)
-    COUNTERCLOCKWISE: int  # = 1, flips angle, speed, load, duty and targets
+    """Which way a motor counts up. On most robots the left wheel's motor is built in the other way round: give that
+    one ``Direction.COUNTERCLOCKWISE``, and both wheels drive forward. If the robot drives backwards, give it to the
+    other motor instead.
+
+    Example::
+
+        from evn import Motor, Direction
+
+        left = Motor(1, Direction.COUNTERCLOCKWISE)
+        right = Motor(2)
+
+    The positive direction of a ``Motor`` (``Motor(port, positive_direction=...)``)."""
+    CLOCKWISE: int  # = 0  clockwise counts up, seen from the shaft's end (what a motor does by itself)
+    COUNTERCLOCKWISE: int  # = 1  the other way counts up: for the motor that is built in the other way round. It flips angle, speed, load, duty and targets
 
 
 class Stop:
-    """What a motor does at the end of a maneuver (the ``then=`` argument of ``run_angle()``, ``straight()`` ...)."""
-    COAST: int  # = 0  release the motor
-    BRAKE: int  # = 1  passive brake (both bridge inputs high)
-    HOLD: int  # = 2   keep regulating at the target (default for profiled moves)
+    """What a motor does when its move ends. Give it as ``then=``: ``Stop.HOLD`` keeps it there, ``Stop.BRAKE`` brakes
+    it, ``Stop.COAST`` lets it go.
+
+    Example::
+
+        from evn import Motor, Stop
+
+        arm = Motor(3)
+        arm.run_angle(200, 90, then=Stop.COAST)
+
+    What a motor does at the end of a maneuver (the ``then=`` argument of ``run_angle()``, ``straight()`` ...)."""
+    COAST: int  # = 0  let go: release the motor, and it rolls to a stop
+    BRAKE: int  # = 1  brake: it stops sooner and is hard to turn, but does not go back to its place
+    HOLD: int  # = 2  stay at the target and push back (what a move does when you say nothing)
     NONE: int  # = 3   no deceleration: reach the target at speed and keep running
     COAST_SMART: int  # = 4  coast, and start the next relative move from the remembered target - only while the
                       #       shaft still stands within twice the position tolerance of it (Pybricks), else from where it is;
@@ -73,7 +112,19 @@ class Control:
     # units: speed deg/s|%; acceleration deg/s^2; torque mNm (the turning force)
     def limits(self, speed: Optional[float] = None, acceleration: Union[float, Tuple[float, float], None] = None,
                torque: Optional[float] = None) -> None:
-        """Set the speed (deg/s), acceleration (deg/s^2, or an ``(accel, decel)`` tuple) and torque (mNm) limits.
+        """With no numbers it gives (speed, acceleration, torque). With names it sets them: the top ``speed`` in
+        degrees a second, how much the speed may change in each second (``acceleration``), and ``torque``, the turning
+        force, in mNm.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            arm.control.limits(speed=300, acceleration=600)
+            print(arm.control.limits())
+
+        Set the speed (deg/s), acceleration (deg/s^2, or an ``(accel, decel)`` tuple) and torque (mNm) limits.
 
         Acceleration and deceleration are honoured independently by the profiler. The getter
         returns ``(speed, acceleration, torque)``; ``acceleration`` is a tuple when the two differ.
@@ -90,7 +141,18 @@ class Control:
     @overload
     # units: speed deg/s|%; position deg
     def target_tolerances(self, speed: Optional[float] = None, position: Optional[float] = None) -> None:
-        """The ``done()`` criterion: speed (deg/s, default 50) and position (deg, default two encoder edges and at
+        """How close to its target a move must end to be done: ``position`` in degrees, and ``speed`` in degrees a
+        second. With no numbers it gives both, as (speed, position).
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            arm.control.target_tolerances(position=3)
+            print(arm.control.target_tolerances())
+
+        The ``done()`` criterion: speed (deg/s, default 50) and position (deg, default two encoder edges and at
         least 1, or half the detent pitch plus a quarter edge on a motor whose rotor cogs - a library motor with detents, or a custom
         motor whose calibrate() measured them: 1 on a LEGO motor, 3.3 on the Pololu 25D,
         which rests in the detent nearest its target) tolerance. Both read back as the floats they were set to
@@ -132,7 +194,19 @@ class Control:
         """Same as ``Motor.load()``: the torque the calibrated motor does not account for, in mNm at the motor
         (positive = opposing a positive turn); ``output=True`` gives it at the output of the gears."""
     def state(self) -> Tuple[float, float, float, float, int, bool, bool]:
-        """``(reference_deg, x1_deg, x2_degs, x3_degs2, applied_mv, hold, assist)``: the controller's position
+        """What the motor's controller works with now. First the angle it wants, then the angle and the speed it
+        believes in (degrees, degrees a second), the push it works against (as a change of speed, in degrees a second
+        each second) and the voltage it gives (mV). Then two for experts: is it holding, and is it helping a start.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            wanted, angle, speed, push, mv, hold, start = arm.control.state()
+            print(wanted, angle)
+
+        ``(reference_deg, x1_deg, x2_degs, x3_degs2, applied_mv, hold, assist)``: the controller's position
         reference, the ADRC extended-state observer's position / speed / total-disturbance estimates (output
         units; ``x3`` is the unmodelled acceleration the observer is cancelling - ``load()`` is it through the
         motor's torque constant), the voltage applied last tick (mV, signed in the user's direction), and whether
@@ -158,7 +232,18 @@ class Model:
 
 
 class Motor:
-    """An EV3/NXT motor on EVN port ``port`` (1..4). ``Port.A..D`` are the same numbers.
+    """An EV3/NXT motor, or another that EVN knows, on motor port 1 to 4. Angles are in degrees (360 is one turn),
+    speeds in degrees a second.
+
+    Example::
+
+        from evn import Motor
+
+        arm = Motor(3)
+        arm.run_angle(200, 90)  # a quarter turn
+        print(arm.angle())
+
+    An EV3/NXT motor on EVN port ``port`` (1..4). ``Port.A..D`` are the same numbers.
 
     The motor model (EV3 Large / EV3 Medium / NXT / JGA25-370 6V 77RPM / Pololu 25D 9.7:1 HP 12V / CHR-GM16-030PA 9V 1:63 /
     CM22-2230 12V 1:49, or a custom motor) is the one the port was configured for
@@ -185,7 +270,16 @@ class Motor:
     """
 
     control: Control
-    """The controller settings of this motor: ``motor.control.limits()``, ``target_tolerances()``, ``stall_tolerances()``, ``state()`` ... (see ``Control``)."""
+    """The motor's limits: its top speed, how fast it speeds up, and how close to its target counts as done.
+
+    Example::
+
+        from evn import Motor
+
+        arm = Motor(3)
+        arm.control.limits(speed=300)  # never faster than 300 degrees a second
+
+    The controller settings of this motor: ``motor.control.limits()``, ``target_tolerances()``, ``stall_tolerances()``, ``state()`` ... (see ``Control``)."""
     model: Model
     """The observer (motor model) estimates of this motor (see ``Model``)."""
 
@@ -193,7 +287,11 @@ class Motor:
     def __init__(self, port: int, positive_direction: int = Direction.CLOCKWISE, gears: _Gears = None,
                  reset_angle: bool = True, profile: Optional[float] = None, speed_unit: int = SpeedUnit.DEG_S,
                  *, model: Optional[str] = None) -> None:
-        """``gears``: ``[12, 36]`` or ``[[12, 36], [20, 16, 40]]``; values are then in output degrees.
+        """``positive_direction``: which way counts up. ``gears=[12, 36]``: the teeth from the motor to the arm, and
+        every angle and speed is then the arm's. ``reset_angle=False`` goes on from the old count; without it the
+        angle starts at 0. ``model``: the motor's name, when it is not the one the board was set to.
+
+        ``gears``: ``[12, 36]`` or ``[[12, 36], [20, 16, 40]]``; values are then in output degrees.
         ``reset_angle=True`` zeroes ``angle()`` at construction, and again at each program run from the user
         button for a Motor an imported module keeps (``False`` keeps the count). ``profile``: position tolerance (deg)
         for ``done()``, must be positive; by default two encoder edges and at least 1 deg, or half the detent
@@ -225,15 +323,63 @@ class Motor:
 
     # measuring
     def angle(self) -> int:
-        """Angle in degrees (64-bit, never wraps)."""
+        """How far the shaft has turned, in whole degrees. 360 is one turn, and it goes on counting after that. It is
+        0 where the program made the motor, or where you called ``reset_angle()``.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            arm.run_angle(200, 90)
+            print(arm.angle())  # about 90
+
+        Angle in degrees (64-bit, never wraps)."""
     # units: angle deg
     def reset_angle(self, angle: Optional[float] = None, /) -> None:
-        """Make the current position read ``angle``; with no argument (or ``None``) it becomes the 0 reference."""
+        """Make the place where the shaft is now read 0, or the ``angle`` you give, in degrees. The motor does not
+        move.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            arm.reset_angle()
+            print(arm.angle())  # 0
+
+        Make the current position read ``angle``; with no argument (or ``None``) it becomes the 0 reference."""
     def speed(self) -> int:
-        """Speed in deg/s (the controller's own estimate). Pybricks' ``window`` argument is not
+        """How fast the shaft turns now, in degrees a second: 360 is one turn a second. Below 0 it turns the other
+        way.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            arm.run(200)
+            wait(500)
+            print(arm.speed())  # about 200
+            arm.stop()
+
+        Speed in deg/s (the controller's own estimate). Pybricks' ``window`` argument is not
         offered: ``speed(100)`` raises ``TypeError``."""
     def load(self, *, output: bool = False) -> int:
-        """Load torque in mNm, at the motor (as ``control.limits()[2]`` and the torque limit): the controller's
+        """How hard something works against the motor now, in mNm (a thousandth of a newton metre). Above 0 it works
+        against a turn that counts up.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            arm.run(200)
+            wait(500)
+            print(arm.load())
+            arm.stop()
+
+        Load torque in mNm, at the motor (as ``control.limits()[2]`` and the torque limit): the controller's
         disturbance estimate, the torque the CALIBRATED motor does not account for (its own friction as
         calibrated is not load). ``output=True`` gives it at the output of the gears (x the ratio). Positive =
         a torque opposing a positive turn, whichever way the shaft turns; in a hold it is the holding voltage
@@ -242,23 +388,85 @@ class Motor:
         gear train calibrated cold: -25 mNm at 100 deg/s, -7 at 400, mirrored the other way; calibrated warm,
         within a few mNm)."""
     def stalled(self) -> bool:
-        """True when the motor is pushing as hard as it is allowed to and the shaft still does not turn, for
+        """``True`` while the motor pushes as hard as it may and the shaft still does not turn: something holds it.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            arm.run(200)
+            wait(500)
+            if arm.stalled():
+                print("something is in the way")
+            arm.stop()
+
+        True when the motor is pushing as hard as it is allowed to and the shaft still does not turn, for
         ``control.stall_tolerances()`` (Pybricks meaning): the applied voltage at the cap in force
         (``settings(max_voltage)``, or the ``duty_limit`` of ``run_until_stalled``), the speed below the stall
         speed and the load estimate absorbing the push. Works on any calibrated motor, also during ``dc()``
         (at full duty). A hold pushed to its limit by a load reads stalled too."""
     def done(self) -> bool:
-        """True when the last profiled move is complete and the shaft is within the target tolerances (on a motor that
+        """``True`` when the last move has ended. Ask it after a move with ``wait=False``, which lets the program go
+        on meanwhile.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            arm.run_angle(200, 90, wait=False)
+            while not arm.done():
+                wait(10)
+
+        True when the last profiled move is complete and the shaft is within the target tolerances (on a motor that
         cogs, or resting in the detent the controller aims at: ``control.target_tolerances()``)."""
 
     # stopping
     def stop(self) -> None:
-        """Coast (release the motor). Returns once the motor has taken the command (at most 2 ms), so a file
+        """Let the motor go. It rolls to a stop, and then you can turn it by hand.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            arm.run(200)
+            wait(1000)
+            arm.stop()
+
+        Coast (release the motor). Returns once the motor has taken the command (at most 2 ms), so a file
         write straight after it is not refused."""
     def brake(self) -> None:
-        """Passive brake. Returns once the motor has taken it (at most 2 ms), as ``stop()``."""
+        """Stop by braking. The motor stops sooner than with ``stop()`` and is hard to turn, but it does not go back
+        to its place when something pushes it.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            arm.run(200)
+            wait(1000)
+            arm.brake()
+            wait(3000)  # try to turn it
+
+        Passive brake. Returns once the motor has taken it (at most 2 ms), as ``stop()``."""
     def hold(self) -> None:
-        """Actively hold the current angle. A load the motor was already holding once settled (an arm's weight)
+        """Stop and hold this angle: when something pushes the shaft, the motor pushes back. It lets go at ``stop()``
+        or at the program's end.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            arm.run(200)
+            wait(1000)
+            arm.hold()
+            wait(3000)  # try to turn it
+
+        Actively hold the current angle. A load the motor was already holding once settled (an arm's weight)
         stays compensated, so the shaft does not sag; an arm close to the motor's breakaway is held with a push
         just beyond it, which draws current. The motor cannot feel a load taken off while it holds (a weight
         lifted, an arm lowered onto a rest): it keeps the push, the next command starts with it, and a push beyond
@@ -268,13 +476,46 @@ class Motor:
     # running
     # units: speed deg/s|%
     def run(self, speed: float, /) -> None:
-        """Run at ``speed`` deg/s until the next command (ramped at the acceleration limit)."""
+        """Turn at ``speed`` degrees a second until the next command: 360 is one turn a second. The program goes on at
+        once. A speed below 0 turns the other way.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            arm.run(200)
+            wait(1000)
+            arm.stop()
+
+        Run at ``speed`` deg/s until the next command (ramped at the acceleration limit)."""
     # units: duty % (of full power)
     def dc(self, duty: float, /) -> None:
-        """Open-loop duty cycle, clamped to -100..100 %."""
+        """Push the motor with ``duty`` % of its full power, from -100 to 100, until the next command. It holds no
+        speed: a load slows it down.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            arm.dc(50)
+            wait(1000)
+            arm.stop()
+
+        Open-loop duty cycle, clamped to -100..100 %."""
     # units: speed deg/s|%; time ms (1000 ms is 1 second)
     def run_time(self, speed: float, time: float, then: _Then = Stop.HOLD, wait: bool = True) -> None:
-        """Run at ``speed`` for ``time`` ms, then ``then``: the maneuver takes ``time`` (Pybricks). The distance is
+        """Turn at ``speed`` degrees a second for ``time`` milliseconds, then stop and hold: 1000 is one second.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            arm.run_time(200, 1000)  # for one second
+
+        Run at ``speed`` for ``time`` ms, then ``then``: the maneuver takes ``time`` (Pybricks). The distance is
         what a trapezoid of ``speed`` covers in ``time`` at the speed and acceleration the controller will actually
         allow at the present pack voltage, so a limit shortens the distance, never the duration; ``speed`` 0 is a
         timed hold of the measured angle (``done()`` stays False until ``time`` has passed). With
@@ -284,17 +525,52 @@ class Motor:
         rounds to 2147483648 and is refused - the message says so)."""
     # units: speed deg/s|%; rotation_angle deg (how far to turn: 360 is one turn)
     def run_angle(self, speed: float, rotation_angle: float, then: _Then = Stop.HOLD, wait: bool = True) -> None:
-        """Turn by ``rotation_angle`` degrees at ``speed``. Counts from the aim the motor is holding after a
+        """Turn by ``rotation_angle`` degrees at ``speed`` degrees a second, then stop and hold there: 360 is one
+        turn. An angle below 0 turns the other way. With ``wait=False`` the program goes on at once.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            arm.run_angle(200, 90)   # a quarter turn
+            arm.run_angle(200, -90)  # and back
+
+        Turn by ``rotation_angle`` degrees at ``speed``. Counts from the aim the motor is holding after a
         completed position command (Pybricks: the reference while actively controlled), so chained relative
         moves are exact - ten ``run_angle(200, 90)`` are 900 degrees - and from the measured angle after a
         coast, a brake, a stall or a shaft forced more than 45 degrees off its hold. A ``Stop.COAST_SMART``
         aim counts the same way for a coasting shaft. A negative speed reverses."""
     # units: speed deg/s|%; target_angle deg (where to stop, on the count angle() gives)
     def run_target(self, speed: float, target_angle: float, then: _Then = Stop.HOLD, wait: bool = True) -> None:
-        """Turn to the absolute ``target_angle`` at ``speed`` (the sign of ``speed`` is ignored)."""
+        """Turn until ``angle()`` reads ``target_angle`` degrees, then stop and hold there. ``speed`` is in degrees a
+        second; the target decides which way it turns.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            arm.run_target(200, 90)  # to 90 degrees
+            arm.run_target(200, 0)   # back to where it started
+
+        Turn to the absolute ``target_angle`` at ``speed`` (the sign of ``speed`` is ignored)."""
     # units: speed deg/s|%; duty_limit % (of full power: how hard it pushes)
     def run_until_stalled(self, speed: float, then: _Then = Stop.COAST, duty_limit: Optional[float] = None) -> int:
-        """Run until the motor stalls (``stalled()`` after the first 150 ms); returns the angle reached.
+        """Turn at ``speed`` degrees a second until something stops the shaft, then let go, and give the angle
+        reached, in degrees. ``duty_limit`` is how hard it pushes, in % of full power. With nothing in the way it goes
+        on turning.
+
+        Example::
+
+            from evn import Motor
+
+            claw = Motor(4)
+            # until the claw closes on something
+            closed = claw.run_until_stalled(200, duty_limit=30)
+            print(closed)
+
+        Run until the motor stalls (``stalled()`` after the first 150 ms); returns the angle reached.
         ``then=Stop.NONE`` raises ``ValueError`` (the motor cannot keep running after the stall, as in Pybricks).
 
         **``duty_limit`` IS the stall force** (% of ``settings()`` max_voltage): the motor pushes up to that
@@ -307,7 +583,19 @@ class Motor:
         """
     # units: target_angle deg
     def track_target(self, target_angle: float, /) -> None:
-        """Unprofiled position servo: jump the reference straight to ``target_angle``."""
+        """Go to ``target_angle`` degrees as fast as it can, and let the program go on at once. Call it again and
+        again to follow a target that moves.
+
+        Example::
+
+            from evn import Motor, wait
+
+            arm = Motor(3)
+            for angle in range(0, 90, 2):
+                arm.track_target(angle)
+                wait(10)
+
+        Unprofiled position servo: jump the reference straight to ``target_angle``."""
 
     # speed unit
     @overload
@@ -322,7 +610,16 @@ class Motor:
     @overload
     # units: deg_s deg/s
     def full_speed(self, deg_s: float, /) -> None:
-        """What 100 % means, in deg/s, at the present battery voltage: the no-load speed measured by
+        """The fastest the motor can turn with nothing on it, in degrees a second, with the battery as it is now.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            print(arm.full_speed())
+
+        What 100 % means, in deg/s, at the present battery voltage: the no-load speed measured by
         ``calibrate()`` (stored in flash per port), or until then the motor model's rated no-load speed
         (EV3 Large 1050, EV3 Medium 1560, NXT 1020 deg/s at 9 V; JGA25 462 deg/s at its 6 V rating; Pololu 6000 deg/s at 12 V; CHR-GM16 1290 deg/s at 9 V;
         CM22-2230 1110 deg/s at 12 V) scaled
@@ -333,7 +630,18 @@ class Motor:
     def calibrate(self) -> Tuple[int, int, int, int]: ...
     @overload
     def calibrate(self, wait: bool = True) -> Optional[Tuple[int, int, int, int]]:
-        """Self-calibration of this port (about 12-13 s; a breakaway that has to be re-measured adds
+        """Let the board measure this motor. It takes about 13 seconds, and the shaft turns up to a turn and a half
+        each way, so it must be free to turn. The board keeps the result for this motor port: do it once for each
+        port, and again when you put another motor on it.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            arm.calibrate()
+
+        Self-calibration of this port (about 12-13 s; a breakaway that has to be re-measured adds
         about 0.8 s each time, at most four times; the Board view waits up to 75 s, above the theoretical bound
         with every internal timeout hit, about 74 s - every calibration seen on the bench is under 15 s; one port drives at a time, so several ports take about the sum; the shaft must be free to turn, it moves up to about a
         turn and a half each way and ends near where it started). Returns (b0 in deg/s^2 per volt, time constant in ms,
@@ -395,7 +703,18 @@ class Motor:
     @overload
     # units: max_voltage mV (1000 mV is 1 volt); stall_timeout ms
     def settings(self, max_voltage: Optional[float] = None, *, stall_timeout: Optional[float] = None) -> None:
-        """``(max_voltage mV, stall_timeout ms)``. ``max_voltage``: the voltage cap, 0..12000 (default 9000, above any
+        """With no numbers: how hard the motor may push (``max_voltage``, in mV) and how long a blocked move waits
+        before the program goes on (``stall_timeout``, in ms). With names it sets them.
+
+        Example::
+
+            from evn import Motor
+
+            arm = Motor(3)
+            arm.settings(max_voltage=5000)  # a gentler motor
+            print(arm.settings())
+
+        ``(max_voltage mV, stall_timeout ms)``. ``max_voltage``: the voltage cap, 0..12000 (default 9000, above any
         2S pack, so no effect until lowered). ``stall_timeout`` (default 1000): a ``wait=True`` move returns once
         the motor has been stalled this long - the hold keeps pushing, ``stalled()`` is True and the program goes
         on instead of hanging on a gripper closed on a brick (an industrial drive's following-error fault; ROS
@@ -411,11 +730,24 @@ class Motor:
 
 
 class DriveBase:
-    """Two ``Motor`` objects driven as a differential drive, the Pybricks ``robotics.DriveBase`` API.
+    """Two motors that drive the robot together. ``wheel_diameter`` is how wide a wheel is, ``axle_track`` the
+    distance between the two wheels, both in mm. Then it drives in mm and turns in degrees.
+
+    Example::
+
+        from evn import Motor, DriveBase, Direction
+
+        left = Motor(1, Direction.COUNTERCLOCKWISE)
+        right = Motor(2)
+        robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+        robot.straight(200)
+        robot.turn(90)
+
+    Two ``Motor`` objects driven as a differential drive, the Pybricks ``robotics.DriveBase`` API.
 
     ``DriveBase(left_motor, right_motor, wheel_diameter, axle_track, *, imu=None, compass=None, declination=None,
     pose=None, speed_unit=SpeedUnit.DEG_S)``: the wheel diameter and the axle track in mm. A motor's forward direction is its ``positive_direction`` (a mirrored left motor:
-    ``Motor(4, Direction.COUNTERCLOCKWISE)``); its ``gears=`` make the values wheel degrees. Units: mm, mm/s,
+    ``Motor(1, Direction.COUNTERCLOCKWISE)``); its ``gears=`` make the values wheel degrees. Units: mm, mm/s,
     mm/s^2 for distances, degrees, deg/s, deg/s^2 for the heading; a positive angle is a clockwise turn seen
     from above (the ``Pose`` / compass convention). The axle track that matters is the effective one between
     the two contact patches (measure it with one ``turn(360)`` against a floor mark). ``wheel_diameter`` may be
@@ -485,7 +817,19 @@ class DriveBase:
     ``control.limits()``; a ``drive()`` keeps the wheel speeds of its call. The unit belongs to the object, as a
     ``Motor``'s: set on construction or by ``speed_unit()``; switching converts nothing."""
     pose: Optional["Pose"]
-    """The base's ``Pose`` (read-only): the one it built from ``imu=`` / ``compass=``, was given as ``pose=`` or
+    """Where the robot believes it is on the floor (a ``Pose``: its place and which way it faces). It is ``None`` for
+    a robot made without ``imu=``, ``compass=`` or ``pose=``.
+
+    Example::
+
+        from evn import Motor, DriveBase, Direction
+
+        left = Motor(1, Direction.COUNTERCLOCKWISE)
+        right = Motor(2)
+        robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+        print(robot.pose)  # None: this one has no IMU
+
+    The base's ``Pose`` (read-only): the one it built from ``imu=`` / ``compass=``, was given as ``pose=`` or
     adopted at ``use_gyro(True)``, or ``None`` when the base has no pose (wheel-space maneuvers only)."""
     # units: wheel_diameter mm (across one wheel); axle_track mm (between the two wheels, middle to middle)
     # units: declination deg
@@ -495,29 +839,93 @@ class DriveBase:
                  pose: Optional["Pose"] = None, speed_unit: int = SpeedUnit.DEG_S) -> None: ...
     # units: distance mm (below 0: backwards)
     def straight(self, distance: float, then: int = Stop.HOLD, wait: bool = True) -> None:
-        """Drive straight ``distance`` mm (negative = backwards), then hold / coast / brake. ``then=Stop.NONE``
+        """Drive straight for ``distance`` mm, then stop and hold: 100 mm is 10 cm. A distance below 0 drives
+        backwards. With ``wait=False`` the program goes on at once.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.straight(200)   # 20 cm forward
+            robot.straight(-200)  # and back
+
+        Drive straight ``distance`` mm (negative = backwards), then hold / coast / brake. ``then=Stop.NONE``
         raises ``ValueError`` (use ``drive()``); ``Stop.COAST_SMART`` counts the next relative move from this
         move's aim (with ``use_gyro(True)`` from where the wheels are, as after ``Stop.COAST``: the pose loop keeps
         the path). ``wait=False`` returns at once; poll ``done()``."""
     # units: angle deg (above 0: to the right)
     def turn(self, angle: float, then: int = Stop.HOLD, wait: bool = True) -> None:
-        """Turn in place by ``angle`` degrees, clockwise positive."""
+        """Turn on the spot by ``angle`` degrees, then stop and hold: 90 is a square corner. Above 0 it turns to the
+        right, below 0 to the left.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.turn(90)   # to the right
+            robot.turn(-90)  # and back
+
+        Turn in place by ``angle`` degrees, clockwise positive."""
     # units: radius mm (of the circle it drives on); angle deg (how much of the circle: 360 is all of it)
     def curve(self, radius: float, angle: float, then: int = Stop.HOLD, wait: bool = True) -> None:
-        """Drive an arc of ``|radius|`` mm through ``|angle|`` degrees, the Pybricks ``curve()`` convention: the
+        """Drive part of a circle: ``radius`` is the circle's, in mm, and ``angle`` how much of it, in degrees. An
+        angle below 0 curves to the left; a radius below 0 drives backwards.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.curve(150, 90)  # a quarter of a circle, to the right
+
+        Drive an arc of ``|radius|`` mm through ``|angle|`` degrees, the Pybricks ``curve()`` convention: the
         angle's sign picks the side of the circle (positive = clockwise, to the right), the radius's sign the
         direction of travel (negative = backwards), so ``curve(-r, a)`` retraces ``curve(r, a)``.
         ``radius = axle_track / 2`` pivots on one wheel. See ``arc()`` for the other convention."""
     # units: radius mm (of the circle it drives on); distance mm; angle deg (how much of the circle: 360 is all of it)
     def arc(self, radius: float, distance: Optional[float] = None, angle: Optional[float] = None,
             then: int = Stop.HOLD, wait: bool = True) -> None:
-        """Drive along a circle of ``|radius|`` mm to the right (positive radius) or left (negative) for
+        """Drive along a circle of ``radius`` mm: to the right, or to the left with a radius below 0. Say how far in
+        one of two ways: ``distance`` in mm along the circle, or ``angle`` in degrees.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.arc(150, angle=90)  # a quarter of a circle, to the right
+
+        Drive along a circle of ``|radius|`` mm to the right (positive radius) or left (negative) for
         ``distance`` mm of path or ``angle`` degrees of heading (exactly one of the two); a negative value drives
         backwards. Pybricks ``arc()``."""
     @overload
     # units: speed mm/s|%; turn_rate deg/s|% (above 0: to the right)
     def drive(self, speed: float, turn_rate: float) -> None:
-        """``speed`` mm/s and ``turn_rate`` deg/s - with ``speed_unit=SpeedUnit.PERCENT`` the second argument is the
+        """Drive at ``speed`` mm a second and turn at ``turn_rate`` degrees a second (above 0: to the right), until
+        the next command. The program goes on at once, so a loop can call it again and again to steer.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction, wait
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.drive(100, 0)  # straight on, 10 cm a second
+            wait(1000)
+            robot.stop()
+
+        ``speed`` mm/s and ``turn_rate`` deg/s - with ``speed_unit=SpeedUnit.PERCENT`` the second argument is the
         steering in %, LEGO's move steering (the class docstring's *Speeds in percent*).
 
         Drive at ``speed`` mm/s along the path and ``turn_rate`` deg/s (clockwise positive) until the next
@@ -543,34 +951,143 @@ class DriveBase:
         """LEGO's move steering in ``SpeedUnit.PERCENT``: ``speed`` % of the robot's full speed, ``steering`` %
         (0 straight, 50 pivots, 100 spins; positive = right). ``TypeError`` in ``SpeedUnit.DEG_S``."""
     def stop(self) -> None:
-        """Coast both wheels; returns once they have taken it (at most 2 ms: a file write next is not refused)."""
+        """Let both wheels go. The robot rolls to a stop.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction, wait
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.drive(100, 0)
+            wait(1000)
+            robot.stop()
+
+        Coast both wheels; returns once they have taken it (at most 2 ms: a file write next is not refused)."""
     def brake(self) -> None:
-        """Passive brake on both wheels; returns once they have taken it, as ``stop()``."""
+        """Stop by braking both wheels. The robot stops sooner than with ``stop()``, but it does not go back when
+        something pushes it.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction, wait
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.drive(100, 0)
+            wait(1000)
+            robot.brake()
+            wait(3000)  # try to push it
+
+        Passive brake on both wheels; returns once they have taken it, as ``stop()``."""
     def hold(self) -> None:
-        """Stop the robot and actively hold it in place (Pybricks): both wheels are held where they are at the call,
+        """Stop here and hold this place: when something pushes the robot, its wheels push back.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction, wait
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.drive(100, 0)
+            wait(1000)
+            robot.hold()
+            wait(3000)  # try to push it
+
+        Stop the robot and actively hold it in place (Pybricks): both wheels are held where they are at the call,
         on the same tick, until the next command - a moving robot brakes as hard as its motors can (it can skid),
         then each wheel is pulled back to where it was. A robot already holding after a ``then=Stop.HOLD`` move is
         left exactly where it holds, so the next move still counts from its aim. With ``use_gyro(True)`` the robot's
         place and heading are held. Returns once the wheels have taken it (at most 2 ms), as ``stop()``; a direct
         ``Motor`` command on one wheel ends the hold and coasts the other."""
     def distance(self) -> int:
-        """mm driven since ``reset()`` (the mean of the two wheels, from the encoders)."""
+        """How far the robot has driven since the program made it or called ``reset()``, in mm. Driving backwards
+        counts down. The wheels count it, so a wheel that slips counts too.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.straight(200)
+            print(robot.distance())  # about 200
+
+        mm driven since ``reset()`` (the mean of the two wheels, from the encoders)."""
     def angle(self) -> int:
-        """Degrees turned since ``reset()``, clockwise positive (from the encoders)."""
+        """How far the robot has turned since the program made it or called ``reset()``, in degrees: above 0 is to the
+        right. The wheels count it, so a wheel that slips counts too.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.turn(90)
+            print(robot.angle())  # about 90
+
+        Degrees turned since ``reset()``, clockwise positive (from the encoders)."""
     def state(self) -> Tuple[float, float, float, float]:
-        """(distance mm, drive speed mm/s, angle deg, turn rate deg/s); in ``SpeedUnit.PERCENT`` the two speeds are
+        """Four numbers at once: the distance in mm, the speed in mm a second, the angle in degrees and the turn rate
+        in degrees a second.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            distance, speed, angle, turn_rate = robot.state()
+            print(distance, angle)
+
+        (distance mm, drive speed mm/s, angle deg, turn rate deg/s); in ``SpeedUnit.PERCENT`` the two speeds are
         % of the robot's full speed (the class docstring): ``drive(s, t)`` reads ``(s * (1 - |t| / 100), s * t / 100)``
         - the motion, not the (speed, steering) pair."""
     # units: distance mm; angle deg
     def reset(self, distance: float = 0, angle: float = 0) -> None:
-        """Start ``distance()`` and ``angle()`` again from these values, by position or by keyword (``reset(100)``,
+        """Make ``distance()`` and ``angle()`` count from 0 again, or from the numbers you give (mm and degrees). The
+        robot does not move.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.straight(100)
+            robot.reset()
+            print(robot.distance())  # 0
+
+        Start ``distance()`` and ``angle()`` again from these values, by position or by keyword (``reset(100)``,
         ``reset(angle=90)``). A program run again from the user
         button does this by itself to a base an imported module kept (Python does not run the module again):
         the new run starts at ``distance()`` and ``angle()`` 0 with no maneuver in force, its ``settings()``,
         ``follower()``, ``use_gyro()`` and ``pose`` kept, and its ``Pose`` re-framed as ``Pose.reset()``
         describes. A kept ``Motor`` reads ``angle()`` 0 again if it was built with ``reset_angle=True``."""
     def done(self) -> bool:
-        """True when both wheels have completed their maneuver - ``Motor.done()``'s meaning: profile complete AND
+        """``True`` when the last move has ended. Ask it after a move with ``wait=False``. After ``drive()`` it stays
+        ``False``: that has no end of its own.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction, wait
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.straight(200, wait=False)
+            while not robot.done():
+                wait(10)
+
+        True when both wheels have completed their maneuver - ``Motor.done()``'s meaning: profile complete AND
         inside ``control.target_tolerances()`` - or are passive; like ``Motor``, the only other way a ``wait=True``
         maneuver returns is the stall timeout (``Motor.settings(stall_timeout=)``). With ``use_gyro(True)`` the
         wheels are judged against their target plus the trim and ``done()`` also waits for the pose error to
@@ -580,7 +1097,22 @@ class DriveBase:
         coasted by the runaway guard during a ``wait=False`` maneuver: ``done()`` coasts the other wheel too and
         returns True, and the base's next command raises the wheel's ``RuntimeError``."""
     def stalled(self) -> bool:
-        """True when either wheel is stalled (``Motor.stalled()``: at its allowed limit and not turning)."""
+        """``True`` while a wheel pushes as hard as it may and still does not turn: the robot is against something.
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction, wait
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.drive(100, 0)
+            wait(1000)
+            if robot.stalled():
+                print("against a wall")
+            robot.stop()
+
+        True when either wheel is stalled (``Motor.stalled()``: at its allowed limit and not turning)."""
     @overload
     def use_gyro(self) -> bool: ...
     @overload
@@ -648,7 +1180,21 @@ class DriveBase:
     # units: straight_speed mm/s|%; straight_acceleration mm/s^2; turn_rate deg/s|%; turn_acceleration deg/s^2
     def settings(self, straight_speed: Optional[float] = None, straight_acceleration: Union[None, float, Tuple[float, float]] = None,
                  turn_rate: Optional[float] = None, turn_acceleration: Union[None, float, Tuple[float, float]] = None) -> None:
-        """``settings()`` -> (straight_speed mm/s, straight_acceleration mm/s^2, turn_rate deg/s, turn_acceleration
+        """How fast its moves are. With no numbers it gives the four settings, with names it sets them:
+        ``straight_speed`` in mm a second, ``turn_rate`` in degrees a second, and for each how much it may change in a
+        second (``straight_acceleration``, ``turn_acceleration``).
+
+        Example::
+
+            from evn import Motor, DriveBase, Direction
+
+            left = Motor(1, Direction.COUNTERCLOCKWISE)
+            right = Motor(2)
+            robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+            robot.settings(straight_speed=150, turn_rate=90)
+            robot.straight(200)
+
+        ``settings()`` -> (straight_speed mm/s, straight_acceleration mm/s^2, turn_rate deg/s, turn_acceleration
         deg/s^2); an acceleration may be ``(accel, decel)``. Defaults: the weaker wheel's ``control.limits()``
         (about 770 mm/s, 1630 mm/s^2, 520 deg/s, 1100 deg/s^2 on two Mediums with 62.4 mm wheels 170 mm apart). A
         robot whose tyres slip lowers the straight acceleration (``settings(straight_acceleration=1230)``, 75 %, was
@@ -680,7 +1226,18 @@ class DriveBase:
         """Bench diagnostic: (left deg, right deg, left deg/s, right deg/s) since ``reset()``, wheel degrees."""
 
 class PID:
-    """A PID controller for a loop the program runs itself (EVN's own; Pybricks has no such class): the maths runs
+    """Works out how hard to steer, from how far off you are. ``kp`` answers the error now, ``ki`` one that stays,
+    ``kd`` how fast it changes. It moves nothing itself: you give its answer to a motor or to ``drive()``.
+
+    Example::
+
+        from evn import PID
+
+        pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
+        answer = pid.update(50, 30, dt=10)  # want 50, have 30
+        print(answer)
+
+    A PID controller for a loop the program runs itself (EVN's own; Pybricks has no such class): the maths runs
     compiled in the firmware on Core 0, several times faster (estimated) than the same loop written in Python, the terms
     readable for teaching. Nothing in it touches the motors: ``update()`` returns a number the program sends
     where it likes - ``Motor.dc()``, ``Motor.run()``, ``DriveBase.drive()``, a servo.
@@ -717,17 +1274,70 @@ class PID:
             wait(10)
     """
     p: float
-    """The P term of the last update (output units). Read-only."""
+    """The part of the last answer that ``kp`` made: it answers the error now.
+
+    Example::
+
+        from evn import PID
+
+        pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
+        pid.update(50, 30, dt=10)
+        print(pid.p)  # 2 * (50 - 30) = 40
+
+    The P term of the last update (output units). Read-only."""
     i: float
-    """The integral term as it stands (output units). Read-only."""
+    """The part of the answer that ``ki`` made: it grows for as long as an error stays.
+
+    Example::
+
+        from evn import PID
+
+        pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
+        pid.update(50, 30, dt=10)
+        pid.update(50, 30, dt=10)
+        print(pid.i)
+
+    The integral term as it stands (output units). Read-only."""
     d: float
-    """The filtered derivative term of the last update (output units). Read-only."""
+    """The part of the last answer that ``kd`` made: it answers how fast the measurement changes, and slows the robot
+    before it goes too far.
+
+    Example::
+
+        from evn import PID
+
+        pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
+        pid.update(50, 30, dt=10)
+        pid.update(50, 32, dt=10)
+        print(pid.d)  # below 0: it holds back
+
+    The filtered derivative term of the last update (output units). Read-only."""
     output: float
-    """The last output, after the limits. Read-only."""
+    """The last answer of ``update()``, kept inside the limits.
+
+    Example::
+
+        from evn import PID
+
+        pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
+        pid.update(50, 30, dt=10)
+        print(pid.output)
+
+    The last output, after the limits. Read-only."""
     error: float
     """``setpoint - measurement`` of the last update. Read-only."""
     saturated: bool
-    """The last output sat on a limit. Read-only."""
+    """``True`` when the last answer was cut off at a limit: the error asked for more.
+
+    Example::
+
+        from evn import PID
+
+        pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
+        pid.update(500, 0, dt=10)
+        print(pid.saturated)  # True
+
+    The last output sat on a limit. Read-only."""
     restarted: bool
     """The last update was a restart after a measured pause longer than ``dt_max``. Read-only."""
     # units: filter ms; dt_max ms
@@ -736,10 +1346,33 @@ class PID:
                  integral_limit: Union[None, bool, float] = None, dt_max: float = 200) -> None: ...
     # units: dt ms
     def update(self, setpoint: float, measurement: float, dt: Optional[float] = None) -> float:
-        """One step of the loop: the output (after the limits). ``dt`` in ms, else measured since the previous
+        """One step: give what you want (``setpoint``) and what you measured. It gives back how much to steer, kept
+        inside ``limits`` when you gave them. ``dt`` is the time since the last step in ms; without it the board
+        measures that.
+
+        Example::
+
+            from evn import PID
+
+            pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
+            answer = pid.update(50, 30, dt=10)  # want 50, have 30
+            print(answer)
+
+        One step of the loop: the output (after the limits). ``dt`` in ms, else measured since the previous
         update. Allocates only the returned float."""
     def reset(self) -> None:
-        """Clear the integral, the derivative filter and the previous sample (the settings stay); the next
+        """Forget the earlier steps, before a new try. ``kp``, ``ki`` and ``kd`` stay.
+
+        Example::
+
+            from evn import PID
+
+            pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
+            pid.update(50, 30, dt=10)
+            pid.reset()
+            print(pid.i)
+
+        Clear the integral, the derivative filter and the previous sample (the settings stay); the next
         ``update()`` is a first one."""
     @overload
     def settings(self) -> Tuple[float, float, float, float, Optional[Tuple[float, float]], Optional[float], float]: ...
@@ -755,7 +1388,18 @@ class PID:
 
 
 class ADRC:
-    """An active disturbance rejection controller (linear ADRC) for a loop the program runs itself: an
+    """Works out how hard to steer, as ``PID`` does, but it also estimates what pushes the robot off (friction, a
+    slope, a hand) and works against it. It moves nothing itself: you give its answer to a motor or to ``drive()``.
+
+    Example::
+
+        from evn import ADRC
+
+        hold = ADRC(b0=1, wc=6, limits=100)
+        answer = hold.update(0, 5, dt=10)  # want 0, have 5
+        print(answer)
+
+    An active disturbance rejection controller (linear ADRC) for a loop the program runs itself: an
     extended-state observer estimates the measurement, its rate (order 2) and everything else acting on the
     plant (the "disturbance": friction, a load, a push, a model error), and the control law cancels it. The
     maths runs compiled in the firmware on Core 0 (order 2's observer gains are the board's own motor law's). Nothing
@@ -782,11 +1426,31 @@ class ADRC:
             wait(10)
     """
     estimate: float
-    """The observer's estimate of the measurement. Read-only."""
+    """What it takes the measurement to be, with the noise smoothed out.
+
+    Example::
+
+        from evn import ADRC
+
+        hold = ADRC(b0=1, wc=6, limits=100)
+        hold.update(0, 5, dt=10)
+        print(hold.estimate)
+
+    The observer's estimate of the measurement. Read-only."""
     rate: float
     """Order 2: the estimated rate of the measurement (per s); order 1: 0.0. Read-only."""
     disturbance: float
-    """The estimated disturbance f, in measurement units per s^order. Read-only."""
+    """What it estimates as pushing against it: 0 when nothing does.
+
+    Example::
+
+        from evn import ADRC
+
+        hold = ADRC(b0=1, wc=6, limits=100)
+        hold.update(0, 5, dt=10)
+        print(hold.disturbance)
+
+    The estimated disturbance f, in measurement units per s^order. Read-only."""
     output: float
     """The last output, after the limits (what the observer is fed). Read-only."""
     error: float
@@ -800,7 +1464,18 @@ class ADRC:
                  limits: Union[None, bool, float, Tuple[float, float]] = None, dt_max: float = 200) -> None: ...
     # units: dt ms
     def update(self, setpoint: float, measurement: float, dt: Optional[float] = None) -> float:
-        """One step: predict over the time since the last update, correct with the measurement, apply the law.
+        """One step: give what you want (``setpoint``) and what you measured. It gives back how much to steer, kept
+        inside ``limits`` when you gave them. ``dt`` is the time since the last step in ms; without it the board
+        measures that.
+
+        Example::
+
+            from evn import ADRC
+
+            hold = ADRC(b0=1, wc=6, limits=100)
+            print(hold.update(0, 5, dt=10))
+
+        One step: predict over the time since the last update, correct with the measurement, apply the law.
         Returns the output (after the limits). ``dt`` in ms, else measured."""
     def reset(self) -> None:
         """Clear the estimates (the disturbance too); the next ``update()`` seeds at the measurement."""
@@ -816,10 +1491,25 @@ class ADRC:
 
 
 class battery:
-    """Battery readings (a module-like object: ``evn.battery.voltage()``)."""
+    """The battery: its voltage, and whether it is nearly empty.
+
+    Example::
+
+        import evn
+
+        print(evn.battery.voltage())
+
+    Battery readings (a module-like object: ``evn.battery.voltage()``)."""
     @staticmethod
     def voltage() -> int:
-        """Pack voltage in mV (0 when no pack is present)."""
+        """The battery's voltage in mV: 7400 is 7.4 V. It is 0 with no battery in.
+
+        Example::
+
+            import evn
+
+            print(evn.battery.voltage() / 1000, "V")
+        """
     @staticmethod
     def cells() -> Optional[Tuple[int, int]]:
         """Cell voltages in mV ``(top, bottom)``, or ``None`` when no pack is present; a cell reading 0 has no reading."""
@@ -832,7 +1522,17 @@ class battery:
     @staticmethod
     # units: threshold mV (1000 mV is 1 volt)
     def low(threshold: float = 6600) -> bool:
-        """True when the pack is low: its mean over about the last second of readings is below
+        """``True`` when the battery is nearly empty: charge it. That is below 6600 mV, or below the ``threshold`` you
+        give.
+
+        Example::
+
+            import evn
+
+            if evn.battery.low():
+                print("charge the battery")
+
+        True when the pack is low: its mean over about the last second of readings is below
         ``threshold`` mV (like ``voltage()``; a float is rounded to the nearest mV), or its weaker
         cell is below half of it. Once True it stays True until the pack is back 150 mV above the
         threshold and the weaker cell at half of that, so a motor's sag or the readings' noise does
@@ -850,31 +1550,96 @@ class battery:
 
 
 class button:
-    """The board's user button (a module-like object: ``evn.button.pressed()``)."""
+    """The button on the board. A press stops the program; ``set_stop_button(None)`` gives it to your program instead.
+
+    Example::
+
+        import evn
+
+        print(evn.button.pressed())
+
+    The board's user button (a module-like object: ``evn.button.pressed()``)."""
     @staticmethod
     def pressed() -> bool:
-        """User button state (the button is also the emergency stop: a press coasts every motor and ends a running program,
+        """``True`` while the button on the board is pressed. A press also stops the program: call
+        ``evn.set_stop_button(None)`` first if your program is to use it.
+
+        Example::
+
+            import evn
+
+            evn.set_stop_button(None)
+            if evn.button.pressed():
+                print("pressed")
+
+        User button state (the button is also the emergency stop: a press coasts every motor and ends a running program,
         unless the program called ``evn.set_stop_button(None)`` - then it is an input only)."""
 
 
 class led:
-    """The board LED (a module-like object: ``evn.led.on()``). Until a program uses it, it blinks as the board's heartbeat (faster while a computer has the USB port open)."""
+    """The light on the board. It blinks by itself until a program uses it.
+
+    Example::
+
+        import evn
+
+        evn.led.on()
+        evn.wait(1000)
+        evn.led.off()
+
+    The board LED (a module-like object: ``evn.led.on()``). Until a program uses it, it blinks as the board's heartbeat (faster while a computer has the USB port open)."""
     @staticmethod
     def on() -> None:
-        """Light the board LED. The first call takes the LED over from the heartbeat blink."""
+        """Switch the board's light on.
+
+        Example::
+
+            import evn
+
+            evn.led.on()
+            evn.wait(1000)
+
+        Light the board LED. The first call takes the LED over from the heartbeat blink."""
     @staticmethod
     def off() -> None:
-        """Turn the board LED off (the heartbeat blink stops once the program uses the LED)."""
+        """Switch the board's light off.
+
+        Example::
+
+            import evn
+
+            evn.led.on()
+            evn.wait(1000)
+            evn.led.off()
+
+        Turn the board LED off (the heartbeat blink stops once the program uses the LED)."""
     @staticmethod
     def toggle() -> None:
         """Switch the board LED to the other state."""
     @staticmethod
     def set(value: object, /) -> None:
-        """Light the board LED when ``value`` is true, turn it off when it is false."""
+        """Switch the board's light on with ``True`` and off with ``False``.
+
+        Example::
+
+            import evn
+
+            evn.led.set(evn.battery.low())  # on when the battery is nearly empty
+        """
 
 
 class Servo:
-    """Hobby servo on servo port 1..4 (PIO, 50 Hz).
+    """A servo on servo port 1 to 4: it turns to the angle you name, in degrees, and stays there. The kit's servo
+    takes 0 to 270, and goes to its middle, 135, as soon as the program makes it.
+
+    Example::
+
+        from evn import Servo
+
+        claw = Servo(1)
+        claw.angle(90)
+
+    Hobby servo on servo port 1..4 (PIO, 50 Hz).
 
     ``profile``: ``"geekservo_270"`` (the kit's Geekservo 270-degree servo and **the default**:
     600..2400 us, starts at 135 degrees, sweeps up to 500 deg/s), ``"generic"`` (180 degrees,
@@ -912,10 +1677,33 @@ class Servo:
     @overload
     # units: us us
     def pulse(self, us: int, /) -> None:
-        """Pulse width in microseconds, 200..2800."""
+        """How long the signal is that tells the servo where to go, in microseconds (µs, a millionth of a second). The
+        kit's servo takes 600 to 2400: do not go outside that. With no number it gives the one in use.
+
+        Example::
+
+            from evn import Servo
+
+            claw = Servo(1)
+            claw.pulse(1500)  # about the middle
+            print(claw.pulse())
+
+        Pulse width in microseconds, 200..2800."""
     @overload
     def angle(self) -> float:
-        """The tracked position in degrees (fixed-range profiles)."""
+        """With a number: send the servo to that angle at once, in degrees. With none: the angle it was sent to. The
+        servo itself measures nothing.
+
+        Example::
+
+            from evn import Servo, wait
+
+            claw = Servo(1)
+            claw.angle(90)
+            wait(500)  # time to get there
+            print(claw.angle())
+
+        The tracked position in degrees (fixed-range profiles)."""
     @overload
     # units: degrees deg
     def angle(self, degrees: float, reverse: bool = False, /) -> None:
@@ -923,7 +1711,17 @@ class Servo:
         records ``degrees`` as its position, so a following ``move()`` starts from the wrong place."""
     # units: angle deg; speed deg/s
     def move(self, angle: float, speed: Optional[float] = None, wait: bool = True) -> None:
-        """Sweep to ``angle`` at ``speed`` deg/s (default the profile's maximum); blocks until there when
+        """Turn to ``angle`` degrees at ``speed`` degrees a second. The program waits until it is there; with
+        ``wait=False`` it goes on at once.
+
+        Example::
+
+            from evn import Servo
+
+            claw = Servo(1)
+            claw.move(90, 60)  # slowly
+
+        Sweep to ``angle`` at ``speed`` deg/s (default the profile's maximum); blocks until there when
         ``wait``. ``speed=0`` raises ``ValueError`` (use ``angle()`` to jump)."""
     def done(self) -> bool:
         """True when no sweep is in progress."""
@@ -939,7 +1737,18 @@ class Servo:
         """``(name, range, min_us, max_us, start, max_dps, reverse)``."""
     # units: min_us us; max_us us
     def set_range(self, min_us: int, max_us: int, /) -> None:
-        """New pulse range, ``200 <= min_us < max_us <= 2800``."""
+        """The shortest and the longest signal this servo takes, in microseconds (µs): they are the two ends of its
+        turn.
+
+        Example::
+
+            from evn import Servo
+
+            claw = Servo(1)
+            claw.set_range(600, 2400)
+            claw.angle(90)
+
+        New pulse range, ``200 <= min_us < max_us <= 2800``."""
     def enable(self) -> None:
         """Start the pulses again after ``disable()``."""
     def disable(self) -> None:
@@ -1054,7 +1863,18 @@ class I2C:
         """Write ``buf`` (0..4096 bytes, e.g. an EEPROM page) to ``addr`` starting at ``memaddr``: the
         address and the data in one write. ``addrsize`` as ``readfrom_mem()``."""
     def stats(self) -> Tuple[Tuple[int, int, bool], Tuple[int, int, bool]]:
-        """``((errors, recoveries, stuck), (...))`` for bus 0 (ports 1-8) and bus 1 (ports 9-16):
+        """How often the two lines that the sensor ports share failed since the board was switched on: for ports 1 to
+        8, then for 9 to 16, each as (failed messages, restarts, still stuck).
+
+        Example::
+
+            from evn import I2C
+
+            port = I2C(1)
+            first, second = port.stats()
+            print(first)
+
+        ``((errors, recoveries, stuck), (...))`` for bus 0 (ports 1-8) and bus 1 (ports 9-16):
         failed transactions since boot, timeouts that reset the controller, and whether SDA/SCL were
         still held low after the last reset."""
     def _deadline(self, us: int, /) -> None:
@@ -1117,7 +1937,18 @@ class Icon:
 
 
 class Color:
-    """A colour as hue (0..359), saturation (0..100) and value (-100..100), as in Pybricks.
+    """A colour in three numbers: ``h``, the hue, is which colour, in degrees round a circle of colours (0 red, 120
+    green, 240 blue), ``s`` how strong it is (0 to 100) and ``v`` how bright (0 to 100). The common ones have names:
+    ``Color.RED``.
+
+    Example::
+
+        from evn import Color
+
+        orange = Color(30, 100, 100)
+        print(orange == Color.ORANGE)  # True
+
+    A colour as hue (0..359), saturation (0..100) and value (-100..100), as in Pybricks.
 
     ``Color(h, s=100, v=100)``. Named constants ``Color.RED`` ... ``Color.NONE``. Colours compare
     by value, ``c >> 30`` / ``c << 30`` shift the hue, ``c * 0.5`` / ``c / 2`` scale the value.
@@ -1126,22 +1957,29 @@ class Color:
     h: int
     """Hue, 0..359 degrees."""
     s: int
-    """Saturation, 0..100 %."""
+    """How strong the colour is, 0 to 100 %: 0 is a grey.
+
+    Example::
+
+        from evn import Color
+
+        print(Color.RED.s)  # 100
+    """
     v: int
     """Value (brightness), -100..100 %."""
-    NONE: "Color"     # (0, 0, 0)
-    BLACK: "Color"    # (0, 0, 10)
-    GRAY: "Color"     # (0, 0, 50)
-    WHITE: "Color"    # (0, 0, 100)
-    RED: "Color"      # (0, 100, 100)
-    BROWN: "Color"    # (30, 100, 50)
-    ORANGE: "Color"   # (30, 100, 100)
-    YELLOW: "Color"   # (60, 100, 100)
-    GREEN: "Color"    # (120, 100, 100)
-    CYAN: "Color"     # (180, 100, 100)
-    BLUE: "Color"     # (240, 100, 100)
-    VIOLET: "Color"   # (270, 100, 100)
-    MAGENTA: "Color"  # (300, 100, 100)
+    NONE: "Color"     # nothing there, or all dark: hue 0, saturation 0, value 0
+    BLACK: "Color"    # black: hue 0, saturation 0, value 10
+    GRAY: "Color"     # grey: hue 0, saturation 0, value 50
+    WHITE: "Color"    # white: hue 0, saturation 0, value 100
+    RED: "Color"      # red: hue 0, saturation 100, value 100
+    BROWN: "Color"    # brown: hue 30, saturation 100, value 50
+    ORANGE: "Color"   # orange: hue 30, saturation 100, value 100
+    YELLOW: "Color"   # yellow: hue 60, saturation 100, value 100
+    GREEN: "Color"    # green: hue 120, saturation 100, value 100
+    CYAN: "Color"     # cyan (blue-green): hue 180, saturation 100, value 100
+    BLUE: "Color"     # blue: hue 240, saturation 100, value 100
+    VIOLET: "Color"   # violet: hue 270, saturation 100, value 100
+    MAGENTA: "Color"  # magenta (pink-purple): hue 300, saturation 100, value 100
     # units: h deg (the hue: 0 red, 120 green, 240 blue); s % (how strong the colour is); v % (how bright it is)
     def __init__(self, h: int, s: int = 100, v: int = 100) -> None: ...
     def __rshift__(self, degrees: int) -> "Color": ...
@@ -1152,7 +1990,18 @@ class Color:
 
 
 class ColorSensor:
-    """TCS34725 RGBC colour sensor (an EVN Standard Peripheral) on I2C port 1..16.
+    """A colour sensor on I2C port 1 to 16. It measures how much light comes back from the floor under it: all the
+    light, and the red, the green and the blue in it.
+
+    Example::
+
+        from evn import ColorSensor
+
+        sensor = ColorSensor(1)
+        print(sensor.percent())
+        print(sensor.color())
+
+    TCS34725 RGBC colour sensor (an EVN Standard Peripheral) on I2C port 1..16.
 
     The constructor checks that a TCS34725
     answers at 0x29 and returns after the first reading (about 12 ms). Readings are served from a
@@ -1174,15 +2023,59 @@ class ColorSensor:
     """
     def __init__(self, port: int, /) -> None: ...
     def raw(self) -> Tuple[int, int, int, int]:
-        """``(clear, red, green, blue)`` raw counts of the latest reading (full scale 1024 x integration steps, max 65535)."""
+        """The newest measurement as the sensor counts it: (clear, red, green, blue). Clear is all the light. More
+        light gives a bigger number: up to 1024 as the sensor starts, and more with a longer ``integration_time()``.
+        ``percent()`` gives it from 0 to 100.
+
+        Example::
+
+            from evn import ColorSensor
+
+            sensor = ColorSensor(1)
+            clear, red, green, blue = sensor.raw()
+            print(clear)
+
+        ``(clear, red, green, blue)`` raw counts of the latest reading (full scale 1024 x integration steps, max 65535)."""
     def read(self) -> Tuple[int, int, int, int]:
-        """Wait for the next new reading (at most one sensor cycle) and return its ``(clear, red, green, blue)``."""
+        """Wait for a new measurement, then give its counts: (clear, red, green, blue), as ``raw()``.
+
+        Example::
+
+            from evn import ColorSensor
+
+            sensor = ColorSensor(1)
+            clear, red, green, blue = sensor.read()
+            print(clear)
+
+        Wait for the next new reading (at most one sensor cycle) and return its ``(clear, red, green, blue)``."""
     def percent(self) -> Tuple[float, float, float, float]:
-        """``(clear, red, green, blue)`` as percentages of full scale at the current integration time."""
+        """(clear, red, green, blue), each from 0 to 100 %: 100 is the most that the sensor can measure. Clear is all
+        the light.
+
+        Example::
+
+            from evn import ColorSensor
+
+            sensor = ColorSensor(1)
+            clear, red, green, blue = sensor.percent()
+            print(clear)
+
+        ``(clear, red, green, blue)`` as percentages of full scale at the current integration time."""
     def rgb(self) -> Tuple[int, int, int]:
         """``(r, g, b)`` 0..255, each channel relative to the clear channel."""
     def color(self) -> Optional[Color]:
-        """The detectable colour nearest the reading (Pybricks' matcher): one of ``detectable_colors()``,
+        """The colour that comes nearest to what the sensor sees, one of ``detectable_colors()``. Compare it with
+        ``==``.
+
+        Example::
+
+            from evn import ColorSensor, Color
+
+            sensor = ColorSensor(1)
+            if sensor.color() == Color.RED:
+                print("red")
+
+        The detectable colour nearest the reading (Pybricks' matcher): one of ``detectable_colors()``,
         or ``None`` when that set is empty.
 
         The reading is the calibrated (white-adapted) one: call ``calibrate_black()`` and
@@ -1190,7 +2083,18 @@ class ColorSensor:
         port, so later programs start with it. Uncalibrated, hue matches still work, but a white sheet
         takes the light's colour and ``Color.WHITE`` vs ``Color.NONE`` depends on gain and distance."""
     def color_match(self) -> Tuple[Optional[Color], float]:
-        """``(color(), confidence)`` from one reading. The confidence is the margin to the runner-up in
+        """The nearest colour, and how sure that is: 1 is right on it, 0 is half way between two colours.
+
+        Example::
+
+            from evn import ColorSensor
+
+            sensor = ColorSensor(1)
+            color, sure = sensor.color_match()
+            if sure > 0.6:
+                print(color)
+
+        ``(color(), confidence)`` from one reading. The confidence is the margin to the runner-up in
         ``detectable_colors()``: ``1 - d_best / d_second`` in the matcher's own distance, so 1.0 means the
         reading sits on the chosen colour and 0.0 that it is halfway between two (a coin flip); with a single
         detectable colour it is the distance to that one against a fixed scale. Threshold it:
@@ -1200,11 +2104,33 @@ class ColorSensor:
     def detectable_colors(self) -> Sequence[Color]: ...
     @overload
     def detectable_colors(self, colors: Sequence[Color], /) -> None:
-        """The colours ``color()`` chooses from. Default ``(Color.RED, Color.YELLOW, Color.GREEN,
+        """The colours that ``color()`` chooses from. With none given it shows them; give a list and it chooses from
+        those alone.
+
+        Example::
+
+            from evn import ColorSensor, Color
+
+            sensor = ColorSensor(1)
+            sensor.detectable_colors([Color.RED, Color.GREEN, Color.NONE])
+            print(sensor.color())
+
+        The colours ``color()`` chooses from. Default ``(Color.RED, Color.YELLOW, Color.GREEN,
         Color.BLUE, Color.WHITE, Color.NONE)``; any ``Color``, e.g. ``Color(h=348, s=96, v=40)``.
         Anything that is not a ``Color`` raises ``TypeError``."""
     def hsv(self, normalized: bool = True) -> Color:
-        """The reading as a ``Color`` (``.h`` 0..359, ``.s`` 0..100, ``.v`` 0..100), through the black /
+        """What the sensor sees as hue, saturation and value: ``.h`` is which colour (0 to 359), ``.s`` how strong it
+        is (0 to 100) and ``.v`` how bright (0 to 100).
+
+        Example::
+
+            from evn import ColorSensor
+
+            sensor = ColorSensor(1)
+            seen = sensor.hsv()
+            print(seen.h, seen.s, seen.v)
+
+        The reading as a ``Color`` (``.h`` 0..359, ``.s`` 0..100, ``.v`` 0..100), through the black /
         white calibration in force on this sensor when it has one - the port's stored record, or a
         ``ranges()`` the program set - so a calibrated white reads ``s`` 0, ``v`` 100 (the reading
         ``color()`` classifies); with none, each channel as its % of full scale. ``normalized=False`` is
@@ -1214,7 +2140,18 @@ class ColorSensor:
     @overload
     def ranges(self, *, clear: Optional[Tuple[int, int]] = None, red: Optional[Tuple[int, int]] = None,
                green: Optional[Tuple[int, int]] = None, blue: Optional[Tuple[int, int]] = None) -> None:
-        """Calibration ``(low, high)`` per channel for ``normalized()``, in C, R, G, B order - the same
+        """Which counts of ``raw()`` are 0 and which are 100 for ``normalized()``, as (low, high) for each colour.
+        With none given it shows them. What you set here ends with the program.
+
+        Example::
+
+            from evn import ColorSensor
+
+            sensor = ColorSensor(1)
+            sensor.ranges(clear=(100, 900))
+            print(sensor.normalized())
+
+        Calibration ``(low, high)`` per channel for ``normalized()``, in C, R, G, B order - the same
         calibration as ``calibrate_black()`` (low) and ``calibrate_white()`` (high), in counts at the gain
         and integration time in force (a channel with only a black reads the full scale as its high, one
         with only a white 0 as its low). A keyword left out keeps that channel's range; an explicit
@@ -1223,7 +2160,19 @@ class ColorSensor:
         ``calibrate_black()`` / ``calibrate_white()`` stores what is in force). Every argument is checked
         before any is applied: ``0 <= low < high <= 65535``, else ``ValueError``."""
     def normalized(self) -> Tuple[float, float, float, float]:
-        """``(clear, red, green, blue)`` mapped 0..100 between each channel's calibration low and high
+        """(clear, red, green, blue), each from 0 to 100: 0 is the black and 100 the white that you calibrated the
+        sensor on. Clear is all the light. For one that was never calibrated, 100 is the most that it can measure.
+
+        Example::
+
+            from evn import ColorSensor
+
+            sensor = ColorSensor(1)
+            clear, red, green, blue = sensor.normalized()
+            if clear < 50:
+                print("dark")
+
+        ``(clear, red, green, blue)`` mapped 0..100 between each channel's calibration low and high
         (channels without a range: % of full scale)."""
     def calibrate_black(self) -> None:
         """Take the current reading as the black on all four channels: nothing in front of the sensor (or
@@ -1349,7 +2298,18 @@ class ColorSensor:
     def gain(self) -> int: ...
     @overload
     def gain(self, x: int, /) -> None:
-        """Analogue gain 1, 4, 16 (default) or 60; anything else raises ``ValueError``. For this program
+        """How many times the sensor strengthens the light it measures: 1, 4, 16 or 60. With no number it gives the
+        gain now. More helps in the dark; too much, and bright things all read 100 %.
+
+        Example::
+
+            from evn import ColorSensor
+
+            sensor = ColorSensor(1)
+            sensor.gain(4)  # for a bright floor
+            print(sensor.percent())
+
+        Analogue gain 1, 4, 16 (default) or 60; anything else raises ``ValueError``. For this program
         only: ``ColorSensor(port)`` starts at the port's stored exposure (``store_exposure()``,
         ``calibrate_white(auto=...)``), else at 16."""
     @overload
@@ -1656,7 +2616,18 @@ class Compass:
 
 
 class TouchArray:
-    """MPR121 12-electrode capacitive touch array (an EVN Standard Peripheral) on I2C port 1..16.
+    """Twelve touch pads on I2C port 1 to 16, numbered 0 to 11. A pad feels a finger, and so does a wire or a piece of
+    foil joined to it.
+
+    Example::
+
+        from evn import TouchArray
+
+        pads = TouchArray(6)
+        if pads.read(0):
+            print("pad 0 is touched")
+
+    MPR121 12-electrode capacitive touch array (an EVN Standard Peripheral) on I2C port 1..16.
 
     Touch status every 4 ms, filtered data every 50 ms; auto-configuration sets the charge per
     electrode at every start. A bare finger moves a pad by about 500
@@ -1676,17 +2647,59 @@ class TouchArray:
     """
     def __init__(self, port: int, /) -> None: ...
     def touched(self) -> int:
-        """Bitmask, bit n = electrode n touched (bit 12 = proximity)."""
+        """All twelve pads in one number: pad 0 adds 1, pad 1 adds 2, pad 2 adds 4, and so on, twice as much each
+        time. 0 says that none is touched.
+
+        Example::
+
+            from evn import TouchArray
+
+            pads = TouchArray(6)
+            if pads.touched() == 0:
+                print("no pad is touched")
+
+        Bitmask, bit n = electrode n touched (bit 12 = proximity)."""
     def read(self, channel: int, /) -> bool:
-        """True while electrode ``channel`` (0..11, 12 = the proximity channel) is touched. A channel outside 0..12 raises ``ValueError``."""
+        """``True`` while pad ``channel`` is touched (0 to 11).
+
+        Example::
+
+            from evn import TouchArray
+
+            pads = TouchArray(6)
+            print(pads.read(0))
+
+        True while electrode ``channel`` (0..11, 12 = the proximity channel) is touched. A channel outside 0..12 raises ``ValueError``."""
     def pressed(self) -> bool:
         """Any electrode touched (the proximity channel excluded)."""
     def proximity(self) -> bool:
         """Needs ``electrodes(..., proximity=1|2|3)``."""
     def events(self) -> Tuple[int, int]:
-        """``(pressed_mask, released_mask)`` accumulated since the previous call (read and clear)."""
+        """Which pads were touched and which were let go since you last asked: two numbers, added up as in
+        ``touched()``. Asking clears them.
+
+        Example::
+
+            from evn import TouchArray
+
+            pads = TouchArray(6)
+            touched, let_go = pads.events()
+            print(touched, let_go)
+
+        ``(pressed_mask, released_mask)`` accumulated since the previous call (read and clear)."""
     def data(self, channel: int, /) -> Tuple[int, int]:
-        """``(filtered, baseline)`` 10-bit values, refreshed every 50 ms."""
+        """What pad ``channel`` measures now, and what it measures at rest. A touch pulls the first number below the
+        second.
+
+        Example::
+
+            from evn import TouchArray
+
+            pads = TouchArray(6)
+            now, rest = pads.data(0)
+            print(rest - now)  # grows with a touch
+
+        ``(filtered, baseline)`` 10-bit values, refreshed every 50 ms."""
     @overload
     def thresholds(self) -> Tuple[int, int]:
         """No argument: channel 0's ``(touch, release)`` pair, which an all-channel set applies to
@@ -1969,7 +2982,17 @@ class GestureSensor:
 
 
 class DistanceSensor:
-    """VL53L0X time-of-flight distance sensor (an EVN Standard Peripheral) on I2C port 1..16.
+    """A distance sensor on I2C port 1 to 16. It sends out light that you cannot see and measures, in mm, how far away
+    the nearest thing in front of it is.
+
+    Example::
+
+        from evn import DistanceSensor
+
+        front = DistanceSensor(5)
+        print(front.distance())
+
+    VL53L0X time-of-flight distance sensor (an EVN Standard Peripheral) on I2C port 1..16.
 
     The constructor runs the ST soft reset and
     initialisation (about 100 ms) and starts continuous ranging; every setter re-runs part of the
@@ -1983,13 +3006,46 @@ class DistanceSensor:
     """
     def __init__(self, port: int, /) -> None: ...
     def distance(self) -> Optional[int]:
-        """Millimetres, or ``None`` when there is no valid target."""
+        """How far away the thing in front is, in mm, or ``None`` when the sensor has no good measurement. Often
+        nothing is near enough then, but ``None`` does not promise that the way is free. Ask for ``None`` first:
+        Python cannot compare it with a number.
+
+        Example::
+
+            from evn import DistanceSensor
+
+            front = DistanceSensor(5)
+            gap = front.distance()
+            if gap is not None and gap < 100:
+                print("closer than 10 cm")
+
+        Millimetres, or ``None`` when there is no valid target."""
     def read(self) -> Optional[int]:
-        """Distance after the next measurement."""
+        """Wait for a new measurement, then give it: the distance in mm, or ``None`` when the measurement was not
+        good.
+
+        Example::
+
+            from evn import DistanceSensor
+
+            front = DistanceSensor(5)
+            print(front.read())
+
+        Distance after the next measurement."""
     def raw(self) -> Tuple[int, str, int, float, float, float]:
         """``(range_mm, status_name, device_status, signal_rate_mcps, ambient_rate_mcps, spad_count)``."""
     def status(self) -> str:
-        """``'valid'``, ``'sigma fail'``, ``'signal fail'``, ``'phase fail'``, ``'hardware fail'``,
+        """Was the last measurement good? ``'valid'`` says yes. Every other word says why there is no distance.
+
+        Example::
+
+            from evn import DistanceSensor
+
+            front = DistanceSensor(5)
+            if front.status() != "valid":
+                print("no distance:", front.status())
+
+        ``'valid'``, ``'sigma fail'``, ``'signal fail'``, ``'phase fail'``, ``'hardware fail'``,
         ``'min range fail'`` or ``'no update'``."""
     @overload
     def timing_budget(self) -> float: ...
@@ -2014,15 +3070,46 @@ class DistanceSensor:
     def inter_measurement(self, ms: int, /) -> None:
         """Pause between ranges, 0..60000 ms (0 = back to back)."""
     def profile(self, name: str, /) -> None:
-        """``'default'``, ``'high_speed'``, ``'high_accuracy'`` or ``'long_range'`` (setter only)."""
+        """How the sensor measures: ``'default'``, ``'high_speed'`` (sooner, less exact), ``'high_accuracy'`` (later,
+        more exact) or ``'long_range'`` (farther).
+
+        Example::
+
+            from evn import DistanceSensor
+
+            front = DistanceSensor(5)
+            front.profile("high_accuracy")
+            print(front.read())
+
+        ``'default'``, ``'high_speed'``, ``'high_accuracy'`` or ``'long_range'`` (setter only)."""
     def age(self) -> int:
-        """Milliseconds since the cached reading was taken."""
+        """How old the last measurement is, in milliseconds.
+
+        Example::
+
+            from evn import DistanceSensor
+
+            front = DistanceSensor(5)
+            print(front.age())
+        """
     def close(self) -> None:
         """Stop ranging (software standby) and release the port. Idempotent; every other call then raises ``ValueError("distance sensor is closed")``."""
 
 
 class IMU:
-    """MPU-6500 6-axis IMU with its DMP (an EVN Standard Peripheral) on I2C port 1..16.
+    """A motion sensor on I2C port 1 to 16: it knows which way the robot faces and how it leans. Keep the robot still
+    until ``ready()`` is ``True``.
+
+    Example::
+
+        from evn import IMU, wait
+
+        imu = IMU(8)
+        while not imu.ready():
+            wait(10)
+        print(imu.heading())
+
+    MPU-6500 6-axis IMU with its DMP (an EVN Standard Peripheral) on I2C port 1..16.
 
     Body frame X forward, Y left, Z up. The DMP fuses gyro and accelerometer at 200 Hz; yaw is
     relative to start-up (or ``reset_heading()``). The constructor takes
@@ -2102,7 +3189,10 @@ class IMU:
     made during that pause may be missing from ``heading()``.
     """
     def __init__(self, port: int, *, calibrate: bool = False) -> None:
-        """Start the IMU on I2C port 1..16. The port's stored calibration (``calibrate()``) is applied
+        """``calibrate=True`` measures the sensor again first: about 2 seconds, with the robot still on a level floor.
+        The board keeps the result, so later programs do not need it.
+
+        Start the IMU on I2C port 1..16. The port's stored calibration (``calibrate()``) is applied
         by default: its gyro and accelerometer offsets and its axes. ``calibrate=True`` runs a new one
         first (~2 s, the robot still on a level surface); a failed one raises ``RuntimeError``. On a port
         an older ``IMU`` object holds, it takes that running IMU over instead of starting it again (its
@@ -2165,7 +3255,19 @@ class IMU:
     def quaternion(self) -> Tuple[float, float, float, float]:
         """``(w, x, y, z)``, unit (DMP mode only)."""
     def heading(self) -> float:
-        """Heading in degrees, clockwise positive; keeps growing past +/-180 (as Pybricks). Until the
+        """Which way the robot faces, in degrees. It starts at 0; a turn to the right counts up, a turn to the left
+        down, and it goes on past 360. Wait for ``ready()`` first.
+
+        Example::
+
+            from evn import IMU, wait
+
+            imu = IMU(8)
+            while not imu.ready():
+                wait(10)
+            print(imu.heading())
+
+        Heading in degrees, clockwise positive; keeps growing past +/-180 (as Pybricks). Until the
         orientation has settled (at once on a robot standing on its wheels, upright or upside-down module
         alike) it follows the gyro's turn about the vertical instead of the orientation, so a turn made
         meanwhile is kept. Whenever the robot is still and no motor drives, the gyro bias left after the
@@ -2178,7 +3280,20 @@ class IMU:
         heading does not follow turns."""
     # units: angle deg
     def reset_heading(self, angle: float = 0, /) -> None:
-        """The current pose reads as ``angle``. In a program run again from the button, a later
+        """Make the way that the robot faces now read 0, or the ``angle`` you give, in degrees. The robot does not
+        move.
+
+        Example::
+
+            from evn import IMU, wait
+
+            imu = IMU(8)
+            while not imu.ready():
+                wait(10)
+            imu.reset_heading()
+            print(imu.heading())  # about 0
+
+        The current pose reads as ``angle``. In a program run again from the button, a later
         ``IMU(port)`` of the same run then keeps the heading, the run's first one included (see ``IMU``)."""
     def up(self) -> int:
         """The ``Side`` that faces up (``Side.TOP`` when level)."""
@@ -2189,7 +3304,20 @@ class IMU:
         readings span longer (about 1.2 s with nine devices at 1 kHz) and ``stationary()`` turns True
         up to about 2.5 s after a motion stops (about 0.6 s otherwise)."""
     def ready(self) -> bool:
-        """True once the gyro bias has settled and the orientation has converged: stationary, the
+        """``True`` once the sensor has settled and ``heading()`` can be trusted. Until then keep the robot still,
+        with its motors stopped. With no stored calibration that can take half a minute.
+
+        Example::
+
+            from evn import IMU, wait
+
+            imu = IMU(8)
+            print("keep still")
+            while not imu.ready():
+                wait(10)
+            print("ready")
+
+        True once the gyro bias has settled and the orientation has converged: stationary, the
         calibrated gyro under the threshold on every axis, and (DMP) the orientation agreeing with the
         accelerometer within 5 degrees (with ``dmp(True, gyro_cal=False)``, whose DMP never learns the
         bias, also once it has settled where the bias holds it). With a stored calibration that is about
@@ -2260,18 +3388,57 @@ class IMU:
         ``stationary()``; ``heading_correction`` = degrees reported per true full turn (360), clamped
         to 1..3600. A non-positive value raises ``ValueError("settings must be positive")``."""
     def tilt(self) -> Tuple[float, float]:
-        """``(pitch, roll)`` degrees, both in the range (-180, 180] (roll is ``atan2`` of two gravity
+        """How the robot leans, in degrees: (pitch, roll). Pitch is above 0 with the nose up, roll with the left side
+        up. Both are 0 on a level floor.
+
+        Example::
+
+            from evn import IMU, wait
+
+            imu = IMU(8)
+            while not imu.ready():
+                wait(10)
+            pitch, roll = imu.tilt()
+            print(pitch, roll)
+
+        ``(pitch, roll)`` degrees, both in the range (-180, 180] (roll is ``atan2`` of two gravity
         components, so an upside-down module is distinguishable from a level one). DMP mode only."""
     def euler(self) -> Tuple[float, float, float]:
         """``(yaw, pitch, roll)`` degrees; yaw is the heading wrapped into -180..180. DMP mode only."""
     def acceleration(self) -> Tuple[float, float, float]:
-        """mm/s^2 in the body frame."""
+        """How hard the robot is pushed along three lines: (forward, left, up), in mm/s². Standing still on a level
+        floor it reads about 9800 up: that is gravity.
+
+        Example::
+
+            from evn import IMU, wait
+
+            imu = IMU(8)
+            while not imu.ready():
+                wait(10)
+            forward, left, up = imu.acceleration()
+            print(up)
+
+        mm/s^2 in the body frame."""
     def linear_acceleration(self) -> Tuple[float, float, float]:
         """mm/s^2 with gravity removed (DMP mode only)."""
     def gravity(self) -> Tuple[float, float, float]:
         """Unit vector in the body frame (DMP mode only)."""
     def angular_velocity(self) -> Tuple[float, float, float]:
-        """deg/s in the body frame. With the DMP's own gyro calibration (the default) the bias left
+        """How fast the robot turns round three lines, in degrees a second: (x, y, z). The third is turning on the
+        floor: above 0 is to the left.
+
+        Example::
+
+            from evn import IMU, wait
+
+            imu = IMU(8)
+            while not imu.ready():
+                wait(10)
+            x, y, z = imu.angular_velocity()
+            print(z)
+
+        deg/s in the body frame. With the DMP's own gyro calibration (the default) the bias left
         about the vertical (z) axis is measured whenever the robot is still and taken off."""
     def raw(self) -> Tuple[Tuple[int, int, int], Tuple[int, int, int]]:
         """``((ax, ay, az), (gx, gy, gz))`` counts."""
@@ -2333,7 +3500,19 @@ class IMU:
     # units: rate Hz
     def dmp(self, enable: bool, *, rate: Optional[int] = None, tap: bool = True,
             orientation: bool = True, gyro_cal: bool = True) -> None:
-        """Switch the DMP on or off. ``rate=None`` **keeps the rate in force** (12..200 Hz otherwise);
+        """Is the sensor's own motion processor (the DMP) on? ``dmp(False)`` switches it off: ``heading()`` then adds
+        up the turning speed, and there is no ``tilt()``.
+
+        Example::
+
+            from evn import IMU, wait
+
+            imu = IMU(8)
+            while not imu.ready():
+                wait(10)
+            print(imu.dmp())  # True
+
+        Switch the DMP on or off. ``rate=None`` **keeps the rate in force** (12..200 Hz otherwise);
         ``tap`` / ``orientation`` / ``gyro_cal`` select the DMP features. A new ``rate`` with the features
         in force is live, as ``sample_rate()``; the same settings again change nothing; other features
         restart the DMP's configuration (``ready()`` is measured again). ``dmp()`` with no argument
@@ -2941,7 +4120,17 @@ class Bluetooth:
 
 
 class UART:
-    """Raw serial port, MicroPython's ``machine.UART``: 1 = Serial1 (uart0, GP0/GP1), 2 = Serial2
+    """A cable to another computer: serial port 1 or 2 sends and receives bytes. ``baudrate`` is how many bits go in a
+    second, and both ends need the same one.
+
+    Example::
+
+        from evn import UART
+
+        port = UART(1, 115200)
+        port.write("hello\\n")
+
+    Raw serial port, MicroPython's ``machine.UART``: 1 = Serial1 (uart0, GP0/GP1), 2 = Serial2
     (uart1, GP8/GP9).
 
     A stream like ``machine.UART``: ``read()`` / ``readinto()`` / ``readline()`` wait with the object's
@@ -2992,10 +4181,31 @@ class UART:
     def close(self) -> None:
         """The same as ``deinit()`` (EVN's name before 0.2.60)."""
     def write(self, buf: Union[bytes, bytearray, memoryview, str], /) -> int:
-        """Queues every byte (never lossy) and returns ``len(buf)``; waits only while the 1 KiB transmit
+        """Send text or bytes. It sends every one, and gives how many there were.
+
+        Example::
+
+            from evn import UART
+
+            port = UART(1, 115200)
+            port.write("hello\\n")
+
+        Queues every byte (never lossy) and returns ``len(buf)``; waits only while the 1 KiB transmit
         ring is full, and never times out (``machine.UART`` may return a short count)."""
     def read(self, nbytes: Optional[int] = None, /) -> Optional[bytes]:
-        """Up to ``nbytes`` bytes (``None`` or ``-1``: no limit): the first waits at most ``timeout`` ms,
+        """The bytes that have come, at most ``nbytes`` of them, or ``None`` when nothing came. They are bytes, not
+        text: ``.decode()`` makes text of them.
+
+        Example::
+
+            from evn import UART
+
+            port = UART(1, 115200)
+            data = port.read()
+            if data:
+                print(data.decode())
+
+        Up to ``nbytes`` bytes (``None`` or ``-1``: no limit): the first waits at most ``timeout`` ms,
         each next at most ``timeout_char``. When a gap of ``timeout_char`` ends a burst short of
         ``nbytes`` (always, without a count), the read waits once more, up to ``timeout``, for further
         bytes (as ``machine.UART``: the stream reads again), then returns what came; ``None`` when nothing
@@ -3006,7 +4216,20 @@ class UART:
         ``None`` when nothing came."""
     # units: timeout ms
     def readline(self, size: int = -1, *, timeout: Optional[int] = None) -> Optional[bytes]:
-        """The next line WITH its ``b"\\n"``, read one byte at a time, each byte waiting at most
+        """The next line that has come, with its ``b"\\n"`` at the end, or ``None`` when nothing came. When the rest
+        of a line comes too late you get the part that came, with no ``b"\\n"``. ``timeout=`` is how long to wait for
+        each byte, in ms.
+
+        Example::
+
+            from evn import UART
+
+            port = UART(1, 115200)
+            line = port.readline(timeout=100)
+            if line and line.endswith(b"\\n"):  # a whole one
+                print(line.decode().strip())
+
+        The next line WITH its ``b"\\n"``, read one byte at a time, each byte waiting at most
         ``timeout`` ms (the object's, or ``timeout=`` for this call only - EVN's); the bytes that came
         before a timeout when the line did not finish, ``None`` when nothing came; at most ``size`` bytes.
         ``.strip()`` it for the text alone. Before 0.2.60 the first argument was the timeout: an old
@@ -3023,10 +4246,28 @@ class UART:
     def any(self) -> int:
         """Bytes that can be read without waiting."""
     def overflow(self) -> int:
-        """Bytes the receive ring (255 bytes, or ``rxbuf``) had to drop since the last call (plus FIFO overrun events).
+        """How many bytes were lost since you last asked, because the program did not read them in time. 0 is good.
+
+        Example::
+
+            from evn import UART
+
+            port = UART(1, 115200)
+            print(port.overflow())
+
+        Bytes the receive ring (255 bytes, or ``rxbuf``) had to drop since the last call (plus FIFO overrun events).
         Read and clear; 0 = nothing lost. EVN's."""
     def flush_rx(self) -> None:
-        """Drop everything received and not read yet. EVN's (``flush()`` waits for output)."""
+        """Throw away everything that has come and was not read yet.
+
+        Example::
+
+            from evn import UART
+
+            port = UART(1, 115200)
+            port.flush_rx()
+
+        Drop everything received and not read yet. EVN's (``flush()`` waits for output)."""
     @overload
     def repl(self) -> bool: ...
     @overload
@@ -3671,12 +4912,33 @@ def core1_status() -> Optional[Tuple[int, int, int, int, int, int]]:
     stay 0 while the motors run."""
 
 def stop_all() -> None:
-    """Coast every motor (and stop every servo sweep); returns once the motors have taken it (at most 2 ms),
+    """Let every motor go at once: they roll to a stop. A good last line for a program.
+
+    Example::
+
+        from evn import Motor, wait, stop_all
+
+        arm = Motor(3)
+        arm.run(200)
+        wait(1000)
+        stop_all()
+
+    Coast every motor (and stop every servo sweep); returns once the motors have taken it (at most 2 ms),
     so a file write next is not refused."""
 
 def set_stop_button(button: Union[Type[button], Tuple[Type[button], ...], List[Type[button]], Set[Type[button]], None],
                     /) -> None:
-    """Pybricks' ``hub.system.set_stop_button`` for the board's one user button. ``None`` turns the stop off
+    """``None``: a press of the board's button no longer stops the program, so your program can use it.
+    ``evn.button``: a press stops it again, as at every program's start.
+
+    Example::
+
+        import evn
+
+        evn.set_stop_button(None)
+        print(evn.button.pressed())
+
+    Pybricks' ``hub.system.set_stop_button`` for the board's one user button. ``None`` turns the stop off
     for this program: a press no longer coasts the motors or ends the program, and the button is an input
     (``evn.button.pressed()``) - a program that waits for a press calls ``evn.set_stop_button(None)`` first.
     ``evn.button`` turns it on again (a press already held then counts once the button has been released);
@@ -3763,7 +5025,16 @@ def vl53l1x_calibration(port: int, /) -> dict:
     as ``VL53L1X.stored_calibration()``."""
 
 def calibration(port: int, /) -> dict:
-    """The calibration motor port 1..4 runs: ``{"port", "calibrated" (a calibrate() result drives the port),
+    """What the board measured when it calibrated the motor on ``port``, each with its name. ``"calibrated"`` is
+    ``True`` once that was done.
+
+    Example::
+
+        import evn
+
+        print(evn.calibration(3)["calibrated"])
+
+    The calibration motor port 1..4 runs: ``{"port", "calibrated" (a calibrate() result drives the port),
     "busy" (a calibrate(wait=False) is running on it), "stored" (it is in flash), "stamp" (seconds since 1970 UTC when it was made; 0 = the board's clock
     was not set then - the extension sets it, a bare program does not), "b0" (deg/s^2 per V),
     "tau_ms", "v_break_mv", "v_f_mv", "no_load_speed" (deg/s at 9 V, or at the motor's rated
@@ -3886,29 +5157,70 @@ def _chip_reset() -> dict:
 
 # units: time ms (1000 ms is 1 second)
 def wait(time: float) -> None:
-    """Pause the program for ``time`` milliseconds, a fraction included (``wait(1.5)`` is 1.5 ms) - never
+    """Wait for ``time`` milliseconds before the next line: 1000 is one second. The motors go on with what they were
+    told.
+
+    Example::
+
+        from evn import Motor, wait
+
+        arm = Motor(3)
+        arm.run(200)
+        wait(1000)  # it turns for one second
+        arm.stop()
+
+    Pause the program for ``time`` milliseconds, a fraction included (``wait(1.5)`` is 1.5 ms) - never
     less, and at most the one background refresh running when the time is up more: tens of microseconds
     with little open, a few ms while a ``Pose`` runs, more if a sensor times out (motors keep doing what
     they were told; the sensors keep being refreshed all the way)."""
 
 
 class StopWatch:
-    """Millisecond stopwatch, running from construction."""
+    """A stopwatch that counts milliseconds. It starts when you make it: 1000 is one second.
+
+    Example::
+
+        from evn import StopWatch, wait
+
+        watch = StopWatch()
+        wait(500)
+        print(watch.time())  # about 500
+
+    Millisecond stopwatch, running from construction."""
     def __init__(self) -> None: ...
     def time(self) -> int:
-        """Elapsed ms."""
+        """How long the stopwatch has run, in milliseconds: 1000 is one second.
+
+        Example::
+
+            from evn import StopWatch, wait
+
+            watch = StopWatch()
+            while watch.time() < 2000:  # for two seconds
+                wait(10)
+        """
     def pause(self) -> None:
         """Stop counting; ``time()`` holds its value until ``resume()``."""
     def resume(self) -> None:
         """Continue counting after ``pause()`` (no effect while running)."""
     def reset(self) -> None:
-        """Back to 0; a running stopwatch keeps running, a paused one stays paused."""
+        """Set the stopwatch back to 0. It goes on running (one that you paused stays paused).
+
+        Example::
+
+            from evn import StopWatch, wait
+
+            watch = StopWatch()
+            wait(500)
+            watch.reset()
+            print(watch.time())  # about 0
+        """
 
 
 class Pose:
     """The robot's planar pose from any subset of the two drive encoders, an ``IMU`` and a ``Compass``.
 
-    ``Pose(4, 3, 62.4, 170, reverse_left=True, imu=3, compass=14)``: left/right motor ports 1..4 with the wheel diameter and axle
+    ``Pose(1, 2, 62.4, 178, reverse_left=True, imu=3, compass=14)``: left/right motor ports 1..4 with the wheel diameter and axle
     track in mm (both or neither), ``imu=`` / ``compass=`` the I2C ports of existing ``IMU`` / ``Compass``
     objects (``OSError`` if no object is on that port; the compass counts once a calibration is installed).
     The IMU's ``axes()`` must name the face that is up: the Pose reads its gyro about the body's z axis
@@ -3969,7 +5281,18 @@ class Pose:
                  compass: Optional[int] = None, reverse_left: bool = False, reverse_right: bool = False,
                  declination: float = 0.0, imu_offset: Optional[Tuple[float, float]] = None) -> None: ...
     def position(self) -> Tuple[float, float]:
-        """(x, y) in mm, East / North."""
+        """Where the robot is, in mm from where it started: (x, y). ``y`` is how far forward and ``x`` how far to the
+        right, as the robot stood at the start. With a compass ``y`` is north and ``x`` east.
+
+        Example::
+
+            from evn import Pose
+
+            pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+            x, y = pose.position()
+            print(x, y)
+
+        (x, y) in mm, East / North."""
     def heading(self) -> float:
         """Degrees clockwise from north, 0..360."""
     def velocity(self) -> Tuple[float, float]:
@@ -3977,7 +5300,18 @@ class Pose:
     def state(self) -> Tuple[float, float, float, float, float]:
         """(x, y, heading, speed, yaw rate)."""
     def covariance(self) -> Tuple[float, float, float]:
-        """(sigma x mm, sigma y mm, sigma heading deg): the filter's own uncertainty."""
+        """How unsure the place is: in x (mm), in y (mm) and in which way it faces (degrees). The numbers grow while
+        it drives.
+
+        Example::
+
+            from evn import Pose
+
+            pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+            sx, sy, turned = pose.covariance()
+            print(sx, sy)
+
+        (sigma x mm, sigma y mm, sigma heading deg): the filter's own uncertainty."""
     def parameters(self) -> Tuple[float, float, float]:
         """(r_left, r_right, track) in mm: the wheel geometry the filter runs on, starting from the geometry the pose
         was given (the constructor's, the DriveBase's or ``settings()``). With the wheels and a compass WITHOUT an IMU
@@ -4028,13 +5362,40 @@ class Pose:
         numbers, so a program that needs the calibrated track sets it at start-up. The setter raises ``ValueError``
         without motor ports or for a value out of range, ``OSError`` (EIO) when the motor core did not answer."""
     def noise(self) -> Tuple[float, float, float, float, float, float]:
-        """The filter's noise figures in force, in this order: ``(gyro_noise deg/s, compass_noise deg, accel_noise
+        """How much error the pose expects of each sensor, as six numbers: they decide which one it believes more.
+
+        Example::
+
+            from evn import Pose
+
+            pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+            print(pose.noise())
+
+        The filter's noise figures in force, in this order: ``(gyro_noise deg/s, compass_noise deg, accel_noise
         mm/s^2, lateral_noise mm/s^2, gyro_bias_walk deg/s per sqrt(s), accel_bias_walk mm/s^2 per sqrt(s))`` -
         the defaults until ``settings(<name>=)`` changes one (see ``settings``)."""
     def bounded(self) -> bool:
-        """False while the live sources cannot bound the position (IMU alone, IMU + compass, none)."""
+        """``False`` when what it has cannot hold a place, as with an IMU alone: the place then runs away.
+
+        Example::
+
+            from evn import Pose
+
+            pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+            print(pose.bounded())  # True: it has the wheels
+
+        False while the live sources cannot bound the position (IMU alone, IMU + compass, none)."""
     def sources(self) -> Tuple[str, ...]:
-        """The sources contributing right now: a subset of ('wheels', 'imu', 'compass'). 'compass' is absent
+        """What the place is worked out from now: ``'wheels'``, ``'imu'``, ``'compass'``, those that are there.
+
+        Example::
+
+            from evn import Pose
+
+            pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+            print(pose.sources())  # ('wheels',)
+
+        The sources contributing right now: a subset of ('wheels', 'imu', 'compass'). 'compass' is absent
         while the compass's field is being rejected (``Compass.heading_confidence()`` 0: a motor's magnets, a
         steel table) - the heading then has NO absolute reference and drifts with the gyro/wheels until the
         field is the Earth's again; ``_stats()[8]`` counts the dropped samples. It is also absent before the
@@ -4100,7 +5461,23 @@ class Pose:
 
 
 class DataLog:
-    """The data logger, recorded on the board by the firmware: motors, sensors, the battery, the user button
+    """Keeps measurements while the robot runs and writes them to a file afterwards. ``add()`` says what to measure,
+    then ``start()``, ``stop()`` and ``save()``. A program's own numbers go in with ``log()``.
+
+    Example::
+
+        from evn import Motor, DataLog, wait
+
+        arm = Motor(3)
+        log = DataLog()
+        log.add(arm, "angle")
+        log.start()
+        arm.run_angle(200, 360)
+        arm.stop()
+        log.stop()
+        print(log.save())
+
+    The data logger, recorded on the board by the firmware: motors, sensors, the battery, the user button
     and the program's own rows, each at the rate its source makes new readings, kept in RAM and written to a
     CSV file when the motors are still.
 
@@ -4150,7 +5527,18 @@ class DataLog:
                                 EnvSensor, Compass, IMU, TouchArray, ADC, TCS3430, HiTechnicColorSensor,
                                 HiTechnicCompass, VL53L1X],
             quantity: str, rate: float = 0, *, input: Optional[int] = None) -> int:
-        """Add a channel and return its index (before ``start()``; ``RuntimeError`` while recording, at most 16).
+        """Say what to measure, before ``start()``: the part, and the name of its method. ``rate`` is how many times a
+        second; without it, every new measurement.
+
+        Example::
+
+            from evn import Motor, DataLog
+
+            arm = Motor(3)
+            log = DataLog()
+            log.add(arm, "angle", rate=50)
+
+        Add a channel and return its index (before ``start()``; ``RuntimeError`` while recording, at most 16).
         ``source``: a ``Motor``, ``evn.battery``, ``evn.button``, a standard-peripheral object, a ``TCS3430``
         (``xyz``, ``raw``, ``ir``, ``xy``, ``hsv``, ``color``), a ``VL53L1X`` (``'distance'``, ``'status'``,
         ``'raw'``, ``'detected'``: 1 / 0 under a distance threshold) or a ``HiTechnicColorSensor`` /
@@ -4174,7 +5562,21 @@ class DataLog:
         for a ``Motor`` (a staticmethod: ``DataLog.quantities(motor)``); for a HiTechnic Color V1 only the ones
         it has (``color``, ``color_number``, ``rgb``, ``hsv``, ``reflection``)."""
     def start(self) -> Optional[float]:
-        """Start recording (a new recording: the samples of an earlier one are gone). Returns the seconds the
+        """Begin a new recording. The one before it is gone, so save that first. It gives the seconds that fit before
+        the log keeps only every second sample.
+
+        Example::
+
+            from evn import Motor, DataLog, wait
+
+            arm = Motor(3)
+            log = DataLog()
+            log.add(arm, "angle")
+            log.start()
+            arm.run_angle(200, 360)
+            log.stop()
+
+        Start recording (a new recording: the samples of an earlier one are gone). Returns the seconds the
         fastest-filling channel records before its first halving (``None`` if it was already recording).
         The RAM (``size``) is taken from the heap at the first start (``MemoryError`` if the heap cannot give
         it) as one contiguous block (``size`` plus about 3.4 KB), kept for this object's later starts until
@@ -4183,26 +5585,82 @@ class DataLog:
         ``size``. ``ValueError`` with no channel and no headers, or when ``size`` cannot give every channel room
         for 8 samples; ``RuntimeError`` while another DataLog records."""
     def stop(self) -> None:
-        """Stop recording; the samples stay in RAM for ``save()``. With ``autosave`` a stopped log not yet
+        """End the recording. ``save()`` then writes it to a file; when you leave that out, the program's end does it.
+
+        Example::
+
+            from evn import Motor, DataLog, wait
+
+            arm = Motor(3)
+            log = DataLog()
+            log.add(arm, "angle")
+            log.start()
+            arm.run_angle(200, 360)
+            log.stop()
+
+        Stop recording; the samples stay in RAM for ``save()``. With ``autosave`` a stopped log not yet
         saved is saved by itself when ``main.py`` ends, the editor's Run finishes, the board soft-reboots or
         a ``with`` block ends, once the motors coast."""
     def running(self) -> bool:
         """True while recording."""
     def log(self, *values: Union[float, bool, None]) -> None:
-        """Pybricks: one row of the program's own numbers, one value per header (``ValueError`` for another
+        """Write one row of your own numbers: one for each name you gave to ``DataLog()``. It starts the log if you
+        have not.
+
+        Example::
+
+            from evn import DataLog
+
+            log = DataLog("try", "speed")
+            for n in range(3):
+                log.log(n, n * 100)
+            log.stop()
+            print(log.save())
+
+        Pybricks: one row of the program's own numbers, one value per header (``ValueError`` for another
         count, ``TypeError`` for a value that is not a number, ``None`` or a bool; ``None`` is an empty cell).
         Stamped with the board's time; starts the log if it was never started; after ``stop()`` it raises
         ``RuntimeError`` (``start()`` again for a new recording). In the file the rows are under
         device ``log`` with the header names as quantities."""
     def info(self) -> dict:
-        """What is recorded: ``running``, ``size`` (bytes), ``saved`` (since the last start) and ``channels``
+        """What the log holds, each with its name: ``"running"``, the ``"seconds"`` recorded, and the ``"channels"``
+        with their samples.
+
+        Example::
+
+            from evn import Motor, DataLog, wait
+
+            arm = Motor(3)
+            log = DataLog()
+            log.add(arm, "angle")
+            log.start()
+            wait(500)
+            log.stop()
+            print(log.info()["seconds"])
+
+        What is recorded: ``running``, ``size`` (bytes), ``saved`` (since the last start) and ``channels``
         (one dict per channel: ``device``, ``port`` (None for the battery / button), ``quantity``, ``unit``,
         ``rate`` (samples a second now), ``halvings``, ``samples`` (the rows held), ``taken`` (the samples
         taken since the start), ``same`` (the samples folded into a run's end row: a run of identical samples
         is two rows) and ``dropped``); once started also ``seconds`` (recorded so far), ``polls``, ``cost_us`` (the longest
         poll's cost) and ``cost_mean_us``."""
     def save(self, path: Optional[str] = None, /) -> str:
-        """Write the recording to a file and return its path: ``/data/<name>[_<date>_<time>].<extension>`` or
+        """Write the recording to a file, and give the file's name. Stop the log and the motors first.
+
+        Example::
+
+            from evn import Motor, DataLog, wait
+
+            arm = Motor(3)
+            log = DataLog()
+            log.add(arm, "angle")
+            log.start()
+            arm.run_angle(200, 360)
+            arm.stop()
+            log.stop()
+            print(log.save())
+
+        Write the recording to a file and return its path: ``/data/<name>[_<date>_<time>].<extension>`` or
         ``path``. The file is the EVN extension's CSV (``# key: value`` header lines, then
         ``time_s,device,port,quantity,value,unit,note``, one line per value; a multi-part quantity as
         ``quantity.part``, e.g. ``acceleration.x``); it opens in the extension's data viewer. A coast the program

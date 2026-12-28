@@ -5,7 +5,7 @@
 The simulator is a robot in this browser that runs the same Python programs as a real EVN ALPHA.
 
 1. Press **Open the simulator** in this step. Its panel opens beside this page.
-2. Press **New program** in the panel. A short program, `square.py`, opens in front of this page. It is saved
+2. Press **New program** in the panel. A short program, `first_square.py`, opens in front of this page. It is saved
    under **My projects**. The **Welcome** tab brings this page back.
 3. When the panel says **idle**, press **Run** in the panel. The robot drives a square, and a blue line shows its
    path.

@@ -8,7 +8,7 @@ nothing moves until the program sends the output somewhere). Build as many as yo
    by hand and watch `disturbance` (your push, in deg/s) while it turns back.
 3. The settings read back and changed, a slow loop given its own dt_max, and what a bad value raises.
 
-Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart;
+Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart;
 an EVN colour sensor on I2C port 2 facing the floor a few mm up, over the edge of a dark line on a light floor;
 an EVN IMU on I2C port 1
 """
@@ -16,7 +16,7 @@ from evn import Motor, Direction, DriveBase, ColorSensor, IMU, PID, ADRC, wait, 
 
 sensor = ColorSensor(2)
 imu = IMU(1)
-base = DriveBase(Motor(4, Direction.COUNTERCLOCKWISE), Motor(3), wheel_diameter=62.4, axle_track=170)
+base = DriveBase(Motor(1, Direction.COUNTERCLOCKWISE), Motor(2), wheel_diameter=62.4, axle_track=178)
 
 try:
     # 1. PID: kp, ki (per second), kd (seconds); the derivative filtered over 20 ms; the output (a turn rate,

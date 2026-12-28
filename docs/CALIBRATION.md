@@ -94,7 +94,7 @@ A motor's calibration measures the motor on the port: how strongly and how quick
 
 **Set up drive base** (the rocket button on the *Motors* row) sets up a two-wheel robot in one go:
 
-1. Pick the left and the right wheel's port (the standard robot's 4 and 3 are pre-picked). Not sure which is which? Choose **Find the wheels**: with the wheels off the ground, one motor at a time turns about a quarter turn, and you say which wheel it was.
+1. Pick the left and the right wheel's port (1 and 2 are pre-picked, as on the lessons' robot; a robot you set up before keeps its ports). Not sure which is which? Choose **Find the wheels**: with the wheels off the ground, one motor at a time turns about a quarter turn, and you say which wheel it was.
 2. Calibrate both, after one "wheels off the ground", or keep the calibrations they have.
 3. Put the robot on the floor and press **Drive**: both wheels turn for 0.6 s and coast. Say what the robot did (forward, backward, turned left or right). A wrong wheel direction is flipped and it drives again. Then press **Turn**: the robot turns on the spot for 0.6 s, and you say which way. If it turned left, the two ports are swapped for you.
 4. Pick the wheel (or type its diameter).
@@ -112,7 +112,7 @@ It ends with the lines for your program and remembers your answers for next time
 from evn import Motor, DriveBase, Direction, IMU
 
 imu = IMU(3)
-robot = DriveBase(Motor(4, Direction.COUNTERCLOCKWISE), Motor(3), 62.4, 170, imu=3)
+robot = DriveBase(Motor(1, Direction.COUNTERCLOCKWISE), Motor(2), 62.4, 178, imu=3)
 robot.use_gyro(True)   # keep the robot still: this waits until the gyro is ready
 ```
 
@@ -378,7 +378,7 @@ Two kinds:
 <details>
 <summary>A drive base can do the planar spin itself</summary>
 
-Start the calibration, then run one wheel forward and the other backward at a low speed for 20 s, then the other way for 20 s. About 60 °/s at the wheels turns a base with 62 mm wheels and a 17 cm track at about 22 °/s. Stop the motors and finish. The motors' own magnets are part of what the calibration corrects, so calibrating while they run is the realistic case. The code is under From Python, below.
+Start the calibration, then run one wheel forward and the other backward at a low speed for 20 s, then the other way for 20 s. About 60 °/s at the wheels turns a base with 62 mm wheels and an 18 cm track at about 21 °/s. Stop the motors and finish. The motors' own magnets are part of what the calibration corrects, so calibrating while they run is the realistic case. The code is under From Python, below.
 
 </details>
 
@@ -418,7 +418,7 @@ A drive base spinning itself, planar:
 ```python
 from evn import Compass, Motor, Direction, wait, stop_all
 c = Compass(3)
-left, right = Motor(4, Direction.COUNTERCLOCKWISE), Motor(3)   # the standard robot: the left motor mounted mirrored
+left, right = Motor(1, Direction.COUNTERCLOCKWISE), Motor(2)   # the standard robot: the left motor mounted mirrored
 c.calibrate(planar=True)
 for speed in (60, -60):               # one way, then back
     left.run(speed); right.run(-speed)   # opposite wheel speeds: the base spins on the spot

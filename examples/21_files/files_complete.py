@@ -58,7 +58,7 @@ with open("data.bin", "rb") as f:
     print("bytes:", list(f.read()))
 
 # --- JSON: settings that survive a power cycle ----------------------------------------------------
-settings = {"wheel_diameter": 62.4, "axle_track": 170, "name": "robot 1"}
+settings = {"wheel_diameter": 62.4, "axle_track": 178, "name": "robot 1"}
 with open("settings.json", "w") as f:
     json.dump(settings, f)
 with open("settings.json") as f:

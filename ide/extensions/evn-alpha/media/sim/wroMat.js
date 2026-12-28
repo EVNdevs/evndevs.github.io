@@ -8,11 +8,11 @@
  *   standard fonts or ICC profile (no cMapUrl / standardFontDataUrl / wasmUrl / iccUrl) - so pdf.js converts DeviceCMYK
  *   by its own formula (CmykICCBasedCS is usable only with wasm and an iccUrl), the formula the schematic's colours and
  *   the traced margins assume (§3.1 6); no image over MAX_IMAGE_PX pixels; the whole render within RENDER_TIMEOUT_MS.
- * - Size: one page whose TrimBox (else pdf.js's page view: the MediaBox within any CropBox) is 2362 x 1143 mm,
+ * - Size: one page whose TrimBox (else pdf.js's page view: the MediaBox within any CropBox) is the mat's size (2362 x 1143 mm on RoboMission),
  *   +/-1 mm, checked before the render. pdf.js's API has no TrimBox, so it is read from the file's bytes: the last
  *   uncompressed `/TrimBox [...]` (an incremental save appends the current one), used when it lies inside the page;
  *   otherwise the page view is the box.
- * - Render: from the box's top-left at 2 px/mm into a canvas of exactly 4724 x 2286 (a box up to 1 mm larger is
+ * - Render: from the box's top-left at 2 px/mm into a canvas of exactly twice the size (4724 x 2286 on RoboMission; a box up to 1 mm larger is
  *   cropped, smaller is padded), white under it.
  * - Identity (§3.2): a generated one-page PDF of the palette's CMYK fills rendered by the same pdf.js with the same
  *   options gives each palette colour's expected sRGB (pdf.js's API has no colour conversion call); each probe side's

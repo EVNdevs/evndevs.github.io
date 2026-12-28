@@ -373,7 +373,7 @@ DriveBase(left_motor, right_motor, wheel_diameter, axle_track, *, imu=None, comp
 
 | Parameter | Meaning |
 | :--- | :--- |
-| `left_motor`, `right_motor` | two open `Motor` objects. Each motor's `positive_direction` is its forward direction (a mirrored left motor: `Motor(4, Direction.COUNTERCLOCKWISE)`), and its `gears=` make the values wheel degrees |
+| `left_motor`, `right_motor` | two open `Motor` objects. Each motor's `positive_direction` is its forward direction (a mirrored left motor: `Motor(1, Direction.COUNTERCLOCKWISE)`), and its `gears=` make the values wheel degrees |
 | `wheel_diameter` | mm, 1..1000 (`ValueError` otherwise): one number for both wheels, or `(left, right)` with each wheel's own, at most a tenth apart (0.2.83 firmware; the simulator takes one number) |
 | `axle_track` | mm, 1..2000 (`ValueError` otherwise), the **effective** track between the tyres' contact patches. Measure it with one `turn(360)` against a floor mark. Then rebuild the base with the measured value (the base builds its `Pose` from it) |
 | `imu`, `compass` | the I2C ports 1–16 of existing `IMU` / `Compass` objects (keyword-only; `OSError` if no object is on that port). Either one makes the base build and own a `Pose` |
@@ -385,7 +385,7 @@ A new `DriveBase` on a motor that still belongs to one takes the pair over. The 
 
 Re-running a whole cell works too: its `Motor(port)` lines take the ports over, which closes the old base (and the `Pose` it built). A call on the old base then raises `RuntimeError("drive base closed: Motor(n) was replaced by a newer Motor(n); create a new DriveBase")`.
 
-**The robot's pose.** `DriveBase(left, right, wheel_diameter=62.4, axle_track=170, imu=3)` builds an `evn.Pose` from the base's own geometry, so the geometry is typed once and cannot disagree between the two objects. That geometry is:
+**The robot's pose.** `DriveBase(left, right, wheel_diameter=62.4, axle_track=178, imu=3)` builds an `evn.Pose` from the base's own geometry, so the geometry is typed once and cannot disagree between the two objects. That geometry is:
 
 - the two motor ports, the wheel diameter and axle track;
 - each motor's `positive_direction` (so no `reverse_left` to type);
@@ -485,14 +485,14 @@ The base holds that `Pose`, so it is never collected under the loop. `robot.clos
 
 ```python
 from evn import Motor, Direction, DriveBase
-left, right = Motor(4, Direction.COUNTERCLOCKWISE), Motor(3)
-robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=170)
+left, right = Motor(1, Direction.COUNTERCLOCKWISE), Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
 robot.straight(300); robot.turn(45); robot.arc(-150, angle=90)
 robot.drive(200, 30)                     # until the next command
 robot.hold()                             # stop and keep the place (stop() coasts, brake() brakes)
 ```
 
-**Speeds in percent.** `DriveBase(left, right, 62.4, 170, speed_unit=SpeedUnit.PERCENT)` - the same keyword as a
+**Speeds in percent.** `DriveBase(left, right, 62.4, 178, speed_unit=SpeedUnit.PERCENT)` - the same keyword as a
 `Motor`'s - makes every speed of the robot a % of its full speed. That full speed is the slower motor's `full_speed()`
 at the present battery voltage, so two motors that differ still drive straight.
 
@@ -508,7 +508,7 @@ of full speed at every steering (measured on the bench), so `drive(90, …)` to 
 
 ```python
 from evn import Motor, Direction, DriveBase, SpeedUnit
-robot = DriveBase(Motor(4, Direction.COUNTERCLOCKWISE), Motor(3), 62.4, 170, speed_unit=SpeedUnit.PERCENT)
+robot = DriveBase(Motor(1, Direction.COUNTERCLOCKWISE), Motor(2), 62.4, 178, speed_unit=SpeedUnit.PERCENT)
 robot.drive(50, 25)                      # 50 % speed, steering 25 % right (the right wheel at 25 %)
 ```
 
@@ -581,7 +581,7 @@ Frames: `x` East / `y` North in mm (without a compass, `x` is +90° from the hea
 ```python
 from evn import Pose, IMU
 imu = IMU(3)
-with Pose(4, 3, 62.4, 170, reverse_left=True, imu=3) as pose:   # the standard robot: left motor 4 mirrored, right 3
+with Pose(1, 2, 62.4, 178, reverse_left=True, imu=3) as pose:   # the standard robot: left motor 1 mirrored, right 2
     print(pose.position(), pose.heading(), pose.sources())
 ```
 
@@ -679,7 +679,7 @@ All attributes are read-only.
 from evn import Motor, Direction, DriveBase, ColorSensor, PID, wait, stop_all
 
 sensor = ColorSensor(2)                         # facing the floor, a few mm up
-base = DriveBase(Motor(4, Direction.COUNTERCLOCKWISE), Motor(3), wheel_diameter=62.4, axle_track=170)
+base = DriveBase(Motor(1, Direction.COUNTERCLOCKWISE), Motor(2), wheel_diameter=62.4, axle_track=178)
 edge = 34                                       # half way between the line's and the floor's hsv().v
 pid = PID(kp=1.5, ki=0.2, kd=0.08, limits=120)  # the output is a turn rate, deg/s
 try:
@@ -748,7 +748,7 @@ All attributes are read-only.
 from evn import Motor, Direction, DriveBase, IMU, ADRC, wait, stop_all
 
 imu = IMU(1)
-base = DriveBase(Motor(4, Direction.COUNTERCLOCKWISE), Motor(3), wheel_diameter=62.4, axle_track=170)
+base = DriveBase(Motor(1, Direction.COUNTERCLOCKWISE), Motor(2), wheel_diameter=62.4, axle_track=178)
 while not imu.ready():
     wait(10)
 hold = ADRC(b0=1, wc=6, limits=180)             # heading' = 1 * turn_rate + f; wo = 24 rad/s

@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
 
     <!-- this build's version (scripts/ide_offline.js stamps it): the service worker serves a page its own version's files -->
-    <meta name="evn-ide-version" content="0.2.83+5ef1f85b5d1d">
+    <meta name="evn-ide-version" content="0.2.84+0cd7d8eb9bc4">
 
     <!-- filled in by the script below, from wherever this page is served -->
     <meta id="vscode-workbench-web-configuration" data-settings="{}">
@@ -21,10 +21,22 @@
         body { background: #111518; }
         #evn-loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
             font: 15px/1.5 system-ui, sans-serif; color: #d7dade; }
+        /* a slow line (lane slow483: 10 MB before the first window, 20 to 40 s at 1.5 Mbit/s): why it takes so long, once it does */
+        #evn-loading { flex-direction: column; gap: 8px; padding: 0 16px; text-align: center; }
+        #evn-loading .why { visibility: hidden; animation: evn-why 0s 6s forwards; }
+        @keyframes evn-why { to { visibility: visible; } }
+        body:has(.monaco-workbench) #evn-loading { display: none; }     /* started: a screen reader found these words behind the window */
+        /* a low window (a 200 % zoom): the title of VS Code's own getting-started page took all of its room and nothing scrolled, so
+           the step that had the focus was off the screen (walk20 B6). The page scrolls there, and the focus brings its step in */
+        @media (max-height: 420px) {
+            .gettingStartedContainer .gettingStartedSlideDetails .gettingStartedDetailsContent { display: block !important; overflow-y: auto !important; }
+            .gettingStartedContainer .gettingStartedDetailsContent > .steps-container,
+            .gettingStartedContainer .gettingStartedDetailsContent .getting-started-detail-container { height: auto !important; overflow: visible !important; }
+        }
     </style>
 </head>
 <body aria-label="">
-    <div id="evn-loading">Starting the EVN ALPHA IDE&hellip;</div>
+    <div id="evn-loading"><div>Starting the EVN ALPHA IDE&hellip;</div><div class="why">The first time, it loads about 10 MB: up to a minute on a slow line. After that it is quicker.</div></div>
 </body>
 <script>
     /* Where this folder lives right now: /ide/ on the site, /ide/ on a local static server, or the
@@ -134,6 +146,8 @@
         if (lesson && lesson.length <= 4000 && /^[a-z0-9]+(-[a-z0-9]+)*[/][a-z0-9]+(-[a-z0-9]+)*!([a-z][A-Za-z0-9_]*([.][a-z][A-Za-z0-9_]*)*)!([1-4]_[1-4]_c?cw_[0-9.]+_[0-9.]+)?!([a-z]+-[0-9]+([.][a-z]+-[0-9]+)*)?$/.test(lesson)) {
             evnOpen['evn.web.openLesson'] = lesson;
         }
+        /* this page's version, so the extension can say when the site has a newer one (update482-1223p, src/platform/web/newerSite.ts) */
+        evnOpen['evn.web.build'] = document.querySelector('meta[name="evn-ide-version"]').content;
         config.configurationDefaults = { 'workbench.startupEditor': 'none', '[evn-dev]': evnDev, '[evn-open]': evnOpen,
             /* beside the simulator's panel the program has about 250 px on a 1366 px screen: its lines wrap and the map of
                the file is off, or its first instruction is cut (lane first17). A learner's own setting still wins */

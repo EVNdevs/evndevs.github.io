@@ -62,8 +62,8 @@
         "prefix": "evn-two-motors",
         "description": "Drive two motors together with wait=False",
         "body": [
-            "left = Motor(${1:1})",
-            "right = Motor(${2:2}, Direction.COUNTERCLOCKWISE)",
+            "left = Motor(${1:1}, Direction.COUNTERCLOCKWISE)",
+            "right = Motor(${2:2})",
             "left.run_angle(${3:500}, ${4:720}, wait=False)",
             "right.run_angle(${3:500}, ${4:720})",
             "while not left.done():",
@@ -339,7 +339,7 @@
     "EVN drive base": {
         "prefix": "evn-drivebase",
         "body": [
-            "${1:db} = DriveBase(${2:left}, ${3:right}, wheel_diameter=${4:62.4}, axle_track=${5:170})",
+            "${1:db} = DriveBase(${2:left}, ${3:right}, wheel_diameter=${4:62.4}, axle_track=${5:178})",
             "${1:db}.straight(${6:300})",
             "${1:db}.turn(${7:90})"
         ],
@@ -355,10 +355,10 @@
         "body": [
             "from evn import Motor, Direction, DriveBase, IMU, StopWatch, wait",
             "",
-            "left = Motor(${1:4}, Direction.COUNTERCLOCKWISE)   # the mirrored motor",
-            "right = Motor(${2:3})",
+            "left = Motor(${1:1}, Direction.COUNTERCLOCKWISE)   # the mirrored motor",
+            "right = Motor(${2:2})",
             "imu = IMU(${3:3})                                   # fixed flat to the chassis; build it before the base",
-            "${6:db} = DriveBase(left, right, wheel_diameter=${4:62.4}, axle_track=${5:170}, imu=${3:3})   # the base builds its own Pose",
+            "${6:db} = DriveBase(left, right, wheel_diameter=${4:62.4}, axle_track=${5:178}, imu=${3:3})   # the base builds its own Pose",
             "watch = StopWatch()",
             "while not imu.ready() and watch.time() < 35000:    # keep the robot still: ~1 s calibrated, 10-27 s without",
             "    wait(100)",

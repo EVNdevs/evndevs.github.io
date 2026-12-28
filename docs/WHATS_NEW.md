@@ -4,6 +4,20 @@ The main changes of each release, in a few lines. The [full changelog](../CHANGE
 the tools and the measurements behind each release. What is not tested yet is on
 [Known limitations and help us test](KNOWN_LIMITATIONS.md).
 
+## 0.2.84 (2026-12-28)
+
+- **EVN Learn is on sale** at https://evn.coresg.tech/buy/, for a learner, a class or a school. The simulator is free until 31 December 2026, and
+  then for 14 days from its first opening. A key bought there needs this version or later.
+- **Change a number while the simulator runs:** in Tools, a slider moves one of your program's numbers, and the robot drives on with it.
+- **Race your own map.** A map you build can become a track with a par of its own, and a classmate can race it. *Configure robot* adds lights,
+  a wider line sensor and an arm with a claw, and **Studio** is a new floor for a story or a picture.
+- **The editor warns, before a run, of Python that works in the simulator and stops on the robot**, and says what to write instead.
+- **A new blocks program and the set-up wizard start with the lessons' robot:** left motor on port 1, right motor on port 2, wheels 178 mm
+  apart (they were 4, 3 and 170 mm). Your saved programs keep their robot. If you build a new program for a robot wired to 4 and 3, change
+  those numbers in **set up robot**, and the 1 in **set up motor** to 4.
+- **Paste the whole key file or mail** where EVN asks for your licence key: it finds the key in it.
+- The board's firmware is 0.2.83's with a new number: with 0.2.83 on your board there is no need to flash it.
+
 ## 0.2.83 (2026-12-25)
 
 - The lessons and the simulator together are now called **EVN Learn**. Your licence key, your saved work and every address stay as they are.

@@ -41,7 +41,12 @@ print(log)
   `DataLog`, a file of captured points, or a plain CSV with a header row.
 - `log.channels` lists what was recorded. `t, v = log.series('Motor', 1, 'angle')` gives the times and the values of
   one reading. `log.columns` gives the columns of a plain CSV, or of your own `log.log()` values, by name.
-- `log.runs` splits a file that was saved more than once (`append=True`) into its runs.
+- `log.runs` splits a file that was saved more than once (`append=True`) into its runs, each with its own `channels`,
+  `series()` and `columns`: `for run in log.runs: print(run.columns.get('stop_mm'))`.
+- Firmware before 0.2.85 does not mark where a run begins, so in its files some runs cannot be told apart: runs that hold only values of `log()`,
+  or runs that each record another motor or sensor. They come out as one run, and the notebook cannot always tell you.
+  A run that records two inputs of one ADC can come out as two. Log the run's number as well:
+  `DataLog('run', 'stop_mm', ...)`. In a file whose rows a spreadsheet sorted, the runs can be wrong.
 
 You can also read files with plain Python: `open()`, the `csv` module, `os.listdir()`.
 
@@ -67,6 +72,8 @@ You can also read files with plain Python: `open()`, the `csv` module, `os.listd
   `PASS ...` or `FAIL ...`, under the cell. Checks ship for some lessons; for a check this version does not have, the
   command tells you so. A PASS is kept in your progress on this computer, with a copy of the cell; a FAIL is not. Some checks
   ask for your prediction first: a wrong one fails nothing, and an empty box skips it.
+  - Under a PASS, one more line can say that a robot's Python lacks a name you used, such as `math.hypot`, and what to
+    write in a robot program.
 - **Next step: ...** is a button in the message after a PASS. It opens your lesson in the browser, at the part after the check.
 
 pandas and scikit-learn are not in the notebook. A cell that imports one says so in one line. OpenCV (`import cv2`) works in
@@ -152,6 +159,7 @@ Command Palette.
 ## When the notebook is not the right tool
 
 - **A spreadsheet.** Excel, Numbers or Google Sheets open a log as it is; filter the `quantity` column
-  ([Recording data](DATA_LOGGER.md#the-files)).
+  ([Recording data](DATA_LOGGER.md#the-files)). `read_log` still reads a log you save again there
+  ([what a spreadsheet can change](DATA_LOGGER.md#a-log-saved-again-from-a-spreadsheet)).
 - **Python on your computer.** Any Python 3 reads the same files, with the packages you install
   (`pandas.read_csv(f, comment='#')` reads a log; a reader of your own opens it with `encoding='utf-8-sig'`).

@@ -159,6 +159,25 @@ void main() {
         set(data) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW); this.n = data.length / 8; }
     }
 
+    /** a mirror's face (a paint entry marked `shine`: Rescue Maze's silver tile): bands of light and dark across it, corner to
+     *  corner, so that it is told from a grey floor in both views */
+    function shine(c, p) {
+        const xs = p.pts.map((q) => q[0]), ys = p.pts.map((q) => q[1]);
+        const g = c.createLinearGradient(Math.min(...xs), Math.max(...ys), Math.max(...xs), Math.min(...ys));
+        ['#8d97a3', '#f7f9fb', '#a3adb8', '#eef1f4', '#7f8a96', '#f7f9fb', '#97a1ac'].forEach((q, i, a) => g.addColorStop(i / (a.length - 1), q));
+        return g;
+    }
+    /** a victim's face, as sim.js victims2d draws it: yellow, eyes and a mouth */
+    function faceCanvas(cv) {
+        const c = cv.getContext('2d');
+        c.fillStyle = '#ffd54a'; c.fillRect(0, 0, 64, 64);
+        c.strokeStyle = '#111111'; c.fillStyle = '#111111'; c.lineWidth = 4;
+        c.beginPath(); c.arc(32, 32, 27, 0, 2 * Math.PI); c.stroke();
+        for (const x of [23, 41]) { c.beginPath(); c.arc(x, 25, 4, 0, 2 * Math.PI); c.fill(); }
+        c.beginPath(); c.arc(32, 32, 16, 0.25 * Math.PI, 0.75 * Math.PI); c.stroke();
+        return cv;
+    }
+
     /** a light's mark as triangles 0.1 mm over the floor, or null: sim.js lampMark's shape for the paint `css` (a square on
      *  red, a triangle on green: which light is on, without its colour; lane figures5-1222q) */
     const LAMP_MARK = { '#e8231e': 'square', '#2e9e4a': 'triangle' };
@@ -497,6 +516,7 @@ void main() {
             this.seesawTex = new Map();
             this.hw = undefined;
             this.body = undefined;
+            this.floorLines = null; // the grid overlay's lines (setGrid), none until the page has a grid on
             this.ws = null;         // ARM-4's workspace overlay meshes (setWorkspace), none until the 3D view is given an answer
             this.geom = undefined;
             this.snap = undefined;
@@ -541,6 +561,43 @@ void main() {
             this.showNames = false;
             this.nameTex = new Map();
             this.nameQuad = null;
+            // the robot's lights as the page shows them ({ is, api: EVNLights }; view3d.js setLights), or null: nothing sets
+            // them in a camera's scene, so no camera picture holds them (lane studio422)
+            this.lights = null;
+            this.lightTex = new Map();
+        }
+
+        /** the quad a texture is drawn on flat: x its right, y its up */
+        flatQuad() {
+            if (!this.nameQuad) { const o = []; quad(o, [-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]); this.nameQuad = new Mesh(this.gl, o); }
+            return this.nameQuad;
+        }
+
+        /** the robot's lights (media/sim/lights.js): a plate on posts over the board for each, its face a small texture that is
+         *  painted only when what it shows changed; `z` the top they stand over, the robot's frame at `base` */
+        robotLights(vp, base, z, part) {
+            const { is, api } = this.lights, b = this.body, L = this.light, quadMesh = this.flatQuad();
+            for (const p of api.places(is, { front: b.front, rear: -b.rear, half: b.width / 2 })) {
+                const key = p.d.kind + p.d.port, PW = p.d.kind === 'matrix' ? 128 : 512, PH = p.d.kind === 'matrix' ? 128 : 32;
+                let t = this.lightTex.get(key);
+                if (!t || t.d !== p.d) {
+                    const sig = JSON.stringify(p.d);
+                    if (!t || t.sig !== sig) {
+                        const cv = t ? t.cv : this.canvas2d(PW, PH), c = cv.getContext('2d');
+                        c.save(); c.scale(PW / p.w, PH / p.h); api.face(c, p.d, p.w, p.h); c.restore();
+                        if (t) { this.gl.deleteTexture(t.tex); }
+                        t = { cv, sig, tex: this.texture(cv) };
+                        this.lightTex.set(key, t);
+                    }
+                    t.d = p.d;
+                }
+                part(p.x, p.y, z + 9, p.h, p.w, 3, '#14181c');
+                for (const side of [1, -1]) { part(p.x, p.y + side * (p.w / 2 - 2), z + 4, 3, 3, 8, '#8b959e'); }
+                // lit flat, as a label is (drawNames): a light does not dim with the way the robot faces
+                const m = M4.chain(base, M4.trans(p.x, p.y, z + 10.8), M4.rz(-Math.PI / 2), M4.scale(p.w, p.h, 1));
+                m[8] = L[0]; m[9] = L[1]; m[10] = L[2];
+                this.draw(vp, m, null, { mesh: quadMesh, tex: t.tex });
+            }
         }
 
         /** CC-8's named items ([{ name, x, y, kind: 'item' | 'area' | 'ball' }], the worker's `names`: workerCore.ts
@@ -578,7 +635,7 @@ void main() {
          *  there are as many), an area's floor - at a fixed height on the screen, drawn over everything (no depth test) */
         drawNames(vp, W, H) {
             const gl = this.gl, w3 = this.geom.world3d, hz = this.snap && this.snap.hazards, list = this.names;
-            if (!this.nameQuad) { const o = []; quad(o, [-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]); this.nameQuad = new Mesh(gl, o); }
+            this.flatQuad();
             const nb = list.filter((n) => n.kind === 'ball').length;
             const hb = hz && hz.balls && nb && hz.balls.length === nb ? hz.balls : null;
             // the view's right and up in the world: vp's first two rows (a projection scales each alone: M4.persp, M4.look)
@@ -673,7 +730,7 @@ void main() {
                 const p = pieces[i];
                 c.save();
                 if (p.clip) { c.beginPath(); c.rect(p.clip[0], p.clip[1], p.clip[2] - p.clip[0], p.clip[3] - p.clip[1]); c.clip(); }
-                c.strokeStyle = p.css; c.fillStyle = p.css; c.lineWidth = p.w; c.lineCap = p.cap || 'butt'; c.lineJoin = p.join || 'round';
+                c.strokeStyle = p.css; c.fillStyle = p.shine && this.namesOn ? shine(c, p) : p.css; c.lineWidth = p.w; c.lineCap = p.cap || 'butt'; c.lineJoin = p.join || 'round';
                 c.beginPath();
                 // this piece, then each next one that continues it (pieceEnds / continues above), as one path
                 for (let q = p, first = true; ; first = false) {
@@ -767,6 +824,17 @@ void main() {
                     const top = (x, y) => (sf ? sf.a + sf.bx * x + sf.by * y : 0.4);
                     this.tileMesh(t, i, top, sf ? (sf.thick > 0 ? sf.thick : Infinity) : 0, false);
                 });
+            }
+            // a maze's victims: a face 60 mm square, its middle 70 mm up its wall, 1 mm off it (a look, the 3D view's: no sensor reads it, no
+            // camera sees it)
+            if (this.namesOn && geom.victims && geom.victims.length) {
+                const f = [];
+                for (const v of geom.victims) {
+                    // to the right as one who faces the wall sees it
+                    const x = v.x + v.nx, y = v.y + v.ny, rx = -v.ny * 30, ry = v.nx * 30;
+                    quad(f, [x - rx, y - ry, 40], [x + rx, y + ry, 40], [x + rx, y + ry, 100], [x - rx, y - ry, 100]);
+                }
+                this.statics.push({ mesh: new Mesh(gl, f), tex: this.texture(faceCanvas(this.canvas2d(64, 64))) });
             }
             // the speed bumps: their crest's arc, with the paint under them on it (the line crosses a bump black)
             for (const sf of w3 ? w3.surfaces : []) {
@@ -1030,6 +1098,27 @@ void main() {
                 ring = new Mesh(gl, o);
             }
             this.ws = { plane: cells(ws.plane), down: cells(ws.down), ring };
+        }
+
+        /** the grid overlay on the floor, as the 2D view draws it (sim.js gridDraw; rest462-1223p: a lesson that opens in 3D counts
+         *  its lines too): `g` { mm, at: [x, y] the offset, bounds } or null. Flat strips 4 mm wide, built once per grid */
+        setGrid(g) {
+            const gl = this.gl;
+            if (this.floorLines && gl) { gl.deleteBuffer(this.floorLines.buf); }
+            this.floorLines = null;
+            if (!g || !gl) { return; }
+            const o = [], [x0, y0, x1, y1] = g.bounds, H = 2;
+            for (let x = Math.ceil((x0 - g.at[0]) / g.mm) * g.mm + g.at[0]; x <= x1; x += g.mm) { quad(o, [x - H, y0, 0], [x + H, y0, 0], [x + H, y1, 0], [x - H, y1, 0]); }
+            for (let y = Math.ceil((y0 - g.at[1]) / g.mm) * g.mm + g.at[1]; y <= y1; y += g.mm) { quad(o, [x0, y - H, 0], [x1, y - H, 0], [x1, y + H, 0], [x0, y + H, 0]); }
+            if (o.length) { this.floorLines = new Mesh(gl, o); }
+        }
+
+        /** the grid's lines 1 mm over the floor (robot(), after the cameras' guard: no camera's picture holds them) */
+        gridDraw(vp) {
+            if (!this.floorLines) { return; }
+            this.gl.depthMask(false);
+            this.draw(vp, M4.trans(0, 0, 1), hex('#2a78d6'), { mesh: this.floorLines, alpha: 0.5 });
+            this.gl.depthMask(true);
         }
 
         /** ARM-4: the overlay on the chassis `base` (robot(), after the cameras' guard): the plane turned to the turntable's
@@ -1430,16 +1519,19 @@ void main() {
             // the other way, and the half turn reverses it on the right. The snapshot's angle is the shaft's own, so a slipping
             // wheel spins as its motor does
             const wheel = this.model('wheel_32020'), mp = MOTOR_PARTS[db.motor], motor = mp ? this.model(mp[0]) : null;
-            for (const side of [1, -1]) {
+            // four driven wheels (driveBase.four): an axle each side of the middle, the motors between the two wheels they turn
+            const H = db.four ? db.four.wheelbase / 2 : 0;
+            for (const [side, ax] of H ? [[1, H], [1, -H], [-1, H], [-1, -H]] : [[1, 0], [-1, 0]]) {
                 if (wheel) {
                     const sb = wheel.size, k = db.wheelDiameter / (sb[5] - sb[2]);
                     const port = side === 1 ? db.leftPort : db.rightPort, flip = (side === 1 ? db.leftMirrored : db.rightMirrored) ? -1 : 1;
                     const mo = (s.motors || []).find((x) => x.port === port);
                     const rolled = (mo ? mo.angle * flip : 0) * Math.PI / 180;
-                    this.drawModel(vp, M4.chain(base, M4.trans(0, side * db.axleTrack / 2, r), ...(side === 1 ? [] : [M4.rz(Math.PI)]), M4.ry(side * rolled), M4.scale(k, b.tyre / (sb[4] - sb[1]), k)), wheel);
+                    this.drawModel(vp, M4.chain(base, M4.trans(ax, side * db.axleTrack / 2, r), ...(side === 1 ? [] : [M4.rz(Math.PI)]), M4.ry(side * rolled), M4.scale(k, b.tyre / (sb[4] - sb[1]), k)), wheel);
                 } else {
-                    part(0, side * db.axleTrack / 2, r, r, r, b.tyre, '#16191c', this.cyl, [M4.rx(Math.PI / 2)]);
+                    part(ax, side * db.axleTrack / 2, r, r, r, b.tyre, '#16191c', this.cyl, [M4.rx(Math.PI / 2)]);
                 }
+                if (ax < 0) { continue; }
                 if (motor) {
                     // its motor (design M10): output on the axle, inboard of the tyre by MOTOR_GAP - the Medium's origin is its
                     // outboard face, the Large's and NXT's their width's middle
@@ -1450,7 +1542,7 @@ void main() {
                 }
             }
             // the caster
-            part(b.caster, 0, 8, 8, 8, 8, '#9aa0a6', this.cyl, [M4.rx(Math.PI / 2)]);
+            if (!H) { part(b.caster, 0, 8, 8, 8, 8, '#9aa0a6', this.cyl, [M4.rx(Math.PI / 2)]); }
             // Junior's sides (docs/curriculum/JR_DESIGN.md JD-2, JR4; media/junior/wristband.js parts3d, which sim.js body3()
             // puts in the body): the right panel red, the left blue, the wristband's shape on the right panel's outer face
             if (b.sides) { this.juniorSides(vp, base, b.sides); }
@@ -1544,6 +1636,8 @@ void main() {
                 put(c.reach / 2, 0, c.reach, 5, 5, lit || '#16191c');
                 put(-4, 8, 3.5, 3.5, 2, lit || '#16191c', this.cyl);
             });
+            if (this.lights) { this.robotLights(vp, base, evn ? b.clearance + 12 + evn.bbox[5] : top, part); }   // after the guard, too
+            this.gridDraw(vp);
             this.wsDraw(vp, base, s);   // ARM-4: the workspace overlay, after the guard (V-3b): no camera frame holds it
             // the distance sensors' beams; a cone sensor's rays first (TC-3: the snapshot's `rays`, each a thin box from the
             // mount to where it met something, the lit ones stronger)
@@ -1576,5 +1670,5 @@ void main() {
         }
     }
 
-    root.EVN3DCore = { Scene3D, M4, hex, modelGroups, CREASE_DEG, printCells, printFrame };
+    root.EVN3DCore = { Scene3D, M4, hex, modelGroups, CREASE_DEG, printCells, printFrame, shine };
 })(typeof self !== 'undefined' ? self : globalThis);

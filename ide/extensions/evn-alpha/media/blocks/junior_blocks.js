@@ -198,7 +198,8 @@
                 show();
                 div.appendChild(pad);
                 Blockly.DropDownDiv.setColour('#ffffff', '#111518');
-                Blockly.DropDownDiv.showPositionedByField(this, () => { });
+                div.style.maxHeight = 'none';   // Blockly's 300 px cut the last row (+ and OK) off the frame (walk20-1223p)
+                Blockly.DropDownDiv.showPositionedByField(this, () => { div.style.maxHeight = ''; });
                 const first = pad.querySelector('button');
                 if (first) { first.focus(); }
             }
@@ -437,8 +438,14 @@
 
     /** Grey (disable) what never runs: a stack not under the start block, and the blocks after a *forever* (N20) or an
      * *end* (OQ 1580 (a)): the catalogue's `final` blocks.
-     * Idempotent; another disabled reason (the user's own) is left alone. */
+     * Idempotent; another disabled reason (the user's own) is left alone. No step of Undo (evn_blocks.js applySections). */
     function applySections(workspace) {
+        const undoable = Blockly.Events.getRecordUndo();
+        Blockly.Events.setRecordUndo(false);
+        try { greyAll(workspace); } finally { Blockly.Events.setRecordUndo(undoable); }
+        markEnds(workspace);
+    }
+    function greyAll(workspace) {
         const set = (b, dead) => { if (!b.isShadow() && b.hasDisabledReason(NOT_RUN) !== dead) { b.setDisabledReason(dead, NOT_RUN); } };
         const chain = (first, dead) => {
             for (let b = first; b; b = b.getNextBlock()) {
@@ -452,7 +459,6 @@
             }
         };
         for (const top of workspace.getTopBlocks(false)) { chain(top, top.type !== JR_START); }
-        markEnds(workspace);
     }
     /** OQ 2101 (c) (owner 2026-11-22): each *end* toStandard refuses for its place (junior.js misplacedEnds, on the
      *  workspace as it is saved) carries a warning (Blockly's warning icon, its text strings.js' warn.end-place), every

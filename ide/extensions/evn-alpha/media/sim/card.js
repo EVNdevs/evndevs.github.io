@@ -29,7 +29,8 @@
  *               only Close empties it (CHK6, §7.1); a box not edited since the last press posts present false, so it records
  *               nothing and gets no PREDICTED line (a prediction comes before the run it predicts). parseBox reads it;
  *   running     "Part 1 of 2…" (one part: "Running…");
- *   verdict     the overall line, a line per clause when there are several, the hints, PREDICTED; Run check again, Close;
+ *   verdict     verdictShown()'s lines: the overall line, or on a FAIL of several clauses the first FAIL line and the hint, how many
+ *               passed, the other lines; PREDICTED; Run check again, Close;
  *               on a FAIL with a `show`, the run it speaks of as a picture with its places in words (docs/design/CHECK_REPLAY.md
  *               §7; the page hands the runs' tapes in with keep(), no host sees them);
  *   could not run   the reason in words (or "not in your version"), never a FAIL.
@@ -44,15 +45,22 @@
      *  mean (engine/challenges.ts passes); a level that rounds its own score already shows 0.1, so only an unrounded one
      *  (G6.4's) changes. Not a number: as given */
     /** OQ 3003 (b): the sentence a practice line takes while Save submission still seals the student's runs */
-    function sealsText(score) { return ` Save submission still seals your challenge runs above (score ${score}), not this practice.`; }
+    /** (#430 C7: the practice line ends without a full stop, so the sentence brings it; the runs stand in the table under the line) */
+    function sealsText(score) { return `. Save submission still seals the challenge runs in the table below (score ${score}), not this practice.`; }
 
     function shownScore(x) { return typeof x === 'number' && Number.isFinite(x) ? Math.round(x * 10) / 10 : x; }
     /** #431 fix 5: a challenge level's goal in one line, where the learner plays - its par in seconds (the cfg's
-     *  `parS`: only where the level's score reads par as a time, challengeHost.ts parSeconds; review next431_r1 B1) and the
+     *  `parS`: only where the level's score reads par as a time, challengeHost.ts parSeconds; review next431_r1 B1), or its
+     *  score to beat (the cfg's `beat`: a level that is not about time, #432 finding 2, levelPars.ts), and the
      *  learner's kept best score (a passing set's: owner, 2026-12-20 "Passed only"); '' when the level has neither */
-    function goalText(par, best) {
+    function goalText(par, best, beat) {
         const parts = [];
         if (typeof par === 'number' && Number.isFinite(par)) { parts.push(`par ${shownScore(par)} s`); }
+        if (!parts.length && typeof beat === 'number' && Number.isFinite(beat)) {
+            // beaten: a goal already met is not asked for again (review par443_r1 S3)
+            const met = best && typeof best.score === 'number' && Number(shownScore(best.score)) > beat;
+            parts.push(`score to beat ${shownScore(beat)}${met ? ', beaten' : ''}`);
+        }
         if (best && typeof best.score === 'number' && Number.isFinite(best.score)) { parts.push(`your best score ${shownScore(best.score)}`); }
         return parts.join(' · ');
     }
@@ -66,8 +74,10 @@
      *  (test_challenge.js balanceKernel K10 ties the two) */
     function stood(r) { return r.end === 'time' && !!r.m && r.m.fell === false && typeof r.m.tUp === 'number' && !('boxStop' in r.m); }
 
-    /** a run's end in the card's words: a stood limit's own (stood()), else ENDS', an unknown end as itself */
-    function endWord(r) { return stood(r) ? `stood ${r.m.tUp} s` : (ENDS[r.end] || r.end); }
+    /** a run's end in the card's words: a stood limit's own (stood()), else ENDS', an unknown end as itself. `noGoal`: the level is judged when
+     *  the program ends (its goal null), so an ended program fell short of nothing (walk21 C3). A run that stood still in the goal is
+     *  at the goal (#430 A5) */
+    function endWord(r, noGoal) { return stood(r) ? `stood ${r.m.tUp} s` : r.end === 'ended' && (noGoal || r.reached) ? 'program ended' : r.end === 'still' && r.reached ? ENDS.goal : (ENDS[r.end] || r.end); }
 
     /** a run's start in words (#410 finding 4, lane sim15-1222p), from the first run's start `first`: how far ahead or back, left
      *  or right as the robot faces there, and how far it is turned; "on the start" within half a mm and 0.05 degrees. With no
@@ -87,14 +97,22 @@
 
     /** what came first in a run that missed, as one sentence (#410 finding 4; the worker's `why`, src/sim/course/runWhy.ts): the
      *  first touch, then what ended it. '' when there is nothing to add to the Result column */
-    function whyText(r, why) {
+    function whyText(r, why, noGoal) {
         if (!why || typeof why !== 'object') { return ''; }
         const t = why.touch, parts = [];
         if (t && Number.isFinite(t.t)) { parts.push(`it touched ${t.what === 'wall' ? 'a wall' : t.what === 'block' ? 'a block' : typeof t.what === 'string' && t.what ? t.what : 'something'} ${t.t} s in`); }
         if (r.end === 'time') { parts.push(Number.isFinite(why.still) ? `it stood still from ${why.still} s until the time ran out at ${r.time} s` : `it was still moving when the time ran out at ${r.time} s`); }
         else if (r.end === 'ended') { parts.push(`the program ended at ${r.time} s, before the goal`); }
         else if (r.end === 'error') { parts.push(`the program stopped on an error at ${r.time} s`); }
+        else if (r.end === 'still' && !noGoal) { parts.push(`it stood still at ${r.time} s, not wholly inside the goal`); }
         return parts.length ? `What happened: ${parts.join(', then ')}.` : '';
+    }
+
+    /** a DriveBase on a port with no wheel (walk21 C1; the worker's `noWheel`, src/sim/engine/runtime.ts), in a learner's words */
+    function noWheelText(n) {
+        if (!n || !Array.isArray(n.ports) || !n.ports.length || !Array.isArray(n.wheels)) { return ''; }
+        const p = [...new Set(n.ports)];
+        return `Motor port${p.length > 1 ? 's' : ''} ${p.join(' and ')} ${p.length > 1 ? 'have no wheels' : 'has no wheel'} on this robot: its wheels are on ports ${n.wheels.join(' and ')}. Check the ports in your program.`;
     }
 
     /** a run's ball ends (RunResult.balls) as one line, the text src/sim/course/pickPlace.ts ballEndsText() makes (test_challenge.js
@@ -187,12 +205,18 @@
                 el('table', { class: 'chtab' }, el('thead', {}, el('tr', {}, ...['Run', 'Start', 'Result', 'Time', 'Touches', 'Points', ''].map((h) => el('th', {}, h)))), el('tbody', { id: 'chRows' })),
                 el('div', { id: 'chMaps', hidden: '' }),
                 el('div', { class: 'row', id: 'chSum' }),
+                // record421-1223p (walk20 C22): a set that scored 0: the level's own words, which no other part of the panel showed but a title
+                el('details', { class: 'chwhy', id: 'chWhy', hidden: '' }, el('summary', {}, 'Score 0: what this level asks'), el('p', { id: 'chWhyText' })),
                 // game432 (#432 rec 1): the learner's best kept run set on this level, beside this set's (the host's challenge-best)
                 el('div', { class: 'row', id: 'chBest', hidden: '' }),
                 // TR-1s batch trails (BATCH_TRAILS D4): the host's fan line, as text
                 el('div', { class: 'row', id: 'chRank', hidden: '' }),
                 el('div', { class: 'row', id: 'chFan', hidden: '' }),
                 el('div', { class: 'row', id: 'chCmp', hidden: '' }),
+                // #422.3 (OWN_TRACKS.md): a learner's own track: the par its five runs made, or why they made none
+                el('div', { class: 'row', id: 'chTrack', hidden: '' },
+                    el('span', { id: 'chTrackWords' }),
+                    el('button', { class: 'btn', id: 'chPar', type: 'button', hidden: '', title: 'Write your track to a file with this par: the middle time of your five runs', onclick: () => this.post({ type: 'challenge-par', id: this.jobId }) }, 'Keep as par…')),
                 el('div', { class: 'row' },
                     el('button', { class: 'btn primary', id: 'chSave', type: 'button', disabled: '', title: 'Seal these runs, your program and your robot for your teacher (and EVN), as a .evnsub file to hand in', onclick: () => this.post({ type: 'challenge-save' }) }, 'Save submission…'),
                     el('button', { class: 'btn', id: 'chPractice', type: 'button', disabled: '', title: 'Run your program again from the same starts, for practice: a practice run is never sealed or recorded', onclick: () => this.post({ type: 'challenge-practice' }) }, 'Practice'),
@@ -227,7 +251,7 @@
         goal(level) {
             const id = level ? level.id : null;
             const changed = id !== (this.goalLevel ?? null);
-            if (changed) { this.goalLevel = id; this.goalPar = level && typeof level.parS === 'number' ? level.parS : null; this.goalBest = null; this.beaten = false; }
+            if (changed) { this.goalLevel = id; this.goalPar = level && typeof level.parS === 'number' ? level.parS : null; this.goalBeat = level && typeof level.beat === 'number' ? level.beat : null; this.goalBest = null; this.beaten = false; }
             this.goalShow();
             return changed;
         }
@@ -258,18 +282,46 @@
 
         /** the goal line in the challenge box (#chGoal, the page's) and on the card (#chGoalRow) while its job is the level's */
         goalShow() {
-            const text = goalText(this.goalPar, this.goalBest) + (this.beaten ? ' · new best!' : '');
+            const text = goalText(this.goalPar, this.goalBest, this.goalBeat) + (this.beaten ? ' · new best!' : '');
             const box = this.$('chGoal');
             if (box) { box.textContent = text; box.hidden = !text; }
             const row = this.$('chGoalRow');
             if (row) { const on = !!text && !!this.jobLevel && this.jobLevel === this.goalLevel; row.textContent = on ? text : ''; row.hidden = !on; }
         }
 
+        /** rest462-1223p (walk20 C21): the button in the card's place while another course is on the floor (at()) */
+        backElement() {
+            return this.el('div', { class: 'card', id: 'chBack', hidden: '' }, this.el('button', { class: 'btn', id: 'chBackBtn', type: 'button', onclick: () => { this.back(); this.focusBack(); } }, ''));
+        }
+
+        /** the course on the floor (sim.js challengeHeader; a drawn course's `#f2` is the same course). The results of another course do
+         *  not stay over this one: the card goes, and a button with its name brings it back, as its runs may still be saved. It is back
+         *  by itself with its course. `busy` (a job runs): the card stays, it is that job's */
+        at(course, busy) {
+            this.course = String(course).split('#')[0];
+            // its floor when it began, or its level's own (a verify runs its level whatever floor is shown)
+            // or one where the learner brought it back: a Plot of its run ends there and asks again
+            const own = this.openOn === this.course || this.shownOn === this.course || (!!this.jobLevel && this.course === `challenge:${this.jobLevel}`);
+            const c = this.$('chCard'), b = this.$('chBack');
+            if (!c || !b) { return; }
+            if (!b.hidden && own) { this.back(); return; }
+            if (c.hidden || busy || own) { return; }
+            stopReading(this.doc, 'chCard');
+            c.hidden = true;
+            this.$('chBackBtn').textContent = `Show the results: ${this.$('chTitle').textContent}`;
+            b.hidden = false;
+        }
+
+        back() { this.shownOn = this.course; this.$('chBack').hidden = true; this.$('chCard').hidden = false; }
+
+        /** the button pressed is gone: the keyboard's focus goes to the card it opened */
+        focusBack() { const c = this.$('chCard'); c.tabIndex = -1; c.focus(); }
+
         /** the live region's element, for the page to place outside every card */
         region() { return region(this.doc, this.el); }
 
         /** a job begins: the card shown, emptied, titled; `purpose` the host's (student, verify, retest) */
-        open({ title, runs, purpose, tiles, rounds }) {
+        open({ title, runs, purpose, tiles, rounds, noGoal }) {
             stopReading(this.doc, 'chCard');
             this.purpose = purpose;
             // #431 fix 5: a new job's card: no level until the page names it (jobOn), no mark
@@ -279,6 +331,7 @@
             // a tile level (course/tiles.ts; the host's level list says so): its run 1 is drawn like the others (challenges.ts
             // startPoses), and a run is at the goal by its `goal` word, as the level has no goal box (`reached` is never set)
             this.tiles = !!tiles;
+            this.noGoal = !!noGoal;
             this.firstStart = null;
             // P0c-2r §5.10: a rounds level's card (opened once by the level, its rounds' rows added under their headings): Try on
             // every row, a round tried included
@@ -290,8 +343,16 @@
             this.heldPractice = null;
             this.$('chCmp').textContent = '';
             this.$('chCmp').hidden = true;
+            this.track(null);
             this.$('chBest').textContent = '';
             this.$('chBest').hidden = true;
+            /** the job's level's own words (the page's chBrief); its summary shows them when the set scored 0 */
+            this.brief = '';
+            this.why0(false);
+            this.openOn = this.course;
+            this.shownOn = null;
+            const old = this.$('chBack');
+            if (old) { old.hidden = true; }
             this.$('chCard').hidden = false;
             this.$('chTitle').textContent = title;
             this.$('chProg').textContent = `starting (${runs} run${runs === 1 ? '' : 's'})…`;
@@ -325,13 +386,13 @@
             const tr = el('tr', { class: atGoal ? 'ok' : 'miss', 'data-i': String(this.rowN || 0) },
                 el('td', {}, String(r.run)),
                 el('td', { title: `x ${r.start.x} mm, y ${r.start.y} mm, heading ${r.start.heading}°` }, startWords(r.start, this.tiles ? null : this.firstStart)),
-                el('td', { title: r.error || '' }, endWord(r)),
+                el('td', { title: r.error || '' }, endWord(r, this.noGoal)),
                 el('td', {}, `${r.time} s`),
                 el('td', {}, String(r.touches)),
                 // CFD §13.7: a calibration run is not scored, so its row shows no points
                 // review scorecard r1 N3: the points to 0.1, as the score and the parts line show them (Hill-climb's score.run has no round())
                 el('td', {}, this.purpose === 'calibrate' ? '-' : String(shownScore(r.points))),
-                el('td', {}, this.purpose === 'student' || this.rounds ? el('button', { class: 'btn', type: 'button', title: this.rounds ? 'Put the robot at this run\'s start on its round\'s field and run that round\'s program (shown beside the editor, read-only)' : 'Put the robot at this run\'s start, to run your program from there and watch', onclick: () => this.tryAt(r.start, r) }, 'Try') : '',
+                el('td', {}, this.purpose === 'student' || this.rounds ? el('button', { class: 'btn', type: 'button', 'aria-label': `Try run ${r.run}`, title: this.rounds ? 'Put the robot at this run\'s start on its round\'s field and run that round\'s program (shown beside the editor, read-only)' : 'Put the robot at this run\'s start, to run your program from there and watch', onclick: () => this.tryAt(r.start, r) }, 'Try') : '',
                     // #426 finding 4 (lane simstate16): this run, as it was scored, in the Plot pane
                     plot ? el('button', { class: 'btn', type: 'button', 'aria-label': `Plot run ${r.run}`, title: 'Open this run in Plot: its motors and sensors against time, as they were when it was scored', onclick: plot }, 'Plot') : ''));
             this.$('chRows').append(tr);
@@ -340,8 +401,10 @@
             const why = r.error && r.error.trim().split('\n').pop();
             if (why) { this.$('chRows').append(el('tr', { class: 'why' }, el('td', { colspan: '7' }, why))); }
             // #410 finding 4: what came first in a run that missed, under its row
-            const first = atGoal || this.tiles || this.purpose === 'calibrate' ? '' : whyText(r, came);
+            const first = atGoal || this.tiles || this.purpose === 'calibrate' ? '' : whyText(r, came, this.noGoal);
             if (first) { this.$('chRows').append(el('tr', { class: 'why first' }, el('td', { colspan: '7' }, first))); }
+            const off = noWheelText(came && came.noWheel);
+            if (off) { this.$('chRows').append(el('tr', { class: 'why wheel' }, el('td', { colspan: '7' }, off))); }
             // a series report's state and a refused write, as text under the row (COURSE_FORMAT_DESIGN.md §17.7, lane e2-report)
             const rep = reportSentences(r.m, this.reportFile);
             if (rep.length) { this.$('chRows').append(el('tr', { class: 'why' }, el('td', { colspan: '7' }, rep.join(' ')))); }
@@ -430,12 +493,14 @@
             this.$('chSum').textContent = typeof m.noGoal === 'string'
                 ? `score ${shownScore(s.score)} · ${s.runs} run${s.runs === 1 ? '' : 's'}${vals}${!vals && m.noGoal ? ` · ${m.noGoal}` : ''}`
                 : `score ${shownScore(s.score)} · at the goal ${s.reached} of ${s.runs} · clean ${s.clean} · best ${s.best ?? '-'} s · median ${s.median ?? '-'} s${vals}`;
+            this.why0(shownScore(s.score) === 0);
             this.maps(m.maps);
             this.got(m.got);
             this.parts(m.parts);
             this.rank(m.rank);
             this.fan(m.fan);
             this.jobId = m.id;
+            this.track(m);
             // §16.4.7: with a comparison pending, Save and Practice stay off until its challenge-compare
             const practiceLine = typeof m.line === 'string' && m.line.startsWith('PRACTICE');
             const save = this.purpose === 'student' && !practiceLine, practice = this.purpose === 'student' || this.purpose === 'rehearse';
@@ -443,7 +508,7 @@
             // a Junior pair's run (the host's `noSeal`) is handed in from the Junior page: the panel's Save refuses it (review r1 S3)
             this.sealable = save && !m.noSeal ? shownScore(s.score) : null;
             if (m.compare !== 'pending') {
-                if (this.purpose === 'student') { this.$('chSave').disabled = false; }
+                if (this.purpose === 'student' && m.noSeal !== 'track') { this.$('chSave').disabled = false; }
                 if (practice) { this.$('chPractice').disabled = false; }
             }
             // the level's line (CHK7: PASS, FAIL, NOT YET, PRACTICE; challengeRecord.ts levelLine), shown and said; under a
@@ -455,6 +520,36 @@
                 this.say(m.line);
             }
             return true;
+        }
+
+        /** record421-1223p (walk20 C22: "score 0 and no word of why"): under a score of 0 the level's own words, closed until asked for
+         *  (they run to 1,000 letters, and the card is small); hidden for any other score, and at a new job */
+        why0(on) {
+            const box = this.$('chWhy'), show = !!on && !!this.brief;
+            box.open = false;
+            this.$('chWhyText').textContent = show ? this.brief : '';
+            box.hidden = !show;
+        }
+
+        /** #422.3: a track's row from the summary (`noSeal: 'track'`; `track`: the par on offer, or why there is none); hidden for
+         *  every other level and at a new job. The button sends the job's id, never a time (challengeHost.ts keepPar) */
+        track(m) {
+            const on = !!m && m.noSeal === 'track', t = on && m.track ? m.track : null, par = t && typeof t.par === 'number' ? t.par.toFixed(1) : null;
+            const words = par ? `All ${m.summary.runs} runs reached the Goal: your track can have its par.` : t && t.why ? String(t.why) : on ? 'Your own track: its runs are for racing, not for handing in.' : '';
+            this.$('chTrack').hidden = !on;
+            this.$('chTrackWords').textContent = words;
+            this.$('chPar').hidden = !par;
+            this.$('chPar').textContent = par ? `Keep ${par} s as par…` : '';
+        }
+
+        /** the course changed, so the host dropped its offer (challengeHost.ts setOwnOpen): the button goes with it. True when it
+         *  had the keyboard's focus, which the page then moves */
+        dropPar() {
+            const b = this.$('chPar'), had = b.ownerDocument.activeElement === b;
+            if (b.hidden) { return false; }
+            b.hidden = true;
+            this.$('chTrack').hidden = true;
+            return had;
         }
 
         /** TR-1s batch trails (BATCH_TRAILS D4): the host's fan line (challengeHost.ts, from the runs' finals: "Fan: the ends 62 mm
@@ -594,6 +689,22 @@
         const part = failed && /^Part (\d+): /.exec(failed);
         const said = part ? `${m.overall} (Part ${part[1]})` : m.overall;
         return m.predicted ? `${said} ${m.predicted}` : said;
+    }
+
+    /** the lines the card shows for a verdict, the first in bold (lane hand479-1223p). A FAIL of several clauses opens with its first FAIL
+     *  line, then what the hint says to do: on a 1366 px laptop those two are all that is in view, and the overall line there said the
+     *  title again and that line again before the hint. Then how many passed, in words ("FAIL 3 of 4 checks" reads as three that failed),
+     *  the other FAIL lines, the PASS lines. Any other verdict: the overall line, its clauses, the hint. `off`: noWheelText()'s line */
+    function verdictShown(m, off) {
+        const all = m.lines || [], isFail = (l) => /^(?:Part \d+: )?FAIL /.test(l);
+        const next = [...(off ? [off] : []), ...(m.hints || [])];
+        const said = [...(m.predicted ? [m.predicted] : []), ...(m.ok && m.board ? [m.board] : [])];   // on a PASS, where the program stops on a robot (same485)
+        const count = m.ok ? null : /^FAIL (\d+) of (\d+) checks: /.exec(m.overall), first = all.find(isFail), at = all.indexOf(first);
+        if (!count || !first) { return [m.overall, ...all.filter((l) => l !== m.overall), ...next, ...said]; }
+        const more = all.filter((l, i) => isFail(l) && i !== at);
+        // an error or the limit is no check of its own: all the rest may have passed, and "7 of 7" under a FAIL reads as a pass
+        const held = count[1] !== count[2] ? `${count[1]} of ${count[2]} checks passed.` : `The other ${count[2]} checks passed.`;
+        return [first, ...next, `${held}${more.length ? ' Look at these next:' : ''}`, ...more, ...all.filter((l) => !isFail(l)), ...said];
     }
 
     /* ---- a failed check's run as a picture (docs/design/CHECK_REPLAY.md §7) ------------------------------------------
@@ -789,6 +900,7 @@
          *  the word (sim.css .ckpass / .cknot; a pass's short flourish, none under reduced motion). `ok` null: neither */
         mark(ok) {
             const card = this.$('ckCard');
+            this.marked = ok;
             this.$('ckNext').hidden = true;     // only a pass's verdict shows it (nextStep)
             card.classList.toggle('ckpass', ok === true);
             card.classList.toggle('cknot', ok === false);
@@ -804,7 +916,7 @@
         }
 
         /** the page's runs are over: each one's tape in the job's order, null for a run with none, until check `id`'s verdict comes */
-        keep(id, tapes) { this.kept = { id, tapes }; }
+        keep(id, tapes, noWheel) { this.kept = { id, tapes, noWheel }; }
 
         /** under a FAIL's lines, the run it speaks of as a picture and its places in words (CHECK_REPLAY.md §7.1): every element a
          *  child of #ckLines, so what empties the box leaves nothing of it. True when there is a picture */
@@ -868,12 +980,24 @@
             this.post({ type: 'check-go', id: this.id, present, number: n === undefined ? null : n });
         }
 
+        /** a program is started with Run while a verdict is shown (walk21 C24): the verdict is of the check before it. Its colours go and
+         *  its word says so; a pass keeps its title row and its buttons (the way on), not its lines, which stood over the floor */
+        before() {
+            const ok = this.marked, next = this.$('ckNext').hidden;
+            if (this.$('ckCard').hidden || typeof ok !== 'boolean') { return; }
+            stopReading(this.doc, 'ckCard');
+            this.mark(null);
+            this.$('ckNext').hidden = next;
+            if (ok) { this.lines([], false); }
+            this.$('ckProg').textContent = ok ? 'passed, before this run' : 'not yet, before this run';
+        }
+
         /** part `i` (0-based) of `parts` is running */
         running(i, parts) {
             this.$('ckProg').textContent = parts > 1 ? `Part ${i + 1} of ${parts}…` : 'Running…';
         }
 
-        /** the host's verdict (check-verdict): the overall line first, said; a line per clause when there are several */
+        /** the host's verdict (check-verdict): its lines (verdictShown), and the overall line said */
         verdict(m) {
             if (m.id !== this.id) { return; }
             // a card the learner closed while it ran stays closed: the line is still said (review chk5b_r1 N2)
@@ -881,8 +1005,9 @@
             this.$('ckAsk').hidden = true;
             this.$('ckProg').textContent = m.ok ? 'passed' : 'not yet';
             this.mark(!!m.ok);
-            const clauses = (m.lines || []).filter((l) => l !== m.overall);
-            this.lines([m.overall, ...clauses, ...(m.hints || []), ...(m.predicted ? [m.predicted] : [])], true);
+            // walk21 C1: a DriveBase on a port with no wheel is why most such checks are not passed, so it stands before the hints
+            const off = !m.ok && this.kept && this.kept.id === m.id ? noWheelText(this.kept.noWheel) : '';
+            this.lines(verdictShown(m, off), true);
             this.$('ckAgain').hidden = false;
             this.nextStep(m.ok ? m.next : undefined);
             const tape = m.show && !this.closed && this.kept && this.kept.id === m.id ? this.kept.tapes[m.show.run] : undefined;
@@ -891,7 +1016,7 @@
             // the card is taller now: back to its title from wherever in it the focus was, so its FAIL line is in view; only while
             // the page has the focus itself, so no key is taken from an editor beside it
             if (tape && this.showRun(tape, m.show) && this.doc.hasFocus()) { this.$('ckTitle').focus(); }
-            this.say(verdictSaid(m));
+            this.say([verdictSaid(m), off, m.ok && m.board].filter(Boolean).join(' '));
         }
 
         /** the check could not run (check-cannot): the reason in words, said; never a FAIL. `id` the press's when it had one
@@ -1125,5 +1250,5 @@
         if (it && it.card === cardId) { cancel(it); }
     }
 
-    root.EVNCard = { ChallengeCard, CheckCard, goalText, verdictSaid, ENDS, region, sayer, parseBox, poseText, poseSentence, wrap180, reportSentences, ballLine, startWords, whyText, PARTS, partsText, readButton, stopReading, runPlan, PIC, retestStrip, calibrationText, NO_VOICE, NO_VOICE_LINE };
+    root.EVNCard = { ChallengeCard, CheckCard, goalText, verdictSaid, ENDS, region, sayer, parseBox, poseText, poseSentence, wrap180, reportSentences, ballLine, startWords, whyText, noWheelText, PARTS, partsText, readButton, stopReading, runPlan, PIC, retestStrip, calibrationText, NO_VOICE, NO_VOICE_LINE };
 })(typeof self !== 'undefined' ? self : this);

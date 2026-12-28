@@ -66,11 +66,11 @@ Some commands show in the palette only when they can be used: the ones for a Pyt
 | :--- | :--- |
 | Open the simulator (a simulated robot to run programs on) | open the *Simulator* panel: a simulated robot that is the board for Run, the REPL and the *Board* view while it is open ([Simulator](SIMULATOR.md)) |
 | Configure the simulated robot | open the hardware configurator: the simulated robot's motors, wheels and sensors ([Simulator](SIMULATOR.md#configuring-the-robot)) |
-| New program for the simulated robot | a first program for the robot you configured, in your projects folder: `line_follower.py` when the course open has a line to follow, else `square.py` ([Simulator](SIMULATOR.md#running-a-program)) |
+| New program for the simulated robot | a first program for the robot you configured, in your projects folder: `line_follower.py` when the course open has a line to follow, else `first_square.py`; while you work in blocks, a new blocks program ([Simulator](SIMULATOR.md#running-a-program)) |
 | Copy the simulated robot's setup code | the lines that build the configured robot in a program, on the clipboard ([Simulator](SIMULATOR.md#configuring-the-robot)) |
 | Run from start (simulator) | put the simulated robot back at the course's start and run the program in the editor, in one press (with the Simulator panel active Ctrl+Alt+R; on a Mac Cmd+Alt+R); the same as **Run from start** under the panel's **More** ([Simulator](SIMULATOR.md#the-panel)) |
 | Say the robot's position | with the Simulator panel active (Ctrl+Alt+P; on a Mac Cmd+Alt+P): the robot's x, y and heading, and on a challenge course the nearest named item and its side, said by a screen reader; nothing reaches your program ([Simulator](SIMULATOR.md#the-tools-pane)) |
-| Open an own floor file... | open a class's own floor (a `.evnfloor.json` file) in the Simulator panel; it opens from its file each time |
+| Open an own floor or track file... | open a class's own floor (a `.evnfloor.json` file) or a track with its par (a `.evntrack.json` file) in the Simulator panel; it opens from its file each time ([Simulator](SIMULATOR.md#building-a-map)) |
 | New own floor file... | write a starter own floor file where you choose and open it in the editor, to change its squares and share it |
 | Enter a licence key | paste the key that opens EVN Learn: the simulator after its 14-day trial, and the lessons; it is checked as you paste it ([Simulator](SIMULATOR.md#licence)) |
 | Show the licence | who the licence is for and its last day, or the trial's days left ([Simulator](SIMULATOR.md#licence)) |
@@ -87,7 +87,7 @@ Some commands show in the palette only when they can be used: the ones for a Pyt
 | Seal work for your teacher | seal a folder's decision files and programs (*Sort by sight*, Levels 2 and 3) for your teacher and EVN, as a `.evnsub` file to hand in ([Simulator](SIMULATOR.md#handing-in-files-seal-work-for-your-teacher)) |
 | Open a teacher's reply | read the reply (`.evnreply`) your teacher sent to a hand-in; it opens on the computer that saved the hand-in |
 | Make a teacher key (for challenge submissions) | for teachers: your key file (keep it to yourself) and the teacher code to give your class ([Simulator](SIMULATOR.md#for-teachers)) |
-| Show my signing code (teachers) | for teachers: the signing code of your teacher key file again, to send with your school's teacher licence key order; Copy puts it on the clipboard ([Simulator](SIMULATOR.md#for-teachers)) |
+| Show my signing code (teachers) | for teachers: the signing code of your teacher key file again. EVN needs it for a teacher licence key that can attest badges; Copy puts it on the clipboard ([Simulator](SIMULATOR.md#for-teachers)) |
 | Open a challenge submission | for teachers: open a student's `.evnsub` with your key, re-run it in the simulator and see whether it is verified; a file of sealed work opens as a list of its files, to save and score yourself ([Simulator](SIMULATOR.md#for-teachers)) |
 | Open a class folder (the class view of hand-ins) | for teachers: every `.evnsub` hand-in of a folder in one table, with your key ([Simulator](SIMULATOR.md#for-teachers)) |
 
@@ -102,6 +102,7 @@ Some commands show in the palette only when they can be used: the ones for a Pyt
 | Restart notebook kernel | in a notebook (`.ipynb`) on the *EVN Python (offline)* kernel: start its Python again; its variables are cleared. The kernel runs Python in the extension, with no network and nothing to install |
 | Install notebook packages (NumPy, SciPy and Matplotlib) | on the desktop: fetch the packages the notebook uses, once ([The notebook](NOTEBOOK.md)) |
 | Open data logger / Open a data log / Stop the data logger recording | record what the board measures, open a recording, end a recording ([Recording data](DATA_LOGGER.md)) |
+| Compare board and simulator | two logs of one program, a real board's and the simulator's, laid over each other: right-click one ([Recording data](DATA_LOGGER.md#comparing-the-board-with-the-simulator)) |
 | Open in data viewer | a `.csv` in the data viewer (right-click it in the Explorer, or **Reopen Editor With...**) |
 | Open in the frame viewer (H, S, V) | a `.jpg` or `.png` of the project with the colour under the pointer as H, S and V |
 | Run PC program / Get the camera lessons ready to use offline | in the browser IDE only: run a program that is written for the computer, not for the board ([Cameras](SIMULATOR.md#cameras)); keep OpenCV and NumPy in this browser |

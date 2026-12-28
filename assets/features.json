@@ -23,9 +23,10 @@
     "Done for 0.2.81 (relprep-1214): released set with the release; it had no release items.",
     "Done for 0.2.82 (relmerge-1216): released set with the release; it had no release items.",
     "Done for 0.2.83 (rel83-1222p): released set with the release; it had no release items.",
+    "Done for 0.2.84 (open464-1223p): released set with the release; it had no release items.",
     "A 'Coming soon' item the owner strikes (docs/session/2026-11-10_site76/owner_items.md) is deleted here."
   ],
-  "released": "0.2.83",
+  "released": "0.2.84",
   "audiences": [
     { "id": "students", "title": "Students",
       "line": "Learn to program a robot, in blocks or in Python.",
@@ -57,8 +58,8 @@
     { "id": "parents", "title": "Parents",
       "line": "What your child uses at home.",
       "page": { "title": "EVN ALPHA for parents: what your child uses at home",
-                "description": "MIT-licensed and free to download, a browser IDE with nothing to install, a school key that opens lessons at home, and a simulator for when the robot stays at school.",
-                "lead": "Free to download, nothing to install, a school key that works at home, and a simulator for when the robot stays at school." } }
+                "description": "A free browser IDE with nothing to install, a simulator for when the robot stays at school, and lessons that open with a licence key, at home too.",
+                "lead": "The browser IDE is free. The lessons need a licence key, and so does the simulator after its free days. Your school's key works at home." } }
   ],
   "features": [
     { "id": "blocks", "audience": "students", "status": "available",
@@ -118,12 +119,13 @@
                  "alt": "A program whose first line misspells print stops with a NameError, and a Hint: line under it points at line 1." },
       "source": "vscode-evn-alpha/CHANGELOG.md ## 0.2.74 (A hint under the commonest errors)" },
 
+    { "id": "buy-teachers", "audience": "teachers", "status": "available", "title": "Buy EVN Learn", "text": "The lessons and the robot simulator for a year: one learner US$60, a class US$600, a school US$6,000.", "link": "https://evn.coresg.tech/buy/", "image": { "src": "assets/images/card-practise-at-home.jpg", "width": 1280, "height": 720, "alt": "A line-following program running in the simulator, the robot on the Rescue Line course in 3D." }, "source": "vscode-evn-alpha/CHANGELOG.md ## 0.2.84 (EVN Learn is on sale)" },
     { "id": "lessons", "audience": "teachers", "status": "available",
       "title": "EVN Learn: lessons on learn.coresg.tech",
       "text": "Lesson pages for your class, opened in a browser with a licence key, and a free preview for everyone.",
       "link": "https://learn.coresg.tech/preview/",
       "image": { "src": "assets/images/card-lessons.jpg", "width": 1280, "height": 720,
-                 "alt": "The free preview on learn.coresg.tech: Module 1, Hello, EVN, and its first lessons." },
+                 "alt": "The free preview on learn.coresg.tech: Start 1, Hello, EVN, and its first lessons." },
       "source": "vscode-evn-alpha/CHANGELOG.md ## 0.2.72 (Lessons: EVN: Open lessons)" },
     { "id": "lesson-checks", "audience": "teachers", "status": "available",
       "title": "Check this program",
@@ -144,6 +146,7 @@
                  "alt": "A drawing of lesson pages climbing like steps: the first written and tested, the next ones outlined as planned." },
       "source": "docs/session/2026-10-31_ccr-od-review/PLAN_2027.md §3 wave 2, C2 (lesson and micro-lesson pages), §3.1" },
 
+    { "id": "buy-school-leaders", "audience": "school-leaders", "status": "available", "title": "Buy EVN Learn", "text": "The lessons and the robot simulator for a year: one learner US$60, a class US$600, a school US$6,000.", "link": "https://evn.coresg.tech/buy/", "image": { "src": "assets/images/card-practise-at-home.jpg", "width": 1280, "height": 720, "alt": "A line-following program running in the simulator, the robot on the Rescue Line course in 3D." }, "source": "vscode-evn-alpha/CHANGELOG.md ## 0.2.84 (EVN Learn is on sale)" },
     { "id": "school-keys", "audience": "school-leaders", "status": "available",
       "title": "Keys for a whole school",
       "text": "A school's keys come as a mail-merge file the school fills from its own class list and sends from its own email.",
@@ -250,6 +253,7 @@
                  "alt": "VS Code with the robot's program reading commands on Serial1 and reporting its pose on Serial2, the simulated robot driving on a course, and a PC program in the terminal printing what it sent and the pose it read back." },
       "source": "vscode-evn-alpha/CHANGELOG.md ## 0.2.76, Simulator (The serial bridge)" },
 
+    { "id": "buy-parents", "audience": "parents", "status": "available", "title": "Buy EVN Learn", "text": "The lessons and the robot simulator for a year: one learner US$60, a class US$600, a school US$6,000.", "link": "https://evn.coresg.tech/buy/", "image": { "src": "assets/images/card-practise-at-home.jpg", "width": 1280, "height": 720, "alt": "A line-following program running in the simulator, the robot on the Rescue Line course in 3D." }, "source": "vscode-evn-alpha/CHANGELOG.md ## 0.2.84 (EVN Learn is on sale)" },
     { "id": "free", "audience": "parents", "status": "available",
       "title": "Free to download",
       "text": "The program for the computer (the VS Code extension) and the one inside the board (the firmware), under the open MIT licence.",
@@ -269,7 +273,7 @@
       "text": "A free preview, with no key needed, says what the lessons cover and what the first ones teach.",
       "link": "https://learn.coresg.tech/preview/",
       "image": { "src": "assets/images/card-lessons.jpg", "width": 1280, "height": 720,
-                 "alt": "The free preview on learn.coresg.tech: Module 1, Hello, EVN, and its first lessons." },
+                 "alt": "The free preview on learn.coresg.tech: Start 1, Hello, EVN, and its first lessons." },
       "source": "vscode-evn-alpha/CHANGELOG.md ## 0.2.72 (Lessons: EVN: Open lessons); the page is learn/public/preview/index.html" },
     { "id": "home-seat", "audience": "parents", "status": "available",
       "title": "A school key at home",

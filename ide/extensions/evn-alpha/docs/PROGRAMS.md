@@ -16,7 +16,7 @@ Two more views, *Board* and *Console*, are in the secondary side bar on the othe
 
 Open a program and press **Ctrl+F5** (on a Mac, **Ctrl+Cmd+R**; *EVN: Run current file on the board*). Your own files also have a **Run on the board** button next to their name, and examples a **Run example on the board** button. Pressing Run twice within a second is one Run. A later press starts the program again.
 
-The output appears in the *EVN ALPHA* terminal. While the program runs, the status bar reads `Running motor_minimal.py`; click it to bring the terminal back. Afterwards it reads `motor_minimal.py finished`, `stopped`, or where and how it failed: `motor_minimal.py, line 12: NameError`.
+The output appears in the *EVN ALPHA* terminal. (In the [simulator](SIMULATOR.md#running-a-program) the last printed line stands under the robot, and the terminal opens by itself when there is more to read.) While the program runs, the status bar reads `Running motor_minimal.py`; click it to bring the terminal back. Afterwards it reads `motor_minimal.py finished`, `stopped`, or where and how it failed: `motor_minimal.py, line 12: NameError`.
 
 If the program raises an error, the traceback is clickable: `File "square.py", line 12` opens your program at line 12.
 The last red line names the file and the line again, next to the prompt (`EVN ALPHA: square.py, line 12: NameError: ...`),
@@ -83,8 +83,10 @@ The stop goes straight to the board's port. If the port cannot be reached, the t
 **Your progress and backups.** Your progress (micro-lessons done, checks passed, challenge levels) is saved in the hidden folder `.evn` inside your projects folder, beside your programs. *My projects* does not show it. If your Documents folder is synced (OneDrive, Google Drive), `.evn` is synced with your programs.
 
 - **EVN: Back up my work** saves your programs and your progress as one `.zip` file where you choose (Documents by default). The simulator's own maps and robot are **not** in it: in the *Map builder*, **Export…** each map to *My projects* first, and note your robot's numbers from *Configure robot*. Keep it on a school drive or a USB stick.
-- **EVN: Restore from a backup** reads one back: it adds programs that are missing and never writes over a program you have.
-- **EVN: My progress** shows what is saved and offers backup, restore, *Undo the last restore*, the progress page, and **Delete my progress here** (your programs are kept). *Errors I have met* there counts the kinds of error that ended the runs on this computer, such as `NameError`. The counts are sent nowhere, and its last line clears them. On a shared computer they count everyone's runs, so clear them before you start.
+- **EVN: Restore from a backup** reads one back: it adds programs that are missing and never writes over a program you have. Is a different program of the same name there? Choose **All programs**, and yours comes in beside it.
+- The lessons site's **Back up my progress** makes another file, `EVN backup my progress …`: it holds the ticks and no program. Keep both.
+- **EVN: My progress** shows what is saved and offers backup, restore, *Undo the last restore*, the progress page, and **Delete my progress here** (your programs are kept). The lessons site keeps its own record: a level you passed here shows there after **Copy my ticks** here and *Bring my progress* there, and **Paste my ticks** brings that site's ticks here.
+- *Errors I have met*, in the list that **EVN: My progress** opens, counts the kinds of error that ended the runs on this computer, such as `NameError`. The counts are sent nowhere, and its last line clears them. On a shared computer they count everyone's runs, so clear them before you start.
 
 **From the browser to VS Code, and back.** In the browser IDE, run **EVN: Back up my work** and keep the `.zip` file. In VS Code, run **EVN: Restore from a backup** and choose that file: your programs and blocks are in *My projects*, under the same names, and your progress is there. The same two commands take them back to the browser. A map you exported opens with **Import…** in the *Map builder*.
 
@@ -128,10 +130,13 @@ A number in a call shows its unit: `robot.straight(200 mm)`. The editor draws th
 
 ### Warnings before a run
 
-Where Pylance does not check the file, the extension underlines two things that will stop a run:
+The extension underlines three things that will stop a run:
 
 - a name with no value in the program: `prnt("hi")`;
-- a name that `evn`, a `Motor` or another evn object does not have: `left.runn(100)`.
+- a name that `evn`, a `Motor` or another evn object does not have: `left.runn(100)`;
+- a name that runs in the simulator and stops on the robot, because the EVN ALPHA's Python is smaller: `math.hypot(3, 4)`, `import statistics`, `print(1, flush=True)`. [The list](SIMULATOR.md#what-the-robots-python-has-not) says what to write instead.
+
+The first two show where Pylance does not check the file; the third shows beside Pylance too. It is only for a program that imports `evn`. It leaves alone the lines below `# ---- the PC's part`, a program that uses a computer's library, and a module of your own beside the program.
 
 Each is a warning in *Problems* and never stops a run. The word you are typing is left alone until the cursor leaves it. A name the extension cannot be sure of gets no warning, so no warning does not mean no mistake. The setting `evn.python.warnings` is `auto`, `always` or `off`.
 

@@ -29,7 +29,7 @@ button, select, input { font: inherit; color: inherit; }
 /* one column the window's width (WCAG 1.4.10, a11y_ckcard.js' 320 x 480 row): an `auto` column grew to the header's widest
  * item (the Course list's longest level name, 541 px at 320) and the body, overflow hidden, cut off the right of the
  * header and of every card, with no sideways scroll */
-#app { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); height: 100vh; }
+#app { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); height: 100vh; }
 
 header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 /* a list in the header (Course, Speed) no wider than the header: the Course list's longest level name ran it to 583 px at
@@ -42,6 +42,23 @@ header label.inline select { padding-block: 0; min-height: calc(1lh + 10px); }
 /* #431 (lane panel431): More's box, the tools a first run does not need - a row of its own under the header's first row,
  * wrapping as the header does (320 px and 200 % text: no sideways scroll) */
 header #moreBox { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* what the program printed (lane fit401): its last line, two at most, under the field; the terminal has the rest */
+.prints { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; padding: 3px 12px; border-top: 1px solid var(--border); position: relative; z-index: 3; background: var(--bg); }
+.prints .k { color: var(--muted); }
+.prints #printText { flex: 1 1 4em; min-width: 0; color: var(--ink); font-family: var(--font-num); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; max-height: 2.7em; overflow: hidden; }
+.prints .btn { padding: 1px 8px; }
+.prints .end { flex-basis: 100%; }
+.prints .end:empty { display: none; }
+/* a low panel (the terminal open, a large zoom): the buttons alone filled it, and the field was a strip or below the edge, where nothing
+ * scrolled. The field keeps 150 px and the page scrolls to it, at a Run by itself (sim.js printStart); the printed line stays in view */
+@media (max-height: 480px) {
+  #app { overflow-y: auto; grid-template-rows: auto minmax(150px, 1fr) auto; }
+  /* a challenge's or a check's card, the thing to read then, has more */
+  #app:has(.hud .chal:not([hidden]), .hud .chk:not([hidden])) { grid-template-rows: auto minmax(260px, 1fr) auto; }
+  .prints { position: sticky; bottom: 0; }
+  #app:has(.hud .chal:not([hidden]), .hud .chk:not([hidden])) .prints .end { display: none; }
+  .prints .end { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 header h1 { font-size: 1.05em; font-weight: 600; color: var(--ink); margin: 0 6px 0 0; letter-spacing: 0.01em; white-space: nowrap; }
 .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; background: var(--chip-bg); color: var(--muted); white-space: nowrap; }
 .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -68,6 +85,8 @@ label.inline { display: inline-flex; align-items: center; gap: 6px; color: var(-
 .stage { position: relative; min-width: 0; min-height: 0; background: var(--stage); overflow: hidden; }
 canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .hud { position: absolute; left: 10px; top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; max-width: calc(100% - 20px); }
+/* rest462-1223p: the button that brings the last results back: the layer lets presses through to the floor, this one takes them */
+.hud #chBack { pointer-events: auto; }
 /* opaque, so text over the course keeps its own contrast, which axe can then judge (it cannot through a canvas): W5 */
 .card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
 .hud .row { display: flex; gap: 14px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
@@ -75,7 +94,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .hud .v { color: var(--ink); font-family: var(--font-num); }
 .hud .ref { pointer-events: auto; max-width: 460px; display: flex; flex-direction: column; gap: 4px; }
 .hud .ref[hidden] { display: none; }
-.hud .ref.off .log { display: none; }
+.hud .ref.off .log:not(#mSays) { display: none; }
+/* a Rescue Maze card: what its game leaves out is read before a game, then under Details - the maze stays in view */
+.hud .ref.played:has(.fold[aria-expanded="false"]) #mSays { display: none; }
 .hud .ref .row { align-items: center; gap: 8px; }
 .hud .ref .log { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bars { display: grid; grid-template-columns: auto 90px 4.5em; gap: 3px 8px; align-items: center; font-variant-numeric: tabular-nums; }
@@ -83,6 +104,14 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .hud .sens { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .hud .sens:has(> .bars:empty) { display: none; }
 .btn.fold { padding: 1px 8px; font-size: 12px; }
+/* the robot's lights (sim.js lightCard): the pictures side by side, a strip's wide */
+#lightBox[hidden] { display: none; }
+#lightBox .row { gap: 6px; }
+#lightPics { flex-flow: row wrap; gap: 8px; }
+#lightPics figure { margin: 0; }
+#lightPics canvas { width: 96px; height: 96px; touch-action: auto; }
+#lightPics canvas.strip { width: 256px; height: 20px; max-width: 100%; }
+#lightPics figcaption, #lightBox .sub { margin: 0; font-size: 12px; color: var(--muted); max-width: 300px; }
 .hud .sens > .btn.fold { align-self: flex-start; }
 .hud .more { display: flex; flex-direction: column; gap: 4px; }
 .hud .folded { display: none !important; }
@@ -104,15 +133,20 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .campv .hsvnudge { min-width: 24px; min-height: 24px; padding: 0 6px; }
 .campv canvas:focus-visible { outline: 2px solid var(--vscode-focusBorder, #0078d4); outline-offset: 2px; }
 .note { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 80%; text-align: center; }
+/* keys484: what the level asks (The task), over the top of the course; it scrolls where the window is small */
+body.junior:not(.jr-tools) .note.task { display: none; }   /* the child's own page has its own words */
+.note.task { top: 14px; bottom: auto; width: max-content; max-height: calc(100% - 28px); overflow: auto; box-sizing: border-box; text-align: left; z-index: 3; }
 .cue { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); max-width: 80%; text-align: center; font-size: 12px; pointer-events: none; }
 .hint { position: absolute; right: 10px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; text-align: right; background: var(--bg); padding: 2px 6px; border-radius: 4px; }
 /* a challenge's or a check's card is what the learner reads then: the floor's hint gives it the room (a long card's last rows ran under it, W5) */
 .stage:has(.hud .chal:not([hidden]), .hud .chk:not([hidden])) .hint { display: none; }
+/* a note is read then too, and it was drawn over the hint's middle (keys484-1223p) */
+.stage:has(> .note:not(.task):not([hidden])) .hint { display: none; }
 /* a lesson's machine in 3D (sim.js rigLine): what the view does not draw, at the left of the hint's room */
 .rigline { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 32px); color: var(--muted); font-size: 12px; pointer-events: none; background: var(--bg); padding: 2px 6px; border-radius: 4px; }
 .rigline[hidden] { display: none !important; }
 .stage:has(.rigline:not([hidden])) .hint.only3d-view { bottom: 36px; }
-body.in3d .stage:has(.rigline:not([hidden])) .note { bottom: 66px; }
+body.in3d .stage:has(.rigline:not([hidden])) .note:not(.task) { bottom: 66px; }
 @media (max-width: 700px) {
   .stage:has(.rigline:not([hidden])) .hint.only3d-view { display: none; }
   body:not(.docked) .stage:has(.hud .chal:not([hidden]), .hud .chk:not([hidden])) .rigline { display: none; }
@@ -153,6 +187,9 @@ body.config #cfgPane, body.builder #mapPane, body.tools #toolsPane, body.plot #p
 .plTable th, .plTable td { border: 1px solid var(--border); padding: 2px 6px; text-align: right; font-weight: normal; }
 .plTable thead th { color: var(--ink); font-weight: 600; }
 #plTableBox, #eaList { overflow-x: auto; }
+/* #422 item 6: the slider as wide as its column, a finger's height, and a flick down the pane still scrolls it */
+#nuSlide { width: 100%; min-width: 0; height: 28px; margin: 0; touch-action: pan-y; }
+#nuSlide[aria-disabled="true"] { opacity: 0.55; }
 .plKey { margin: 0; padding-left: 1.2em; line-height: 1.4; }
 .plGroup { border: 1px solid var(--border); border-radius: 4px; margin: 0 0 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
 /* each channel's box a row of its own 24 px high, so the boxes keep WCAG 2.5.8's spacing (W5) */
@@ -174,6 +211,9 @@ aside .sub { color: var(--muted); line-height: 1.4; margin: 0; }
 #licence:hover { text-decoration: underline; }
 #licence:empty { display: none; }
 .sensor { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 8px; display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 4px 6px; align-items: end; }
+/* walk20-1223p: a distance sensor's ten fields in as many columns as fit: in four and one they ran out of the drawer (an angle of 90 showed as 9) */
+.sensor.dist { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+#chBox:not([hidden]) { display: contents; }   /* its buttons are the bar's own: they had no gap ("par 60 s" stuck to both sides) */
 .sensor .t { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; color: var(--ink); font-weight: 600; }
 .sensor label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 12px; }
 .sensor input { width: 100%; }
@@ -181,6 +221,12 @@ aside .sub { color: var(--muted); line-height: 1.4; margin: 0; }
 .x:hover { color: var(--danger); }
 .err { color: var(--danger); min-height: 1.2em; line-height: 1.4; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Configure robot's form changed and not applied (home458, walk21's C11): Apply and its line stay in view over the long form */
+#cfgWait { margin: 0; align-self: center; font-weight: 600; }
+@media (min-height: 480px) {
+  .actions.wait { position: sticky; bottom: -16px; padding: 8px 0 16px; margin-bottom: -16px; background: var(--bg); border-top: 1px solid var(--border); z-index: 1; }
+  aside:has(.actions.wait) { scroll-padding-bottom: 90px; }
+}
 pre.code { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin: 0; font-family: var(--font-num); font-size: 12px; white-space: pre-wrap; word-break: break-word; color: var(--ink); }
 .loading { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; color: var(--muted); }
 .loading.wait { background: var(--bg); z-index: 1; }   /* the wait for a challenge: the floor before it is not the lesson's */
@@ -204,7 +250,14 @@ pre.code { background: var(--surface); border: 1px solid var(--border); border-r
   /* the field's 260 px floor, never past the window: under a header wrapped to 241 px at 320 x 480 the floor ran the stage
    * 21 px below the window, the body (overflow hidden) cutting the HUD's last row off (a11y_ckcard.js' 320 x 480 row) */
   .main { grid-template-columns: 1fr; grid-template-rows: minmax(min(260px, 100%), 1fr); }
-  body.config .main { grid-template-rows: minmax(260px, 1fr) minmax(0, 50%); }
+  /* a pane open (lane rest20): the field keeps its 260 px only where 200 px are left for the pane, and 40 % of the room under
+   * the buttons at least. In a narrow panel the buttons wrap to 225-441 px, and up to 730 px of window the pane began below its edge */
+  body:is(.config, .builder, .tools, .plot) .main { grid-template-rows: minmax(min(260px, max(40%, 100% - 200px)), 1fr); }
+  body.config .main { grid-template-rows: minmax(min(260px, max(40%, 100% - 200px)), 1fr) minmax(0, 50%); }
+  /* a challenge's or a check's card, the thing to read then, keeps the larger part, up to those 260 px: a tall panel's pane
+   * keeps its room. Not beside the map builder, which hides the card */
+  body:is(.config, .tools, .plot) .main:has(.hud .chal:not([hidden]), .hud .chk:not([hidden])) { grid-template-rows: minmax(min(65%, 260px), 1fr); }
+  body.config .main:has(.hud .chal:not([hidden]), .hud .chk:not([hidden])) { grid-template-rows: minmax(min(65%, 260px), 1fr) minmax(0, 50%); }
   /* over the field, the HUD scrolls within the stage (WCAG 1.4.10, a11y_ckcard.js' 320 x 480 row): the stage clips (overflow
    * hidden), so a card taller than the field under a wrapped header (the check card's verdict at 320 x 480) had its last row
    * and Close below the window, reachable by Tab only; the wheel over a card (pointer-events: auto) scrolls it in. Only
@@ -235,6 +288,18 @@ pre.code { background: var(--surface); border: 1px solid var(--border); border-r
   body.docked .stage:not(:has(.hud .chal:not([hidden]), .hud .chk:not([hidden]))) .hud { max-height: 56px; }
   /* the one line is the referee's when there is one, with its score and its time; a check's card has the room */
   body.docked .hud:has(> .ref:not([hidden])) > .card:first-child { display: none; }
+}
+/* a low panel with a pane open (lane looks17; first17 review R2-6): under a field of 260 px, Plot, Configure robot and Map builder
+ * began at the panel's edge, their headings cut off. The pane has 60 % of the room under the buttons and scrolls in it; a
+ * challenge's or a check's card, the thing to read then, keeps the larger part. The readouts come back when the pane closes */
+@media (max-width: 480px) and (max-height: 699px) {   /* and with More open the readouts wait too: the field left is their size (lane rest20) */
+  body:is(.config, .builder, .tools, .plot):has(#moreBtn[aria-expanded="true"]) .stage:not(:has(.hud .chal:not([hidden]), .hud .chk:not([hidden]))) .hud { display: none; }
+}
+@media (max-width: 760px) and (max-height: 559px) {
+  body:is(.config, .builder, .tools, .plot) .main { grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+  body:is(.config, .builder, .tools, .plot) .main:has(.hud .chal:not([hidden]), .hud .chk:not([hidden])) { grid-template-rows: minmax(0, 13fr) minmax(0, 7fr); }
+  body:is(.config, .builder, .tools, .plot) .stage:not(:has(.hud .chal:not([hidden]), .hud .chk:not([hidden]))) .hud { display: none; }
+  body.builder .stage > .hint.build-only { display: none; }   /* it lay over all of the field left; the pane says the same */
 }
 .bars:empty { display: none; }
 
@@ -277,6 +342,8 @@ body.builder .loading { display: none; }
 .hud .chal .ptbar .ptfill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ok); }
 .hud .chal .ptline { display: block; color: var(--muted); }
 /* CC-4's map views (card.js maps; COURSE_CONTENT_DESIGN.md §3.3): each summary a 24 px target (WCAG 2.5.8, a11y_chmap.js) */
+.hud .chal .chwhy > p { margin: 2px 0 4px; max-width: 40em; }
+.hud .chal .chwhy > summary { min-height: 24px; line-height: 24px; cursor: pointer; }
 .hud .chal .chmap > summary { min-height: 24px; line-height: 24px; cursor: pointer; }
 .hud .chal .chmap pre { margin: 2px 0 4px; font-size: 12px; line-height: 1.2; }
 .hud .chk { max-width: 560px; }

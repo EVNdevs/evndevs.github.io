@@ -44,7 +44,7 @@
 
     function card(purpose) {
         var w = P.WHAT[purpose];
-        var kids = [el('h2', {}, [w.title]), el('p', {}, [w.text])];
+        var kids = [el('h2', { id: 'buy-' + purpose + '-h' }, [w.title]), el('p', {}, [w.text])];
         if (purpose === 'retest') { kids.push(el('p', { className: 'pay-need' }, [P.NEEDS_KEY])); }
         if (onSale(purpose)) {
             var b = el('button', { type: 'button', className: 'btn btn-primary pay-btn', textContent: 'Buy for ' + C.PRICES[purpose] });
@@ -52,6 +52,7 @@
             b.addEventListener('click', function () { buy(purpose, b); });
             kids.push(el('p', { className: 'pay-price' }, ['Price: ' + C.PRICES[purpose]]), b,
                 el('p', { className: 'pay-small' }, ['After paying, Stripe brings you back here for your code.']));
+            b.setAttribute('aria-describedby', 'buy-' + purpose + '-h');
         } else {
             kids.push(el('p', { className: 'pay-off' }, ['Not on sale yet.']));
         }
@@ -64,7 +65,7 @@
         var terms = typeof C.TERMS === 'string' && /^https:\/\//.test(C.TERMS), sale = terms && onSale(purpose);
         if (!sale && !alone) { return null; }
         var w = P.WHAT[purpose];
-        var kids = [el('h2', {}, [w.title]), el('p', {}, [w.text])];
+        var kids = [el('h2', { id: 'buy-' + purpose + '-h' }, [w.title]), el('p', {}, [w.text])];
         if (!sale) {
             kids.push(el('p', { className: 'pay-off' }, ['Not on sale yet.']));
         } else {
@@ -79,6 +80,7 @@
             kids.push(el('p', { className: 'pay-price' }, [P.SHOP_WHO[purpose] + ': ' + C.PRICES[purpose] + ' a year']));
             if (purpose === 'licence-school') { kids.push(el('p', { className: 'pay-small' }, [P.schoolText(C.CONTACT, C.PRICES['licence-school-sg'])])); }   // who does not pay here, before the button
             if (purpose !== 'licence-learner') { P.teacherLines(C.CONTACT, purpose).forEach(function (t) { kids.push(el('p', {}, [t])); }); }     // the choice the next page asks for, before the button
+            b.setAttribute('aria-describedby', 'buy-' + purpose + '-h');    // which licence: three "Buy for ..." in a list of buttons told a listener the price alone
             kids.push(b);
             kids.push(el('p', { className: 'pay-small' }, [P.SHOP_NAME[purpose]]));
             P.shopLines(purpose).forEach(function (t) { kids.push(el('p', { className: 'pay-small' }, [t])); });

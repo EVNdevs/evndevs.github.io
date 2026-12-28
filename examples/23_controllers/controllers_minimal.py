@@ -8,17 +8,17 @@ pull to one side). A second controller is a second variable: as many as the prog
 The Python of controllers_minimal.evnblocks: the blocks and this file are the same program (open
 the blocks file under Examples to see it as blocks).
 
-Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart; an EVN colour sensor on I2C port 2 facing the floor a few mm up, over the edge of a dark line on a light floor
+Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart; an EVN colour sensor on I2C port 2 facing the floor a few mm up, over the edge of a dark line on a light floor
 """
 from evn import Motor, Direction, wait, ColorSensor, DriveBase, PID
 
 # Set up all devices.
-motor_3 = Motor(3)
-motor_4 = Motor(4, positive_direction=Direction.COUNTERCLOCKWISE)
+motor_1 = Motor(1, positive_direction=Direction.COUNTERCLOCKWISE)
+motor_2 = Motor(2)
 
 color_sensor_2 = ColorSensor(2)
 
-drive_base = DriveBase(motor_4, motor_3, wheel_diameter=62.4, axle_track=170)
+drive_base = DriveBase(motor_1, motor_2, wheel_diameter=62.4, axle_track=178)
 
 pid = None
 

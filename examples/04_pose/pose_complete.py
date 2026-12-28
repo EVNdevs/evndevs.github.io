@@ -9,16 +9,16 @@ Frames: x East / y North in mm, heading in degrees clockwise from north (0..360)
 yaw rate deg/s clockwise. Without a compass "north" is simply the way the robot faced at reset():
 forward is +y and its right is +x.
 
-Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels
-170 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead
+Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels
+178 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead
 and to the right. A compass on I2C port 14, calibrated on the robot (Compass.calibrate()), is
 used when it is there. Keep the robot still while the program starts: the IMU calibrates its
 gyro 8 to 25 s into stillness.
 """
 from evn import Motor, Direction, DriveBase, IMU, Compass, Pose, StopWatch, wait, stop_all
 
-left = Motor(4, Direction.COUNTERCLOCKWISE)      # the mirrored motor: forward is counterclockwise
-right = Motor(3)
+left = Motor(1, Direction.COUNTERCLOCKWISE)      # the mirrored motor: forward is counterclockwise
+right = Motor(2)
 
 # --- the sources ----------------------------------------------------------------------------------
 # The IMU and the compass objects must exist before the Pose names their ports. A module that is
@@ -34,10 +34,10 @@ except OSError:
 # evn.Pose from its own ports, wheel, track and the mirrored motor's direction, and robot.pose is
 # that Pose. declination= (degrees) is added to the compass heading: true north instead of
 # magnetic north; it goes with compass=. (A Pose without a base - pushed by hand - is built on its
-# own: Pose(4, 3, wheel_diameter=62.4, axle_track=170, reverse_left=True, imu=3); a base can also
+# own: Pose(1, 2, wheel_diameter=62.4, axle_track=178, reverse_left=True, imu=3); a base can also
 # adopt a Pose the program built, DriveBase(..., pose=pose), which is what the Pose blocks generate:
 # see pose_minimal.py.)
-robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=170, imu=3,
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178, imu=3,
                   compass=14 if compass else None, declination=0 if compass else None)
 pose = robot.pose
 assert pose is not None                          # imu= above made the base build one (None without)

@@ -1,6 +1,7 @@
 {
   "format": "evn-blocks",
   "version": 3,
+  "standardRobot": { "left": "1", "right": "2", "mirrored": true, "wheel": 62.4, "track": 178 },
   "title": "TCS3430 colour sensor: minimal",
   "needs": "an ams-OSRAM TCS3430 colour sensor on I2C port 16",
   "description": "Takes the black (nothing in front) and the white (a white sheet), then prints the colour the TCS3430 sees five times a second for ten seconds.",

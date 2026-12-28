@@ -1,8 +1,9 @@
 {
   "format": "evn-blocks",
   "version": 3,
+  "standardRobot": { "left": "1", "right": "2", "mirrored": true, "wheel": 62.4, "track": 178 },
   "title": "Robot: minimal",
-  "needs": "a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart, and 40 cm of clear floor ahead",
+  "needs": "a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart, and 40 cm of clear floor ahead",
   "description": "The robot drives 30 cm forward, turns around, drives back and turns around again, so it ends where it started, facing the same way.",
   "workspace": {
     "blocks": {
@@ -16,7 +17,7 @@
             "block": {
               "type": "evn_motor_setup",
               "fields": {
-                "PORT": "4",
+                "PORT": "1",
                 "DIRECTION": "CCW",
                 "UNIT": "DEG_S"
               },
@@ -24,10 +25,10 @@
                 "block": {
                   "type": "evn_drivebase_setup",
                   "fields": {
-                    "LEFT": "4",
-                    "RIGHT": "3",
+                    "LEFT": "1",
+                    "RIGHT": "2",
                     "WHEEL": 62.4,
-                    "TRACK": 170
+                    "TRACK": 178
                   }
                 }
               }

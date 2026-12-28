@@ -50,6 +50,8 @@
     const TICK_MS = 250;
     /** a Stop tapped sooner is not taken (a double tap on Record), and a recording shorter is not kept (review jr7_r1 S3) */
     const MIN_MS = 800;
+    /** the longest the way back to the lesson's page waits for a recording to be made */
+    const LEAVE_MS = 3000;
     /** the recorder's rate: two minutes of speech is then about 0.5 MB, far under MAX_BYTES (review jr7_r1 S5) */
     const BITS_PER_SECOND = 32000;
     /** a recorder app's file the teacher adds: at most this many bytes (src/junior/juniorRecord.ts MAX_ADDED) */
@@ -312,6 +314,13 @@
             if (R.stream) { stopTracks(R.stream); R.stream = null; }
             draw();
         }
+        /** a recording still going is finished; resolves once it is on its way to the host, or after LEAVE_MS (the lesson's page opens next,
+         *  and a new document would end it: phone449-1223p) */
+        R.finished = () => {
+            finish();
+            if (R.state !== 'saving') { return Promise.resolve(); }
+            return new Promise((r) => { R.leaving = r; win.setTimeout(r, LEAVE_MS); });
+        };
         async function keep(rec, mime, owner) {
             const chunks = R.chunks;
             const ms = Date.now() - R.started;
@@ -332,6 +341,7 @@
                 page.note('no', 'record.note.not-kept');
             } finally {
                 R.state = 'idle';
+                if (R.leaving) { R.leaving(); R.leaving = null; }
                 draw();
             }
         }

@@ -18,7 +18,7 @@
   const MAX_POINTS = 6e6;             // the page keeps this many samples; the file keeps everything
 
   const st = {
-    mode: 'live', title: '', meta: [], heading: '',
+    mode: 'live', title: '', meta: [], heading: '', lost: [], runs: 1,
     live: false, elsewhere: false, bluetooth: false, why: '', rates: [], sources: [], openSrc: {},
     rec: 'idle', name: 'log', file: '', started: 0, samples: 0, errors: [], recMode: '', holdS: 0, fill: 0, held: 0, plan: null,
     series: new Map(), order: [], tMin: Infinity, tMax: -Infinity, total: 0,
@@ -65,13 +65,15 @@
   function build() {
     ui.h1 = h('h1');
     ui.sub = h('span', { class: 'sub' });
+    ui.lost = h('p', { class: 'lost' });
+    ui.runs = h('p', { class: 'runs' });
     ui.name = h('input', { type: 'text', placeholder: 'name', title: 'Part of the file name: Data/<date> <time> <name>.csv', size: 12,
       onchange: () => vscode.postMessage({ type: 'name', name: ui.name.value }) });
     ui.recBtn = h('button', { class: 'btn primary', onclick: () => vscode.postMessage({ type: st.rec === 'recording' || st.rec === 'waiting' ? 'stop' : 'start' }) });
     ui.open = h('button', { class: 'btn', text: 'Open log...', title: 'Open a CSV from EVN Projects/Data', onclick: () => vscode.postMessage({ type: 'openFile' }) });
     ui.folder = h('button', { class: 'btn', text: 'Data folder', title: 'Show EVN Projects/Data', onclick: () => vscode.postMessage({ type: 'revealData' }) });
     ui.notebook = h('button', { class: 'btn', text: 'Open in notebook', title: 'Read this CSV in a Python notebook (EVN Projects/Notebooks)', onclick: () => vscode.postMessage({ type: 'openNotebook' }) });
-    const header = h('header', null, ui.h1, ui.sub, st.mode === 'live' ? [ui.name, ui.recBtn] : ui.notebook, ui.open, ui.folder);
+    const header = h('header', null, ui.h1, ui.sub, st.mode === 'live' ? [ui.name, ui.recBtn] : ui.notebook, ui.open, ui.folder, ui.lost, ui.runs);
 
     ui.aside = h('aside');
     ui.srcNote = h('div', { class: 'note' });
@@ -119,6 +121,8 @@
       const m = new Map(st.meta);
       ui.sub.textContent = [m.get('started') ? 'started ' + m.get('started').replace('T', ' ').replace(/\.\d+/, '') : '', m.get('board') || '', st.total ? st.total.toLocaleString() + ' values' : ''].filter(Boolean).join(' · ');
       ui.sub.title = st.meta.map(([k, v]) => k + ': ' + v).join('\n');
+      ui.lost.textContent = st.lost.length ? 'Lost when another program saved the file: ' + st.lost.join('; ') + '.' : '';
+      ui.runs.textContent = st.runs > 1 ? 'This file holds more than one run. The chart and the table show the runs together. A notebook can take them apart: log.runs.' : '';
       return;
     }
     ui.h1.textContent = 'Data logger';
@@ -670,7 +674,7 @@
     if (m.type !== 'init' && !ui.h1) return;          // nothing is drawn before init
     switch (m.type) {
       case 'init':
-        st.mode = m.mode; st.title = m.title || ''; st.meta = m.meta || []; st.heading = m.heading || '';
+        st.mode = m.mode; st.title = m.title || ''; st.meta = m.meta || []; st.heading = m.heading || ''; st.lost = m.lost || []; st.runs = m.runs || 1;
         if (st.mode === 'file') { st.win = 0; }
         if (!ui.h1) build();
         renderHeader(); tb(); draw();

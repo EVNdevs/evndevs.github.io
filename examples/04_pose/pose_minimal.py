@@ -8,18 +8,18 @@ stands is +y, to its right is +x.
 The Python of pose_minimal.evnblocks: the blocks and this file are the same program (open the
 blocks file under Examples to see it as blocks).
 
-Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart; you push it along the floor while the program runs.
+Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart; you push it along the floor while the program runs.
 """
 from evn import Motor, Direction, wait, DriveBase, Pose
 import math
 
 # Set up all devices.
-motor_3 = Motor(3)
-motor_4 = Motor(4, positive_direction=Direction.COUNTERCLOCKWISE)
+motor_1 = Motor(1, positive_direction=Direction.COUNTERCLOCKWISE)
+motor_2 = Motor(2)
 
-pose = Pose(4, 3, wheel_diameter=62.4, axle_track=170, reverse_left=True)
+pose = Pose(1, 2, wheel_diameter=62.4, axle_track=178, reverse_left=True)
 
-drive_base = DriveBase(motor_4, motor_3, wheel_diameter=62.4, axle_track=170, pose=pose)
+drive_base = DriveBase(motor_1, motor_2, wheel_diameter=62.4, axle_track=178, pose=pose)
 
 
 # The main program starts here.

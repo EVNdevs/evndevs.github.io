@@ -107,6 +107,19 @@
     "default": 5,
     "fixed": 10
    }
+  },
+  {
+   "file": "evn-cup/level-4.v1.json",
+   "id": "evn-cup-4",
+   "version": 1,
+   "sha256": "10a8a963048e9a8730a65da31906d49567232c5dacc0f05b6b1169e5599d0121",
+   "current": true,
+   "title": "EVN Cup mission · Level 4: Square from a kit (practice)",
+   "limit": 120,
+   "runs": {
+    "default": 5,
+    "fixed": 10
+   }
   }
  ]
 }

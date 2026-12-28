@@ -49,6 +49,11 @@ After **Stop** the logger waits until every motor has stopped, then fetches the 
 
 **Capture point** is for an experiment by hand: set it up, type a note (`10 cm`), capture. One reading of everything ticked is added to the day's points file, one row per value with your note.
 
+The times in a points file count from its first point, also after you close VS Code and come back the same day. You may open the file in a spreadsheet and save it in between. The logger looks at it before each point:
+
+- **It can still take a row:** the point is added at its end. Nothing already in the file changes.
+- **It cannot** (it has `;` between its cells, decimal commas, numbers that cannot be read any more, another column order, or no start time): your file stays as you saved it. The point goes into a new file beside it, `arm test points 2026-09-25 (2).csv`, whose times start at 0. A message says so.
+
 ## The files
 
 Files go to the **Data** folder of your projects folder and show under **Data logs** in *My projects*: `2026-09-25 14-03-11 arm test.csv` (the name box sets the last part), and `arm test points 2026-09-25.csv` for points.
@@ -66,6 +71,30 @@ They are plain CSV, one row per value:
 `time_s` is the board's own clock, in seconds since Record, to the microsecond. A gap or jitter in the data is the board's, not the cable's.
 
 Excel opens the file as it is, with `°C`, `mm/s²` and your notes as written (the file starts with a UTF-8 byte-order mark, which Excel looks for); filter the `quantity` column. In Python: `pandas.read_csv(f, comment='#')`, or `open(f, encoding='utf-8-sig')` in a reader of your own, or **Open in notebook** to read it in the extension's own Python ([The notebook](NOTEBOOK.md)).
+
+### A log saved again from a spreadsheet
+
+A log you save again as CSV still opens in the viewer and in the notebook. Its cells may be separated by commas, `;` or tabs, its numbers may have decimal commas (`8,004`) or marks for thousands (`1,284`), and its text may be in quotes. The columns `time_s` and `value` must keep their names. This was tested with files saved by LibreOffice Calc, not yet with Excel.
+
+**Does your computer write 3,5 and not 3.5?** Then choose English (USA) as the language when Calc asks how to open the log. With another language, Calc can take `9.807` for 9807, and it saves that. And leave the times and the numbers in the format they have: marks for thousands and other decimals can hide what was changed. Do not import the columns as text: then numbers such as `9.807` can be left out.
+
+A log that already has decimal commas is the other way round: open it with a language that writes 3,5, not with English.
+
+What the spreadsheet changed cannot be undone. Where the file shows that something is lost, the viewer says so in red above the chart, and the notebook says so under the cell:
+
+- **Numbers with three decimals**, when the log was opened with the wrong language. The viewer can say this though nothing was lost: compare a number with your first file.
+- **A number such as `1,284`**, when nothing in the file shows if it is 1284 or 1.284. It is left out. A time is read as 1.284 when the times could be right both ways.
+- **The number of samples.** `1,045,678` can lose a zero. New logs write it without commas.
+- **Letters**, when you do not save as UTF-8: `°C` and `mm/s²` break. Other letters can become `?`, and then nothing can tell you.
+
+Some changes are never said:
+
+- A note that looks like a date or a number: `1/2` can become `01/02/2026`, and `007` becomes `7`. Write `1 of 2` or `run 007`.
+- A number that looks like a date: Excel can make `12.5` into `12. May`. Then the channel is shown as text.
+- A note with a `;` or with quotes in it can lose them.
+- A number is saved as you see it in its cell: a column shown without decimals loses them.
+
+Keep the first file if you may need it: save from the spreadsheet under another name.
 
 ## Logging from your own program
 
@@ -91,7 +120,7 @@ A log not yet saved is saved by itself (`autosave=True`) once the motors coast: 
 
 To get the file, open the **data** folder under *Files on the board* in the *Board* view and click the log, or its cloud button. It is copied into the **Data** folder of your projects folder and opens in the viewer. From a terminal, `mpremote cp :/data/run1_....csv .` does the same.
 
-The board keeps the logger's rule: a run of identical samples is two rows. `log.log()` rows are always kept. `log.log(x, y)` adds rows of your own values, in the columns of `DataLog('x', 'y', ...)`.
+The board keeps the logger's rule: a run of identical samples is two rows. `log.log()` rows are each kept until the memory is full. Then every second one goes, as with the others, or no new one is kept with `on_full='drop'`. `log.log(x, y)` adds rows of your own values, in the columns of `DataLog('x', 'y', ...)`.
 
 The whole class is in the API reference, [DataLog](API_SYSTEM.md#datalog--recording-on-the-board). `examples/22_data_log/` has a minimal and a complete program, in Python and in blocks (the *Data log* category).
 
@@ -113,3 +142,18 @@ The table under the chart gives the statistics of the span in view: rows, rate, 
 When the file says how many samples the board took, the rows cell adds them while the whole reading is in view: `2 (1,284 samples)`. Its tooltip explains the difference: a run of identical samples is two rows, and each time the board halved a rate it kept every second row.
 
 The mean, standard deviation and slope weight each row by the time it holds, so a flat run counts for its whole span. The rate comes from the shortest gap between rows, which such a run does not stretch.
+
+## Comparing the board with the simulator
+
+One program can do different things on your robot and in the simulator. To see where, run it on both and lay the two logs over each other.
+
+1. Write a program that logs a motor's angle and speed, 100 values a second. It calls `log.log(60)` just before each command, with the number that it gives the motor. Put the move in a loop of five. When a log has no such rows, the page shows a program that has them.
+2. Run it in the simulator, then on the board. Give the robot room first.
+3. Download each log from the *Board* view. If the two names are the same, choose **Keep both**.
+4. Right-click one under *Data logs*, choose **Compare board and simulator**, and pick the other.
+
+Move one motor at a time: a command does not say which motor it was for.
+
+The page says, for each command, how far the motor turned, its last speed and when it stopped turning. Beside each gap stands how much the board differs from itself, so you can tell a real difference from chance. It names the battery of each side, asks what else can differ, and draws both.
+
+It takes only logs that a program saved with `DataLog`, one from a board and one from the simulator. It reads the two files: it never runs a program or moves a motor. It does not show the robot's path, because a board does not know where it stands.

@@ -626,7 +626,7 @@ a.shot:hover { text-decoration: none; border-color: var(--accent); }
 .aud-nav a:hover { text-decoration: none; border-color: var(--accent); background: var(--surface); }
 .aud { padding: 34px 0; border-top: 1px solid var(--line); }
 /* a section a link moved the focus to (tabindex=-1): the heading is said, no ring round the whole section */
-.aud:focus, .path:focus, .doc-group:focus { outline: none; }
+.aud:focus, .path:focus, .doc-group:focus, .doc-body :is(h1, h2, h3, h4, h5, h6):focus { outline: none; }
 .aud-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 0 0 18px; }
 .aud-head h2 { margin: 0; font-size: clamp(22px, 3vw, 28px); }
 .aud-line { margin: 0; color: var(--muted); font-size: 16px; }

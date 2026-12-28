@@ -203,6 +203,8 @@ class Side:
 
 def wait(time):
     """Pause the program for `time` ms (a fraction included)."""
+    if type(time) is not float and type(time) is not int:   # what mp_obj_get_float takes, in its words (pybricks_compat.c)
+        time = float(time) if type(time) is bool else _float_of(time)
     _num(time, "time")
     _s_wait(time)
 
@@ -1546,6 +1548,7 @@ class ColorSensor:
         self._live()
         if x is None:
             return self._gain
+        x = _int(x)
         if x not in _GAINS:
             raise ValueError("gain must be 1, 4, 16 or 60")
         _chk(_s_cs_expose(self.port, x, -1))
@@ -3307,16 +3310,14 @@ def _absent(name, what):
         if port is None:
             raise OSError("the simulated robot has no %s" % what)
         raise OSError("no %s on port %s: the simulated robot has a drive base, colour and distance sensors, an IMU, "
-                      "a compass, servos, touch arrays and ADCs (the hardware configurator)" % (what, port))
+                      "a compass, servos, touch arrays, ADCs, LED matrices and RGB LED strips (Configure robot)" % (what, port))
     return type(name, (), {"__init__": __init__})
 
 
 GestureSensor = _absent("GestureSensor", "APDS-9960 gesture sensor")
 EnvSensor = _absent("EnvSensor", "BME280 environment sensor")
-MatrixLED = _absent("MatrixLED", "matrix LED")
 SevenSegmentLED = _absent("SevenSegmentLED", "seven-segment display")
 Display = _absent("Display", "OLED display")
-RGBLED = _absent("RGBLED", "RGB LED strip")
 Bluetooth = _absent("Bluetooth", "Bluetooth module")
 I2C = _absent("I2C", "I2C device")
 HiTechnicColorSensor = _absent("HiTechnicColorSensor", "HiTechnic colour sensor")
@@ -3325,7 +3326,426 @@ HuskyLens = _absent("HuskyLens", "HuskyLens")
 VL53L1X = _absent("VL53L1X", "VL53L1X distance sensor")
 TCS3430 = _absent("TCS3430", "TCS3430 colour sensor")
 Flash = _absent("Flash", "flash block device (its files are the Simulator panel's)")
-Icon = _absent("Icon", "matrix LED icon set (no matrix LED)")
+
+
+# ---------------------------------------------------------------- the robot's lights: MatrixLED, RGBLED, Icon
+# The bindings of micropython/modules/evn_ht16k33.c, evn_rgbled.c and evn_params.c (their arguments, the order of their
+# checks and their messages) over src/sim/engine/lights.ts (lane studio422). A light is a look: no sensor reads it.
+
+_s_mx_open, _s_mx_cfg, _s_mx_set, _s_mx_do, _s_mx_text = _s.mx_open, _s.mx_cfg, _s.mx_set, _s.mx_do, _s.mx_text
+_s_mx_get, _s_mx_ram, _s_mx_animating, _s_mx_keys = _s.mx_get, _s.mx_ram, _s.mx_animating, _s.mx_keys
+_s_rg_open, _s_rg_holds, _s_rg_cfg, _s_rg_set, _s_rg_list = _s.rg_open, _s.rg_holds, _s.rg_cfg, _s.rg_set, _s.rg_list
+_s_rg_get, _s_rg_do, _s_rg_show, _s_lt_hsv = _s.rg_get, _s.rg_do, _s.rg_show, _s.lt_hsv
+
+
+def _lt_array(o):
+    """mp_obj_get_array: a list or a tuple."""
+    if not isinstance(o, (list, tuple)):
+        raise TypeError("object '%s' isn't a tuple or list" % type(o).__name__)
+    return o
+
+
+def _lt_args(n, least, most):
+    """mp_arg_check_num: a method that takes from `least` to `most` arguments, itself counted."""
+    if n < least:
+        raise TypeError("function missing %d required positional arguments" % (least - n))
+    if n > most:
+        raise TypeError("function expected at most %d arguments, got %d" % (most, n))
+
+
+def _lt_str(o):
+    """mp_obj_str_get_data: a str's UTF-8 bytes or a bytes object's, one character a byte."""
+    if isinstance(o, str):
+        o = o.encode()
+    elif not isinstance(o, bytes):
+        raise TypeError("can't convert '%s' object to str implicitly" % type(o).__name__)
+    return o.decode("latin-1")
+
+
+class Icon:
+    """The Pybricks icon set at 8 x 8, for MatrixLED.icon(): each a bytes of 8 rows (bit 7 the leftmost)."""
+
+    def __new__(cls, *a, **k):
+        raise TypeError("cannot create 'Icon' instances")
+
+
+for _n in str(_s.lt_icons()).split(","):
+    setattr(Icon, _n.split(":")[0], bytes.fromhex(_n.split(":")[1]))
+
+
+def _mx_rows(o):
+    """rows_from_obj: 8 bytes, 8 ints, or 8 rows of 8 values -> 16 hex digits."""
+    try:
+        b = bytes(memoryview(o))
+    except TypeError:
+        b = None
+    if b is not None:
+        if len(b) < 8:
+            raise ValueError("bitmap must be 8 bytes")
+        return b[:8].hex()
+    rows = _lt_array(o)
+    if len(rows) != 8:
+        raise ValueError("image must have 8 rows")
+    out = []
+    for r in rows:
+        if isinstance(r, int):
+            out.append(int(r) & 255)
+            continue
+        if len(_lt_array(r)) != 8:
+            raise ValueError("image rows must have 8 values")
+        out.append(sum(128 >> x for x, v in enumerate(r) if v))
+    return bytes(out).hex()
+
+
+def _mx_coord(v):
+    v = _int(v)
+    if not 0 <= v <= 7:
+        raise ValueError("row and column must be 0..7")
+    return v
+
+
+class MatrixLED:
+    """The 8 x 8 LED matrix (HT16K33) on I2C port 1..16. Two objects on one port drive one matrix, as on the board."""
+
+    _BLINK = (0.0, 2.0, 1.0, 0.5)
+    _UP = {(False, False, False): 0, (True, False, True): 3, (True, True, False): 1, (False, True, True): 2}
+
+    def __init__(self, port, addr=None):
+        port = _int(port)
+        addr = 0x71 if addr is None else _int(addr)
+        if not 1 <= port <= 16:
+            raise ValueError("port must be 1..16")
+        if not 0x71 <= addr <= 0x77:
+            raise ValueError("addr must be 0x71..0x77 (0x70 is the board's I2C multiplexer)")
+        _chk(_s_mx_open(port, addr))
+        self._port = port
+
+    def _cfg(self):
+        c = _s_mx_cfg(self._port)
+        if not c[0]:
+            raise ValueError("MatrixLED is closed")
+        return c
+
+    def _do(self, op, a=None, b=None):
+        _chk(_s_mx_do(self._port, op, a, b))
+
+    def __repr__(self):
+        c = _s_mx_cfg(self._port)
+        if not c[0]:
+            return "MatrixLED(%d, closed)" % self._port
+        return "MatrixLED(%d, addr=0x%02x, brightness=%d, blink=%d, on=%s)" % (self._port, c[1], c[2], c[3], bool(c[4]))
+
+    def brightness(self, level=_UNSET, /):
+        c = self._cfg()
+        if level is _UNSET:
+            return int(c[2])
+        level = _int(level)
+        if not 1 <= level <= 16:
+            raise ValueError("brightness must be 1..16")
+        _chk(_s_mx_set(self._port, "brightness", level, 0, 0))
+
+    def blink(self, hz=_UNSET, /):
+        c = self._cfg()
+        if hz is _UNSET:
+            return self._BLINK[int(c[3])]
+        hz = _flt(hz)
+        if hz not in self._BLINK:
+            raise ValueError("blink must be 0, 2, 1 or 0.5 Hz")
+        _chk(_s_mx_set(self._port, "blink", self._BLINK.index(hz), 0, 0))
+
+    def on(self, on=True, /):
+        _chk(_s_mx_set(self._port, "on", bool(on), 0, 0))
+
+    def off(self):
+        _chk(_s_mx_set(self._port, "on", False, 0, 0))
+
+    def clear(self):
+        self._do("clear")
+
+    def fill(self):
+        self._do("fill")
+
+    def show(self):
+        self._do("show")
+
+    def raw(self, led=_UNSET, on=_UNSET, /):
+        self._cfg()
+        if led is _UNSET:
+            return bytes.fromhex(_chk(_s_mx_ram(self._port)))
+        if on is _UNSET:
+            try:
+                b = bytes(memoryview(led))
+            except TypeError:
+                raise TypeError("object with buffer protocol required") from None
+            if len(b) != 16:
+                raise ValueError("frame must be 16 bytes")
+            self._do("frame", b.hex())
+            return
+        led = _int(led)
+        if not 0 <= led <= 127:
+            raise ValueError("led must be 0..127")
+        self._do("raw", led, bool(on))
+
+    def keys(self, enable=_UNSET, /):
+        self._cfg()
+        if enable is not _UNSET:
+            _chk(_s_mx_set(self._port, "keys", bool(enable), 0, 0))
+            return
+        if not _chk(_s_mx_keys(self._port)):
+            raise ValueError("key scan is off: keys(True)")
+        return bytes(6)      # nothing is wired to the matrix's key lines
+
+    def close(self):
+        if _s_mx_cfg(self._port)[0]:
+            self._do("close")
+
+    def pixel(self, row, column, brightness=True):
+        self._cfg()
+        r, c = _mx_coord(row), _mx_coord(column)
+        self._do("rect", "%d,%d,%d,%d" % (c, r, c, r), bool(brightness))
+
+    def get(self, row, column, /):
+        self._cfg()
+        r, c = _mx_coord(row), _mx_coord(column)
+        return bool(_chk(_s_mx_get(self._port, c, r)))
+
+    def hline(self, row, col0, col1, on=True, /):
+        self._cfg()
+        r, a, b = _mx_coord(row), _mx_coord(col0), _mx_coord(col1)
+        self._do("rect", "%d,%d,%d,%d" % (a, r, b, r), bool(on))
+
+    def vline(self, column, row0, row1, on=True, /):
+        self._cfg()
+        c, a, b = _mx_coord(column), _mx_coord(row0), _mx_coord(row1)
+        self._do("rect", "%d,%d,%d,%d" % (c, a, c, b), bool(on))
+
+    def rect(self, row0, col0, row1, col1, on=True, /):
+        self._cfg()
+        r0, c0, r1, c1 = _mx_coord(row0), _mx_coord(col0), _mx_coord(row1), _mx_coord(col1)
+        self._do("rect", "%d,%d,%d,%d" % (c0, r0, c1, r1), bool(on))
+
+    def bitmap(self, rows, /):
+        self._cfg()
+        self._do("image", _mx_rows(rows))
+
+    image = icon = bitmap
+
+    def char(self, c, /):
+        self._cfg()
+        c = _lt_str(c)
+        if len(c) != 1:
+            raise ValueError("char() takes a single character")
+        self._do("char", c)
+
+    def number(self, n, /):
+        self._cfg()
+        n = _int(n)
+        if not -99 <= n <= 99:
+            raise ValueError("number must be -99..99")
+        self._do("number", n)
+
+    def text(self, text, on=500, off=50, *, wait=True):
+        self._cfg()
+        on, off = _int(on), _int(off)
+        text = _lt_str(text).partition("\0")[0]
+        if on < 1:
+            raise ValueError("on must be >= 1 ms")
+        if off < 0:
+            raise ValueError("off must be >= 0 ms")
+        if len(text) > 63:
+            raise ValueError("text is limited to 63 characters")
+        _chk(_s_mx_text(self._port, text, on, off, bool(wait)))
+
+    def animate(self, matrices, interval, /):
+        self._cfg()
+        interval = _int(interval)
+        if interval < 1:
+            raise ValueError("interval must be >= 1 ms")
+        if not 1 <= len(_lt_array(matrices)) <= 32:
+            raise ValueError("animate() takes 1..32 images")
+        self._do("animate", ",".join([_mx_rows(m) for m in matrices]), interval)
+
+    def animating(self):
+        return bool(_chk(_s_mx_animating(self._port)))
+
+    def stop(self):
+        self._do("stop")
+
+    def orientation(self, up=_UNSET, *, invert_x=_UNSET, invert_y=_UNSET, swap_xy=_UNSET):
+        c = self._cfg()
+        if up is _UNSET and invert_x is _UNSET and invert_y is _UNSET and swap_xy is _UNSET:
+            t = (bool(c[5]), bool(c[6]), bool(c[7]))
+            return self._UP.get(t, t)
+        if up is not None and up is not _UNSET:
+            for t, side in self._UP.items():
+                if type(up) is int and side == up:
+                    break
+            else:
+                raise ValueError("up must be Side.TOP, RIGHT, BOTTOM or LEFT")
+        else:
+            t = tuple(v is not _UNSET and bool(v) for v in (invert_x, invert_y, swap_xy))
+        _chk(_s_mx_set(self._port, "turn", *t))
+
+
+def _rg_colour(a):
+    """parse_colour: r, g, b or (r, g, b) or a Color -> 0xRRGGBB."""
+    if len(a) == 1:
+        if isinstance(a[0], Color):
+            return int(_s_lt_hsv(a[0].h, a[0].s, max(0, a[0].v)))
+        a = _lt_array(a[0])
+        if len(a) != 3:
+            raise ValueError("colour must be (r, g, b) or a Color")
+    elif len(a) != 3:
+        raise TypeError("colour must be r, g, b or (r, g, b) or a Color")
+    c = 0
+    for v in a:
+        v = _int(v)
+        if not 0 <= v <= 255:
+            raise ValueError("colour components must be 0..255")
+        c = c * 256 + v
+    return c
+
+
+class RGBLED:
+    """A strip of WS2812B RGB LEDs on servo port 1..4."""
+
+    def __init__(self, port, count=8, *, invert=False):
+        port, count = _int(port), _int(count)
+        self._closed = True
+        if not 1 <= port <= 4:
+            raise ValueError("servo port must be 1..4")
+        if not 1 <= count <= 64:
+            raise ValueError("count must be 1..64")
+        _chk(_s_rg_open(port, count, bool(invert)))
+        self._port = port
+        self._closed = False
+
+    def _cfg(self):
+        if self._closed:
+            raise ValueError("RGBLED is closed")
+        return _chk(_s_rg_cfg(self._port))
+
+    def _led(self, v):
+        n = self._cfg()[0]
+        v = _int(v)
+        if not 0 <= v < n:
+            raise ValueError("led index out of range")
+        return v
+
+    def _do(self, op, a=None, b=None):
+        if self._closed:
+            raise ValueError("RGBLED is closed")
+        _chk(_s_rg_do(self._port, op, a, b))
+
+    def __repr__(self):
+        if self._closed:
+            return "RGBLED(%d, closed)" % self._port
+        c = self._cfg()
+        return "RGBLED(%d, count=%d, brightness=%d, invert=%s)" % (self._port, c[0], c[1], bool(c[2]))
+
+    def set(self, led, *colour):
+        _lt_args(len(colour) + 2, 3, 5)
+        led = self._led(led)
+        _chk(_s_rg_set(self._port, led, led, _rg_colour(colour)))
+
+    def fill(self, *colour):
+        _lt_args(len(colour) + 1, 2, 4)
+        n = self._cfg()[0]
+        _chk(_s_rg_set(self._port, 0, n - 1, _rg_colour(colour)))
+
+    def range(self, first, last, *colour):
+        _lt_args(len(colour) + 3, 4, 6)
+        first, last = self._led(first), self._led(last)
+        _chk(_s_rg_set(self._port, first, last, _rg_colour(colour)))
+
+    def clear(self):
+        n = self._cfg()[0]
+        _chk(_s_rg_set(self._port, 0, n - 1, 0))
+
+    off = clear
+
+    def get(self, led, /):
+        c = int(_chk(_s_rg_get(self._port, self._led(led))))
+        return (c >> 16, c >> 8 & 255, c & 255)
+
+    def brightness(self, value=_UNSET, /):
+        c = self._cfg()
+        if value is _UNSET:
+            return int(c[1])
+        value = _int(value)
+        if not 0 <= value <= 255:
+            raise ValueError("brightness must be 0..255")
+        self._do("brightness", value)
+
+    def count(self, n=_UNSET, /):
+        c = self._cfg()
+        if n is _UNSET:
+            return int(c[0])
+        n = _int(n)
+        if not 1 <= n <= 64:
+            raise ValueError("count must be 1..64")
+        self._do("count", n)
+
+    def invert(self, on=_UNSET, /):
+        c = self._cfg()
+        if on is _UNSET:
+            return bool(c[2])
+        self._do("invert", bool(on))
+
+    def show(self):
+        self._cfg()
+        _chk(_s_rg_show(self._port))
+
+    def hsv(self, h, s, v, /):
+        self._cfg()
+        h, s, v = _int(h), _int(s), _int(v)
+        if not (0 <= s <= 100 and 0 <= v <= 100):
+            raise ValueError("s and v must be 0..100")
+        c = int(_s_lt_hsv(h % 360, s, v))
+        return (c >> 16, c >> 8 & 255, c & 255)
+
+    def on(self, colors, /):
+        n = self._cfg()[0]
+        if colors is None:
+            return self.clear()
+        if not isinstance(colors, Color):
+            _lt_array(colors)
+        if isinstance(colors, Color) or (len(colors) == 3 and isinstance(colors[0], int)):
+            _chk(_s_rg_set(self._port, 0, n - 1, _rg_colour((colors,))))
+            return
+        _chk(_s_rg_list(self._port, ",".join([str(0 if c is None else _rg_colour((c,))) for c in colors[:int(n)]])))
+
+    def blink(self, color, durations, /):
+        self._cfg()
+        c = _rg_colour((color,))
+        _lt_array(durations)
+        if len(durations) < 2 or len(durations) & 1 or len(durations) > 16:
+            raise ValueError("durations must be [on, off, ...] pairs, 2..16 entries")
+        ms = [_int(d) for d in durations]
+        if min(ms) < 2:
+            raise ValueError("durations must be >= 2 ms")
+        self._do("blink", c, ",".join([str(d) for d in ms]))
+
+    def animate(self, colors, interval, /):
+        self._cfg()
+        interval = _int(interval)
+        if interval < 2:
+            raise ValueError("interval must be >= 2 ms")
+        if not 1 <= len(_lt_array(colors)) <= 16:
+            raise ValueError("animate() takes 1..16 colours")
+        self._do("animate", ",".join([str(0 if c is None else _rg_colour((c,))) for c in colors]), interval)
+
+    def pattern(self):
+        p = self._cfg()[3]
+        return str(p) or None
+
+    def stop(self):
+        self._do("stop")
+
+    def close(self):
+        if not self._closed:
+            self._do("close")
+            self._closed = True
 
 
 # ---------------------------------------------------------------- evn.Pose: the firmware's pose stack (SA-4)
@@ -3738,6 +4158,8 @@ class Servo:
         n = _int(port)
         if not 1 <= n <= 4:
             raise ValueError("servo must be 1..4")
+        if _s_rg_holds(n):
+            raise OSError("servo port %d is used by an RGBLED strip" % n)
         if profile is None:
             name = "geekservo_270"
         elif not isinstance(profile, str):

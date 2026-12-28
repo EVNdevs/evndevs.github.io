@@ -49,6 +49,7 @@ The simulator is **free until 31 December 2026**. From 1 January 2027 it is free
 opens** (the trial), and after that it opens with a **licence key**.
 
 The simulator and the lessons together are **EVN Learn**. An EVN Learn licence key opens both.
+The 14 free days are for the simulator. The lessons need a key from the first day; their preview pages need none.
 
 The panel's header shows which: *Free until 31 Dec 2026*, or the trial's days left. Click it to see the licence. The
 *Simulator* row of the *Board* view shows it too, in its tooltip while the panel is open. A panel that is open when the
@@ -56,18 +57,27 @@ trial ends stays open: the next opening asks for the key.
 
 - **Entering a key.** Once the trial is over, opening the simulator asks for one: press **Enter licence key** and paste
   the key. **EVN: Enter a licence key** does the same at any time.
-  - A key is one line of text that starts with `EVNSIM1.` (line breaks that a mail put into it are taken out). It is
-    checked as you paste it, and kept once it is right.
+  - A key is one line of text that starts with `EVNSIM1.`. You can paste the whole key file or mail: EVN finds the key in it
+    and keeps the key alone. With two keys in it, EVN names them, and you paste the one you want. On the lessons site, paste the
+    key alone from a long mail or a class's file.
   - A key needs no internet connection and works in the browser IDE as on the desktop. On the desktop, with Settings
     Sync on, it reaches your other computers too.
+  - Is a key refused that you copied whole? Update the EVN extension first; in the browser, reload the page. An older
+    version cannot read every newer key.
 - **Your licence.** **EVN: Show the licence** says who the licence is for and its last day (or that it does
   not end). Without a licence, it says until when the simulator is free, or the trial's days left. **EVN: Remove the
   licence key** takes the key off this computer.
-- **Getting a licence.** Schools in Singapore can buy them through Vendors@Gov. Anyone else: write to
-  [kenneth@coresg.tech](mailto:kenneth@coresg.tech).
+- **Getting a licence.** Buy EVN Learn, with a learner, a class or a school licence, at
+  https://evn.coresg.tech/buy/. A school that pays through Vendors@Gov, or needs a purchase order or an
+  invoice: write to [kenneth@coresg.tech](mailto:kenneth@coresg.tech).
 
 Turning the computer's clock back does not give the trial's days back. With the clock more than a week before the day
-the trial began, the simulator stays shut and says the day it opens again.
+the trial began, the simulator stays shut and says the day it opens again. A clock set ahead uses the days it passes, so
+set the clock right before you open the simulator for the first time.
+
+**A key's last day** is a whole day on your computer's clock: the simulator opens until midnight. From the next day it
+has the 14 free days, if that computer or browser never used them, and then it asks for a new key. The lessons stay open
+until that day is over everywhere in the world: in Singapore, until 8 in the evening of the next day.
 
 ### Lessons
 
@@ -79,6 +89,12 @@ school's lab computers share may open the simulator only. Anyone can read the si
 - **In a browser.** Paste the key on the site's sign-in page.
 - **Devices.** A key is signed in on a few devices at once (each browser is one). The site's *Account* page lists them;
   sign out on one to free its place for another. A device not used for 30 days frees its place by itself.
+- **Lost your key?** At a school, ask the person who gave it to you. If you bought it online, open [evn.coresg.tech/paid](https://evn.coresg.tech/paid/)
+  in the browser you bought it in and press **Show my keys**. No key there? Write to kenneth@coresg.tech with the day you
+  paid and the email address you paid with.
+- **One key, one learner.** A learner's key opens the lessons and the simulator until its last day. It does not renew by itself,
+  and nobody is charged again. A new key starts with no ticks: before you change keys, press **Back up my progress** on the
+  site's *My progress* page, and restore the file under the new key.
 
 ## Running a program
 
@@ -87,6 +103,16 @@ Everything you do with a board works on the simulated one:
 - **Run** (Ctrl+F5, on a Mac Ctrl+Cmd+R, the Run button, *Run on the board* on a file or an example, Run of a blocks program) runs the
   program in the simulator. Its prints and its traceback come to the **EVN ALPHA** terminal; a line number in the
   traceback jumps to the line.
+- **What it prints** also stands under the field: the last line, as it comes. So the terminal stays closed while the robot
+  drives. It opens by itself:
+  - when there is an error;
+  - when the program has ended and printed more than that line;
+  - at the start, when the Simulator panel is closed, behind another tab or too small.
+
+  **Show all**, beside the line, opens it at any time. A terminal that you opened stays open for the next Run. One that
+  opened by itself closes at the next Run; press **Show all** to keep it. The `>>>` prompt stands under the result. Where
+  only a few lines of the terminal are in view (a small window, or a high zoom), the prompt comes with the first key you
+  type; scroll up for the rest, or press **Maximize Panel** in the terminal's bar.
 - **Stopping.** **Ctrl-C** in the terminal, the red **Stop** in the status bar, **EVN: Stop all motors** or the panel's
   **Stop** button stop the program, and every motor coasts. A stop is no error: the terminal says that the program
   stopped, with no traceback.
@@ -112,9 +138,10 @@ shows `touched` as a fresh `TouchArray` reads it at the chip's defaults: a bit p
 
 </details>
 
-**Run** in the panel's header, beside **Stop**, always runs the Python program in the editor on the simulated robot. If
+**Run** in the panel's header, beside **Stop**, always runs the program in the editor, Python or blocks, on the simulated robot. If
 another board is in use, it makes the simulator the board first, and it never sends the program to a robot on USB or
-Bluetooth. The editor's own Run and Ctrl+F5 are different: they run on the board in use, whichever it is.
+Bluetooth. Ctrl+F5 (on a Mac, Ctrl+Cmd+R) does the same while the panel is active. In the editor, Run and Ctrl+F5 are
+different: they run on the board in use, whichever it is.
 
 - **While the simulator is still starting**, Run says so and runs nothing; press it again when the board is ready.
 - **A second press** does not start the program twice: Run is busy from your press until the program has reached the
@@ -122,22 +149,26 @@ Bluetooth. The editor's own Run and Ctrl+F5 are different: they run on the board
 - **With two Python editors in view**, it runs the one you used last.
 - **With none in view**, it runs the program it ran last and says which; with none at all, it says so and offers **New
   program**.
-- **A blocks program** runs from its own editor's Run. **Run challenge** and **Check** take it too, if it was the last
-  program you had in front: they save it and run it as it is now. Else they take the Python file in view, or ask for one.
-- **On a challenge level**, **Run challenge** is the main button (Run is a practice run).
+- **A blocks program** runs too, if it was the last program you had in front: Run, **Run challenge** and **Check** save it
+  and run it as it is now. Else they take the Python file in view, or ask for one.
+- **On a challenge level**, **Run challenge** is the main button (Run is a practice run). **The task** beside it shows
+  what the level asks of your program.
 
 **New program** in the panel's header writes a first program for the robot you configured, chosen by the course, and
 opens it. Press Run, then change a number and run it again.
 
-- **On a floor with no line to follow** it writes `square.py`, which drives a 300 mm square. On the *Empty floor* the
-  panel first opens on, the robot stops where it began. Elsewhere, walls and objects can be in its way (the WRO tables,
+- **On a floor with no line to follow** it writes `first_square.py`, which drives a 300 mm square. On the *Empty floor*
+  the panel first opens on, the robot stops where it began. Elsewhere, walls and objects can be in its way (the WRO tables,
   many challenge levels).
+- **On the *Studio*, or a studio floor of your own,** it writes `studio.py`: the square, with the board's light on and off.
 - **On a line course** it writes a first line follower, `line_follower.py`, in your projects folder: press Run to watch
   it drive. Line courses are the Rescue Line tile courses, the *Oval*, a map you built, and the challenge levels whose
   robot starts on a black line. Those are the line time-trials, the line grand prix, the bus route and the three Rescue
   line challenges.
 - **On a rig course** (an arm, a balancer, a lab bench) the course's robot is its rig: New program says so, and its
   program does not drive it.
+- **When you work in blocks** (your blocks program was the last one you had open), it asks for a name and opens a new
+  blocks program instead.
 
 The follower follows the curves and the sharp corners. At the Rescue Line course's tight zigzags, about 30 % of the way,
 it loses the line, stops and says where: that is the first bug to fix. Where it keeps the line, it stops after a minute.
@@ -158,13 +189,23 @@ A program that handles them is the next step: a distance sensor for the obstacle
 The header shows what a first run needs: **Course**, **Check**, **Speed**, **Back to start**, **New program**, **Run**,
 **Stop**, the four tools the lessons name (**Tools**, **Plot**, **Configure robot**, **Map builder**) and **More**.
 In a small panel (up to 480 px wide and high, as beside a program with the terminal open), three of them are under
-**More**: Plot, Configure robot and Map builder. So are a WRO table's **Load WRO mat** and **Randomise**.
+**More**: Plot, Configure robot and Map builder. So are a WRO table's **Load WRO mat** and **Randomise**. In a very low
+panel the page scrolls, and a Run brings the field into view.
+
+The panel opens beside your program. In a window with no room for both (a small one, or a large zoom), it opens over the
+program, as a tab, and a Run brings it to the front. To go to it from the keyboard, press Ctrl+2 when it is beside the
+program (on a Mac, Cmd+2), or run **EVN: Open the simulator** from the Command Palette (F1).
+
+Beside a program, the panel has a padlock over it: a program that you open or make goes beside the robot, not over it.
+Click the padlock to put other files in that place.
 
 ![The EVN simulator in the browser IDE while line_follower.py runs: the program on the left; on the right the header with Course, Speed, Run and Stop, a strip with the time, the lap and the battery, and the robot part way round the Oval with its trail behind it; the program's output in the terminal below](images/simulator-panel.png)
 
 **More** shows the rest in a row under them: Run from start, Say position, Say events, Board time,
 Dock readouts, Follow, 3D and Button. Once you open it, it stays
-open until you close it. Tab goes from More into its tools, and a screen reader hears More as a button that opens them.
+open until you close it. In a very small panel its tools fill the window: there it closes when you open Tools, Plot,
+Configure robot or Map builder, so that you see what opened. Tab goes from More into its tools, and a screen reader
+hears More as a button that opens them.
 
 - **Course**: the floor. A new panel opens on the *Empty floor*; once you choose a course, the panel keeps it. The list
   is in groups: *Rescue Line*, *WRO RoboMission 2026*, *Practice floors*, then the challenges by age and module (*Ages
@@ -181,6 +222,7 @@ open until you close it. Tab goes from More into its tools, and a screen reader 
   - The *Oval* is a closed loop for timing laps.
   - *Straight*, *Curves*, *Corners*, *Zigzag*, *Bumps*, *Hairpins*, *Gaps* and *Crossings* are one kind of tile each.
   - *Empty floor* has no line, for driving and turning.
+  - *Studio* is a paper floor for a story, a picture or a robot for someone, with no score ("The Studio").
   - *WRO RoboMission Junior 2026* is the WRO table with its 27 game objects and its referee
     ([WRO RoboMission](#wro-robomission)).
   - *WRO RoboMission Elementary 2026* is the same table with Elementary's mat and 16 game objects
@@ -199,19 +241,20 @@ open until you close it. Tab goes from More into its tools, and a screen reader 
   can be moved when no program runs.
 - **Run from start** (under **More** and in the **Plot** pane; Ctrl+Alt+R, on a Mac Cmd+Alt+R, while the panel is active)
   is Back to start and Run in one press. Change one number in your program, press it, and the next try starts where the
-  last one did. The robot goes back when the program starts, so a Run that never starts moves nothing.
+  last one did. The robot goes back when the program starts, so a Run that never starts moves nothing. **Run** itself starts
+  where the robot stands; the first time that is not the course's start, the panel says so.
 - **Follow** keeps the robot in the middle of the view; drag the floor to pan, scroll to zoom.
 - **3D** shows the course and the robot in 3D: the tiles at their heights with their line on them, the obstacles, bumps
   and debris. It shows the robot at its height, pitch and roll, and its distance sensors' beams.
   - Drag to turn the view, Shift+drag (or a right drag) to move it, scroll to zoom.
   - With **Follow** on, the view follows the robot from behind.
   - The robot is put down and turned in the 2D view.
-- **Button** is the board's user button (hold it): `evn.button.pressed()` reads it while the program runs (see
-  "Good to know" for where). With no program running, pressing and releasing it starts `main.py` when the board has one
-  (Upload as main.py, then press the Button).
+- **Button** is the board's user button (hold it; from the keyboard, hold Space or Enter on it; a screen reader's click is a press of 200 ms): `evn.button.pressed()`
+  reads it while the program runs (see "Good to know" for where). With no program running, pressing and releasing it
+  starts `main.py` when the board has one (Upload as main.py, then press the Button).
 - **Dock readouts** (under **More**) puts the readouts in a column beside the floor, so that they cover none of it (below
   the floor in a narrow panel). In a panel 1000 px wide or more, or 480 px or less, they start there, else over the
-  floor's top left. The panel keeps your choice.
+  floor's top left, and the course is drawn clear of them where that leaves it large enough. The panel keeps your choice.
 - **The readouts** are the run's:
   - its **time**, from the moment the robot first moves after it was put down. It stops when the robot reaches the end of
     the course, which shows as *finished in ... s*;
@@ -275,10 +318,12 @@ said through a live region, so a screen reader announces it. This is the panel's
   after, and a run's own `simtrail.pen_up()` lasts for that run.
 - **Copy path as CSV** copies what was drawn.
 - **Wheels too** (off by default) draws where each wheel touches the floor as well, half the axle track either side of
-  the middle. The left wheel is dashed, the right dotted, so a spin on the spot draws two circles.
+  the middle. The left wheel is dashed, the right dotted, so a spin on the spot draws two circles. On a robot with four
+  driven wheels these are the middles of its two sides, not its wheels.
 - **A turn on the spot** draws an arc about the middle, from the heading it began at round to where it ended. It has an
   arrow head at its end and its degrees and way beside it ("90° left"). It draws whether Wheels too is on or not. On the
-  Junior page the arc has no words.
+  Junior page the arc has no words. Where the robot turned many times near one place, the earlier arcs are faint and only
+  the last three turns' words are drawn. The line under the box names every turn of the last run.
 
 <details>
 <summary>Advanced: what the path's CSV holds</summary>
@@ -327,6 +372,23 @@ panel's robot's (a level that draws its robot's track per run draws the base rob
   - Each kept trail has its run's number at its end, and the Plot gives a run the same number.
   - The line names each run with the numbers its program sets at the top, such as *run 3 (SPEED = 240, kp = 3.0)*: the
     first four `NAME = number` lines.
+- **Change a number while it runs** moves one of your program's numbers with a slider, so you can see at once what a bigger
+  `SPEED` or `kp` does.
+  1. Set the number on a line of its own at the top of your program (`SPEED = 180`) and use `SPEED` inside the loop. In
+     blocks, set a variable at the top and use it in the loop.
+  2. Press **Run**. In **Tools**, choose the *Number to change*, then move the *Slider* or type a *New value* and press Enter.
+  3. The program has the new number at its next robot call, and uses it the next time it reads it. The line under the
+     box says when it is in.
+  - If nothing changes, your program does not read the number again. A motor told to run at `SPEED` once, before the
+    loop, keeps that speed.
+  - A number that your program sets again is not in the list, nor, usually, one that it reads only at its start. A whole number stays whole. Zero is typed in the
+    box, because the slider stops one step short of it.
+  - Your file is not changed. After the Run, a line you type at the prompt and the next Run have your program's own number
+    again. To keep the new one, write it in your program.
+  - A run with a changed number says so: at its end, beside its finish time, in its name in the Plot (*run 3 (SPEED =
+    180 then 240)*) and in the file of Save CSV. It is no best of the course, a challenge level gives it no practice score, and a referee marks its
+    game. **Run challenge** and **Check my program** always run your program as it is written.
+  - This is in the simulator only. A real board keeps the numbers it started with.
 - **Try several values** runs your program from the start once for each value of one number, so you can see what a bigger
   `kp` or `SPEED` does without editing and running again.
   1. Press **Run** once, so the simulator knows which numbers your program sets at its top.
@@ -387,10 +449,12 @@ panel's robot's (a level that draws its robot's track per run draws the base rob
   - the **end-point error** is the gap from the robot to the **target**. Type *Target x* and *Target y* (the heading
     may stay empty) and press **Set target**, or call `simtrail.target()`. With no target it is the run's start;
   - the **closing error** is the gap between the two ends of the last stroke, from where the pen went down to where it
-    came up (no stroke: from the run's start), with the heading faced off beside it;
+    came up (no stroke: from the run's start), with the heading faced off beside it. When an error stopped the program, the
+    line says so and gives no closing error, because the figure was not finished;
   - the **true heading error** is the robot's heading less the target's (no heading given: the run's start's), the
     smaller way round, + to the left;
-  - **wheels travelled** is each wheel's true contact path since the Run's start.
+  - **wheels travelled** is each wheel's true contact path since the Run's start (with four driven wheels: the path of
+    the middle of each side).
 
   A Run, a robot put down and a new course start the measuring again. After Stop on a computer that has to end the
   worker to stop a program, measuring starts again from where the robot stands.
@@ -785,7 +849,8 @@ left out:
 - `course` (as the course list names it) and `robot`;
 - `program` (the file of the last Run on the simulated board from VS Code; none once the simulated REPL has been opened
   since, and none in the browser IDE);
-- `seed` (a field laid from one) and `runs` (how many Runs the samples cross).
+- `seed` (a field laid from one) and `runs` (how many Runs the samples cross);
+- `changed while it ran` (the program's numbers changed from the Tools pane during one of those Runs).
 
 Its default name is `<date> <time> <course>.csv`, from the first sample's time. pandas reads it with `pd.read_csv(f, comment='#')`.
 
@@ -840,7 +905,8 @@ Line competition set ("Tile List for Single Set": 37 kinds of tile, 104 tiles), 
 ![The map builder with a copy of the RCJ game sample: its tiles on the grid, the dashed line the robot follows, the evacuation zone with its victims, and the builder's buttons at the right](images/simulator-map-builder.png)
 
 - **Place a tile**: click it in the list, then click the grid; it stays picked, so you can place several (Esc puts it
-  down). A tile placed on others replaces them.
+  down). A tile placed on others replaces them. From the keyboard: press Enter on the tile in the list, type its column
+  and row in the boxes over **Place it there**, and press that button. The same boxes move the tile that you placed last.
 - **Turn** it with **R** (Shift+R the other way) or a right click, before or after you place it; **drag** a placed
   tile to move it; **Delete** removes the selected one.
 - **To replace a tile**, pick the new one in the list and put it on the cell. A drag or turn that would lay a tile on
@@ -1050,12 +1116,50 @@ leaving by the exit. It also says when an obstacle in the zone is less than 100 
   buttons the builder says how long that line is, how many tiles it crosses, and what is wrong. It also counts the map's
   3D elements.
 - **Save** keeps the map (in every window, as the robot is); **Drive this map** saves it and makes it the course.
-- **Open…** reopens a saved map or a copy of the tile set sample, the hazards sample or the RCJ game sample, **New** starts
-  an empty one, **Delete** forgets a saved one.
-- **Export…** writes the map to a `.evnmap.json` file to share, **Import…** reads one.
+- **Open…** reopens a saved map or a copy of the tile set sample, the hazards sample, the RCJ game sample or the studio
+  floor, **New** starts an empty one, **Delete** forgets a saved one.
+- **Race this map…** saves the map and opens it as a track that **Run challenge** scores: see "A track of your own" below.
+  **Open a track…** opens a track file.
+- **Export…** writes the map to a `.evnmap.json` file to share, **Import…** reads one. **Import…** also takes a track file,
+  as a map to change.
 - **Save as PDF…** prints the map true to size (see "Printing a map" below).
 - **Import RCJ field…** reads a field saved by the RCJ Map Editor (the rescue CMS's JSON), and **Open…** lists the eight
   **2026 official fields** (see "Official RCJ fields" below).
+
+**The Studio.** Not every robot is for a race. *Studio*, last of the *Practice floors* in the Course list, is 2.4 x 1.8 m
+of paper with a house, two trees, a person and a pond on it (the paper's edge is drawn in the 2D view). It has no line, no finish and no score. Use it to tell a
+story, to draw, or to make a robot for someone.
+
+1. Pick **Studio** under Course and press **New program**. You get `studio.py`: the robot drives a square with its light on
+   and off. Its first line asks *Who is it for?* Change the program until it answers.
+2. To make a floor of your own, open the **Map builder** and choose **Open…**, *Studio floor (a copy)*. The builder then
+   shows things in place of tiles: *Tree*, *House*, *Person*, *Table*, *Wall* and *Present*.
+3. Click a thing, then click the floor. Without a mouse, type how far **Across** and **Up** it goes (mm) and press
+   **Place it there**. **On this floor** lists the things, to choose one and move, turn, change or remove it.
+4. Press **Set start**, then click a cell with no thing on it, or type its column and row. Then press **Drive this map**.
+
+The robot bumps into the things, and its distance sensor sees them. It can push a *Present*; the others stand still. A
+colour sensor sees a thing as it sees any obstacle, grey. Pictures are for the eye and for paper.
+
+**Export…**, **Save as PDF…** and the plot's **Save CSV** call the floor *Studio floor*, not the name you typed, so a file
+you share does not say who made it. A studio you **Import…** gets a name of its own, so it never replaces one of yours. A studio floor cannot be
+raced. An older EVN opens the file as a map of pictures and obstacles; if you save it there, it is no studio any more.
+
+**A track of your own.** A track is a map with a par: a time the maker's own robot has made.
+
+1. Begin the line on a Start tile (#1) and end it on a Goal tile (#99). Press **Race this map…** and type a title, not a
+   name. The builder says what a track cannot have yet: a bridge, a seesaw, balls, victims, or a tile you drew.
+2. Open your program and press **Run challenge**. The robot runs five times, each from a start a little different. Every
+   track runs on the class robot, whatever **Configure robot** says, so a par means the same on every computer.
+3. When all five runs reach the Goal, the challenge card shows **Keep 14.3 s as par…**: the middle one of the five times.
+   Press it to save the track as a `.evntrack.json` file. The track opens again, now with its par, ready to race.
+
+To share a track, copy its file to a folder that the class can reach. **Open a track…** in the builder, or **EVN: Open an
+own floor or track file...**, opens it.
+
+A run scores 60 points for how far the robot gets, 20 for its time against the par
+and 20 for no lack of progress. A track is for racing: it has no **Save submission**, and *My progress* does not count it.
+The file holds the title, the par and the map, and no name. If you change the map, it is a new track and needs a new par.
 
 <details>
 <summary>Advanced: a robot that reaches past the start tile</summary>
@@ -1285,7 +1389,7 @@ and arcs, with the green markers chosen on that placement printed.
 The RoboCup Junior Rescue Committee publishes the Rescue Line fields it builds in the RCJ Map Editor, the field editor
 of the rescue CMS (<https://github.com/robocup-junior/rcj-rescue-cms>). The builder imports such a field as a map:
 
-- **Open…** > **2026 official fields** gives the eight 2026 practice fields, #01 `RL2026D1_1` to #08 `RL2026D2_4`
+- **Open…** > **2026 official fields** gives the eight official competition fields of 2026, #01 `RL2026D1_1` to #08 `RL2026D2_4`
   (bundled with the extension).
 - **Import RCJ field…** reads any field saved from the editor as JSON.
 
@@ -1507,8 +1611,8 @@ These are in the engine's `victims.ts`:
 ## The referee
 
 On a map (built in the map builder, or the samples), a RoboCup Junior Rescue Line referee watches the run and keeps
-the score by the 2026 rules (draft of 2026-01-28, sections 3.4 and 5.3-5.7). Its card is under the
-readouts:
+the score by the 2026 rules (draft of 2026-01-28, sections 3.4 and 5.3-5.7). The three levels of *Rescue line open* are
+scored by the 2027 rules: see "The 2027 rules" below. Its card is under the readouts:
 
 - the **score** (the field score, and its line, exit bonus and multiplier);
 - the time **left** of the game;
@@ -1564,13 +1668,22 @@ a lack of progress does not score them again):
 - 20 a seesaw;
 - nothing in the evacuation zone (5.6.5).
 
+**The 2027 rules** score the three levels of *Rescue line open*, on the official fields. Three things differ from the
+score on a map:
+
+- 30 line points for leaving the evacuation zone (5.6.11), once a game;
+- an exit bonus of at least 10, however many lacks of progress (5.6.12). It is still only for stopping on the Goal;
+- a tile with a speed bump scores each time the line crosses it (5.6.4).
+
+A level's older version keeps the 2026 score, so an old result stays as it was.
+
 **Ramp** sets how a ramp of several inclined tiles scores: *per tile* (3.7.4, the default: each inclined tile 10, once)
 or *per ramp* (10 once for the whole run of inclined tiles).
 
 <details>
 <summary>Advanced: speed bumps on two tiles, roundabouts, and why the Ramp setting exists</summary>
 
-**Speed bumps.** Each bump scores once. One lying across two tiles scores on the first. A tile the course crosses twice
+**Speed bumps.** On a map, each bump scores once (by the 2027 rules, once each time the line crosses it). One lying across two tiles scores on the first. A tile the course crosses twice
 scores its bumps on the first pass it scores: a pass skipped after three failed attempts leaves them to the next
 (5.6.4).
 
@@ -1825,19 +1938,27 @@ Your words never leave the box. What is kept, in your progress on this computer,
 
 The check card then shows:
 
-- one line for the whole check, *PASS 3 of 3 checks: ...* or *FAIL 2 of 3 checks: ...: what was wrong*;
-- a line for each thing it checked (*Part 1:*, *Part 2:* when it ran your program more than once);
-- a hint when one failed;
+- when everything passed, one line for the whole check, *PASS 3 of 3 checks: ...*, and a line for each thing it checked
+  (*Part 1:*, *Part 2:* when it ran your program more than once);
+- when something failed, the first thing that was wrong and a hint: start there. Below them, how many checks passed,
+  the other things that were wrong, and what was right;
+- for a blocks program that stopped with an error, *Look at the block where it stopped*: the editor marks that block, as
+  after a Run. Blocks that lie loose are said too, and with nothing under **program** no check starts;
+- on a PASS, where your program stops on a robot, when it uses a name that a robot's Python lacks (`math.hypot`), and what
+  to write in its place;
 - the *PREDICTED* line: *PREDICTED in words: not scored* for words, *the run gave nothing to compare* when the run had
   no such value.
 
-A turn or a distance is compared by its size, so -1440 matches four clockwise turns. A screen reader reads the first
-line out, and it is written to the *EVN ALPHA log*; from the command it is also a notification.
+A turn or a distance is compared by its size, so -1440 matches four clockwise turns. A screen reader reads one line for
+the whole check out (*FAIL 2 of 3 checks: ...: what was wrong* says that two passed), and it is written to the *EVN
+ALPHA log*; from the command it is also a notification.
 
 A FAIL shows what your program did, and what was wanted only where the page asks for that motion. **Run check again**
 checks the program as it is now. After a PASS, **Next step: ...** opens your lesson in the browser at the part after the
-check (a check that no lesson page shows has none). A program that never stops fails at the check's time limit, and the card says so.
-Each line of a FAIL says what happened, how far off it was, and one thing to look at.
+check (a check that no lesson page shows has none). When two courses share the check, a line under that part's heading
+leads you back to your own course.
+
+A program that never stops fails at the check's time limit, and the card says so. Each line of a FAIL says what happened, how far off it was, and one thing to look at.
 
 A PASS is kept in your progress (*My progress*, on this computer): that you passed the check, when, its line, and a copy
 of the program that passed, up to 64 KB. A FAIL is not kept, nothing is sent anywhere, and a Check on the Junior page
@@ -1889,6 +2010,9 @@ The **Course** list holds these challenges; the table gives the module each come
 from two modules names both. Each level's description in the Course list says what it asks.
 
 - A level marked practice has no pass rule: its runs are never PASS or FAIL.
+- A level can come with a *kit*: the parts your robot may have, and where they may stand. *Configure robot* shows the kit
+  at its top while the level is open. Run challenge refuses a robot with any other part and says what to change. A plain
+  Run drives it, with no score.
 - A *bench* challenge is a task set up for a lesson page's bench (a stand-in camera, an arm, a fall stand, a flywheel, a
   pendulum and cart), and is practice.
 - A few levels with a pass rule say in their description that they are practice until a later version; today their runs
@@ -1924,7 +2048,7 @@ from two modules names both. Each level's description in the Course list says wh
 | *Weightlifter* | G7.2 | 1 *Lift 50 g*, 2 *The heaviest payload*, 3 *Lift 150 g fastest, energy counted* |
 | *Cruise control* | G7.3 | 1 *The flat lane*, 2 *The bump and the ramp*, 3 *The payload* |
 | *Cruise control practice* | G7.3 | 1 *The held start*, 2 *The push*: all practice |
-| *EVN Cup mission* | G7.4 | 1 *Rover, beacon, park*, 2 *All six missions*, 3 *All six, shuffled* |
+| *EVN Cup mission* | G7.4 | 1 *Rover, beacon, park*, 2 *All six missions*, 3 *All six, shuffled*, 4 *Square from a kit* (practice) |
 | *Slalom gates* | G8.1 | 1 *Through the gates*, 2 *Faster*, 3 *Random gates* |
 | *Blind navigator* | G8.2 | 1 *A square*, 2 *Five waypoints*, 3 *Slippery patches and a gyro bias* |
 | *Maze mapper* | G8.3 | 1 *Find the exit*, 2 *Map it, come home*, 3 *The centre, a map, home* |
@@ -1969,8 +2093,9 @@ prints*, *Tag range* and *Wall board*.
    that number and greys it out: the level always runs that many, a submission holds that many, and a pass needs them.
 3. Press **Run challenge**. The first run starts from the course's start; every other run from a start moved and turned
    a little, at random, as a robot put down by hand is.
-4. Read the results card. It lists every run: where it started, how it ended (*goal*, *out of time*, *stopped short*,
-   *error*), its time, how many times the robot touched a wall or an obstacle, and its points. A start is in words from the first
+4. Read the results card. It lists every run: where it started, how it ended, its time, how many times the robot touched a
+   wall or an obstacle, and its points. A run ends with *goal*, *out of time*, *stopped short*, *stood still* or *error*; with
+   no goal to reach, with *program ended*. A start is in words from the first
    run's start, as the robot faces there: *8 mm ahead, 1 mm left, turned 0.4° left*. A start far from the first is given
    as its place on the floor instead. The numbers are in its tip.
 5. Press **Try** on a run to put the robot at that run's start, so you can run your program from there with Ctrl+F5 and
@@ -1998,6 +2123,11 @@ kept.
 Beside **Run challenge** stand the level's par, where its score is worked out from a time, and your best score from a
 set that passed: *par 6 s · your best score 90.8*.
 
+Many levels that are not about time show a score to beat instead: *score to beat 73*. It lies halfway between the pass
+mark and what a program of ours scores, so there is a goal after your first pass. When your best score is above it, the
+line says so: *score to beat 73, beaten · your best score 86.4*. It changes no score and no pass. Practice levels have
+none, nor do the levels of Grades 1 and 2 that have no par time, and a few others.
+
 **Practice** runs your program again from the same starts: its line says *PRACTICE*, and a practice run is never saved
 as a submission and never recorded.
 
@@ -2020,6 +2150,8 @@ missed the goal has a line under it: *Stopped 62 % of the way to the goal (the s
 Under it a second line says what came first: *What happened: it touched a block 4.2 s in, then it stood still from 6.1 s
 until the time ran out at 60 s.* The panel reads it from the run as it goes. It is not part of the score and is not saved
 in a submission.
+
+**A score of 0.** Under it a line opens the level's own words: what it asks and, for most levels, how it gives points.
 
 **The three parts of a score.** Some levels are scored in three parts: 50 for the job, up to 40 for how well and 10 for
 the bonus. They are Grades 1 to 6 and Weightlifter; what each part is for is in the level's description. Each run has a
@@ -2149,7 +2281,7 @@ file a run, and your teacher scores them. **EVN: Seal work for your teacher** pu
 
 1. Run the command and pick the folder that holds `pipeline.py` and your decision files.
 2. Read what will be in the file, then press **Seal it**.
-3. Type your teacher code (the first time) and your name or your team's. Save the file and hand it in.
+3. Paste your teacher code (the first time) and type your name or your team's. Save the file and hand it in.
 
 It takes `pipeline.py`, the other `.py` files beside it, the decision files (`decisions_2_1.txt` to
 `decisions_3_10.txt`), and the weights that fit (`.npz`, `.npy`, `.onnx`, `.safetensors`). It leaves out subfolders,
@@ -2162,7 +2294,8 @@ Nothing is run or scored, and nothing is sent anywhere. Only your teacher and EV
 
 1. **EVN: Make a teacher key (for challenge submissions)**, once. It asks for your name and saves your key file
    (`.evnkey`): keep it safe and to yourself, it opens your students' submissions. Your **teacher code** goes on the
-   clipboard: give it to your class (a board, a message, a worksheet). The code holds no secret.
+   clipboard: give it to your class where they can copy it (a message, a shared document or a text file): it is too long to type from
+   a board. The code holds no secret.
 2. **EVN: Open a challenge submission** (or right-click a `.evnsub` file in the Explorer) asks for your key file the
    first time, opens the submission and **re-runs it**: the same program, robot, level and starts, in the simulator. The
    results the report shows are the re-run's, never the file's.
@@ -2181,7 +2314,8 @@ The seal shows who can read the file, not who made it. In the class view such a 
 it, and it has no Verify or Reply.
 
 **A whole class at once.** **EVN: Open a class folder (the class view of hand-ins)** asks for the folder and your key
-file, and shows each hand-in as a row, up to 120 files, those inside a `.zip` in the folder too. **Verify** re-runs one, **Verify all** every one, and **Open**
+file, and shows each hand-in as a row, up to 120 files, those inside a `.zip` in the folder too. A row's score and its
+PASS or FAIL are the ones the student's card showed. **Verify** re-runs one, **Verify all** every one, and **Open**
 shows its report.
 
 **Reply** saves a sealed answer (`.evnreply`). The student reads it with **EVN: Open a teacher's reply** on the computer
@@ -2209,7 +2343,7 @@ In every other class, each student pastes your teacher code when **Save submissi
 **A floor of your own.** **EVN: New own floor file...** writes a small `.evnfloor.json` file and opens it. Change its
 title, its grid (up to 9 by 8 squares), the start and the squares: a picture, a hedge to keep off, or a square to visit.
 
-**EVN: Open an own floor file...** checks it: a square outside the grid, a picture that EVN does not have or a square to
+**EVN: Open an own floor or track file...** checks it: a square outside the grid, a picture that EVN does not have or a square to
 visit that the robot cannot reach is refused, and the message says which. Then it opens in the panel, with **Run challenge**
 and **Save submission**, from the file each time. A pass on it is not counted in *My progress*.
 
@@ -2228,8 +2362,9 @@ program** puts the program in an editor.
 **Why new starts.** A student may have run the challenge many times and handed in the luckiest set of starts, or written
 a program that only works from those. The score from new starts shows how reliable the program really is.
 
-Your **signing code** (`EVNTSG1.`) is shown when you make your key. Your school sends it with its order for your teacher
-licence key. **EVN: Show my signing code (teachers)** shows it again from your key file, with Copy. A key file made
+Your **signing code** (`EVNTSG1.`) is shown when you make your key. You need it only to attest a badge: your teacher licence
+key must name the code, and a key bought online names none. Whether your school has its keys already or is about to order them,
+send the code to EVN and ask for a key that names it. **EVN: Show my signing code (teachers)** shows it again from your key file, with Copy. A key file made
 before teachers could sign has none: make a new teacher key.
 
 **What verification needs:**
@@ -2846,7 +2981,8 @@ row) opens the hardware configurator:
 
 - **Drive base**: the motor model of the two wheels, the motor port of each wheel, whether each motor is
   **mounted mirrored**, the **wheel diameter** and the **axle track** (mm). Any motor of the library will do: EV3 Large,
-  EV3 Medium, NXT, JGA25-370, Pololu 25D, CHR-GM16, CM22-2230.
+  EV3 Medium, NXT, JGA25-370, Pololu 25D, CHR-GM16, CM22-2230. Then **two or four driven wheels**, and the **tyres**
+  (below, "Four driven wheels and soft tyres").
 - **Chassis**: the robot's **mass** (g), its body's **front** and **rear** (mm ahead of the axle and behind it) and
   **width**, its **height** over the floor (what passes under a bridge) and the **clearance** under the body. Then where
   the **caster** is (mm ahead of the axle, negative behind). Front, rear, width and caster left empty are worked out
@@ -2864,11 +3000,14 @@ row) opens the hardware configurator:
   or `generic`) and its stall torque.
 - **Touch arrays and ADCs**: up to two MPR121 touch arrays and two ADS1115 ADCs, each on an I2C port, with their
   **switches** (below).
+- **Lights**: up to two LED matrices, each on an I2C port, and up to two strips of RGB LEDs, each on a servo port with
+  1 to 64 LEDs (below, "Lights on the robot").
 - **Mechanisms**: a claw, an arm, a scoop, a bin, a door or a turntable, on a servo port or a free motor port.
 
 **Adding and removing parts.** Each list has its own button: **+ Add a colour sensor**, **+ Add a distance sensor**,
 **+ Add a camera**, **+ Add a lidar**, **+ Add a servo**, **+ Add a touch array**, **+ Add an ADC** and **+ Add a mechanism**. On a touch
-array's card **+ switch** adds a switch; on an ADC's card **+ input** adds an input. The **×** on a card removes that
+array's card **+ switch** adds a switch; on an ADC's card **+ input** adds an input and **+ floor eye** an eye that looks
+at the floor (below). The **×** on a card removes that
 part. A button is grey when the robot has as many as it can carry.
 
 **Read from my board** fills the form in from the EVN ALPHA you have connected, so you do not measure or type what the
@@ -2877,7 +3016,7 @@ written to it.
 
 | In the form | Where it comes from |
 |---|---|
-| Wheel ports, *mirrored*, wheel diameter, axle track | the drive base that a program has stored on the board (firmware 0.2.84 or later; with 0.2.83, type them in) |
+| Wheel ports, *mirrored*, wheel diameter, axle track | the drive base that a program has stored on the board (firmware 0.2.85 or later; with an older one, type them in) |
 | Motor | the motor set for both wheel ports in the Board view |
 | I2C port of a colour sensor, a distance sensor or the IMU | the sensors that the board finds, when there is one of its kind on the board and one in the form |
 
@@ -3081,6 +3220,77 @@ The default robot is the line-following robot the simulator was first built for:
 - no IMU: add one in the configurator.
 
 A robot configured before distance sensors were offered keeps what it had (no distance sensor is added).
+
+### Lights on the robot
+
+Press **+ Add an LED matrix** or **+ Add an RGB LED strip**, set its port and press **Apply**. Your program then uses the
+board's own classes, `MatrixLED(port)` and `RGBLED(port, count)`:
+
+```python
+from evn import MatrixLED, RGBLED, Icon, Color
+
+face = MatrixLED(9)
+strip = RGBLED(1, 8)
+face.icon(Icon.HAPPY)
+strip.fill(Color.GREEN)
+strip.show()
+```
+
+The lights sit on the robot's top, in the 2D view and in 3D. The **Lights** card beside the field shows each one large.
+They stay on when the program ends, as on the board, and go dark when the next program starts.
+
+- **Say the lights** says what they show, in words: *LED matrix on port 9: the picture HAPPY*. Rows, columns and LEDs are
+  counted as your program counts them, from 0. The words also stay on the card, as what the lights showed when you asked.
+- **Hold still** keeps the picture as it is now. The program goes on.
+- **Fast blinking is not shown.** The page changes the lights at most five times a second, so nothing on it flashes more
+  than three times a second. When your program is faster, the card says *The lights change faster than this page shows.*
+  On the board you see every change.
+
+The lights change nothing in how the robot drives. No sensor of the simulated robot sees them, and a camera's picture
+leaves them out. A challenge with its own robot has no lights: a program that opens one stops there with an `OSError`.
+A challenge with a kit does not take a robot with lights: take them off in *Configure robot* before you run it.
+On a real board `RGBLED(port)` opens even with no strip plugged in, because a strip cannot answer.
+
+### Four driven wheels and soft tyres
+
+A robot has two driven wheels and a caster unless you say otherwise. For steep ramps, choose **Four, no caster** under
+*Driven wheels*, and give the **wheelbase**: the distance between the front and the rear axle. Each side's motor turns
+its two wheels together, as with a gear or a belt between them, so a program is the same as for two wheels. Every
+distance in the form is then from the middle between the axles.
+
+**On a ramp** all of the robot's weight is on driven wheels. On two wheels it is 80 %, and the caster carries the rest.
+Front or rear, one pair pushes while the other climbs a bump. On a tall robot with a short wheelbase the weight moves to the
+rear wheels, and at last it goes over backwards.
+
+**At the top of a ramp** the floor bends under the robot. A long wheelbase, a body close to the floor or low line sensors then
+rest on the edge, and wheels that carry less weight may only spin. Keep the axles close together, and raise the body
+(*Clearance*) or the sensors.
+
+**In a turn** the four wheels must slide sideways, so the robot turns less than its wheels say. With 100 mm between the
+axles and 178 mm between the sides, `turn(90)` ends near 70 degrees. A closer pair of axles turns better. So give
+`DriveBase` a larger `axle_track`: turn once against a mark, and change the number until the turn fits. For the robot above,
+`axle_track=229` turns 90 degrees. On a real board `robot.use_gyro(True)` does it too; the simulator does not have that yet.
+
+**Tyres.** *Grip* is how hard a tyre can push before it slips, compared with the weight on it. *Standard* is 0.7. *Soft* is
+1.0, for soft silicone: a guess, as nobody has measured your tyres, and dust lowers it. To measure yours, hold the wheels
+still and pull the robot over your floor with a scale. Divide the pull by the weight on the driven wheels, and type it under
+*My own number*. Grip works for two wheels too.
+
+Four wheels and other tyres are for practice: a challenge that uses your own robot gives no score with them yet. A
+robot with four wheels does not run on the WRO tables yet.
+
+<details>
+<summary>Advanced: what is left out</summary>
+
+The model is `vscode-evn-alpha/docs/SIMULATOR_FOUR_WHEELS_DESIGN.md`. The robot's frame twists, so all four wheels stay on
+the floor. The robot does not slide sideways as a whole, braking throws no weight forward, and a wheel that meets a bump
+loses no speed at the knock. A slippery patch is felt under the middle of each side, not under each wheel.
+
+The 3D view draws
+the body out to the wheels' ends; what scrapes on the floor is the chassis from *Front* to *Rear*. With a grip of 1.0 or more a real robot's nose lifts at a bump, and its rear wheels then
+climb a little worse than here. An older version of the extension reads such a robot as one with two standard wheels.
+
+</details>
 
 ### The WRO drive base preset
 
@@ -3640,6 +3850,11 @@ its pin goes quiet.
 
 </details>
 
+- `MatrixLED` (HT16K33), `RGBLED` (WS2812B) and `Icon`: every call of the board's, with its errors ("Lights on the robot").
+
+  `text()`, `animate()` and `blink()` step at the board's times. Each call takes the time it takes there: `show()` of a
+  matrix about 0.6 ms, a strip's 30 us an LED. A strip cannot share its servo port with a `Servo`.
+
 - `TouchArray` (MPR121): `touched`, `read`, `pressed`, `proximity`, `events`, `data`, `thresholds`, `debounce`,
   `electrodes`, `sampling`, `charge`, `autoconfig`, `out_of_range`, `overcurrent`, `clear_overcurrent`, `age`,
   `close`.
@@ -3651,7 +3866,7 @@ its pin goes quiet.
   AIN1-AIN3, AIN2-AIN3), `range`, `data_rate`, `continuous`, `age`, `close`.
 
   It has the driver's defaults (input 0, +-4.096 V, 860 SPS) and checks. A code clips at the range's full scale. No
-  noise is added. A conversion comes every 3 ms per scanned input (151 ms at 8 SPS). In `continuous()` one comes as
+  noise is added (a floor eye, below, has a colour sensor's). A conversion comes every 3 ms per scanned input (151 ms at 8 SPS). In `continuous()` one comes as
   often as the board's driver reads the chip.
 - `PID`, `StopWatch`, `wait`, `stop_all`, `battery`, `button`, `led` (the panel shows the board's LED), `Color`,
   `Port`, `Direction`, `Stop`, `SpeedUnit`, `Side`.
@@ -3682,6 +3897,26 @@ A new switch sits on the body's front with its lever 10 mm out of it. The config
 inside the body (it would never close).
 
 </details>
+
+**Floor eyes: a wider line sensor from ADC inputs.** An input can hold an eye that looks down at the floor instead: set how
+far ahead of the axle, to the left and above the floor it sits (mm). Two ADCs carry eight eyes.
+A new ADC starts with a switch on input 0: *Remove this input* makes room for a fourth eye. Read them as on the board:
+
+```python
+from evn import ADC
+
+adc = ADC(9)
+adc.inputs((0, 1, 2, 3))
+row = [adc.voltage(i) for i in range(4)]
+```
+
+- An eye reads about 0.5 V on white and 2.9 V on black. **Both are a guess: no real eye was measured.** Measure your own
+  on white and on black, and work out the middle in your program.
+- The eyes of one ADC are read in turn, so a new row comes every 12 ms (16 ms with `data_rate(475)`, 24 ms with
+  `data_rate(250)`). On a real robot the other sensors on the bus make it slower.
+- They are for free driving. No level is scored, and no check on your own robot runs, with one: remove the eyes first. On
+  a course with a referee the points are only for you.
+- The 3D view does not draw them. An eye never bumps into a ramp.
 
 **Mechanisms (claw, lift arm, scoop, bin, door, turntable).** The configurator's "Mechanisms" section puts the parts a
 robot rescues victims with (rules 3.10) on the robot. Each is driven by a servo port (a servo the robot has) or a motor
@@ -3853,6 +4088,11 @@ Not modelled:
 - "Scoop on motor 3 + door on servo 1". The scoop is 90 x 80 mm, 45 mm ahead, geared 5:1: tilt = motor 3's angle / 5.
   The door is at its front: opening = servo 1's angle - 45, so 90 degrees open - lying flat as a lip - at the servo's
   middle. A ball-held switch is on electrode 0.
+- "Arm + claw + two-ball bin on servos 1 / 2 / 3". It carries three victims: two in the bin, one in the claw.
+  - The arm is 130 mm long and geared 12 : 16, so it lifts 80 g: pitch = 0.75 x (servo 1's angle - 50). It is low at 9,
+    over a wall at 77 and back over the bin at 230. The claw is as above.
+  - The bin is fixed on top, its floor sloping 18 degrees to the back. Its door is on servo 3: shut at 135, open at 225.
+  - Ball-held switches are on electrodes 1 (claw) and 2 (bin).
 
 **Telling live from dead (rules 3.10.3).** A live victim is silver and conducts; a dead one is black and does not. Two
 things tell your program what a mechanism holds:
@@ -4026,9 +4266,11 @@ on a port the configurator has none on raises the firmware's error:
 - `OSError: no MPR121 on port 9 (I2C 0x5a)`
 - `OSError: no ADS1115 on port 9 (I2C 0x48)`
 
+An LED matrix or an RGB LED strip that is not there says where to add one.
+
 Hardware the simulator does not have is there by name, and says so when a program opens it. `GestureSensor(3)` raises
 `OSError: no APDS-9960 gesture sensor on port 3: the simulated robot has a drive base, colour and
-distance sensors, an IMU, a compass, servos, touch arrays and ADCs (the hardware configurator)`. So do the other I2C devices and
+distance sensors, an IMU, a compass, servos, touch arrays, ADCs, LED matrices and RGB LED strips (Configure robot)`. So do the other I2C devices and
 `Bluetooth` in this version.
 
 **`evn.Pose`** is the board's estimator. `DriveBase(..., imu=port)` builds the base's `Pose` from its geometry, and
@@ -4208,7 +4450,37 @@ the two Pythons:
 - CPython's syntax: a `match` statement runs here and is a `SyntaxError` on the board. So is anything newer than
   MicroPython's grammar;
 - the standard library, which is CPython's. A program that only runs in the simulator because it uses a CPython module,
-  or a name such as `FileNotFoundError` the board does not have, will not run on the board.
+  or a name such as `FileNotFoundError` the board does not have, will not run on the board;
+- the order of a dictionary: here a loop over one follows the order it was written in, and on the board it can start
+  at any entry. Where the order matters, use a list of pairs, `sorted(d)` or a `collections.OrderedDict`;
+- the special methods of a built-in type, called by name: `list.__iter__(self)` works here and is an AttributeError on
+  the board. Keep the list in an attribute of your class and use that.
+
+#### What the robot's Python has not
+
+The editor underlines these before you run a program that imports `evn` ([Warnings before a run](PROGRAMS.md#warnings-before-a-run)).
+
+| Runs in the simulator, stops on the robot | Write instead |
+|---|---|
+| `math.hypot(x, y)` | `math.sqrt(x * x + y * y)` |
+| `math.dist(p, q)` | `math.sqrt` of the squared differences, added up |
+| `math.fsum(values)`, `math.exp2(x)` | `sum(values)`, `2 ** x` |
+| `text.rjust(5)`, `text.ljust(5)` | `f"{text:>5}"`, `f"{text:<5}"` |
+| `format(x, ".2f")` | `f"{x:.2f}"` |
+| `collections.Counter`, `collections.defaultdict` | a dictionary with `get(key, 0)`, or with `setdefault()` |
+| `print(..., flush=True)` | `print(...)` |
+| `sum(values, start=3)` | `sum(values, 3)` |
+| `text.split(",", maxsplit=1)` | `text.split(",", 1)` |
+| `json.dumps(data, indent=2)` | `json.dumps(data)` |
+
+These have no short answer that is right for every program:
+
+- `random.shuffle`, `random.sample`, `random.choices`, `random.gauss`;
+- `math.gcd`, `math.comb`, `math.prod`, `math.cbrt`;
+- `text.zfill`, `text.capitalize`, `text.isalnum`, `text.removeprefix`;
+- `re.findall`, `re.split`, `heapq.nlargest`, `os.path`, `zip(..., strict=True)`;
+- a module such as `statistics`, `datetime`, `enum`, `dataclasses`, `itertools`, `functools`, `copy`, `csv`, `string`, `typing`
+  or `threading`. A `.py` file of your own beside the program can have such a name, and goes to the robot with it.
 
 <details>
 <summary>Advanced: the MicroPython names the simulator adds</summary>
@@ -4247,7 +4519,8 @@ What it leaves out:
   no encoder steps. A wheel's law is tuned for the inertia it carries: its motor's plus half the robot's mass at the
   wheel's radius (the configured mass and wheel). So a heavy robot or a large wheel settles too.
 - **The tyres.** They grip and slip as tools/linefollow's model has them: a creep force and the tread's stretch, up to
-  the grip, 0.7 of the weight on the wheels. There is no sideways slip. The caster drags a little.
+  the grip, 0.7 of the weight on the wheels unless you choose other tyres. Two wheels never slip sideways; four do, in a
+  turn. The caster drags a little.
 - **The 3D elements.** They are worked out in height tick by tick. The robot lands at once off an edge, and does not
   bounce over a bump or fly off a crest. A body scraping the floor drags a little but does not wedge. A pushed obstacle
   slides without tipping.
@@ -4332,7 +4605,7 @@ The file is `{"version": 1, "name": ..., "tiles": [{"id": "10", "col": 0,
 **Each tile** has:
 
 - its number in the set, and its grid cell (300 mm, x to the right, y up);
-- its quarter turns counter-clockwise;
+- its quarter turns counterclockwise;
 - its green markers (the places in its library tile's `markers` list);
 - its height (mm, absent: 0);
 - whether it is a seesaw and whether it is a checkpoint (`"checkpoint": true`);

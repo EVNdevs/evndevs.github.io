@@ -246,6 +246,15 @@
             maxInstances: Object.assign({ [evnBlocks.SETUP_HAT]: 1, [evnBlocks.PROGRAM_HAT]: 1 }, JRB ? { [JRB.JR_START]: 1 } : {}),
             oneBasedIndex: evnBlocks.ZERO_BASED.oneBasedIndex,   // lists count from 0, as Python (evn_blocks.js ZERO_BASED; the flyout copies it here)
         });
+        // a finger's drag goes on when the list it began in is drawn again under it (a my-block's gear: "input name: x" becomes
+        // "input name: y" as the first block leaves). The browser tells the touched picture where the finger is; with that picture
+        // gone, inside a frame (every webview is one) no move and no end came: the block hung there and the workspace was stuck
+        // in that drag. So the workspace's own picture holds the finger as soon as it moves in a gesture (walk20-1223p)
+        document.addEventListener('pointermove', (e) => {
+            const svg = workspace.getParentSvg();
+            if (e.pointerType !== 'touch' || !Blockly.Gesture.inProgress() || svg.hasPointerCapture(e.pointerId)) { return; }
+            try { svg.setPointerCapture(e.pointerId); } catch (err) { /* that finger is up already */ }
+        }, true);
         evnBlocks.setBoardConnected(workspace, boardConnected);
         // a stack attached to neither hat is greyed out and not run (evn_blocks.js applySections), kept in
         // the event group of the move that caused it, so one undo puts both back
@@ -254,7 +263,11 @@
             if (loading || e.isUiEvent || workspace.isDragging()) { return; }
             const group = Blockly.Events.getGroup();
             Blockly.Events.setGroup(e.group);
-            try { (junior ? JRB.applySections : evnBlocks.applySections)(workspace); } finally { Blockly.Events.setGroup(group); }
+            try {
+                (junior ? JRB.applySections : evnBlocks.applySections)(workspace);
+                // not on what Undo itself does: a step made there would be the next one undone, for ever
+                if (!junior && !broken && e.recordUndo && [Blockly.Events.BLOCK_MOVE, Blockly.Events.BLOCK_CREATE, Blockly.Events.BLOCK_CHANGE].includes(e.type)) { evnBlocks.keepProgramClear(workspace); }
+            } finally { Blockly.Events.setGroup(group); }
         });
         workspace.addChangeListener(function (e) {
             if (loading || broken || e.isUiEvent || e.type === Blockly.Events.FINISHED_LOADING) { return; }
@@ -576,7 +589,24 @@
     const splitter = document.getElementById('splitter');
     const codePill = document.getElementById('codePill');
     const CODE_MIN = 240, CODE_MAX_FRACTION = 0.7;
-    let codeShown = cfg.showCode !== false;
+    // minimised where it would leave the canvas no room: at the start (walk20 C17), and when the page gets that narrow later - on a 1366 px
+    // laptop the simulator opened beside the blocks left no block on the screen (hand479). It comes back with the room; the pill opens
+    // it at any width; the setting is not touched
+    const CODE_ROOM = 560;
+    let tight = innerWidth < CODE_ROOM;
+    let codeShown = cfg.showCode !== false && !tight;
+    let foldedForRoom = cfg.showCode !== false && tight;
+    function fitCode() {
+        if ((innerWidth < CODE_ROOM) !== tight) {
+            tight = !tight;
+            if (tight ? codeShown : foldedForRoom) {
+                const held = tight && (codePane.contains(document.activeElement) || document.activeElement === splitter);
+                codeShown = !tight; foldedForRoom = tight;
+                if (held) { applyCodePane(); codePill.focus(); }   // the keyboard stays on what opens the pane again
+            }
+        }
+        applyCodePane();
+    }
     let codeWidth = typeof cfg.codeWidth === 'number' ? cfg.codeWidth : null;   // null = default (34%)
     const saved = vscode.getState && vscode.getState();
     if (saved && typeof saved.codeWidth === 'number') { codeWidth = saved.codeWidth; }
@@ -605,6 +635,7 @@
     }
     function showCode(shown) {
         codeShown = shown;
+        foldedForRoom = false;
         applyCodePane();
         vscode.postMessage({ type: 'showCode', value: codeShown });
     }
@@ -673,7 +704,7 @@
             function () { setStatus('could not copy', true); });
     });
 
-    window.addEventListener('resize', function () { applyCodePane(); });
+    window.addEventListener('resize', fitCode);
     /* Ctrl+F5 / Ctrl+Shift+F5 (Cmd on a Mac) are VS Code's keybindings evn.runBlocks / evn.stopMotors (package.json): the
      * webview forwards its key presses to them, so a handler of the page's own ran the program a second time (VSC-32). */
 
@@ -722,6 +753,6 @@
     const fontReady = document.fonts && document.fonts.load ? document.fonts.load("500 12px 'Jost'") : Promise.resolve();
     Promise.resolve(fontReady).catch(function () { }).then(function () {
         inject();
-        vscode.postMessage({ type: 'ready' });
+        vscode.postMessage({ type: 'ready', width: innerWidth });
     });
 }());

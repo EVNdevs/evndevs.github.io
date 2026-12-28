@@ -15,11 +15,14 @@ NameError: name 'prnt' isn't defined
 Hint: Line 3: look at 'prnt' here, at the first lines of the program, and at each line above with = or def.
 ```
 
-- A hint points; it never says what the error means. Working that out stays with the learner.
+- A hint points; it never says what the error means. Working that out stays with the learner. One hint says more: where a
+  program uses a name that the simulator's Python has and the robot's does not (`statistics`, `math.hypot`), it says so.
 - Hints come with the errors learners meet most: `SyntaxError`, `IndentationError`, `NameError`, `ImportError`,
   `AttributeError`, `TypeError` (in a call, a name in a call, two values with a sign between them, `None` used as a
-  value, a number with a dot, a value called like a function), `ZeroDivisionError`, calls inside calls that never end, `IndexError`, `ValueError` (a port number) and `OSError` (a device). Any other error shows with no
-  hint.
+  value, quote marks round a number, brackets left off a call, a number with a dot, a value called like a function),
+  `ZeroDivisionError`, calls inside calls that never end, `IndexError`, `KeyError`, `ValueError` (a number out of its
+  range, a `Stop` value, `int()` and `float()`, how many values a line fills), a motor, servo or IMU made twice, and
+  `OSError` (a device). Any other error shows with no hint.
 - An error inside a library shows with no hint: the line is not the learner's.
 - A program you stop (Ctrl-C in the terminal) gets no hint: stopping is not an error.
 - A challenge check's result shows the same hint, for an error the check did not expect.
@@ -87,7 +90,8 @@ The Simulator panel says the challenge card's lines to a screen reader (a live r
 position** (Ctrl+Alt+P, on a Mac Cmd+Alt+P, in the panel) says where the robot is. A learner who cannot see the panel also gets a run's
 results in two other ways:
 
-- **The program prints them**, for example `print(robot.distance(), robot.angle())` for a drive base. The terminal's
+- **The program prints them**, for example `print(robot.distance(), robot.angle())` for a drive base. After a Run in the simulator,
+  **EVN: Show the program terminal** opens the terminal (so does **Show all** in the panel). Its
   accessible view (Alt+F2, on a Mac Option+F2) reads them.
 - **A reader:** an adult at the keyboard reads the panel to the learner.
 

@@ -1,5 +1,193 @@
 # Changelog
 
+## 0.2.84 (2026-12-28)
+
+### EVN Learn is on sale
+- **A learner, a class or a school licence for a year** can be bought at https://evn.coresg.tech/buy/. The simulator stays free until 31 December 2026, and then
+  for 14 days from the first time it opens. A key bought there needs this version of the extension or later; the browser IDE has it
+  already. A key you already have works as before ([Licence](docs/SIMULATOR.md#licence)).
+
+The firmware of this release is 0.2.83's with a new number. If your board has 0.2.83, nothing on it changes, and you may leave it as it is.
+
+### The simulator
+- **What the simulator says of its free days is true** when a computer's clock ran ahead, and in a panel left open past the last free day.
+- **A Run that does not begin at the start says so**, once.
+- **A passed check says where the program would stop on a robot**, and what to write there, when it uses a name that the robot's Python does not have.
+- **A level that is not scored from a `report.json` says so** in a plain sentence.
+- **The Check card says first what is wrong, then what to do**, then how many checks passed. For a blocks program that stops with an error
+  the editor marks the block. It says when blocks lie loose, or when none is joined under *program*.
+- **The blocks stay in view beside the simulator** on a small laptop: the Python pane folds away, and comes back when there is room.
+- **Change a number while it runs:** in Tools, a slider moves one of your program's numbers (`SPEED = 180`) and the robot drives on with it (#422).
+- **The simulator's Button works from the keyboard:** hold Space or Enter (#423).
+- **The task**, a button beside *Run challenge*, shows what the level asks. What the panel shows as a note is also said to a screen reader, and the start of
+  the runs too. On the site a link to a section takes the keyboard there, and your licence keys are no longer read out.
+- **Paste the whole key file or mail** where EVN asks for your licence key: it finds the key and keeps the key alone. With two keys in it, EVN names them.
+- **No word of a trial once you have a key**: signed in on the lessons site, or with a key that has ended, the simulator asks for your key and says how many days are left without it.
+- **The camera stream no longer slows your computer:** a program that reads `stream.mjpg` gets each picture once, not the same one again and again.
+- **Four driven wheels and a tyre grip** in Configure robot, both off by default: a robot that must climb a bump on a ramp can be tried in
+  practice. A scored run refuses them for now (#493, #497).
+- **A preset that carries three victims** in Configure robot: an arm with a claw, a sloping bin and a door on servos 1 to 3. Grade 8's evacuation
+  zone lesson compares one trip with three (#493).
+- **A wider line sensor:** an ADC input can hold an eye that looks at the floor, up to eight in a row, for free driving (#493).
+- **The terminal no longer covers the simulator at each Run:** the last printed line stands under the robot, and the terminal opens for an error
+  or when there is more to read. **Ctrl+F5 runs your program from the panel.** In the map builder a tile is placed by its column and row,
+  without a mouse.
+- **The simulator's panel** takes the empty column after a reload, and a low panel shows its field first.
+- **The simulator says why:** a drive motor on a port with no wheel is named, Run without a network says that the network is the reason, and a
+  level judged at the program's end says "program ended". Stop goes plain when the program has ended.
+- **The course is drawn clear of the readouts** where there is room, and the words of many turns in one place can be read.
+- **The simulator comes back after a reload** of the window, with its robot and its course.
+- **Behind a school's web filter the simulator says so.** Before, its tab stayed white. The message names the address to let through, and its
+  button opens what to ask the school for ([Troubleshooting](docs/TROUBLESHOOTING.md)).
+- **Run in the Simulator panel takes the program you had last in front**, also behind the panel, and a blocks program too.
+- **A new program opens beside the simulator, not over the robot,** where the window has room for both. A padlock over the panel shows that its
+  place is kept.
+- **Two backups, two names:** the lessons site's file is now `EVN backup my progress …`, the editor's stays `EVN backup my work …`. The lessons
+  site says when a backup holds programs, which only the editor can bring back. *Missing programs only* names the programs that differ and says
+  how to add yours.
+- **The name you type for a hand-in is not sent anywhere:** the question now says so. The submission is a file that you hand in.
+- **The class view** shows a file's name in a few lines, also in a narrow window.
+- **Without a network a blocks program no longer opens as an empty white pane with no word:** a message says that the blocks are kept, and
+  **Open again** brings them back when the network is there.
+- **The results of a run no longer cover the next course;** a button brings them back. The names on the floor have a light rim.
+
+### Your own map on paper, and your own robot in the simulator
+- **Race your own map:** in the map builder, *Race this map…* makes your map a track that *Run challenge* scores. When all five runs reach the
+  Goal, *Keep … s as par…* saves it with the par your own robot made. Share the file, and race a classmate's with *Open a track…* (#422).
+- **Lights on the robot, and a Studio.** *Configure robot* adds LED matrices and RGB LED strips; the simulator shows them in 2D and 3D and says them in words. The Studio is a new practice floor for a story, a picture or a robot for someone: things and pictures, no line and no score (#422).
+
+### Your program: writing it, running it, reading its error
+- **Point at one of evn's names:** plain words, the unit, and a short program that runs (#436).
+- **More mistakes get a hint:** a number in quote marks, a method without its ( ), a value too many, a motor made twice. A module that the
+  robot's Python does not have is said to be missing.
+- **The editor now warns, before a run, of Python that works in the simulator and stops on the robot**, such as `math.hypot`, and says
+  what to write instead where there is a short answer (#503).
+- **A program saved by Windows Notepad as "UTF-8 with BOM" runs on the robot.** It ran in the simulator and stopped on the robot at line 1. A
+  file saved as UTF-16 ("Unicode" in old Notepad) is not sent: a message says how to save it again (#510).
+- **EVN says when a program has letters that the robot cannot print right.** A file saved as "ANSI" in Notepad runs, and its accents came out
+  broken with no reason given. A message now names the file and the line, and says how to mend it (#510).
+- **Enter gives you a new line** after what you typed. Before, the list of words often took it; pick from the list with an arrow key first, or after a dot.
+- **A name that differs only in its capitals, and a comma typed for a decimal point, have a hint of their own.** A run that an error stopped gives
+  no closing error.
+- **A Run keeps line 1 of your program** on a level that fills that line in, unless it is the level's own line.
+- **Copy my ticks, Paste my ticks** in *EVN: My progress*: a level passed in the simulator can be shown on the lessons site.
+- **EVN: My progress: delete it here** is the new name of *Delete my progress here*, so *My progress* comes first in the list; its question offers the
+  backup first.
+- **New program** writes `first_square.py`, so a lesson's own `square.py` stays yours to make.
+- **The snippet for two motors drives the lessons' robot forwards.** It turned the wrong motor round, so the robot drove backwards. In a program made from
+  the old one, take `Direction.COUNTERCLOCKWISE` off the right motor and give it to the left one (#421).
+
+### Lessons
+- **Python start:** each session now leaves a line for you to write, with "One way to write it" under the task (#443).
+- **Grades 1 and 2:** each "why" question has its first words to say, and each module a Play part with no marks (#477, #424).
+- **In 37 modules of Grades 3 to 12 the question of lesson 1 comes back half-way** (#425).
+- **The last lesson of 32 modules ends on a question with more than one good answer** (#485).
+- **A lesson's picture that failed to load comes back** when the network does.
+- **The robot face that children draw in Grades 1 and 2 comes back as code:** a function in Grade 5, the robot's state in Grade 8 and an array of
+  pixels in Grade 10 (#429).
+- **Grades 3 to 6 each open with a short picture story** of machines that people built to obey, with its sources for the teacher (#434).
+- **Grade 6: a team can turn its own problem statement into a level**, race it and keep its par (*Robots for people*, #424).
+- **Who is it for?** In every module of Grades 3 and 4 learners say who their robot works for, what that person or animal would want, and change one thing for them (#425).
+- **"Say it without the word":** lesson 10 of every module from Grade 3 up, but the capstone, asks the learner to tell someone at home the module's idea without its own words (#485).
+- **Grade 7: choose your robot's parts from a test.** A level can name the parts a robot may use (*EVN Cup mission · Level 4*, #439).
+- **On a level with a kit of parts, Configure robot says what of your robot is outside the kit**, and *Defaults* gives the level's own robot (#439).
+- **Configure robot tells you when a level's own robot stays on** for your next course.
+- **Grade 12's arm lesson keeps poses you show the arm and plays them back**; Grade 1 has a teacher demo of the same idea (#423).
+- **Programs that go through a table in order do it on a real board too.** They used a dictionary, which keeps its order only in the simulator (#501).
+- **Grade 12's replanning lesson times a replan in the simulator, with *Board time* on**: the program is too big for the robot, and the page says so (#511).
+- **In Grades 3 to 5, 43 explanations open with what you just did** (#410).
+- **In Grades 9 to 12, 44 more explanations start from what you just did** (#410).
+- **In Grades 6 to 8, 35 explanations start from what you just did** (#410).
+- **Five lessons tune a number while the robot drives** (Grades 7 and 9): predict, move the slider, then type the number in and run it. After
+  such a Run, a line typed at the prompt has the program's own number again (#422).
+- **Lesson programs that ran out of memory on a board now fit:** G8.2, G9.2 to G9.4, G10.1, G11.1, G12.1 and integral windup.
+- **Grade 11's digital twin programs no longer stop on a real robot** when the log is read (#504).
+- **"Who will use it?" changes the program**, not only a card or a label, in Grades 5 to 12 (#425).
+- **A Do now question you missed comes back once on a page**, and not after you got it right on another page (#500).
+- **Grade 8's rescue lesson 6 asks how to tell a speed bump from a crossing** (#493).
+- **Grade 8's maze and rescue lessons have seven new optional parts:** a count and a map that survive a restart, choosing a side at an obstacle,
+  green markers on a ramp, tyres that climb, a robot's own price for a turn, and a five-second stop (#493, #497).
+- **Three camera lessons of Grades 11 and 12 show a picture that the simulator's camera took** (#416).
+- **A lesson with no idea to mark is done when you reach its end**, not when you open it. Go on leads to the next lesson, and a tapped picture
+  opens over the lesson.
+- **Fewer new words at once** in 16 lessons, most of Grades 1 to 6: each word is on the card of the lesson that first needs it (#400).
+- **75 more "why" questions have a model answer to open**, 61 lessons ask one question from a year back, and Grades 1 to 6 have 26 more "Which
+  tool?" questions (#410, #447).
+- **Lesson programs that use very small steps now work on a robot as in the simulator:** G9.1, G10.3, G11.2 to G11.4 and G12.2 (#438).
+- **The pages say more plainly** what to do at home, without a starter file and without the floor's blue lines, and how to open the terminal.
+- **New block: *colour sensor how sure*** (0 to 100), so a program can say "not sure" (#456).
+- **No lesson brings more than six new words at once**, and more pages of Grades 1 to 6 say in plain words what the simulator does not show.
+- **Grades 1 to 4: photographs and small drawings show a real thing** beside your own robot on 41 pages (#407).
+- **21 more "why" questions**, most in Grades 7 to 12, have an answer to open, and the last lessons of Grades 1 and 2 ask which of two blocks or
+  tools fits (#410, #447).
+- **Six more modules of Grades 3 to 6 have a fault to find** on the learner's page. More sessions of *Python start* ask for a line of code from memory.
+- **Grade 5's first line follower explains each new word of Python before it is used** (#443). Practice cards explain each new piece of Python
+  before they use it.
+- **Every module from Grade 3 up links the browser IDE**, and the Help page answers whoever bought the licence.
+- **Copying a lesson's program by hand takes its folded set-up lines too.**
+- **Grade 8's rescue lesson 10 has an optional camera part:** a robot finds a victim that nobody told it about. It needs VS Code on a computer
+  with Python (#493).
+- **The lesson pages on a phone:** folds and links are tall enough for a finger (#449).
+- **The free preview is a new page:** draw a road and a robot drives it, eight things to try from age 6 to 17, a teacher's pages, and the prices. It wears EVN's own colours, with fewer words.
+- **New to robots at 12 or older?** The first step of the lessons' home names your on-ramp.
+- **My progress** says "Started. Some lessons are done." for a Grade 1 or 2 module with a lesson done.
+- The link beside a program says what it opens: "Open this program as text". Each has a name of its own for a screen reader, its file's, where a page
+  has several (#517).
+- **After a module's last lesson there is a link to the next module**, by its name, on the front page and on *My progress* (#514).
+- **A link to the free preview, shared in a chat, shows a card** with the page's picture, title and words (#520).
+
+### Checks and challenges
+- **Grades 3 and 4: 29 more lessons have a check**, for programs built from blocks, and so has the first lesson of Python start (#410).
+- ***EVN: Open an own floor or track file...*** opens a classmate's track too. It takes the place of the command for floor files alone (#422).
+- **A score to beat beside Run challenge** on 24 levels that are not about time (#432). A score of 0 shows what the level asks.
+- **Rescue line open 1 to 3 have new versions by the 2027 rules:** 30 points for leaving the evacuation zone, an exit bonus of at least 10, and
+  a speed bump that scores each time. Level 2 passes at 50, and Level 3 at 50 with a multiplier of 1.15; the pars are 86, 66 and 64. Older
+  versions keep their scores (#493).
+- **With two programs side by side, Check and Run challenge judge the one you were in last.**
+- **The practice card says goal** for a robot that stands still in the goal, and the next step of a check that two courses share leads back to your
+  own course.
+- **A closing check says when the robot did not move:** after an error before the first move it adds "the robot did not move".
+
+### Junior mode (Grades 1 and 2)
+- **A lesson made for a newer extension** opens in Junior mode without the part that this one lacks, or says to update.
+- **Junior mode:** Undo takes back every step.
+- **Junior on a phone or a tablet:** turn it, or hold it sideways, and your program stays beside the block list, with the block in your hand.
+- **The house button brings the view back to the robot**, and a note no longer lies over the robot's buttons.
+- **The parking lessons of Grade 2 draw a line every 10 cm** on the floor, in the 3D view too.
+- **The program strip is as wide as the blocks it holds,** and on a phone the robot's drawer leaves the block list in view.
+
+### For teachers
+- **A class that is two lessons behind:** each module's teacher page names the two lessons to leave out, and what to do for each in about
+  five minutes.
+- **Teacher pages of Grades 3 to 12 and of Python start:** the text is in short sentences, steps are numbered lists, and the lesson's goals stand a line
+  each (#449).
+- **The class view shows PASS, FAIL or NOT YET for each hand-in**; its CSV has a new last column, "Result (sealed)".
+- **A printed teacher page has its closed parts open**, and teacher pages have no makers' codes.
+- **The top mark of 162 rubric rows can be earned** by what the core lesson teaches (#441).
+- **Printed lessons take less paper:** pictures at a size that fits, and the credit line at the top of the first sheet.
+- **The teacher pack is on the page:** the blocks files that a teacher page names are links, and a click saves one. Grade 3 and 4 starters and
+  bug programs are ready files, not programs to build first.
+
+### The board in VS Code
+- **A data log you saved again from a spreadsheet still opens** in the viewer and in the notebook, also with `;` or decimal commas, and they
+  say what the spreadsheet lost. Capture point adds to such a file without a second heading or a new clock; when it cannot, it starts a
+  file beside yours and says so (#502).
+- **A log file that holds several runs** (`DataLog(append=True)`) comes apart run by run in the notebook, each run with its own results, and
+  the viewer says when a file holds more than one (#505).
+- **In a narrow or low Simulator panel, a pane you open is in view.**
+- **On VS Code 1.106 and 1.107** the data logger's and the simulator's tabs show the EVN icon (they showed a plain file icon) (#496).
+- **Compare board and simulator:** run one program on both, download the two logs, right-click one under *Data logs*. One page says where they
+  differ, beside how much the board differs from itself (#423).
+- **On Windows, EVN Projects is made in the Documents folder that Explorer shows** when its path has letters outside English, such as a school's name with
+  an accent. Programs already in an EVN Projects folder stay where they are; the setting `evn.projectsFolder` chooses another folder (#519).
+
+### The browser IDE
+- **The browser IDE says when its site was updated** while your tab was open, and reloads with your programs kept. The Reload waits while a
+  program holds the board, and stops motors that you started from the Board view.
+- **On a slow line** the browser IDE says why its first start takes so long. The Junior page shows the robot at once, waits for its files, and opens.
+- **When the internet goes while you work:** a new program keeps its colours and its word list, and the open simulator still brings up a
+  challenge you have not opened before (**Run challenge** needs the internet the first time). A guide or a notebook opens again as soon as the internet is back, without loading the page anew.
+
 ## 0.2.83 (2026-12-25)
 
 A change under *The board itself* needs this version's firmware on the board: **EVN: Flash MicroPython firmware** puts it there. Everything
@@ -168,7 +356,7 @@ else comes with the extension, the browser IDE or the lessons site, unless its l
 - **Fans** draws every run of your last two *Run challenge* batches on the floor, so you see how far apart they end (#400).
 - **Several levels can now be passed as their pages say:** *Drag race* 2 and 3, *Precision stop* 3, *Colour sorter* 3 and the *Maze runner*
   levels.
-- **A class can make its own floor:** *EVN: New own floor file...* writes one to change, and *EVN: Open an own floor file...* opens it with
+- **A class can make its own floor:** *EVN: New own floor file...* writes one to change, and a second command opens it with
   Run challenge and Save submission ([Simulator](docs/SIMULATOR.md#for-teachers)).
 - **Each module page says, in one sentence, what its scored level asks for a pass.**
 - **A check started from the editor leaves the keyboard there**, and on a Mac the extension names the Mac's shortcuts.
@@ -241,8 +429,8 @@ else comes with the extension, the browser IDE or the lessons site, unless its l
 - **The status bar notices mpremote as soon as it is installed** (#450), and hiding one EVN item there no longer hides the others (#471).
 - **Shorter messages, with a button for what they tell you to do** (#69).
 - **Over Bluetooth, `main.py`'s first prints show** (#65).
-- **A flash whose drive went away during the copy says that the firmware may be only half there**, and how to flash again. *EVN: Install
-  mpremote* says when Python 3 is missing.
+- **A flash whose drive went away during the copy, with no board that answers, says that the firmware may be only half there**, and how to
+  flash again. *EVN: Install mpremote* says when Python 3 is missing.
 - **Ctrl+Shift+F5 is Debug: Restart again while you debug.** The red **Stop** always stops the motors (#454).
 - **A window in the background looks for a board every 30 s, not every 4 s** (#458).
 - **A Run that waits for Stop says so**, and a cable pulled while a long line runs still warns that a motor may be on.

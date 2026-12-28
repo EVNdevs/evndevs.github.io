@@ -46,6 +46,7 @@
                 }
                 waiting.remove();
                 if (kept && (r.state === 'known' || r.state === 'shown' && !r.unsaved)) { kept.remove(); }    // it could after all: the code is kept here
+                if (r.state === 'shown') { P.tell('Your new code is on this page, under the heading Your new code.' + (r.unsaved ? ' ' + P.UNSAVED : '')); }
                 if (r.state === 'shown' && r.unsaved) {
                     news.appendChild(el('h2', {}, ['Your new code']));
                     say(news, [P.UNSAVED], 'pay-warn');
@@ -116,6 +117,8 @@
                     licences.hidden = false;
                     var gives = P.givesKeys(r.orders);
                     var mine = newsOf[entry.k] = news.appendChild(el('div', {}, [el('h2', {}, [gives ? 'Your licence keys' : 'Your licence purchase'])]));
+                    P.tell(gives ? 'Your licence keys are on this page, under the heading Your licence keys.' + (r.unsaved ? ' ' + P.UNSAVED_KEYS : '') : 'Your licence purchase.');
+                    r.orders.forEach(function (o) { var also = P.orderSaid(o, C.CONTACT); if (also) { P.tell(also); } });
                     if (gives && r.unsaved) {
                         say(mine, [P.UNSAVED_KEYS], 'pay-warn');
                     } else if (gives) {
@@ -123,6 +126,7 @@
                     }
                     fresh[entry.k] = r.orders;
                     r.orders.forEach(function (o) { mine.appendChild(P.shopView(o, C.CONTACT)); });
+                    if (gives) { mine.appendChild(P.afterKeys(entry.purpose, C.CONTACT, C.TERMS)); }
                     here(entry, r.orders);
                 } else if (r.state === 'removed') {
                     say(status, [P.goneText(C.CONTACT)]);
@@ -143,7 +147,7 @@
     function cardOf(e) {
         var now = { k: e.k, purpose: e.purpose, at: e.at, until: e.until, orders: e.orders, unread: e.unread };
         if (fresh[e.k]) { now.orders = fresh[e.k]; delete now.unread; }
-        return P.licenceCard(now, C.CONTACT, function (gone) {
+        var card = P.licenceCard(now, C.CONTACT, function (gone) {
             if (window.confirm && !window.confirm('Remove these keys from this browser? Save every file first, the teachers\' and the learners\': this page cannot show them again.')) { return; }
             store.drop('licences', function (x) { return x.k === gone.k; });
             delete fresh[gone.k];                              // nothing of it stays on the page either
@@ -151,13 +155,16 @@
             showKeys();
             document.getElementById('paid-show-keys').focus();  // the button pressed went with its card
         });
+        if (P.givesKeys(now.orders)) { card.appendChild(P.afterKeys(e.purpose, C.CONTACT, C.TERMS)); }
+        return card;
     }
 
     function showKeys() {
         cards = {};
         keys.textContent = '';
         var list = store.list('licences');
-        if (!list.length) { keys.appendChild(el('p', {}, ['This browser holds no licence keys.'])); return; }
+        if (!list.length) { keys.appendChild(el('p', {}, ['This browser holds no licence keys.'])); P.tell('This browser holds no licence keys.'); return; }
+        P.tell('Shown below this button: ' + (list.length === 1 ? '1 purchase.' : list.length + ' purchases.'));
         list.forEach(function (e) { cards[e.k] = keys.appendChild(cardOf(e)); });
     }
 
@@ -185,7 +192,8 @@
     function showCodes() {
         codes.textContent = '';
         var list = store.list('codes');
-        if (!list.length) { codes.appendChild(el('p', {}, ['This browser holds no codes.'])); return; }
+        if (!list.length) { codes.appendChild(el('p', {}, ['This browser holds no codes.'])); P.tell('This browser holds no codes.'); return; }
+        P.tell('Shown below this button: ' + (list.length === 1 ? '1 code.' : list.length + ' codes.'));
         list.forEach(function (e) { codes.appendChild(P.codeCard(e.code, e.last)); });
     }
 

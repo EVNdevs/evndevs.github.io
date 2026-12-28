@@ -1757,6 +1757,39 @@ def _nv_now():
     return "".join(got)
 
 
+# #422 item 6 (lane live422): a number of the program's top level changed from the panel while it runs. Called as _nv_now is,
+# inside a board call on the program's own stack, at most once a frame. Only a name of __main__ that holds a plain number
+# already takes one (exact types, so none of the program's code runs); a whole number stays whole. Gives the number as the
+# program now writes it, '' when it did not go in. When the program ends the name has the program's own number again
+# (_num_back), so a line typed at the prompt after the Run - `go()` - drives as the file says, as the panel's last words do
+# (live422 review r2 N6). Test-only mutants: `early` a name not set yet too, `float` whole ones not kept, `stay` not put back
+_NUM_MUTANT = {"early": False, "float": False, "stay": False}
+_num_was = {}       # name -> [the program's own number, the last one the panel put in]
+
+
+def _num_set(k, v):
+    old = _main.get(k)
+    if type(old) not in (int, float) and not (_NUM_MUTANT["early"] and k not in _main):
+        return ""
+    if type(old) is int and not _NUM_MUTANT["float"]:
+        if v != v or v - v != 0 or v != int(v):
+            return ""
+        v = int(v)
+    else:
+        v = float(v)
+    _num_was.setdefault(k, [old, v])[1] = v
+    _main[k] = v
+    return repr(v)
+
+
+def _num_back():
+    """the numbers changed from the panel, back to the program's own, except a name to which the program has given another number since"""
+    for k, (own, last) in list(_num_was.items()):
+        if _main.get(k) is last and not _NUM_MUTANT["stay"]:
+            _main[k] = own
+        _num_was.pop(k, None)
+
+
 def _ln_mutant_trace(on):
     """test-only: the perLine mutant on or off: the probe read on every line instead of once a frame (a LINE callback,
     sys.monitoring tool 5, that runs _ln_now: the per-line alternative r1 B1 rules out; review r2 S1: r1's lighter
@@ -1797,6 +1830,11 @@ def _run_plain(src, jr=None, take=None, hold=None, park=False):
             _raise_watch(False)
         except BaseException:       # noqa: B036 - a Stop here: the program is over
             pass
+        if _num_was:
+            try:
+                _num_back()
+            except BaseException:   # noqa: B036 - a Stop in between: the rest of them now
+                _num_back()
         try:
             sys.stdout.flush()
         except Exception:

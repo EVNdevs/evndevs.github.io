@@ -67,7 +67,7 @@ Turning one way is *positive*: clockwise unless a **set up motor** block (under 
 
 1. Under **set up**, put the sensor's set-up block (*Sensors*, then the sensor) and pick the I2C port it is plugged into, 1 to 16.
 2. Under **program**, put a **forever** loop (*Timing*), and in it **print** (*Board*) with the sensor's reading block plugged in, then **wait** *100* **ms**.
-3. Run it: the readings appear in the *EVN ALPHA* terminal. Next, use the reading in an **if** (*Logic*): *if colour sensor 1 sees white, stop the robot*.
+3. Run it: the readings appear in the *EVN ALPHA* terminal; in the simulator the newest stands under the field, and **Show all** opens the terminal. Next, use the reading in an **if** (*Logic*): *if colour sensor 1 sees white, stop the robot*.
 
 ### Calibrate first
 
@@ -140,12 +140,12 @@ Unticked, `wait` adds `wait=False`: the move continues while the program goes on
 
 **drive straight**, **turn robot** and **wait** carry the picture of the same block in Junior mode: the green arrow, the left and right curls, the hourglass. The words are the block's; the picture is only there to be recognised.
 
-![The Robot category: drive straight, turn robot, drive an arc, drive at speed, start moving with steering, stop the robot, robot speed and acceleration, reset, set up robot on the standard robot (left motor 4, right 3, 62.4 mm wheels 170 mm apart) with "set up motor 4 counterclockwise" under it, robot follows its gyro](images/blocks/blocks-robot.png)
+![The Robot category: drive straight, turn robot, drive an arc, drive at speed, start moving with steering, stop the robot, robot speed and acceleration, reset, set up robot on the standard robot (left motor 1, right 2, 62.4 mm wheels 178 mm apart) with "set up motor 1 counterclockwise" under it, robot follows its gyro](images/blocks/blocks-robot.png)
 
 | Block | Python |
 | :--- | :--- |
-| set up robot: left motor *4* right motor *3* wheel diameter *62.4* mm wheels *170* mm apart speeds in *mm/s* | `drive_base = DriveBase(motor_4, motor_3, wheel_diameter=62.4, axle_track=170)` (after the two motors' lines; a mirrored motor gets its direction from its own **set up motor** block) |
-| ... speeds in *% of full speed* | `drive_base = DriveBase(motor_4, motor_3, wheel_diameter=62.4, axle_track=170, speed_unit=SpeedUnit.PERCENT)`: every robot speed a % of the robot's full speed, the slower motor's (as **set up motor**'s *% of full speed*). **drive at** and **start moving** then steer like LEGO's move steering, **set robot speed** is in % (100 % turn rate = a spin with both wheels at full speed); the accelerations stay mm/s² and deg/s² |
+| set up robot: left motor *1* right motor *2* wheel diameter *62.4* mm wheels *178* mm apart speeds in *mm/s* | `drive_base = DriveBase(motor_1, motor_2, wheel_diameter=62.4, axle_track=178)` (after the two motors' lines; a mirrored motor gets its direction from its own **set up motor** block) |
+| ... speeds in *% of full speed* | `drive_base = DriveBase(motor_1, motor_2, wheel_diameter=62.4, axle_track=178, speed_unit=SpeedUnit.PERCENT)`: every robot speed a % of the robot's full speed, the slower motor's (as **set up motor**'s *% of full speed*). **drive at** and **start moving** then steer like LEGO's move steering, **set robot speed** is in % (100 % turn rate = a spin with both wheels at full speed); the accelerations stay mm/s² and deg/s² |
 | drive straight *300* mm then *hold* wait ☑ | `drive_base.straight(300)` |
 | turn robot *90* degrees then *hold* wait ☑ | `drive_base.turn(90)` (positive = right, clockwise seen from above) |
 | drive an arc of radius *150* mm through *90* *degrees* then *hold* wait ☑ | `drive_base.arc(150, angle=90)`; with *mm*: `drive_base.arc(150, distance=200)`, the length along the arc (a negative radius curves left, a negative amount drives backwards) |
@@ -156,16 +156,18 @@ Unticked, `wait` adds `wait=False`: the move continues while the program goes on
 | set robot speed *300* turn rate *150* | `drive_base.settings(straight_speed=300, turn_rate=150)`: mm/s and deg/s, or % of full speed on a robot set up in % |
 | set robot acceleration *750* mm/s² turn acceleration *750* deg/s² | `drive_base.settings(straight_acceleration=750, turn_acceleration=750)` |
 | reset robot distance and angle | `drive_base.reset()` |
-| robot *follows* its gyro: IMU on port *3* | `imu_3 = IMU(3)` at the top and `imu=3` on the **set up robot** line after it (`drive_base = DriveBase(motor_4, motor_3, wheel_diameter=62.4, axle_track=170, imu=3)`: the base builds its own `Pose` from its ports, geometry and motor directions), then `drive_base.use_gyro(True)` where the block sits; no separate `Pose` line. With a [Pose block](#pose-where-the-robot-is) in the program the IMU goes on the pose's line instead (`pose = Pose(..., imu=3)`) and the robot adopts that pose (`pose=pose`) |
+| robot *follows* its gyro: IMU on port *3* | `imu_3 = IMU(3)` at the top and `imu=3` on the **set up robot** line after it (`drive_base = DriveBase(motor_1, motor_2, wheel_diameter=62.4, axle_track=178, imu=3)`: the base builds its own `Pose` from its ports, geometry and motor directions), then `drive_base.use_gyro(True)` where the block sits; no separate `Pose` line. With a [Pose block](#pose-where-the-robot-is) in the program the IMU goes on the pose's line instead (`pose = Pose(..., imu=3)`) and the robot adopts that pose (`pose=pose`) |
 | robot *stops following* its gyro: IMU on port *3* | `drive_base.use_gyro(False)` (the robot drives on its wheels alone again) |
 
 One robot per program. Without a **set up robot** block the robot is the standard robot of every example:
 
-- left motor 4 mounted mirrored (counterclockwise, unless a **set up motor** block for port 4 says otherwise);
-- right motor 3;
-- 62.4 mm wheels 170 mm apart.
+- left motor 1 mounted mirrored (counterclockwise, unless a **set up motor** block for port 1 says otherwise);
+- right motor 2;
+- 62.4 mm wheels 178 mm apart.
 
-A **set up robot** block from the toolbox starts on that robot, with the mirrored motor's **set up motor 4** *counterclockwise* under it. Here `then` is *hold*, *coast*, *brake* or *coast (smart)* (a drive base has no *keep running*: use **drive at**).
+That is a new program's robot. A file saved before this version keeps the robot it was saved with (see *The robot a file drives without "set up robot"* below).
+
+A **set up robot** block from the toolbox starts on that robot, with the mirrored motor's **set up motor 1** *counterclockwise* under it. Here `then` is *hold*, *coast*, *brake* or *coast (smart)* (a drive base has no *keep running*: use **drive at**).
 
 Both wheels run on one time base, so a straight is straight and an arc is an arc (if one wheel is held back, both wait for it). The distance between the wheels is measured between the tyres' contact patches — check it with one *turn robot 360 degrees* against a mark on the floor.
 
@@ -194,8 +196,8 @@ The robot starts at x 0, y 0, heading 0: forward is +y, its right +x, headings c
 With a pose block in the program the set-up lines become
 
 ```python
-pose = Pose(4, 3, wheel_diameter=62.4, axle_track=170, reverse_left=True, imu=3, compass=14)
-drive_base = DriveBase(motor_4, motor_3, wheel_diameter=62.4, axle_track=170, pose=pose)
+pose = Pose(1, 2, wheel_diameter=62.4, axle_track=178, reverse_left=True, imu=3, compass=14)
+drive_base = DriveBase(motor_1, motor_2, wheel_diameter=62.4, axle_track=178, pose=pose)
 ```
 
 (after `imu_3 = IMU(3)` and `compass_14 = Compass(14)`). The pose takes:
@@ -205,7 +207,7 @@ drive_base = DriveBase(motor_4, motor_3, wheel_diameter=62.4, axle_track=170, po
 - the IMU of **robot follows its gyro** (a *stops following* block alone adds none);
 - and the compass of **set up pose**.
 
-The board checks that the robot's and the pose's ports, directions, wheel and track agree. Without a pose block nothing changes: the robot builds its own pose from `imu=`. A program without **set up robot** gets the standard robot's pose, `Pose(4, 3, wheel_diameter=62.4, axle_track=170, reverse_left=True)`, and no robot line.
+The board checks that the robot's and the pose's ports, directions, wheel and track agree. Without a pose block nothing changes: the robot builds its own pose from `imu=`. A program without **set up robot** gets the standard robot's pose, `Pose(1, 2, wheel_diameter=62.4, axle_track=178, reverse_left=True)`, and no robot line.
 
 `examples/04_pose/` has a minimal program (a robot pushed by hand) and a complete one (30 cm out and back with the gyro and a compass).
 
@@ -331,7 +333,7 @@ Each sensor has its own sub-category under *Sensors*. Ports are the numbers prin
 
 #### Colour sensor
 
-![The colour sensor's blocks: set up, calibrate, sees a colour, colour, light level, only reports, hue / saturation / brightness, red / green / blue](images/blocks/blocks-sensors-colour-sensor.png)
+![The colour sensor's blocks: set up, calibrate, sees a colour, colour, how sure, light level, only reports, hue / saturation / brightness, red / green / blue](images/blocks/blocks-sensors-colour-sensor.png)
 
 | Block | Python |
 | :--- | :--- |
@@ -339,6 +341,7 @@ Each sensor has its own sub-category under *Sensors*. Ports are the numbers prin
 | calibrate colour sensor *1* *black (nothing in front)* / *white (a white sheet)* | `color_sensor_1.calibrate_black()` / `color_sensor_1.calibrate_white()`: black, then white, once, at the height the colours will be read; the board keeps it for the port, so later programs start calibrated. With *white* the block has an **auto exposure** tick: `calibrate_white(auto='shutter')` sets the gain for the sheet first and stores it too, so take the black after it |
 | colour sensor *1* sees *white* | `color_sensor_1.color() == Color.WHITE` (the six colours `color()` picks from: red, yellow, green, blue, white, nothing) |
 | colour sensor *1* colour | `color_sensor_1.color()` |
+| colour sensor *1* how sure (0-100) | `round(color_sensor_1.color_match()[1] * 100)`: how sure *colour* is of its answer. 100 is right on a colour of the list that *only reports* sets, 0 is halfway between two. A colour that is not on the list still gets an answer, a less sure one: with *yellow* unticked, a yellow cube in the simulator is *red*, 26 to 31 sure, where a red cube is 98 or more. So *if how sure < 50* is a program's "not sure" |
 | colour sensor *1* light level (%) | `color_sensor_1.ambient()` — the brightness it sees in % of its full scale, not calibrated: compare with values measured on your own surface |
 | colour sensor *1* only reports red ☐ yellow ☐ green ☐ blue ☑ white ☑ nothing ☑ | `color_sensor_1.detectable_colors((Color.BLUE, Color.WHITE, Color.NONE))` (Pybricks' block: *colour* then only chooses from these) |
 | colour sensor *1* hue / saturation / brightness | `color_sensor_1.hsv().h` / `.hsv().s` / `.hsv().v` (through the port's colour calibration when it has one: a calibrated white reads saturation 0, brightness 100) |
@@ -722,7 +725,7 @@ A file that breaks the rules (edited as text, or merged) opens whole. Blocks in 
 
 A file saved before the standard robot became the default (`"version"` 1 or 2, up to 0.2.69) may drive or read the robot without a **set up robot** block. Such a program drove the old default robot then. It opens with a **set up robot** block for that robot (left motor 1, right motor 2, 56 mm wheels 112 mm apart, mm/s) added at the end of **set up**, and the status line says so.
 
-So it still drives the same motors the same way; the first edit saves it as `"version": 3`. To move it to the standard robot, delete that block.
+So it still drives the same motors the same way; the first edit saves it as `"version": 3`. To drive another robot, change that block's ports, wheel and track.
 
 </details>
 
@@ -739,8 +742,8 @@ A save writes the file's own standard robot beside its version. The `"standardRo
 A program without a **set up robot** block drives that robot. So a file keeps its robot when the extension's standard robot changes.
 
 A file without the member drives the standard robot of the version that saved it:
-- A file with blocks drives left motor 4 mirrored, right motor 3, 62.4 mm wheels 170 mm apart.
-- An empty file drives the standard robot of this version.
+- A file with blocks drives left motor 4 mirrored, right motor 3, 62.4 mm wheels 170 mm apart: the standard robot until the one above replaced it.
+- A file with nothing in it, or only the *set up* and *program* blocks, drives the standard robot of this version (left motor 1 mirrored, right motor 2, 62.4 mm wheels 178 mm apart).
 
 A member this version cannot read (a number for a port, say) is ignored, and the status line says which robot the program drives instead.
 
@@ -793,7 +796,7 @@ Each device has the few calls a program usually needs; everything else in the AP
 - **Motors**: `gears`, `reset_angle=False` and `model=` in the constructor, `speed_unit()` / `full_speed(x)` after it, `control.target_tolerances()` / `stall_tolerances()`, `settings(max_voltage=…)`, `model`, `close()`; the module's `evn.configure_motor()` / `motor_config()` / `clear_calibration()` (the Board view's gear and right-click menu do these).
 - **Robot**: `curve()` (the older Pybricks sign convention of `arc()`), `state()`, `reset(distance, angle)`, `follower()`, `pose_error()`, `speed_unit()` to switch the unit mid-program (**set up robot** sets it once), `then=Stop.COAST_SMART` chains, `close()`.
 - **Every peripheral**: `close()`, `age()`, `read()` (the "wait for a new reading" form of each getter), `raw()`, and the tuning calls:
-  - colour sensor `gain()`, `integration_time()`, `ranges()` / `normalized()` (a calibrated white and black), `color_match()`, `thresholds()`, `lux()`, `color_temperature()`;
+  - colour sensor `gain()`, `integration_time()`, `ranges()` / `normalized()` (a calibrated white and black), `color_match()` as a whole (its colour and its confidence from one reading), `thresholds()`, `lux()`, `color_temperature()`;
   - distance sensor `timing_budget()`, `signal_rate_limit()`;
   - gesture sensor `engines()`, `gain()`, `led()`, `gesture_config()`;
   - environment sensor `oversampling()`, `filter()`, `standby()`, `forced()`;

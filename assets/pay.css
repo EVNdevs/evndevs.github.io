@@ -10,6 +10,8 @@
 .pay-card h2 { margin: 0 0 8px; font-size: 21px; }
 .pay-card p { line-height: 1.6; }
 .pay-price { font-size: 18px; font-weight: 600; color: var(--heading); }
+/* site.css takes the underline off every link: in a sentence it is what tells one from the words around it (shop473_r1 S3) */
+.pay-main p a:not(.btn), .pay-main li a:not(.btn) { text-decoration: underline; text-underline-offset: 3px; }
 .pay-off { font-weight: 600; color: var(--muted); }
 .pay-need { font-weight: 600; color: var(--heading); }
 .pay-small { font-size: 14.5px; color: var(--muted); }

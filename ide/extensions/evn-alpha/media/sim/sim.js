@@ -91,6 +91,9 @@
     const resets = [];
     let sendSeq = 0;
     let led = false;
+    // the robot's lights and the board's LED as the page shows them: at most five changes a second (lights.js Shown; lane studio422)
+    const LT = window.EVNLights;
+    const lit = LT ? new LT.Shown({ now: () => performance.now(), later: (f, ms) => setTimeout(f, ms), cancel: (id) => clearTimeout(id), changed: () => { lightCard(); draw(); } }) : undefined;
     let files = {};             // the Board view's uploads (the extension's 'files' message: never a program's file)
     let written = {};           // what programs wrote (bytes) or removed (null) at the top of the flash, as the worker
                                 // posted it: a worker started again gets it back with the uploads (vm.seed)
@@ -160,7 +163,7 @@
     let selObj;             // the selected object of the draft (its index)
     let zoneMode = false;   // the next click puts the evacuation zone down (moves it, when the draft has one)
     let selZone = false;    // the evacuation zone is selected
-    let picCell = { col: 0, row: 0 };   // the cell last typed for a picture
+    let picCell = { col: 0, row: 0 };   // the cell last typed for a picture or a tile
     let selPic;             // the selected floor picture (its index in draft.pictures); one being placed is pickObj 'picture:<id>'
     let hoverPt;            // the point under the mouse (mm), in the map builder
     let mapInfo;            // what the extension says the draft makes { ok, report, line, start, error }
@@ -374,6 +377,22 @@
      * (CourseFileError); each URL carries the pin (cfg.courseFiles: id@version -> [file, sha256 16]), so no cache serves
      * another release's copy; a text the worker refused is dropped (courseRefused), so the next ask fetches it again. */
     const courseTexts = new Map();
+    /** offline432-1223p: a level file asked of the extension when the page's own fetch fails. The page has an origin of its own, past
+     *  the service worker that holds the browser IDE's files while the network is gone; the extension reads through it. undefined: the
+     *  extension has none, or said nothing for 5 s. The worker checks the pin of whatever comes */
+    const courseAsks = new Map();
+    function courseFromHost(rel) {
+        const now = courseAsks.get(rel);
+        if (now) { return now.text; }                   // asked for already: one answer serves both
+        const ask = {};
+        ask.text = new Promise((ok) => {
+            ask.done = (text) => { clearTimeout(timer); courseAsks.delete(rel); ok(typeof text === 'string' ? text : undefined); };
+            const timer = setTimeout(ask.done, 5000);
+        });
+        courseAsks.set(rel, ask);
+        vscode.postMessage({ type: 'course-text', rel });
+        return ask.text;
+    }
     /** the level keys (id@version) a course id names: its own version (...@v<n>), else the current one (cfg.courseCurrent) */
     function courseKeys(id) {
         const m = /^challenge:([^@#]+)(?:@v(\d+))?(?:#.*)?$/.exec(String(id || ''));
@@ -396,7 +415,8 @@
         const pin = Object.fromEntries(Object.values(files));
         const get = (rel) => {
             if (!courseTexts.has(rel)) {
-                const p = fetch(cfg.courseUrl + rel + (pin[rel] ? `?${pin[rel]}` : '')).then((r) => { if (!r.ok) { throw new Error(`${rel}: ${r.status}`); } return r.text(); });
+                const p = fetch(cfg.courseUrl + rel + (pin[rel] ? `?${pin[rel]}` : '')).then((r) => { if (!r.ok) { throw new Error(`${rel}: ${r.status}`); } return r.text(); })
+                    .catch((e) => courseFromHost(rel).then((text) => { if (text === undefined) { throw e; } return text; }));
                 p.catch(() => { courseTexts.delete(rel); });
                 courseTexts.set(rel, p);
             }
@@ -411,7 +431,19 @@
      * drops both. */
     const ownTexts = new Map();
     const ownIdOfCourse = (id) => { const m = /^challenge:(own-[0-9a-f]{16})(?:[@#].*)?$/.exec(String(id || '')); return m ? m[1] : null; };
-    const courseFor = (id) => { const o = ownIdOfCourse(id); return o && ownTexts.has(o) ? Promise.resolve({ own: ownTexts.get(o) }) : courseFiles(courseKeys(id)); };
+    /** a Rescue Maze course (cfg.maze: { url, levels: { <level id>: its file } }; none in the product yet): its level's file with
+     *  every message, and dist/sim/rcjmaze.js, fetched at its first use */
+    let mazeCode;
+    const isMaze = (id) => /^rcj-maze:/.test(String(id || ''));
+    const mazeLevelOf = (id) => String(id || '').slice(9).split('#')[0];
+    function mazeFor(id) {
+        const M = cfg.maze, level = M && M.levels[mazeLevelOf(id)];
+        if (!level) { return Promise.reject(new Error(`${id}: not here`)); }
+        mazeCode = mazeCode || fetch(M.url).then((r) => { if (!r.ok) { throw new Error(`rcjmaze.js: ${r.status}`); } return r.text(); });
+        mazeCode.catch(() => { mazeCode = undefined; });
+        return mazeCode.then((code) => ({ maze: { code, level } }));
+    }
+    const courseFor = (id) => { const o = ownIdOfCourse(id); return o && ownTexts.has(o) ? Promise.resolve({ own: ownTexts.get(o) }) : isMaze(id) ? mazeFor(id) : courseFiles(courseKeys(id)); };
     /** an own floor opened by the host (its text and challenge entry), or every own floor dropped (another course) */
     function ownFloor(m) {
         const keep = m && typeof m.own === 'string' && m.ownLevel && ownIdOfCourse(m.course) === m.ownLevel.id ? m.ownLevel : null;
@@ -428,10 +460,23 @@
      *  text is not kept */
     function courseRefused(message) {
         const m = /assets\/courses\/(\S+?): /.exec(String(message || ''));
+        if (isMaze(courseId) && !(geom && isMaze(geom.id))) { mazeCode = undefined; }   // no maze has opened: perhaps a wrong text, so the next pick fetches it again
         if (m) { courseTexts.delete(m[1]); }
     }
 
+    /** four driven wheels do not run on the physics engine's courses, the WRO tables (engine/fourWheels.ts fourRefusal: World
+     *  throws, and a worker started on such a pair never answers). The pair is refused here before the host keeps it: at
+     *  Apply, at a pick, when a robot comes from the host, and at a start on a stored pair. '' = fine */
+    const fourOut = (h, id) => (h && h.driveBase && h.driveBase.four && (cfg.rigidCourses || []).includes(id)
+        ? 'Four driven wheels do not run on the WRO tables yet. Choose two wheels in Configure robot, or another course.' : '');
+
     function start(state) {
+        if (fourOut(hw, courseId)) {
+            showNote(fourOut(hw, courseId), true);
+            courseId = 'empty';
+            courseOptions();
+            vscode.postMessage({ type: 'course', course: courseId });
+        }
         ready = false;
         btimeGate();
         if (startFailed) { loadAgain(); }
@@ -445,7 +490,7 @@
             const wro = await wroFor(id);
             const crs = await courseFor(id);
             const shared = typeof SharedArrayBuffer !== 'undefined' && self.crossOriginIsolated;
-            ctl = shared ? new Int32Array(new SharedArrayBuffer(32)) : undefined;
+            ctl = shared ? new Int32Array(new SharedArrayBuffer(88)) : undefined;
             if (ctl) { new Float64Array(ctl.buffer, 16, 1)[0] = speed; }
             worker = new Worker(a.worker, { type: 'module', name: 'EVN simulator' });
             const me = worker;
@@ -459,7 +504,7 @@
             // a restart state with a field (a WRO table): the referee settings too, applied before the restore, so the
             // settings sent at `ready` lay nothing again (W3b, §6); without one (RCJ) the init is as before
             worker.postMessage({ type: 'init', pyodide: { asm: p.asm, wasm: p.wasm.slice(0), stdlib: p.stdlib.slice(0), lock: p.lock }, evn: a.evn, boot: a.boot,
-                token: tk, version: cfg.version, hw, course: id, pick, map: mapOf(id), ...(typeof roundFor === 'function' ? roundFor(id) : {}), ctl: ctl ? ctl.buffer : undefined, state, files, written, speed, ...(btime ? { btime } : {}), camRun, ...handInit(), ...wroFields().fields, ...(state && state.field ? { referee: refSet } : {}), ...jolt, ...wro, ...crs, epoch: robotEpoch + 1 });
+                token: tk, version: cfg.version, hw, course: id, pick, map: mapOf(id), ...(typeof roundFor === 'function' ? roundFor(id) : {}), ctl: ctl ? ctl.buffer : undefined, state, files, written, speed, ...(btime ? { btime } : {}), camRun, ...handInit(), ...wroFields().fields, ...(state && (state.field || state.maze) ? { referee: refSet } : {}), ...jolt, ...wro, ...crs, epoch: robotEpoch + 1 });
             if (load.stage) { loadShow('python'); }
             while (outbox.length) { worker.postMessage(outbox.shift()); }
         })().catch((e) => { startFailed = !worker; loadOver(false); showNote(`The simulator could not start: ${e && e.message || e}`, true); setStatus('err', 'not started'); });
@@ -500,11 +545,12 @@
      *  by a program through `js.postMessage`): the CC-8 practice path's, which the page shows as the practice line (the card's
      *  line, the one region) or saves as the run's truth. A program that hooks the worker's realm can still choose what the
      *  worker itself posts unless the worker is locked down (T2, worker.ts). The rest are stamped but not checked (design T1) */
-    const SEALED_TYPES = new Set(['practice', 'practice-on', 'truth']);
+    const SEALED_TYPES = new Set(['practice', 'practice-on', 'truth', 'number']);
     function onWorker(m, from, sealed) {
         if (!m || (SEALED_TYPES.has(m.type) && !sealed)) { return; }
         // JR2b: the Junior page's trace and its film (media/junior/step.js): jr / jr-at / jr-end, and a film's messages
         if (globalThis.evnJuniorStep && globalThis.evnJuniorStep.worker(m, juniorApi)) { return; }
+        if (m.type === 'led' && lit) { lit.board(!!m.on); }
         switch (m.type) {
             case 'ready':
                 ready = true;
@@ -544,13 +590,16 @@
             case 'lidar': if (!LM.relayOff) { vscode.postMessage(m); } return;
             case 'link-note': link.invertedTx[m.port - 1] = m.invertedTx; linkStatus(); return;
             // (lane cc8, review r1 V1): an earlier run's line posted before this Run's start is not this Run's
+            case 'no-wheel': wheelNote(m); return;
             case 'busy': running = m.id; boltSaid = false; tools.final = false;   // (review trb r3 N3: a console exec's last reading is not this Run's)
-                if (pending.get(m.id)?.run) { practiceSaid = null; courseRun = {}; } if (pending.get(m.id)?.run) { errAt = undefined; } if (pending.get(m.id)?.behind) { plotRun(m.id); } setStatus('run', 'running a program'); return;
-            case 'out': if (plot.on) { plotOut(m.text); } vscode.postMessage({ type: 'out', id: m.id, text: m.text }); evOut(m.text); return;
+                if (pending.get(m.id)?.run) { practiceSaid = null; courseRun = {}; } if (pending.get(m.id)?.run) { errAt = undefined; } if (pending.get(m.id)?.behind) { plotRun(m.id); } setStatus('run', 'running a program'); numBegin(m.id); return;
+            case 'out': if (plot.on) { plotOut(m.text); } vscode.postMessage({ type: 'out', id: m.id, text: m.text }); printOut(m.id, m.text); evOut(m.text); return;
             // #436: a `lines` Run's running line (0-based), to the extension (runLine.ts marks it in the editor)
             case 'line': plot.lnNow = m.ln; vscode.postMessage({ type: 'run-line', id: m.id, ln: m.ln }); return;
             // #436 finding 3: a Run's own numbers, ahead of their frame
             case 'names': plotNames(m.v); return;
+            // #422 item 6: a number asked for has gone into the program, or not yet
+            case 'number': onNumber(m); return;
             case 'interrupting': clearTimeout(stopWatch); return;
             case 'written':
                 // a program's files: kept for a worker started again, and to the Board view (SimWorld.programFiles)
@@ -587,7 +636,7 @@
             case 'led': led = !!m.on; juniorRobot(); draw(); return;
             // CC-8: a practice Run's line (card.js practice: the one region, the card's line when it is open; a note when it
             // is not), and Save truth… offered once a practice run has a truth log; the log itself, asked for by Save truth…
-            case 'practice': practiceLost = null; practiceSaid = m.line; if (!card.practice(m.line)) { showNote(m.line); } $('#chTruth').hidden = !m.truth; return;
+            case 'practice': practiceLost = null; practiceSaid = m.line; practiceNote(m.line); $('#chTruth').hidden = !m.truth; return;
             // a practice run is on (lane cc8, LC-13): the line a worker restart says for it (restart(): it ends with the worker)
             case 'practice-on': practiceLost = typeof m.lost === 'string' ? m.lost : null; practiceSaid = null; return;
             // CC-9's frame-jobs / report-score replies come from the frame folder's own worker now, never this one (CC-10, design
@@ -617,8 +666,10 @@
         // JR2b: while a Junior film is out its Stop is a restart from the frame shown (media/junior/step.js)
         if (globalThis.evnJuniorStep && globalThis.evnJuniorStep.interrupt(juniorApi)) { return; }
         // on a course with game blocks the panel's Stop is the team's STOP (WRO 10.7.5): the referee told first, so the
-        // run ends with Stop's reason once the robot stands still (W3a review r1 S2)
+        // run ends with Stop's reason once the robot stands still (W3a review r1 S2); a Rescue Maze game too (mazeLive.ts), and
+        // only while its Run goes on here: where the program holds the worker, this message comes after the program's end
         if (gameCourse()) { toWorker({ type: 'referee', op: 'end', by: 'stop' }); }
+        if (isMaze(courseId) && pending.get(running)?.run) { toWorker({ type: 'referee', by: 'stop', op: 'end' }); }
         if (running === undefined) { toWorker({ type: 'coast' }); return; }
         if (ctl) {
             // [0]: the runtime's flag (a wait() wakes on it), set first; [1]: Python's interrupt buffer (2 = SIGINT),
@@ -663,6 +714,7 @@
         const id = running;
         running = undefined;
         courseRun = undefined;      // no Run now: a robot moved by hand is no best
+        numEnd();
         if (pending.get(id)?.run) { EV.done = { id, err: 'KeyboardInterrupt' }; const why = eventsEnd(id); if (why) { say(why); } plotEnd(); }
         pending.delete(id);
         try { worker.terminate(); } catch { /* gone */ }
@@ -671,10 +723,12 @@
         if (id !== undefined) { eachDone(id, 'KeyboardInterrupt'); vscode.postMessage({ type: 'done', id, err: 'Traceback (most recent call last):\n  File "<stdin>", in <module>\nKeyboardInterrupt: \n' }); }
         // a practice run on: no score, said as the worker says a run given up (card.js practice: the one region); the new
         // worker has no truth log to save
-        if (practiceLost) { const line = practiceLost; practiceLost = null; if (!card.practice(line)) { showNote(line); } }
+        if (practiceLost) { const line = practiceLost; practiceLost = null; practiceNote(line); }
         $('#chTruth').hidden = true;
         // T1 (review r2 S1): an ask the ended worker never answered is no ask of the new one's
         truthAsk = null;
+        led = false;
+        if (lit) { lit.offer(undefined, false); }
         setStatus('', 'restarting');
         restarted = true;
         // what was queued behind it went down with the worker: the new one runs it. An exec still in `held` (behind a
@@ -742,6 +796,8 @@
         // worker's restore() re-poses the carrier from it before place()
         if (taken && !s.servos && typeof rhw === 'function' && (rhw().distanceSensors || []).some((d) => d.pan || (d.on !== undefined && d.on !== null))) { s.servos = (p.servos || []).map((v) => ({ port: v.port, angle: v.angle })); }
         const games = p.hazards && p.hazards.games;
+        // a Rescue Maze game's card (mazeLive.ts keep): Stop ended its program with the worker; not across a Board time change, as below
+        if (taken && p.referee && p.referee.kind === 'maze' && p.referee.run !== 'ready' && !(opts && opts.newBtime)) { s.maze = p.referee; }
         // only for the course the panel has now (review r1 N2: a course switch the stopped worker never took gives a
         // state without a field: the new course starts as before); the seed the frame's own referee names first (N1: a
         // geometry of a new seed can come before its snap), else the geometry's
@@ -774,9 +830,9 @@
                 // #436 finding 5 (lane sim15): Run from start puts the robot at the course's start first, on this message, so a Run
                 // refused or never started moves nothing; its plot starts at the `busy`, from the frame after the move
                 { const home = m.run === true && m.fromStart === true && !pending.size;
-                    if (home) { place(undefined); } else if (m.fromStart) { showNote('Not put back at the start: another line was still running. This Run starts where the robot stands.'); }
+                    if (home) { place(undefined); } else if (m.fromStart) { showNote('Not put back at the start: another line was still running. This Run starts where the robot stands.'); } else if (m.run === true) { goesOn(); }
                     pending.set(m.id, { source: m.source, run: m.run, behind: !!m.run && (home || courseLanding() || [...pending.keys()].some((k) => k !== m.id)), seq: ++sendSeq, ...stamps(m) }); }
-                if (m.run) { practiceSaid = null; }
+                if (m.run) { practiceSaid = null; ckCard.before(); printStart(m.logged === true); }
                 if (m.run && !pending.get(m.id).behind) { plotRun(m.id); }
                 setStatus('run', 'running a program');
                 // the Run mark (§6: simPanel.ts marks the program's Run) goes to the worker as the extension gave it
@@ -793,6 +849,7 @@
             case 'reset': { const r = { type: 'reset', id: m.id }; resets.push({ seq: ++sendSeq, m: r }); toWorker(r); return; }
             case 'say-pose': sayPose(); return;
             case 'interrupt': eachHalt(); interrupt(); return;
+            case 'press-run': $('#runBtn').click(); return;      // the Run key in the panel is a press of its button, refused as that is
             case 'run-asked': if (!m.ok) { eachStop(each && each.halt ? EACH_STOPPED : 'The program did not start, so the values left were not run.'); } return;
             case 'motor': toWorker(m); return;
             case 'coast': toWorker({ type: 'coast' }); return;
@@ -806,7 +863,9 @@
                 toWorker({ type: 'files', files, changed: m.changed || [] });
                 return;
             case 'board-hw': onBoardHw(m); return;
-            case 'hw': hw = m.hw; plotHw(); boardHw = undefined; buildConfig(); clearErr(); cfgWarn(m.warnings); toWorker({ type: 'hardware', hw }); wsRobotChanged(); trail.length = 0; believed.length = 0; belText(); kept.length = 0; keptText(); timeClear(); handNewWorld(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); return;
+            case 'hw': if (fourOut(m.hw, courseId)) { showNote(fourOut(m.hw, courseId), true); setCourse('empty', true); } if (JSON.stringify(m.hw) !== JSON.stringify(hw)) { casterWas = null; } hw = m.hw; plotHw(); boardHw = undefined; buildConfig(); clearErr(); cfgWarn(m.warnings); formUsed(); toWorker({ type: 'hardware', hw }); wsRobotChanged(); trail.length = 0; believed.length = 0; belText(); kept.length = 0; keptText(); timeClear(); handNewWorld(); if (v3) { v3.setHw(rhw(), body3()); } camHw(); return;
+            // the list under Configure robot's form alone (simPanel.ts kitAgain): the form and the board stay as they are
+            case 'hw-warn': cfgWarn(m.warnings); return;
             case 'cam-server': onCamServer(m); return;
             // LINK: a client's bytes for a bridged header; the bridge's ports and counts for the status line
             // RECORD RC-2: while a linked challenge run runs, its worker takes them (chLink), the board's worker otherwise
@@ -833,13 +892,16 @@
             }
             case 'link-server': link.server = m; linkStatus(); return;
             case 'link-stats': link.stats = m.stats; linkStatus(); return;
-            case 'hw-error': $('#cfgErr').textContent = m.message; return;
+            case 'hw-error': cfgNo(m.message); return;
             // #351 (review smallfix r1 B1): the form's setup code, as the host's hardware.ts setupCode() writes it; only the
             // answer to the latest ask is shown
             case 'setup-code': if (m.seq === setupSeq) { $('#setup').textContent = String(m.text || ''); } return;
-            case 'course': ownFloor(m); setCourse(m.course, false); return;
+            // #422.3: a track, raced from the builder or opened from its file, closes it, as Drive this map does; the last job's
+            // par is no longer on offer (parGone), so Keep's focus goes to Run challenge, as the builder's does
+            case 'course': parGone(); ownFloor(m); setCourse(m.course, false); if ((m.raced || m.opened) && document.body.classList.contains('builder')) { setPane(''); $('#chRun')?.focus(); } if (m.raced) { showNote('Your track is open. Open your program, then press Run challenge.'); } return;
             case 'part': onPart(m); return;
             case 'levels': takeLevels(m); return;
+            case 'course-text': courseAsks.get(m.rel)?.done(m.text); return;
             case 'course-wait': courseWait(m.on === true); return;
             case 'challenge-job': void runJobLoop(m, challengePresenter(m)); return;
             // P0c-2r §5: a rounds level's loop (challengeHost.ts runRounds): its card, each round, a refused go, a round's
@@ -1012,11 +1074,31 @@
      *  first17, review r1); closed, the readouts go back to their first line */
     function ckInView(id = 'ckCard') {
         const hud = $('.hud'), c = $('#' + id);
+        if (c && !c.hidden) { toField(); }
         if (hud && c && !c.hidden && document.body.classList.contains('docked')) { hud.scrollTop += c.getBoundingClientRect().top - hud.getBoundingClientRect().top - 4; }
     }
     // the check card (#ckCard, card.js CheckCard): it speaks through the challenge card's say(), the one region
     const ckCard = new EVNCard.CheckCard({ doc: document, el, post: (m) => vscode.postMessage(m), say: (line) => card.say(line), raf: (cb) => requestAnimationFrame(cb), reduced: reduceMotion });
     const chLevel = () => (courseId.startsWith('challenge:') ? chCfg.levels.find((l) => `challenge:${l.id}` === courseId) : undefined);
+    /** a level's own words, what it asks and how it gives points (the box shows them in its title only: record421-1223p) */
+    const chBrief = (id) => String((chCfg.levels.find((l) => l.id === id) || {}).brief || '');
+    /** keys484: what the level asks, by a press: it was the box's mouse-over title alone, which no keyboard and no touch screen
+     *  reaches. Open for the level it was opened on, until it is pressed again or another level is picked */
+    let taskOf = null;
+    function taskShow(on, l) {
+        const b = $('#chTask'), t = $('#chTaskText');
+        if (!b || !t) { return; }
+        b.hidden = !(l && l.brief);
+        taskOf = on ? l.id : null;
+        t.textContent = on ? l.brief : '';
+        t.hidden = !on;
+        toggled(b, on, 'aria-expanded');
+    }
+    function taskPress() {
+        const l = chLevel(), on = !!l && taskOf !== l.id;
+        taskShow(on, l);
+        if (on) { say(l.brief); }
+    }
     function challengeHeader() {
         const l = chLevel();
         const box = $('#chBox');
@@ -1024,6 +1106,9 @@
         box.hidden = !l;
         runUi();
         box.title = l ? l.brief : '';
+        taskShow(!!l && !!l.brief && l.id === taskOf, l);
+        // CFD §13.9 (#439): a kit level's kit at the top of Configure robot, and nothing there on any other level
+        { const k = $('#cfgKit'); if (k) { k.hidden = !(l && l.kit); k.textContent = l && l.kit ? `This level's kit: ${l.kit}.` : ''; } }
         // CC-9: Frame folder and Score report on a level scored from a report (challengeHost.ts challengeCfg `report`)
         for (const id of ['#chFrames', '#chReport']) { const b = $(id); if (b) { b.hidden = !(l && l.report); } }
         // route A (CFD §23.11.2): a feed level's Frame folder… (its frames per fed object; no Score report: its Run reads decisions.json)
@@ -1034,6 +1119,7 @@
         const cb = $('#chCalibrate'); if (cb) { cb.hidden = !(l && l.calibrate); }
         // #431 fix 5: the level's par now, its kept best asked of the host (answered `challenge-best`)
         if (card.goal(l) && l) { vscode.postMessage({ type: 'challenge-best', level: l.id }); }
+        card.at(courseId, chLock || chal.busy);
         card.header(l);
     }
     function chRuns() {
@@ -1041,16 +1127,22 @@
         return Math.min(chCfg.max, Math.max(chCfg.min, Number.isFinite(n) ? n : chCfg.runs));
     }
     function chRunsChanged() { const n = chRuns(); $('#chRuns').value = String(n); vscode.postMessage({ type: 'challenge-runs', runs: n }); }
+    let chFrom = null;      // the button that began the runs, while it is off
     function chBusy(on) {
         // P0c-2r §5: a rounds level holds Run challenge, Check, Try a round and the Course list from its card's opening to its
         // end, its failure or End - never freed between rounds (a job's end calls chBusy(false) through chEnd)
         const lock = on || !!chLevelRun;
         chLock = lock;
+        // keys484: a disabled button drops the keyboard's place. The one pressed has it back when the runs end, unless the
+        // learner has gone on to something else meanwhile: here, or in the editor beside this frame (review r1 B1)
+        const at = document.activeElement;
+        if (lock && at && /^(chRun|chTryRound|chCalibrate)$/.test(at.id)) { chFrom = at; }
         const b = $('#chRun'); if (b) { b.disabled = lock; b.textContent = on ? 'Running…' : 'Run challenge'; }
         const k = $('#ckRun'); if (k) { k.disabled = lock; }
         const t = $('#chTryRound'); if (t) { t.disabled = lock; }
         const cb = $('#chCalibrate'); if (cb) { cb.disabled = lock; }
         const c = $('#course'); if (c) { c.disabled = !!chLevelRun; }
+        if (!lock && chFrom) { const f = chFrom, now = document.activeElement; chFrom = null; if (document.hasFocus() && (!now || now === document.body)) { f.focus({ preventScroll: true }); } }
         btimeGate();
     }
     /** CFD §13.7: the level's calibration run (the host's calibrateFromPanel: a new robot, unscored, never sealed; the next Run
@@ -1081,6 +1173,8 @@
         btimeGate();
         chal.hang = undefined;
         chBusy(false);
+        // walk20 C21: the course was changed while the job ran: its results go now
+        card.at(courseId, false);
     }
     /** the job ends here, its worker terminated: `msg` says why (the presenter's words, and the host's waiter) */
     function chFail(msg) {
@@ -1125,7 +1219,7 @@
             // the job's own version's limit (the host sends it: an older submission's level may differ from the list's)
             limit: () => { const lv = chCfg.levels.find((l) => l.id === m.job.level); return Number.isFinite(m.limit) ? m.limit : lv ? lv.limit : 90; },
             hangs: false,
-            open: () => { chBusy(true); if (rg) { card.roundHead(chRoundHead(rg.r)); return; } if (vs) { $('#chProg').textContent = `running the ${m.role}…`; } else { card.open({ title: m.title, runs: m.job.runs, purpose: m.purpose, tiles: !!(chCfg.levels.find((l) => l.id === m.job.level) || {}).tiles }); card.jobOn(m.job.level); } },
+            open: () => { chBusy(true); if (!vs) { say(rg ? `Round ${rg.r} has started` : `Running: ${m.job.runs} run${m.job.runs === 1 ? '' : 's'}`); } if (rg) { card.roundHead(chRoundHead(rg.r)); return; } if (vs) { $('#chProg').textContent = `running the ${m.role}…`; } else { card.open({ title: m.title, runs: m.job.runs, purpose: m.purpose, tiles: !!(chCfg.levels.find((l) => l.id === m.job.level) || {}).tiles, noGoal: !!(chCfg.levels.find((l) => l.id === m.job.level) || {}).noGoal }); card.jobOn(m.job.level); card.brief = chBrief(m.job.level); } },
             progress: (i) => { $('#chProg').textContent = rg ? `round ${rg.r}: run ${i + 1} of ${rg.to - rg.from}…` : vs ? `${m.role} run ${i + 1} of ${m.job.runs}…` : `run ${i + 1} of ${m.job.runs}…`; },
             each: (d, i) => {
                 results.push(d.result);
@@ -1136,7 +1230,7 @@
                 if (d.replay) { replays.push(d.replay); }
                 paths.push(Array.isArray(d.path) ? d.path : null);   // TR-1s batch trails
                 // #410 finding 4 (lane sim15): what came first in a run that missed (the worker's `why`), on a level with a goal
-                if (!vs) { const lv = chCfg.levels.find((l) => l.id === m.job.level); chRow(d.result, lv && !lv.noGoal ? d.why : undefined, fan.draw && Array.isArray(d.path) ? () => { void plotScored(m, i, d.result); } : undefined); }
+                if (!vs) { const lv = chCfg.levels.find((l) => l.id === m.job.level); chRow(d.result, (lv && !lv.noGoal && d.why) || (d.noWheel ? { noWheel: d.noWheel } : undefined), fan.draw && Array.isArray(d.path) ? () => { void plotScored(m, i, d.result); } : undefined); }
                 vscode.postMessage({ type: 'challenge-progress', id: m.id, done: i + 1, of: m.job.runs });
             },
             done: (rendered) => {
@@ -1166,6 +1260,7 @@
      *  (check-progress, -done, -error); a case whose clock stands still is { hung: true }, the host's named FAIL */
     function checkPresenter(m) {
         const facts = [], tapes = [];
+        let noWheel;
         const parts = m.job.cases.length;
         return {
             prefix: 'check',
@@ -1183,9 +1278,10 @@
             each: (d, i) => {
                 facts.push(d.hung ? { hung: true } : d.facts);
                 tapes.push((!d.hung && d.tape) || null);
+                noWheel = noWheel || d.noWheel;
                 vscode.postMessage({ type: 'check-progress', id: m.id, done: i + 1, of: parts });
             },
-            done: () => { if (!m.junior) { ckCard.keep(m.id, tapes); $('#ckProg').textContent = 'judging…'; } vscode.postMessage({ type: 'check-done', id: m.id, facts }); },
+            done: () => { if (!m.junior) { ckCard.keep(m.id, tapes, noWheel); $('#ckProg').textContent = 'judging…'; } vscode.postMessage({ type: 'check-done', id: m.id, facts }); },
             failed: (id, msg, how) => { if (!m.junior) { $('#ckProg').textContent = how; } vscode.postMessage({ type: 'check-error', id, message: msg }); },
         };
     }
@@ -1196,6 +1292,7 @@
         if (chal.busy && chal.presenter && chal.presenter.prefix === 'plot') { vscode.postMessage({ type: `${P.prefix}-error`, id: m.id, message: 'the Simulator panel is opening a run in Plot: try again when it is there' }); return; }
         if (chal.busy) { vscode.postMessage({ type: `${P.prefix}-error`, id: m.id, message: P.prefix === 'challenge' && chal.presenter && chal.presenter.prefix === 'check' ? 'a check is running in the Simulator panel: run the challenge when it ends' : P.busy }); return; }
         chal.busy = true;
+        printClear();
         btimeGate();
         chal.id = m.id;
         chal.presenter = P;
@@ -1452,7 +1549,8 @@
         // jr-rounds: `junior` a level the Junior page runs (its banner, disc and Ready are page.js', drawn from juniorRound())
         chLevelRun = { token: m.token, level: m.level, n: m.n, k: m.k, rehearsal: m.purpose === 'rehearse', junior: m.junior === true };
         chSeen = { level: m.level, k: m.k, rounds: {}, show: undefined };
-        card.open({ title: m.title, runs: m.runs, purpose: m.purpose, rounds: true });
+        card.open({ title: m.title, runs: m.runs, purpose: m.purpose, rounds: true, noGoal: !!(chCfg.levels.find((l) => l.id === m.level) || {}).noGoal });
+        card.brief = chBrief(m.level);
         chBusy(true);
     }
     function chRoundStart(m) {
@@ -1490,7 +1588,7 @@
         if (m.why) {
             const line = m.failed ? `Level ended in round ${m.r}: ${m.why}.${m.r > 1 ? ' The earlier rounds are lost.' : ''}` : `Level ended: ${m.why}. Nothing was recorded.`;
             card.levelEnded(m.failed, line);
-            showNote(line, true);
+            showNote(line, true, true);
         }
         roundUi();
         chBusy(false);
@@ -1637,12 +1735,36 @@
         c.title = (l && l.title) || '';
     }
     let noteTimer;
-    function showNote(text, sticky) {
-        const n = $('#note');
+    /** keys484 (WCAG 4.1.3): a note is said as well as shown, from a region of its own that is never hidden (#note is, and a
+     *  region that comes with its words is not read); cleared now and written on the next frame, as card.js say() does, so a
+     *  note given twice is said twice. `said`: the caller says the same words itself */
+    function showNote(text, sticky, said) {
+        const n = $('#note'), s = $('#noteSay');
         n.textContent = text;
         n.hidden = !text;
+        if (s) { s.textContent = ''; if (text && !said) { requestAnimationFrame(() => { if (n.textContent === text) { s.textContent = text; } }); } }
         clearTimeout(noteTimer);
         if (!sticky) { noteTimer = setTimeout(() => { n.hidden = true; }, 3500); }
+    }
+
+    /** walk21 C22 (lane walk487): a Run goes on from where the robot stands (#436 finding 5), and a learner whose robot had driven off thought
+     *  that the program was wrong. So the first Run after another that finds the robot away from the course's start says so, once a page: a lesson
+     *  that goes on from there on purpose hears it no second time. Not while a referee's game is on or on the card: "Back to start" would wipe it (atStake). The child's own page has its own way back */
+    const goesSaid = { ran: false, told: false };
+    function goesOn() {
+        const s = geom && geom.start, q = snap && snap.pose, again = goesSaid.ran;
+        goesSaid.ran = true;
+        if (!again || goesSaid.told || !s || !q || !$('#note').hidden || courseLanding() || atStake() || (document.body.classList.contains('junior') && !document.body.classList.contains('jr-tools'))) { return; }
+        const turned = Math.abs((((q.heading - s.heading) % 360) + 540) % 360 - 180);
+        if (Math.hypot(q.x - s.x, q.y - s.y) < 30 && turned < 10) { return; }
+        goesSaid.told = true;
+        showNote('This Run starts where the robot stands. "Back to start" puts it back first.');
+    }
+
+    /** a practice run's line: the card's when it is open, else a note; none on the child's own page (walk20 L4): no score is on it */
+    function practiceNote(line) {
+        const child = document.body.classList.contains('junior') && !document.body.classList.contains('jr-tools');
+        if (!card.practice(line) && !child) { showNote(line, false, true); }
     }
 
     /** the map a `map:<name>` course is */
@@ -1708,8 +1830,25 @@
         pressIdle = false;
     }
 
+    /** the same press without a pointer (#423, lane arm423): Space or Enter holds the button for as long as the key is
+     *  down; a click that no pointer and no key made (a screen reader's, voice control's) is a press of 200 ms */
+    function pressKey(e) {
+        if (e.key !== ' ' && e.key !== 'Enter') { return; }
+        e.preventDefault();
+        pressButton(e.type === 'keydown');
+    }
+    function pressClick(e) {
+        if (e.detail || buttonDown) { return; }
+        pressButton(true);
+        setTimeout(() => pressButton(false), 200);
+    }
+
     /** the Course list: while a program runs, only where the worker takes it in mid-run (live); else the program has
      *  the worker until it ends, and the list would show a course the robot is not on */
+    /** #422.3: the course changes, so the last job's par is no longer on offer (challengeHost.ts setOwnOpen): Keep's button goes,
+     *  and the keyboard's focus from it to Run challenge */
+    function parGone() { if (card.dropPar()) { setTimeout(() => $('#chRun')?.focus(), 0); } }
+
     function pickCourse(id) {
         // P0c-2r §5: the Course list is the level's while a rounds level runs (disabled; a pick that comes anyway is refused)
         if (chLevelRun) {
@@ -1722,7 +1861,7 @@
             courseOptions();
             return;
         }
-        setCourse(id, true);
+        parGone(); setCourse(id, true);
     }
 
     /** a course picked that the worker has not answered yet: its files on their way (`held`) or the worker still taking it.
@@ -1730,6 +1869,20 @@
     const courseLanding = () => held.length > 0 || (!!geom && geom.id !== courseId);
 
     function setCourse(id, tell) {
+        if (fourOut(hw, id)) {
+            // the page and the host stay on the course the worker is on
+            showNote(fourOut(hw, id), true);
+            courseOptions();
+            vscode.postMessage({ type: 'course', course: courseId });
+            return;
+        }
+        /** why a course's files did not come. A fetch that throws in a browser's page never got an answer: the network is why, and
+         *  what to do is said (walk21 B5). A file that came with an error, or any failure in VS Code (its files are on the computer), is named */
+        const noFiles = (what, e, then) => {
+            const net = !!e && e.name === 'TypeError' && location.protocol !== 'vscode-webview:';
+            showNote(net ? `${what} could not be fetched: the network does not answer. Connect this computer to the network, then pick the course again${then}`
+                : `${what} could not load (${e && e.message || e})${then}`, true);
+        };
         // CO-E OE-2: another course drops an open own floor's text and challenge entry (the host's `course` adds them first);
         // kept aside until that course's files load, so a failed load goes back to the floor with its text (review coe2 r1 N2)
         const ownKept = !ownIdOfCourse(id) && ownTexts.size ? ownOpenNow() : null;
@@ -1745,16 +1898,16 @@
         if (startFailed && !worker) {
             // no worker to send the course to (the start failed): a start on it, which reads courseId and this pick
             start();
-        } else if (needsEngine(id) || courseKeys(id).length) {
+        } else if (needsEngine(id) || courseKeys(id).length || isMaze(id)) {
             // w10-slim: a challenge course's level file goes with its course message, as a rigid course's engine files do
             // the engine's files first (once; J4): the course goes with them, and every later message after it
             const slot = { m: msg, transfer: wf.transfer, ready: false };
             held.push(slot);
             // a course whose files cannot be had is not sent: the page and the host go back to the course before it (the
             // worker never left it), the note naming the file (review lazy r1 A N1)
-            const wro = wroFor(id).catch((e) => { showNote(`The WRO course's files could not load (${e && e.message || e}): back on the course before`, true); return null; });
-            const crs = courseFor(id).catch((e) => { showNote(`The challenge level's file could not load (${e && e.message || e}): back on the course before`, true); return null; });
-            (needsEngine(id) ? loadJoltBytes().then(joltFor, (e) => { showNote(`The physics engine could not load: ${e && e.message || e}`, true); return {}; }) : Promise.resolve({})).then(async (jolt) => {
+            const wro = wroFor(id).catch((e) => { noFiles("The WRO course's files", e, '. Back on the course before'); return null; });
+            const crs = courseFor(id).catch((e) => { noFiles("The challenge level's file", e, '. Back on the course before'); return null; });
+            (needsEngine(id) ? loadJoltBytes().then(joltFor, (e) => { noFiles('The physics engine', e, ''); return {}; }) : Promise.resolve({})).then(async (jolt) => {
                 const w = await wro, c = await crs;
                 if (w === null || c === null) {
                     held.splice(held.indexOf(slot), 1);
@@ -1791,7 +1944,9 @@
         const s = $('#course');
         if (!s) { return; }
         s.textContent = '';
-        const opt = (id, label, title) => { const o = el('option', { value: id, title }, label); if (id === courseId) { o.selected = true; } return o; };
+        // a Rescue Maze level is one entry, whichever of its fields is open
+        const listId = isMaze(courseId) ? courseId.split('#')[0] : courseId;
+        const opt = (id, label, title) => { const o = el('option', { value: id, title }, label); if (id === listId) { o.selected = true; } return o; };
         // TNAV-1a (LINK_TAG_NAVIGATOR.md §4.2): the browser IDE's linked levels (cfg.linkCourses, empty on the desktop) are listed
         // greyed with the words why (cfg.linkDesktop); still pickable, to see the field - their Run challenge is refused (the host)
         const linked = (id) => (cfg.linkCourses || []).includes(id);
@@ -1805,15 +1960,17 @@
             box.append(o);
         }
         // a course no list shows, reached by its id (evn.simulator.setCourse: a `tiles:<codes>` chain), while it is on
-        if (!courseId.startsWith('map:') && !cfg.courses.some((c) => c.id === courseId)) {
+        if (!courseId.startsWith('map:') && !cfg.courses.some((c) => c.id === listId)) {
             // #422.5: the stored course is a challenge whose name is not here yet: the list says so, never its id
             const soon = (cfg.levelsLate || cfg.levelsFailed) && courseId.startsWith('challenge:');
-            s.append(soon ? opt(courseId, cfg.levelsLate ? 'Your challenge (loading…)' : 'Your challenge (its name did not load)', 'Its name and its task come with the other challenges') : opt(courseId, courseId, 'A course reached by its id (not in the list)'));
+            // an own floor or track (#422.3) by its title, as its box says it: its id is a hash
+            const mine = courseId.startsWith('challenge:own-') && cfg.challenge && cfg.challenge.levels.find((l) => `challenge:${l.id}` === courseId);
+            s.append(mine ? opt(courseId, mine.title, 'Opened from its file (not in the list)') : soon ? opt(courseId, cfg.levelsLate ? 'Your challenge (loading…)' : 'Your challenge (its name did not load)', 'Its name and its task come with the other challenges') : opt(courseId, courseId, 'A course reached by its id (not in the list)'));
         }
         // the challenges come once the board is up (takeLevels); until then the list says so
         if (cfg.levelsLate) { s.append(el('option', { value: '', disabled: '' }, 'The challenges are loading…')); }
         if (maps.length) {
-            s.append(el('optgroup', { label: 'Your maps' }, ...maps.map((m) => opt('map:' + m.name, m.name, `${m.tiles.length} tiles (the map builder)`))));
+            s.append(el('optgroup', { label: 'Your maps' }, ...maps.map((m) => opt('map:' + m.name, m.name, m.studio ? 'a studio floor (the map builder)' : `${m.tiles.length} tiles (the map builder)`))));
         }
     }
 
@@ -1876,7 +2033,8 @@
         timeSnap(s, pushed);
         eventsSnap(s);
         eachSnap(s);
-        if (follow) { view.cx = s.pose.x; view.cy = s.pose.y; }
+        if (lit) { lit.offer(s.leds, led); }
+        if (follow) { centreOn(s.pose); }
         hud();
         toolsShow();
         if (plot.on) { plotSnap(s); }
@@ -1890,6 +2048,7 @@
      *  ~4 KB a sensor; simPanel.ts reads a distance sensor's range and status only), as workerCore.ts filmMessage does */
     function teleSnap(s) {
         const D = s.distance;
+        if (s.leds) { const { leds, ...r } = s; void leds; return teleSnap(r); }    // the robot's lights: only this page draws them
         if (!D || !D.some((d) => d.rays)) { return s; }
         return { ...s, distance: D.map(({ rays, ...e }) => { void rays; return e; }) };
     }
@@ -1929,7 +2088,9 @@
         setText($('#hLine'), pr.total || pr.line ? fmt(pr.d, 0) + ' mm' : '-');
         setText($('#hProg'), pr.total ? (geom && geom.loop ? `lap ${pr.lap + 1}, ${fmt(pct, 0)} %` : `${fmt(pct, 0)} %`) : '-');
         courseDone(pr);
-        setText($('#hFin'), pr.finished !== null && pr.finished !== undefined ? `finished in ${fmt(pr.finished, 2)} s` : '');
+        // #422 item 6: LIVE.hud = the numbers changed since the robot was last put down. The course's clock runs on over Runs, so a mark does too
+        if (pr.clock === 0 && (pr.finished === null || pr.finished === undefined)) { LIVE.hud = LIVE.id === undefined ? [] : [...LIVE.now.keys()]; }
+        setText($('#hFin'), pr.finished !== null && pr.finished !== undefined ? `finished in ${fmt(pr.finished, 2)} s${LIVE.hud.length ? ` (${LIVE.hud.join(', ')} changed while it ran)` : ''}` : '');
         const p = snap.pose;
         document.body.classList.toggle('has3d', !!(geom && geom.world3d));
         setText($('#hZ'), `${fmt(p.z || 0, 0)} mm, ${fmt(p.pitch || 0, 1)}° / ${fmt(p.roll || 0, 1)}°`);
@@ -1949,7 +2110,8 @@
         const jrRead = document.body.classList.contains('junior') && !document.body.classList.contains('jr-tools') && JP && typeof JP.reading === 'function' ? JP.reading : null;
         for (const sn of snap.sensors) {
             const jr = jrRead && jrRead(sn);
-            if (jr) { rows.push([`I2C ${sn.port}`, `width:${jr.v}%` + (jr.swatch ? `;background:${jr.swatch};box-shadow:inset 0 0 0 1px #111518` : ''), jr.text]); continue; }
+            // rest462-1223p (walk20 L4): in the child's words too, no port and no motor numbers
+            if (jr) { rows.push([snap.sensors.length > 1 ? `${jr.name} ${sn.port}` : jr.name, `width:${jr.v}%` + (jr.swatch ? `;background:${jr.swatch};box-shadow:inset 0 0 0 1px #111518` : ''), jr.text]); continue; }
             const v = sn.value[0];
             rows.push([`I2C ${sn.port}`, `width:${Math.max(0, Math.min(100, v))}%`, fmt(v, 0)]);
         }
@@ -1958,7 +2120,7 @@
         }
         if (snap.imu) { rows.push([`I2C ${snap.imu.port}`, null, `${fmt(snap.imu.heading, 0)}°`]); }
         for (const m of snap.motors) {
-            if (m.mode === 'coast' && Math.abs(m.speed) < 1 && !isWheel(m.port)) { continue; }
+            if (jrRead || (m.mode === 'coast' && Math.abs(m.speed) < 1 && !isWheel(m.port))) { continue; }
             rows.push([`M${m.port}`, `width:${Math.min(100, Math.abs(m.speed) / 15)}%`, fmt(m.speed, 0) + '°/s']);
         }
         // each fitted servo: its shaft over its travel (continuous: its speed), 'stall' while a load holds it
@@ -1967,7 +2129,8 @@
         }
         barsTo($('#bars'), rows);
         const rf = snap.referee;
-        refHud(rf && rf.kind !== 'wro' ? rf : undefined);
+        refHud(rf && rf.kind !== 'wro' && rf.kind !== 'maze' ? rf : undefined);
+        mazeHud(rf && rf.kind === 'maze' ? rf : undefined);
         wroCard(rf && rf.kind === 'wro' ? rf : undefined);
     }
 
@@ -2001,11 +2164,65 @@
         card.classList.toggle('off', !rf.on);
         setText($('#rClock'), !rf.on ? 'referee off' : rf.ended ? `ended (${rf.ended})` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}${rf.started ? '' : ' (from the first move)'}`);
         setText($('#rLop'), `${rf.lops}${rf.zoneLops ? ` (${rf.zoneLops} by the zone)` : ''}, attempt ${rf.attempt}, tile ${rf.step + 1} of ${rf.steps}`);
+        // rest462-1223p (walk20 L8): a track with no evacuation zone has no victims to rescue
+        { const v = $('#rVicRow'); if (v) { v.hidden = !((geom && geom.tiles) || []).some((t) => t.zone); } }
         setText($('#rVic'), `live ${rf.rescued.live}/2, dead ${rf.rescued.dead}/1`);
         const key = `${rf.game}|${rf.seq}|${rf.started}|${rf.log.length}`;
         if (key === refKey) { return; }
         refKey = key;
         $('#rLog').replaceChildren(...rf.log.slice(-6).map((e) => el('div', {}, `${fmt(e.t, 1)} s  ${e.text}${e.points !== undefined ? `  +${e.points}` : ''}`)));
+    }
+
+    /* Rescue Maze's referee (course/mazeLive.ts; docs/design/SIMULATOR_RCJ_MAZE_DESIGN.md section 8) */
+    let mazeKey = '', mazeRan = '';
+    function mazeHud(rf) {
+        const card = $('#mazeCard');
+        if (!card || (card.hidden = !rf)) { return; }
+        const left = Math.max(0, rf.limit - rf.clock), time = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+        card.classList.toggle('off', !rf.on); card.classList.toggle('played', rf.run !== 'ready');
+        $('#mOn').checked = !!refSet.on;
+        setText($('#mScore'), `${rf.practice ? 'practice ' : ''}${rf.score} of ${rf.max}${btimeNote()}`);
+        setText($('#mClock'), !rf.on ? 'referee off' : rf.run === 'ready' ? `${time} (from Run)` : time);
+        setText($('#mField'), String(rf.field));
+        setText($('#mLop'), String(rf.lops));
+        const why = [rf.ended, rf.practice ? `practice: ${rf.practice}` : ''].filter(Boolean).join('; ');
+        $('#mWhy').hidden = !why; setText($('#mWhy'), why);
+        if (mazeRan === 'on' && rf.run === 'ended') { say(`The game is over: ${rf.practice ? 'practice, ' : ''}${rf.score} of ${rf.max} points${btimeNote()}. ${rf.ended}.`); }
+        mazeRan = rf.run;
+        const key = JSON.stringify([rf.field, rf.seq, rf.lines, rf.log, rf.says]);
+        if (key === mazeKey) { return; }
+        mazeKey = key;
+        const n = (v) => (v > 0 ? `+${v}` : String(v));
+        $('#mLines').replaceChildren(...rf.lines.map((l) => el('div', {}, `${l.label}: ${l.n === undefined ? '' : `${l.n}, `}${n(l.points)} points`)));
+        $('#mLog').replaceChildren(...rf.log.map((e) => el('div', {}, `${fmt(e.t, 1)} s  ${e.text}${e.points !== undefined ? `  ${n(e.points)}` : ''}`)));
+        $('#mSays').replaceChildren(...rf.says.map((t) => el('div', {}, t)));
+    }
+    function mazeRefToggle() { $('#rOn').checked = $('#mOn').checked; refSettings(); }
+    /** the level's next field: the walls, tiles and victims drawn again */
+    function mazeNext() {
+        if (pending.size) { showNote('The field can be changed when no program is running.'); return; }
+        const m = /#f(\d+)$/.exec(courseId);
+        setCourse(`${courseId.split('#')[0]}#f${(m ? Number(m[1]) : 1) % 999999 + 1}`, true);
+    }
+    function mazeCard() {
+        const v = (id, k, title) => el('span', { title }, el('span', { class: 'k' }, `${k} `), el('span', { class: 'v', id }, '-'));
+        return el('div', { class: 'card ref', id: 'mazeCard', hidden: '' },
+            el('div', { class: 'row' },
+                v('mScore', 'score', 'The game\'s points, and the most that this field can give'),
+                v('mClock', 'left', 'What is left of the game\'s 8 minutes'),
+                v('mLop', 'LoP', 'Lacks of progress: each puts the robot back on its last checkpoint'),
+                v('mField', 'field', 'Which of this level\'s fields is open'),
+                foldBtn('mazeFold', 'mazeMore', 'Details', 'Show or hide the points, the last events and the referee\'s switch')),
+            el('div', { class: 'v', id: 'mWhy', hidden: '' }),
+            el('div', { class: 'log', id: 'mSays' }),
+            el('div', { class: 'more', id: 'mazeMore' },
+                el('div', { class: 'row' },
+                    el('label', { title: 'The referee judges each Run: off, nothing is scored and the robot is never put back' }, el('input', { type: 'checkbox', id: 'mOn', checked: '', onchange: mazeRefToggle }), ' referee'),
+                    el('button', { class: 'btn', type: 'button', title: 'Call a lack of progress: the robot is put back on its last checkpoint and the start button is pressed', onclick: () => toWorker({ type: 'referee', op: 'lop' }) }, 'Lack of progress'),
+                    el('button', { class: 'btn', type: 'button', title: 'End the game now', onclick: () => toWorker({ type: 'referee', op: 'end' }) }, 'End game'),
+                    el('button', { class: 'btn', type: 'button', id: 'mNext', title: 'Another field of this level: other walls, tiles and victims', onclick: mazeNext }, 'Next field')),
+                el('div', { class: 'log', id: 'mLines' }),
+                el('div', { class: 'log', id: 'mLog', title: 'A linear tile: a robot that follows one wall gets there. A floating tile: it does not, and a victim there pays three times' })));
     }
 
     /* the WRO RoboMission referee (wroReferee.ts; docs/SIMULATOR_WRO_DESIGN.md §6, §7): its card and its controls */
@@ -2139,9 +2356,55 @@
         if (!b) { return; }
         const [x0, y0, x1, y1] = b;
         const r = canvas.getBoundingClientRect();
-        view.cx = (x0 + x1) / 2;
-        view.cy = (y0 + y1) / 2;
-        view.k = Math.max(0.02, Math.min(r.width / (x1 - x0), r.height / (y1 - y0)) * 0.95);
+        // walk21 L10: the readouts over the field covered the top of a maze beside an editor. Where the course, drawn over the
+        // whole canvas, would reach under them, it is drawn below them or to their right, if that leaves it FIT_KEEP of its
+        // size or more; else over the whole canvas, as before (a card of a check or a challenge open)
+        const scale = (w, h) => Math.min(w / (x1 - x0), h / (y1 - y0)) * 0.95, whole = scale(r.width, r.height);
+        const box = $('.hud') && $('.hud').getBoundingClientRect(), R = box ? box.right - r.left + 4 : 0, B = box ? box.bottom - r.top + 4 : 0;
+        let k = whole, left = 0, top = 0;
+        hudSeen = box ? box.height : 0;
+        if (box && box.width > 0 && box.height > 0 && R > 4 && B > 4 && box.left < r.right && box.top < r.bottom
+            && (r.width - (x1 - x0) * k) / 2 < R && (r.height - (y1 - y0) * k) / 2 < B) {
+            const under = scale(r.width, r.height - B), beside = scale(r.width - R, r.height), best = Math.max(under, beside);
+            if (best >= FIT_KEEP * whole) { k = best; if (under >= beside) { top = B; } else { left = R; } }
+        }
+        view.k = Math.max(0.02, k);
+        view.cx = (x0 + x1) / 2 - left / 2 / view.k;
+        view.cy = (y0 + y1) / 2 + top / 2 / view.k;
+        if (follow && jrPhone()) {
+            view.k = Math.max(view.k, JR_NEAR);
+            if (snap) { centreOn(snap.pose); }
+        }
+    }
+    /** phone449-1223p: px a mm on the Junior page in a small window: its robot, 200 mm wide, is 32 px there; a whole street in a
+     *  phone's width made it 8. The view goes with it */
+    const JR_NEAR = 0.16;
+    const jrPhone = () => jrOn() && (document.body.classList.contains('jr-drawer') || (window.innerHeight <= 440 && window.innerWidth <= 940));
+    /** the followed robot in the middle of the view. In the Junior page's drawer, or in a window as low as a phone held sideways, the view stays on the course (half of it was empty
+     *  floor: phone449-1223p): where all of it (its length, its width) is seen the view does not move, and it stops at the course's
+     *  edge; an edge without a wall goes along with a robot that drives past it (review r1 B1). There the picture is the part of
+     *  the canvas below the readouts, which lay over the robot (S4), or beside them, where that is JR_ROOM or more */
+    function centreOn(p) {
+        const b = jrPhone() && !builder() && geom && geom.bounds;
+        if (!b) { view.cx = p.x; view.cy = p.y; return; }
+        const W = canvas.width / dpr, H = canvas.height / dpr, box = $('.hud') && $('.hud').getBoundingClientRect(), r = canvas.getBoundingClientRect();
+        const low = box && box.height > 0 ? Math.max(0, box.bottom - r.top + 4) : 0, far = low ? Math.max(0, box.right - r.left + 4) : 0;
+        const top = H - low >= JR_ROOM ? low : 0, left = !top && W - far >= JR_ROOM ? far : 0;
+        const on = (v, lo, hi, px) => { const a = Math.min(lo, v - JR_PAST), z = Math.max(hi, v + JR_PAST), w = px / view.k / 2; return 2 * w >= z - a ? (a + z) / 2 : Math.min(z - w, Math.max(a + w, v)); };
+        view.cx = on(p.x, b[0], b[2], W - left) - left / 2 / view.k;
+        view.cy = on(p.y, b[1], b[3], H - top) + top / 2 / view.k;
+    }
+    const JR_PAST = 150;       // mm of floor kept beyond a robot's middle
+    const JR_ROOM = 44;        // px: the least room for the robot, 32 px, and a little floor round it
+    /** the readouts' box changed after the fit (another course's referee, a line more): fitted again, never while a card is
+     *  open, the learner's own view kept. While a program runs only when it grew, so a number's width does not move the
+     *  floor to and fro */
+    const FIT_KEEP = 0.65;
+    let hudSeen = 0;
+    function hudSized() {
+        if (userView || follow || mode3d || $('.hud .chal:not([hidden]), .hud .chk:not([hidden])')) { return; }
+        const d = $('.hud').getBoundingClientRect().height - hudSeen;
+        if (d > 1 || (d < -1 && !pending.size)) { fit(); draw(); }
     }
 
     /** world mm -> canvas px (y up in the world, down on the screen) */
@@ -2162,7 +2425,7 @@
     function draw() { if (!raf) { raf = requestAnimationFrame(onFrame); } }
     function onFrame(t) {
         raf = 0;
-        if (mode3d && !builder()) { v3.setSnap(snap); v3.render(); } else { paint(); }
+        if (mode3d && !builder()) { v3.setSnap(snap); grid3d(); if (lit) { v3.setLights(lit.at.is); } v3.render(); } else { paint(); }
         if (t > 0 && (running !== undefined || t < liveUntil)) { draw(); }
     }
     /** a snapshot that moved the robot by more than this (mm, deg) or a motor by more than MOVED_DEG is live; a motor
@@ -2213,6 +2476,14 @@
         in3d: () => mode3d,
         follow: (on) => { follow = !!on; toggled($('#followBtn'), follow); if (v3) { v3.follow = follow; } if (!follow) { userView = false; fit(); } draw(); },
         following: () => follow,
+        /** the view as the page opened it (walk21 C19: a slide of the finger moves the floor away from the robot, and turns
+         *  Follow off): the whole course, Follow as `on` says, the 3D camera on the start; the robot is place()'s */
+        viewHome: (on) => {
+            juniorApi.follow(!!on);
+            userView = false; fit();
+            if (v3 && v3.ok && v3.geom && geom) { v3.home(geom.start); }
+            draw();
+        },
         // review pub-g2 r1 S4: the Tools pane's *Grid every* box and spacing follow the grid the Junior page sets (a lesson's
         // show: [grid], and the panel's own grid put back at close), so the box never reads ticked with no lines drawn
         // jr-ide5: `squares` (the Junior page's show: grid) puts the start in the middle of a square (gridOffset)
@@ -2310,6 +2581,12 @@
         n.textContent = !bodyRig ? '' : rigBad ? 'This course did not start, so its machine is not drawn. Pick another course, then this one again.' : R ? R.line(bodyRig) : failed ? 'This machine could not be drawn in 3D. The 2D view shows where it stands.' : 'Loading the machine…';
         n.hidden = !bodyRig;
     }
+    /** the grid overlay in the 3D view (rest462-1223p): the 2D view's own lines (gridDraw), handed over when they change */
+    let grid3dWas = '';
+    function grid3d() {
+        const g = tools.grid && geom && geom.bounds ? { mm: tools.grid, at: gridOffset(tools.grid), bounds: geom.bounds } : null, key = JSON.stringify(g);
+        if (key !== grid3dWas) { grid3dWas = key; v3.setGrid(g); }
+    }
     function set3d(on) {
         if (on && !(v3 && v3.ok)) { showNote('The 3D view needs WebGL, which this window does not have.'); }
         mode3d = !!on && !!v3 && v3.ok;
@@ -2317,6 +2594,7 @@
         toggled($('#view3dBtn'), mode3d);
         if (mode3d) { v3.setHw(rhw(), body3()); rig3d(); v3.setSnap(snap); if (geom) { v3.setGeom(geom, snap && snap.pose); } v3.follow = follow; }
         document.body.classList.toggle('in3d', mode3d);
+        timeText();   // its words name the view the mark is in (errText)
         draw();
     }
 
@@ -2401,7 +2679,7 @@
                     // the folder's frame jobs, rendered here and written by the host; Score report's line (CC-9)
                     // a refused level text named in the reply is not kept (review w11-slim r1 S2)
                     case 'frame-jobs': if (frameAsks.delete(`f${m.id}`)) { void frameFolderRender(m); } courseRefused(m.error); return;
-                    case 'report-score': if (frameAsks.delete(`r${m.id}`) && !card.practice(m.line)) { showNote(m.line); } courseRefused(m.line); return;
+                    case 'report-score': if (frameAsks.delete(`r${m.id}`)) { practiceNote(m.line); } courseRefused(m.line); return;
                 }
             };
             // w10-slim: the ask's level files (Frame folder: the current version; Score report: the report's and the current)
@@ -2888,6 +3166,7 @@
                 layer(false);
                 for (const p of floor.loose) { paintOne(p); }
                 // OQ 2392 (b): the pictures printed on the floor's squares (media/junior/floor_pictures.js; a look, in the cache)
+                if (geom.studio) { studioPaper(geom.studio); }
                 if (geom.pictures && self.evnFloorPictures) { self.evnFloorPictures.paintAll(ctx, geom.pictures); }
                 bumps3d();
             }
@@ -2911,6 +3190,7 @@
         // (a frame that drew the floor is in the world transform still: the same calls as before the cache)
         // EN2: the decals over the floor (kept out of the floor's cache: they change with the seed), under every body
         decals2d();
+        victims2d();
         lights2d();
         debris3d();
         if (geom.start) { startMark(geom.start); }
@@ -3051,10 +3331,11 @@
     }
     function namesDraw() {
         if (!showNames || !courseNames) { return; }
-        for (const n of courseNames) { label(n.name, n.x, n.y, n.kind === 'area' ? '#1d4f91' : '#1a1a1a', 12); }
+        for (const n of courseNames) { label(n.name, n.x, n.y, n.kind === 'area' ? '#1d4f91' : '#1a1a1a', 12, 'rgba(255,255,255,0.85)'); }
     }
 
-    function label(text, x, y, color, px = 11) {
+    /** `halo`: a rim of this colour behind the letters (rest462-1223p, walk20 L13: a name on a dark table) */
+    function label(text, x, y, color, px = 11, halo = '') {
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(1 / view.k / dpr, -1 / view.k / dpr);
@@ -3062,6 +3343,7 @@
         ctx.fillStyle = color;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        if (halo) { ctx.strokeStyle = halo; ctx.lineWidth = 4 * dpr; ctx.lineJoin = 'round'; ctx.strokeText(text, 0, 0); }
         ctx.fillText(text, 0, 0);
         ctx.restore();
     }
@@ -3106,6 +3388,19 @@
         }
     }
 
+    /** a maze's victims: a face beside its wall */
+    function victims2d() {
+        for (const v of (geom && geom.victims) || []) {
+            const x = v.x + 22 * v.nx, y = v.y + 22 * v.ny;
+            ctx.save();
+            ctx.lineWidth = 3; ctx.strokeStyle = '#111111'; ctx.fillStyle = '#ffd54a';
+            ctx.beginPath(); ctx.arc(x, y, 18, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#111111';
+            for (const d of [-6, 6]) { ctx.beginPath(); ctx.arc(x + d, y + 5, 2.5, 0, 2 * Math.PI); ctx.fill(); }
+            ctx.beginPath(); ctx.arc(x, y, 10, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke();
+            ctx.restore();
+        }
+    }
     /** EN2 (ES §4.4, D176): a WRO package's decals (the Senior pattern paper), flat on the floor under every body - the
      *  geometry's, which carries them with its seed (a new seed's paper comes with its field's geometry) */
     function decals2d() {
@@ -3136,6 +3431,24 @@
             : kind === 'triangle' ? [[x - 0.8 * r, y - 1.1 * r], [x + 1.2 * r, y], [x - 0.8 * r, y + 1.1 * r]] : null;
     }
 
+    /** a studio floor's thing from above (studio.ts): a small drawing on its block's top, `local` its outline, and its name */
+    function lookTop(look, x, y, a, local) {
+        const xs = local.map((p) => p[0]), ys = local.map((p) => p[1]), w = Math.max(...xs), d = Math.max(...ys);
+        const line = (...p) => { ctx.beginPath(); p.forEach(([u, v], i) => (i ? ctx.lineTo(u, v) : ctx.moveTo(u, v))); ctx.stroke(); };
+        const disc = (u, v, q, css) => { ctx.fillStyle = css; ctx.beginPath(); ctx.arc(u, v, q, 0, 2 * Math.PI); ctx.fill(); };
+        ctx.save();
+        ctx.translate(x, y); ctx.rotate(a * Math.PI / 180);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(2, Math.min(w, d) / 12);
+        if (look === 'tree') { for (const [u, v] of [[0.4, 0.3], [-0.45, 0.15], [0.05, -0.45]]) { disc(u * w, v * w, 0.36 * w, '#4f9c6c'); } }
+        else if (look === 'house') { line([-w, 0], [w, 0]); line([-w, -d], [-0.7 * w, 0], [-w, d]); line([w, -d], [0.7 * w, 0], [w, d]); }
+        else if (look === 'person') { disc(0, 0, 0.6 * w, '#f0c9a4'); disc(0.25 * w, 0.2 * w, 0.09 * w, '#222'); disc(0.25 * w, -0.2 * w, 0.09 * w, '#222'); }
+        else if (look === 'table') { ctx.strokeRect(-0.8 * w, -0.75 * d, 1.6 * w, 1.5 * d); }
+        else if (look === 'present') { line([-w, 0], [w, 0]); line([0, -d], [0, d]); }
+        ctx.restore();
+        const L = cfg.studio && cfg.studio.looks[look];
+        if (L) { label(L.name, x, y - Math.max(w, d) - 26, '#5a4f40', 11); }
+    }
+
     /** bumps and debris (under the robot), obstacles and pillars (`tall`: drawn over it, they stand above it) */
     function hazards3d(tall) {
         if (!tall) { bumps3d(); debris3d(); return; }
@@ -3154,7 +3467,8 @@
             ctx.strokeStyle = '#2b1b17';
             ctx.lineWidth = Math.max(1, 1.2 / view.k / dpr);
             poly(pts); ctx.fill(); ctx.stroke();
-            if (b.kind === 'obstacle') { label(`${Math.round(b.h)}`, x, y, '#ffffff', 10); }
+            if (b.look) { lookTop(b.look, x, y, a, b.local); }
+            else if (b.kind === 'obstacle') { label(`${Math.round(b.h)}`, x, y, '#ffffff', 10); }
         });
         // EN1 (G§2.7): the fixtures (a WRO package's, the Senior frame), static: each piece's base and top outlines filled in its
         // colour, lowest pieces first, no stroke (the pieces abut: their seams are no edge of the frame)
@@ -3341,7 +3655,7 @@
         ctx.save();
         if (p.clip) { ctx.beginPath(); ctx.rect(p.clip[0], p.clip[1], p.clip[2] - p.clip[0], p.clip[3] - p.clip[1]); ctx.clip(); }
         ctx.strokeStyle = css;
-        ctx.fillStyle = css;
+        ctx.fillStyle = p.shine && window.EVN3DCore ? window.EVN3DCore.shine(ctx, p) : css;
         ctx.lineWidth = p.w;
         ctx.lineCap = p.cap || 'butt';
         ctx.lineJoin = p.join || 'round';
@@ -3404,11 +3718,14 @@
         const fixedDs = (rhw().distanceSensors || []).filter((s) => s.on === undefined || s.on === null);
         // LIDAR-1 (hardware.ts bodyOf, LIDAR_SCAN.md §2.1 "The body"): a panned sensor's reach (its arm + 10 mm about its axis)
         const pans = fixedDs.filter((s) => s.pan), reach = (s) => ((s.pan && s.pan.arm) || 0) + 10;
-        const front = Math.max(c.front ?? Math.max(40, ...rhw().colorSensors.map((s) => s.forward + 12), ...fixedDs.map((s) => s.forward + 10)), ...sw.map((s) => s.forward), ...pans.map((s) => s.forward + reach(s)));
-        const rear = -Math.max(c.rear ?? Math.max(50, db.wheelDiameter / 2 + 30), ...sw.map((s) => -s.forward), ...pans.map((s) => -(s.forward - reach(s))));
+        // a floor eye on an ADC, as a colour sensor (bodyOf)
+        const eyes = (rhw().adcs || []).flatMap((a) => (a.inputs || []).flatMap((i) => i.floor || []));
+        const front = Math.max(c.front ?? Math.max(40, ...[...rhw().colorSensors, ...eyes].map((s) => s.forward + 12), ...fixedDs.map((s) => s.forward + 10)), ...sw.map((s) => s.forward), ...pans.map((s) => s.forward + reach(s)));
+        const rear = -Math.max(c.rear ?? (db.four ? 0 : Math.max(50, db.wheelDiameter / 2 + 30)), ...sw.map((s) => -s.forward), ...pans.map((s) => -(s.forward - reach(s))));
+        const reachOut = db.four ? (db.four.wheelbase + db.wheelDiameter) / 2 : 0;   // hardware.ts bodyOf: four wheels are inside front and rear
         const half = Math.max(20, Math.max(c.width ?? Math.max(40, db.axleTrack - 28), ...sw.map((s) => 2 * Math.abs(s.left)), ...pans.map((s) => 2 * (Math.abs(s.left) + reach(s)))) / 2);
         const caster = c.caster ?? Math.min(-30, rear + 18);
-        return { front, rear, half, db, caster };
+        return { front: Math.max(front, reachOut), rear: Math.min(rear, -reachOut), half, db, caster };
     }
 
     /** LIDAR-2 (docs/design/LIDAR_SCAN.md §3; owner 2026-12-04: "Last sample's look"): where a distance sensor's box is drawn
@@ -3447,9 +3764,11 @@
         if (jrSides && window.evnJuniorWristband) { window.evnJuniorWristband.paint2d(ctx, { front, rear, half }, jrSides, typeof Path2D === 'function' ? Path2D : null); }
         // wheels
         ctx.fillStyle = 'rgba(17,21,24,0.85)';
-        for (const side of [1, -1]) { ctx.fillRect(-db.wheelDiameter / 2, side * db.axleTrack / 2 - TYRE_MM / 2, db.wheelDiameter, TYRE_MM); }
+        for (const x of db.four ? [db.four.wheelbase / 2, -db.four.wheelbase / 2] : [0]) {
+            for (const side of [1, -1]) { ctx.fillRect(x - db.wheelDiameter / 2, side * db.axleTrack / 2 - TYRE_MM / 2, db.wheelDiameter, TYRE_MM); }
+        }
         // caster
-        ctx.beginPath(); ctx.arc(robotShape().caster, 0, 8, 0, 2 * Math.PI); ctx.stroke();
+        if (!db.four) { ctx.beginPath(); ctx.arc(robotShape().caster, 0, 8, 0, 2 * Math.PI); ctx.stroke(); }
         // distance sensors: a box looking its way; a panned one (LIDAR-2) at its look (sensorLook)
         for (const d of rhw().distanceSensors || []) {
             const lk = sensorLook(d, s);
@@ -3510,8 +3829,9 @@
             ctx.fillStyle = '#a8977b';
             ctx.beginPath(); ctx.moveTo(front - 6, 0); ctx.lineTo(front - 6 - ah, 0.45 * ah); ctx.lineTo(front - 6 - ah, -0.45 * ah); ctx.closePath(); ctx.fill();
         }
-        // the board's LED
-        ctx.fillStyle = led ? '#5fd06b' : 'rgba(17,21,24,0.35)';
+        // the robot's lights on its top, and the board's LED
+        if (lit && lit.at.is.length) { LT.paint2d(ctx, lit.at.is, { front, rear, half }); }
+        ctx.fillStyle = (lit ? lit.at.led : led) ? '#5fd06b' : 'rgba(17,21,24,0.35)';
         ctx.beginPath(); ctx.arc(rear + 40, half - 12, 5, 0, 2 * Math.PI); ctx.fill();
         // sensors: their patch, coloured by what they read
         for (const c of rhw().colorSensors) {
@@ -3678,41 +3998,11 @@
     });
     canvas.addEventListener('pointerup', (e) => {
         if (drag && drag.mode === 'jr') { drag = undefined; if (jrFloor && jrFloor.up) { try { jrFloor.up(wx(e.offsetX), wy(e.offsetY)); } catch (err) { /* the page's */ } } return; }
-        const dragT = drag && drag.mode === 'tile' && draft.tiles[drag.i];
-        const dragHit = dragT && (dragT.col !== drag.from.col || dragT.row !== drag.from.row) && tileHit(drag.i);
-        if (dragHit) {
-            // review rcjnotes r1 N4: a tile dragged onto another is put back, never replacing it (no undo here)
-            const t = draft.tiles[drag.i];
-            t.col = drag.from.col; t.row = drag.from.row;
-            $('#mapErr').textContent = `#${defOf(dragHit).id} is on that cell: a tile dragged there does not replace it. ${REPLACE_HOW}`;
-            mapPane(); draw();
+        if (drag && drag.mode === 'tile') { dropTile(drag.i, drag.from);
         } else if (drag && drag.mode === 'pic') {
             const q = draft.pictures[drag.i], to = { col: q.col, row: q.row };
             q.col = drag.from.col; q.row = drag.from.row;
             if (to.col !== q.col || to.row !== q.row) { movePic(drag.i, to.col, to.row); }
-        } else if (drag && drag.mode === 'tile' && picsUnder(rectOf(draft.tiles[drag.i]))) {
-            const t = draft.tiles[drag.i];
-            t.col = drag.from.col; t.row = drag.from.row;
-            $('#mapErr').textContent = PIC_THERE;
-            mapPane(); draw();
-        } else if (drag && drag.mode === 'tile' && draft.zone && zoneOver(draft.zone, draft.tiles[drag.i])) {
-            // not onto the evacuation zone: back where it was
-            const t = draft.tiles[drag.i];
-            t.col = drag.from.col; t.row = drag.from.row;
-            $('#mapErr').textContent = 'The evacuation zone is there: a tile goes beside it.';
-            draw();
-        } else if (drag && drag.mode === 'tile') {
-            const t = draft.tiles[drag.i];
-            if (t.col !== drag.from.col || t.row !== drag.from.row) {
-                // what lies on it goes with it
-                const r = rectOf({ ...t, col: drag.from.col, row: drag.from.row });
-                const dx = (t.col - drag.from.col) * 300, dy = (t.row - drag.from.row) * 300;
-                for (const o of draft.objects || []) {
-                    if (o.x >= r[0] * 300 && o.x < r[2] * 300 && o.y >= r[1] * 300 && o.y < r[3] * 300 && Math.abs((o.z || 0) - supportZAt(t, o.x, o.y, drag.from)) < 21) { o.x += dx; o.y += dy; }
-                }
-                sel = drag.i;
-                edited();
-            }
         } else if (drag && drag.mode === 'zone' && zoneBlocked(draft.zone)) {
             draft.zone.col = drag.from.col; draft.zone.row = drag.from.row;
             $('#mapErr').textContent = ZONE_FULL;
@@ -3729,7 +4019,8 @@
         } else if (drag && drag.mode === 'obj') {
             const o = draft.objects[drag.i];
             // it lies on what is under it, at the level it was at where there is one (under a bridge: the floor tile)
-            if (o.x !== drag.from.x || o.y !== drag.from.y) { o.z = Math.abs(supportZ(o.x, o.y, true) - (o.z || 0)) < 21 ? supportZ(o.x, o.y, true) : supportZ(o.x, o.y); edited(); }
+            if (draft.studio) { if (o.x !== drag.from.x || o.y !== drag.from.y) { moveThing(o, o.x, o.y, drag.from); } }
+            else if (o.x !== drag.from.x || o.y !== drag.from.y) { o.z = Math.abs(supportZ(o.x, o.y, true) - (o.z || 0)) < 21 ? supportZ(o.x, o.y, true) : supportZ(o.x, o.y); edited(); }
         } else if (drag && drag.mode === 'pan' && drag.place && Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) < clickPx(e) && (pick || pickObj)) {
             if (pick) { placeTile(pick, drag.place.col, drag.place.row, pickRot); } else { placeObject(pickObj, drag.place.x, drag.place.y, drag.place.low); }
         } else if (drag && drag.clicked) { selectRobot(true);   // a click, no move: the arrow keys take it from here
@@ -3789,6 +4080,7 @@
         draw();
     }, { passive: false });
     new ResizeObserver(resize).observe(canvas);
+    window.addEventListener('resize', printTell);
 
     /* ---- the trail and measuring tools (docs/curriculum/README.md §9 TRAIL; docs/SIMULATOR.md "The tools pane") ----
      * The route that needs no mouse: every tool here works from the keyboard and states its values as text. What is said
@@ -3847,6 +4139,39 @@
         if (fieldRoundShown()) { card.say(`Robot at ${EVNCard.poseText(snap.pose)}.`); return; }
         card.say(`Robot at ${EVNCard.poseSentence(snap.pose, { names: namesNow() })}${lineWords()}.`);
     }
+    /* the Lights card (lane studio422): each light large, on a robot that has some; drawn from what the page shows (lit), when
+     * that changed. Its words are asked for (Say the lights), never said by themselves: a blink would talk without end */
+    let lightRows = [];
+    function lightCard() {
+        const box = $('#lightBox');
+        if (!box) { return; }
+        const is = lit.at.is;
+        box.hidden = !is.length;
+        toggled($('#lightHold'), lit.held);
+        $('#lightFast').hidden = !lit.fast;
+        const key = is.map((d) => `${d.kind}${d.port}/${d.n || 8}`).join();
+        if (key !== lightRows.key) {
+            lightRows = is.map((d) => ({ cv: el('canvas', { class: d.kind, role: 'img', width: d.kind === 'matrix' ? 192 : 512, height: d.kind === 'matrix' ? 192 : 40 }), d: null }));
+            lightRows.key = key;
+            $('#lightPics').replaceChildren(...lightRows.map((r, i) => el('figure', {}, r.cv, el('figcaption', {}, LT.title(is[i])))));
+            $('#lightWords').hidden = true;
+        }
+        is.forEach((d, i) => {
+            const r = lightRows[i];
+            if (r.d === d) { return; }
+            r.d = d;
+            const c = r.cv.getContext('2d');
+            if (c) { LT.face(c, d, r.cv.width, r.cv.height); }
+            r.cv.setAttribute('aria-label', LT.words(d));
+        });
+    }
+    function sayLights() {
+        const text = 'When you asked: ' + lit.at.is.map((d) => `${LT.words(d)}.`).join(' ') + (lit.fast ? ' The lights change faster than this page shows.' : '');
+        card.say(text);
+        // seen too, for a learner who cannot tell the colours apart; it stays, so it says of when it is
+        const p = $('#lightWords');
+        p.textContent = text; p.hidden = false;
+    }
     /** #440 finding 6 (lane sim15): the readout's "off the line" and "course", in the sentence's words; '' on a course without
      *  a line (as hud() shows '-') */
     function lineWords() {
@@ -3880,7 +4205,7 @@
         if (!snap) { return refuse('The simulator is still starting.'); }
         // a quiet put (the Junior pad) refuses a running program without a word; the page has said it (review jr-code7 r2 S3)
         if (quiet && pending.size) { return false; }
-        if (pending.size) { const why = 'The robot can be moved when no program is running.'; showNote(why); return refuse(why); }
+        if (pending.size) { const why = 'The robot can be moved when no program is running.'; showNote(why, false, true); return refuse(why); }
         if (!Number.isFinite(pose.x) || !Number.isFinite(pose.y) || !Number.isFinite(pose.heading)) { return refuse('Type a number in each of x, y and heading.'); }
         const off = offCourse(pose.x, pose.y);
         if (off) { return refuse(off); }
@@ -3920,6 +4245,7 @@
         const rf = snap && snap.referee;
         if (!rf) { return ''; }
         if (rf.kind === 'wro') { return rf.run === 'on' ? 'A WRO run is on, and an arrow key would end it. To end it, drag the robot or type its pose.' : ''; }
+        if (rf.kind === 'maze') { return rf.run === 'on' ? 'A Rescue Maze game is on, and an arrow key would end it. To end it, drag the robot or use End game.' : rf.run === 'ended' ? 'A Rescue Maze score is on the card, and an arrow key would wipe it. For a new game, use Back to start.' : ''; }
         return rf.on && (rf.started || rf.ended) ? 'An RCJ game is on the card, and an arrow key would wipe it. For a new game, use Back to start, drag the robot or type its pose.' : '';
     }
     /** the arrow keys while the robot is selected: true when the key was taken */
@@ -3932,7 +4258,7 @@
         const k = { ArrowLeft: [-10, 0, 5], ArrowRight: [10, 0, -5], ArrowUp: [0, 10, 0], ArrowDown: [0, -10, 0] }[e.key];
         if (!k) { return false; }
         const stake = atStake();
-        if (stake) { say(stake); showNote(stake); return true; }
+        if (stake) { say(stake); showNote(stake, false, true); return true; }
         if (e.shiftKey) { if (k[2]) { nudge(0, 0, k[2]); } } else { nudge(k[0], k[1], 0); }
         return true;
     }
@@ -4028,7 +4354,7 @@
         setText(e, !kept.length ? 'No earlier trail kept yet: put the robot back to keep this one.'
             : kept.length === 1 ? 'Earlier trails (faint): 1 kept.'
                 : `Earlier trails (faint): ${kept.length} kept, their ends at most ${fmt(w, 0)} mm apart.`);
-        const named = kept.filter((k) => k.runs).map((k) => `${k.runs[0] === k.runs[1] ? runName(k.runs[1]) : `runs ${k.runs[0]} to ${k.runs[1]} (one trail)`}${k.err ? `, stopped by an error on ${k.err.line}` : ''}`);
+        const named = kept.filter((k) => k.runs).map((k) => `${k.runs[0] === k.runs[1] ? runName(k.runs[1]) : `runs ${k.runs[0]} to ${k.runs[1]} (one trail${[...RUNS.changed.keys()].some((n) => n >= k.runs[0] && n <= k.runs[1]) ? ', a number changed while it ran' : ''})`}${k.err ? `, stopped by an error on ${k.err.line}` : ''}`);
         if (named.length) { setText(e, `${e.textContent} Numbered at their ends: ${named.join('; ')}.`); }
     }
     function setKeep(on) {
@@ -4071,7 +4397,7 @@
             keptText(); draw(); return;
         }
         if (fans.length && fans[fans.length - 1].level !== level) { fans.length = 0; }
-        fans.push({ level, noGoal: !!(lv && lv.noGoal), runs });
+        fans.push({ level, noGoal: !!(lv && lv.noGoal), ownMaze: !!(lv && lv.ownMaze), runs });
         while (fans.length > FANS_MAX) { fans.shift(); }
         fansCourse = geom ? geom.id : courseId;
         fansText();
@@ -4084,6 +4410,8 @@
         if (!e) { return; }
         const last = fans[fans.length - 1];
         setText(e, !last ? 'No challenge batch drawn yet: Run challenge draws its runs here.'
+            // rest462-1223p (walk20 L7): on this maze their paths went through its walls
+            : last.ownMaze ? 'Not drawn: each run had a maze of its own, so its path does not fit the maze on this floor.'
             : `${fansOn ? 'Drawn' : 'Hidden'}: ${fans.length === 1 ? 'one batch' : `${fans.length} batches, the older faint`}, the newest ${last.runs.length} run${last.runs.length === 1 ? '' : 's'} on ${last.level}${last.noGoal ? '' : ', a cross at the end of a run that did not reach the goal'}.`);
     }
     function setFans(on) {
@@ -4098,7 +4426,7 @@
         if (!fansOn || !fans.length || !ctx) { return; }
         const thin = Math.max(1, 1.2 / view.k / dpr);
         fans.forEach((b, bi) => {
-            if (courseId !== `challenge:${b.level}`) { return; }
+            if (courseId !== `challenge:${b.level}` || b.ownMaze) { return; }
             const newest = bi === fans.length - 1;
             ctx.strokeStyle = newest ? 'rgba(170,40,150,0.9)' : 'rgba(170,40,150,0.3)';
             ctx.fillStyle = ctx.strokeStyle;
@@ -4219,7 +4547,7 @@
     /* ---- the Runs' numbers (#426 finding 4, #436 finding 7; lane sim15-1222p): one count from the panel's opening, so the plot's
      * earlier Runs and the floor's kept trails call the same Run by the same number, with the numbers its program sets at its
      * top ("run 3 (SPEED = 240, kp = 3.0)"): what was tried, beside what it did */
-    const RUNS = { n: 0, from: 0, consts: new Map() };
+    const RUNS = { n: 0, from: 0, consts: new Map(), changed: new Map() };
     const RUN_CONSTS = 4;
     /** the program's first RUN_CONSTS top-level `name = number` lines, as [name, number] in its own spelling */
     function programNumbers(source, max = RUN_CONSTS) {
@@ -4239,7 +4567,7 @@
         RUNS.consts.set(RUNS.n, [...of, ...c.filter((x) => !of.includes(x))].slice(0, RUN_CONSTS));
         if (!of.length) { RUNS.src = p && p.source; }
         eachUi();
-        if (RUNS.consts.size > 50) { RUNS.consts.delete(RUNS.consts.keys().next().value); }
+        if (RUNS.consts.size > 50) { const old = RUNS.consts.keys().next().value; RUNS.consts.delete(old); RUNS.changed.delete(old); }
     }
     const runName = (n) => { const c = RUNS.consts.get(n) || []; return `run ${n}${c.length ? ` (${c.map(([k, v]) => `${k} = ${v}`).join(', ')})` : ''}`; };
     /* ---- run once for each value (#436 finding 7, recommendation 9; lane maps16-1222q; docs/SIMULATOR.md "Try several values")
@@ -4357,7 +4685,7 @@
         each = undefined;
         eachSay(why);
     }
-    function eachSay(text) { const e = $('#eaOut'); if (e) { e.textContent = ''; e.textContent = text; } eachUi(); }
+    function eachSay(text) { const e = $('#eaOut'); if (e) { e.textContent = ''; e.textContent = text; } eachUi(); if (e) { numUi(); numSay(); } }
     function eachUi() {
         const s = $('#eaName');
         if (!s) { return; }
@@ -4375,6 +4703,128 @@
             el('thead', {}, el('tr', {}, ...cols.map((i) => el('th', { scope: 'col' }, rows[0][i])))),
             el('tbody', {}, ...eachRows.map((q) => el('tr', {}, ...cols.map((i) => el(i === 1 ? 'th' : 'td', i === 1 ? { scope: 'row' } : {}, String(q[i]))))))));
     }
+    /* ---- a number changed while the program runs (#422 item 6; lane live422; docs/SIMULATOR.md "Change a number while it runs") ----
+     * A plain `SPEED = 180` at the program's top, moved by a slider: the worker puts the value into the running program inside
+     * a robot call, and answers when the program has it. Nothing here is a change until that answer: from then on the Run says so
+     * wherever it is named or judged. One value is on its way at a time; the newest of each name waits */
+    const LIVE = { src: undefined, names: [], id: undefined, n: 0, now: new Map(), want: new Map(), range: new Map(), sent: undefined, hud: [], end: '', timer: undefined, again: undefined };
+    const NUM_REST_MS = 400;
+    /** how a number is written: whole, and one unit of the next decimal place (0.2 -> 0.01), a whole one's step 1 */
+    function numKind(text) {
+        const q = /^[+-]?\d*(?:(\.)(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text) || [], whole = q[1] === undefined && q[3] === undefined;
+        const places = Math.max(0, (q[2] || '').length - Number(q[3] || 0));
+        return { whole, step: whole ? 1 : Number(`1e-${places + 1}`) };
+    }
+    /** the numbers a slider can change: set once at the top (eachNames' rule; a blocks program's own `SPEED = None` ahead of it and its
+     *  `global` lines are no second setting), and read again while the program runs - in a `while` line or on an indented one,
+     *  as a name of its own: not `hub.speed`, `run(speed=1)` or a parameter */
+    function numNames(source) {
+        const text = String(source || ''), blank = (q) => q.replace(/[^\n]/g, ' ');
+        const own = text.replace(/^([A-Za-z_]\w*) = None[ \t]*\r?$/gm, (q, n, i) => (new RegExp(`^${n}\\s*=`, 'm').test(text.slice(0, i)) ? q : blank(q))).replace(/^[ \t]+global [^\n]*$/gm, blank);
+        const code = text.replace(/("""|''')[\s\S]*?(?:\1|$)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#[^\n]*/g, blank);
+        const again = code.split('\n').filter((l) => /^\s/.test(l) || /\bwhile\b/.test(l)).join('\n');
+        const params = new Set([...code.matchAll(/\bdef\s+\w+\s*\(([^)]*)\)|\blambda\b([^:]*):/g)].flatMap((q) => (q[1] || q[2] || '').split(',').map((s) => (/\w+/.exec(s) || [''])[0])));
+        return eachNames(own).filter(([k, v]) => Number.isFinite(Number(v)) && !params.has(k) && new RegExp(`(?<![\\w.])${k}(?!\\w)(?!\\s*=(?!=))`).test(again));
+    }
+    const numOf = (name) => LIVE.names.find(([k]) => k === name);
+    /** why the slider does nothing now, '' when it does */
+    function numOff() {
+        if (!ctl && !live && worker && geom) { return 'This browser cannot change a number while a program runs. Change it in the program, then press Run.'; }
+        if (!LIVE.names.length) { return LIVE.src === undefined ? 'Press Run first: then the simulator knows which numbers your program sets at its top.' : 'This program has no number to change. Set one on a line of its own at the top, such as SPEED = 180, and use SPEED inside the loop.'; }
+        if (each) { return 'Not while Run each value is on: its table would be wrong.'; }
+        return LIVE.id === undefined ? 'Press Run, then change the number while the program runs.' : '';
+    }
+    /** a Run's program starts (its `busy`) */
+    function numBegin(id) {
+        const p = pending.get(id);
+        if (!p || !p.run || p.jr || document.body.classList.contains('junior')) { return; }
+        const was = LIVE.names.map((q) => q.join('=')).join();
+        LIVE.src = each && p.source === each.now ? each.src : p.source;
+        LIVE.names = numNames(LIVE.src);
+        LIVE.now.clear(); LIVE.want.clear(); LIVE.range.clear(); LIVE.sent = undefined; LIVE.end = '';
+        LIVE.id = each ? undefined : id; LIVE.n = RUNS.n;
+        // the list built again only when its names changed: the keyboard's place in it stays
+        if (was !== LIVE.names.map((q) => q.join('=')).join()) { const s = $('#nuName'), k = s.value; s.textContent = ''; s.append(...LIVE.names.map(([n, v]) => el('option', { value: n }, `${n} (${v} in your program)`))); if (numOf(k)) { s.value = k; } }
+        numPick();
+        numSay();
+    }
+    /** the Run is over, or its worker is: what its end line says of the numbers changed ('' with none) */
+    function numEnd(id) {
+        if (LIVE.id === undefined || (id !== undefined && LIVE.id !== id)) { return ''; }
+        LIVE.id = undefined; LIVE.sent = undefined; LIVE.want.clear();
+        clearTimeout(LIVE.again);
+        // a number moved back to the program's own has nothing to keep
+        const to = [...LIVE.now], kept = to.filter(([k, v]) => Number(v) !== Number((numOf(k) || [])[1])), had = kept.map(([k]) => (numOf(k) || [])[1]);
+        LIVE.end = kept.length ? `The run ended with ${kept.map(([k, v]) => `${k} = ${v}`).join(', ')}. Your program still says ${kept.map(([k], i) => (kept.length > 1 ? `${k} = ${had[i]}` : had[i])).join(', ')}: to keep a new number, change it there.` : '';
+        numUi(); numSay();
+        return to.length ? `${to.map(([k, v]) => `${k} was changed to ${v}`).join(' and ')} while the program ran.` : '';
+    }
+    /** the number picked in the list: the slider's range around it, and what the program holds now */
+    function numPick() {
+        const q = numOf($('#nuName').value), r = $('#nuSlide'), b = $('#nuVal');
+        if (q) {
+            const v = Number(q[1]), k = numKind(q[1]), now = Number(LIVE.want.get(q[0]) ?? (LIVE.sent && LIVE.sent.name === q[0] ? LIVE.sent.value : undefined) ?? LIVE.now.get(q[0]) ?? q[1]), far = 10 * k.step;
+            const lo = v > 0 ? k.step : v < 0 ? 2 * v : -far, hi = v > 0 ? Math.max(2 * v, v + far) : v < 0 ? -k.step : far;
+            // a value typed past an end widens the slider, for the rest of the Run: an end that moved back would move under the finger
+            const was = LIVE.range.get(q[0]) || [lo, hi], ends = [Math.min(was[0], now), Math.max(was[1], now)];
+            LIVE.range.set(q[0], ends);
+            r.step = String(k.step); r.min = String(ends[0]); r.max = String(ends[1]); r.value = String(now);
+            b.step = String(k.step); b.value = String(now);
+        }
+        numUi();
+    }
+    function numUi() { const off = String(!!numOff()); for (const i of ['nuSlide', 'nuVal']) { $(`#${i}`).setAttribute('aria-disabled', off); } }
+    /** the one line of words, once the value has rested: a drag is not read out step by step */
+    function numSay(wait) {
+        clearTimeout(LIVE.timer);
+        if (wait) { LIVE.timer = setTimeout(numSay, NUM_REST_MS); return; }
+        const k = $('#nuName').value, q = numOf(k), on = LIVE.sent || LIVE.want.size;
+        setText($('#nuOut'), LIVE.end || numOff() || (on ? `Waiting for the program: it takes ${LIVE.sent ? LIVE.sent.name : [...LIVE.want.keys()][0]} at its next robot call.`
+            : LIVE.now.has(k) ? `${k} is ${LIVE.now.get(k)} in the program now (it began at ${q[1]}). If nothing changes, the program does not read ${k} again.` : `${k} is ${q[1]}. Move the slider, or type a new value.`));
+    }
+    /** a new value from the slider or the box */
+    function numSet(text) {
+        const q = numOf($('#nuName').value), v = Number(text), why = numOff();
+        const bad = why || (String(text).trim() === '' || !Number.isFinite(v) ? 'Type a number.' : numKind(q[1]).whole && !Number.isInteger(v) ? `${q[0]} is a whole number, so it cannot be ${text}.` : '');
+        if (bad) { numPick(); clearTimeout(LIVE.timer); setText($('#nuOut'), bad); return; }
+        LIVE.want.set(q[0], v);
+        numPick(); numSend(); numSay(true);
+    }
+    function numSend() {
+        clearTimeout(LIVE.again);
+        if (LIVE.sent || !LIVE.want.size || LIVE.id === undefined) { return; }
+        const [name, value] = LIVE.want.entries().next().value;
+        LIVE.want.delete(name);
+        LIVE.sent = { name, value };
+        if (!ctl) { toWorker({ type: 'number', id: LIVE.id, name, value }); return; }
+        // the shared block (src/sim/engine/runtime.ts CTL_NUM_BYTES): the count odd while this is written
+        Atomics.add(ctl, 8, 1);
+        Atomics.store(ctl, 9, LIVE.id); Atomics.store(ctl, 10, name.length);
+        new Float64Array(ctl.buffer, 48, 1)[0] = value;
+        new Uint8Array(ctl.buffer, 56, 32).set([...name].map((c) => c.charCodeAt(0)));
+        Atomics.add(ctl, 8, 1);
+    }
+    /** the worker's answer: the program has the value (`v`, as it writes it), or not yet ('': asked again in a moment) */
+    function onNumber(m) {
+        if (LIVE.id === undefined || m.id !== LIVE.id) { return; }
+        LIVE.sent = undefined;
+        if (!m.v) {
+            if (!LIVE.want.has(m.name)) { LIVE.want.set(m.name, m.value); }
+            clearTimeout(LIVE.again);
+            LIVE.again = setTimeout(numSend, 100);
+            return;
+        }
+        LIVE.now.set(m.name, m.v);
+        // the Run is no longer its program's text alone: its name, the best of the course and a finish say so
+        const c = RUNS.consts.get(LIVE.n) || [], q = numOf(m.name);
+        RUNS.consts.set(LIVE.n, [[m.name, `${q ? q[1] : '?'} then ${m.v}`], ...c.filter(([k]) => k !== m.name)].slice(0, RUN_CONSTS));
+        RUNS.changed.set(LIVE.n, [...LIVE.now.keys()]);
+        courseRun = undefined;
+        const pr = (snap && snap.progress) || {};
+        if ((pr.finished === null || pr.finished === undefined) && !LIVE.hud.includes(m.name)) { LIVE.hud.push(m.name); }
+        numSend();
+        numSay(true);
+    }
     /* ---- say events (#440 finding 6, second half; lane maps16-1222q; docs/SIMULATOR.md "Hearing a run"): off until the
      * learner turns it on; then, for a Run, a short line when the program starts, when the robot leaves or rejoins the line,
      * passes a gate (or reaches a place that the course asks it to visit), touches something or stops, and how the program
@@ -4389,6 +4839,67 @@
     const EV = { id: undefined, at: -Infinity, nl: true, q: [], hold: '', in: {}, t: 0 };
     /** the program printed: a line of ours waits for the end of a line that it prints in parts */
     function evOut(text) { if (text) { EV.nl = /[\r\n]$/.test(text); if (EV.nl) { evPrint(''); } } }
+    /* ---- what the program printed (lane fit401: docs/session/2026-12-23_s1223p/design/fit401.md): the last line of a Run, under the
+     * field, so that the terminal need not cover the lower half of the window while the robot drives. The page tells the
+     * extension (simPanel.ts, `prints`) whether this line is in view and whether the program printed more than it shows:
+     * the terminal then opens by itself (platform/web/terminal.ts). When in doubt: not in view, and more */
+    const PRINT_MIN_W = 240, PRINT_MIN_H = 160, PRINT_LONG = 400;
+    const PR = { n: 0, cur: '', last: '', long: false, due: false, told: '', logged: false };
+    /** `logged`: a challenge's Try, whose output goes to the EVN log and to no terminal: nothing here points to one */
+    function printStart(logged = false) {
+        Object.assign(PR, { n: 0, cur: '', last: '', long: false, logged });
+        $('#printAll').hidden = logged;
+        setText($('#printEnd'), '');
+        printDraw();
+        toField();
+    }
+    /** a check or a challenge begins: what an older Run printed goes, until the next Run; one that still goes keeps its line and its count */
+    function printClear() {
+        if ([...pending.values()].some((p) => p.run)) { return; }
+        Object.assign(PR, { n: 0, cur: '', last: '', long: false });
+        $('#prints').hidden = true;
+        printTell();
+    }
+    /** a low panel's page scrolls (sim.css): to its foot, the field and the cards over it */
+    function toField() { const app = $('#app'); app.scrollTop = app.scrollHeight; }
+    function printOut(id, text) {
+        if (!pending.get(id)?.run) { return; }
+        // a line that writes over itself (\r) shows what it says last; one at the end may yet be half of a \r\n
+        const parts = (PR.cur + text).split(/\r?\n/).map((s) => s.slice(s.length > 1 ? s.lastIndexOf('\r', s.length - 2) + 1 : 0));
+        PR.long = PR.long || parts.some((p) => p.length > PRINT_LONG);
+        PR.cur = parts.pop().slice(0, PRINT_LONG + 1);
+        PR.n += parts.length;
+        for (let i = parts.length; i--;) { if (parts[i].trim()) { PR.last = parts[i].slice(0, PRINT_LONG); break; } }
+        if (!PR.due) { PR.due = true; requestAnimationFrame(() => { PR.due = false; printDraw(); }); }
+    }
+    const printLine = () => PR.cur.trim() ? PR.cur : PR.last, printLines = () => PR.n + (PR.cur ? 1 : 0);
+    function printDraw() {
+        const n = printLines();
+        $('#prints').hidden = document.body.classList.contains('junior');
+        setText($('#printText'), printLine() || (n ? 'a blank line' : 'nothing yet'));
+        setText($('#printNo'), n > 1 ? `line ${n}` : '');
+        printTell();
+    }
+    /** a Run's end: its end line too, which the terminal has under the output (endPrinted) */
+    function printEnd() {
+        printDraw();
+        if (!printLines()) { setText($('#printText'), 'nothing'); }
+        setText($('#printEnd'), endPrinted() && tools.text || '');
+        printTell();
+    }
+    /** for the one line said at a Run's end */
+    function printWords() {
+        const n = printLines();
+        return !n || document.body.classList.contains('junior') ? '' : n === 1 && !PR.long ? `Printed: ${printLine().trim() || 'a blank line'}.` : `Printed ${n} ${n === 1 ? 'line' : 'lines'}${PR.logged ? '' : ', all in the terminal'}.`;
+    }
+    function printTell() {
+        const box = $('#prints'), t = $('#printText');
+        if (!box) { return; }
+        const r = box.getBoundingClientRect();
+        const ok = !document.body.classList.contains('junior') && innerWidth >= PRINT_MIN_W && innerHeight >= PRINT_MIN_H && (box.hidden || r.top >= 0 && r.bottom <= innerHeight + 1);
+        const more = printLines() > 1 || PR.long || layout.events === true || !box.hidden && t.scrollHeight > t.clientHeight + 1;
+        if (PR.told !== `${ok} ${more}`) { PR.told = `${ok} ${more}`; vscode.postMessage({ type: 'prints', ok, more, width: innerWidth }); }
+    }
     function evPrint(line, end) {
         EV.hold += line;
         if (!EV.hold || !(EV.nl || end)) { return; }
@@ -4575,6 +5086,18 @@
         if (isRun && TT.last && TT.p0 !== undefined && TT.p1 === undefined) { TT.p1 = TT.last.t; }
         timeText();
     }
+    /** for each turn, whether a later one stands nearer than `r`. Squares of side r / sqrt 2: two in one square are always that
+     *  near, so only the last turn of a square looks at the squares round it */
+    function laterBeside(all, r) {
+        const side = r / Math.SQRT2, at = new Map(), late = [];
+        for (let i = all.length - 1; i >= 0; i--) {
+            const [x, y] = all[i], cx = Math.floor(x / side), cy = Math.floor(y / side), own = `${cx},${cy}`;
+            late[i] = at.has(own);
+            for (let k = 0; k < 25 && !late[i]; k++) { late[i] = (at.get(`${cx + k % 5 - 2},${cy + Math.floor(k / 5) - 2}`) || []).some((o) => Math.hypot(o[0] - x, o[1] - y) < r); }
+            if (at.has(own)) { at.get(own).push(all[i]); } else { at.set(own, [all[i]]); }
+        }
+        return late;
+    }
     /** the turns on the spot, and with the box on the dots and the stands, over the trail */
     function timeDraw() {
         const px = (n) => n / view.k / dpr, open = TT.turn && Math.abs(TT.turn[3]) >= TURN_MIN_DEG ? [TT.turn] : [];
@@ -4588,7 +5111,14 @@
         // a turn on the spot: an arc about the middle at the heading's angle, from where it began round to where it ended,
         // an arrow head at its end; each time round further out (a spiral), its degrees and way beside it (not on Junior)
         const R0 = Math.max(30, px(18)), G = Math.max(8, px(6)), HS = Math.max(8, px(7));
-        for (const [x, y, h0, sw] of [...turns, ...open]) {
+        // walk21 L9: many turns near one place were one blot, their words on top of each other. A turn with a later one beside
+        // it (nearer than its arc) is faint; the latest turn's words are placed first, others' up to two lines lower where
+        // words are already, or left out (the line under the box says every turn)
+        // (each turn looks at the few squares of the floor round it, and each word at the lines beside it, never at every turn: a
+        // program left running keeps thousands, and this is drawn each frame; review simfix428_r1 S3)
+        const all = [...turns, ...open], words = [], said = new Map(), late = laterBeside(all, R0);
+        for (let i = all.length - 1; i >= 0; i--) {
+            const [x, y, h0, sw] = all[i];
             // past TURN_DRAWN_DEG only its last two times round are drawn, from where they began (the words say the whole turn)
             const d = Math.sign(sw) * Math.min(Math.abs(sw), TURN_DRAWN_DEG), hs = h0 + sw - d;
             const n = Math.max(2, Math.ceil(Math.abs(d) / 5)), at = (i) => {
@@ -4598,10 +5128,23 @@
             ctx.beginPath();
             for (let i = 0; i <= n; i++) { const [ax, ay] = at(i); if (i) { ctx.lineTo(ax, ay); } else { ctx.moveTo(ax, ay); } }
             const [ex, ey, ea] = at(n), sg = sw > 0 ? 1 : -1, tx = -Math.sin(ea) * sg, ty = Math.cos(ea) * sg;
+            if (late[i]) { ctx.globalAlpha = 0.25; }
             ctx.moveTo(ex - tx * HS - ty * HS * 0.5, ey - ty * HS + tx * HS * 0.5); ctx.lineTo(ex, ey); ctx.lineTo(ex - tx * HS + ty * HS * 0.5, ey - ty * HS - tx * HS * 0.5);
             ctx.stroke();
-            if (!jr) { const [, , ma, mr] = at(n / 2); worldText(`${fmt(Math.abs(sw), 0)}° ${sw > 0 ? 'left' : 'right'}`, x + mr * 1.3 * Math.cos(ma), y + mr * 1.3 * Math.sin(ma)); }
+            if (late[i]) { ctx.globalAlpha = 1; }
+            if (!jr) {
+                const [, , ma, mr] = at(n / 2), text = `${fmt(Math.abs(sw), 0)}° ${sw > 0 ? 'left' : 'right'}`, tx0 = x + mr * 1.3 * Math.cos(ma), ty0 = y + mr * 1.3 * Math.sin(ma);
+                // 12 px high (worldText), about 7 px a letter
+                const w = 7 * text.length / view.k, hgt = 14 / view.k;
+                const at0 = [0, 1, 2].map((l) => ty0 - l * hgt).find((yy) => ![-1, 0, 1].some((l) => (said.get(Math.floor(yy / hgt) + l) || []).some(([a, b, c]) => tx0 < a + c && a < tx0 + w && Math.abs(yy - b) < hgt * 0.99)));
+                if (at0 !== undefined) {
+                    const row = Math.floor(at0 / hgt);
+                    if (!said.has(row)) { said.set(row, []); }
+                    said.get(row).push([tx0, at0, w]); words.push([text, tx0, at0]);
+                }
+            }
         }
+        for (const q of words.reverse()) { worldText(...q); }
         if (!timeOn()) { return; }
         // the dots: larger each whole second
         ctx.beginPath();
@@ -4636,21 +5179,38 @@
         timeText();
         draw();
     }
+    /** walk21 C1: the program made a DriveBase on a port with no wheel (card.js noWheelText): shown and printed as the DriveBase is
+     *  made, once a Run, and again as the Run's last line; never on the Junior page, whose blocks name no port */
+    let wheelSaid = { id: 0, text: '' };   // of that Run or console line only: another's end never says it (review simfix428_r2 N2)
+    const wheelOf = (id) => (wheelSaid.id === id ? wheelSaid.text : '');
+    function wheelNote(m) {
+        const t = document.body.classList.contains('junior') ? '' : EVNCard.noWheelText(m);
+        if (!t || t === wheelOf(m.id)) { return; }
+        wheelSaid = { id: m.id, text: t };
+        showNote(t, false, true);
+        say(t);
+        wheelLine(m.id);
+    }
+    function wheelLine(id) { if (wheelOf(id)) { vscode.postMessage({ type: 'out', id, text: `Simulator: ${wheelOf(id)}\n` }); } }
     /** #437 finding 5 (b) (lane sim15): the end line is printed under a Run's output unless the box is unticked (remembered with the
      *  layout); never on the Junior page, whose output is the child's own program's */
     function endPrinted() { return layout.endLine !== false && !document.body.classList.contains('junior'); }
     /** a Run's end: the line said, and printed (endPrinted) */
     function trailRunEnd(id) {
-        const er = eventsEnd(id, errText);   // #440: the events that wait and how it ended, before the Run's own end line
+        const nw = numEnd(id);   // #422 item 6: the numbers changed while it ran, in the same line
+        if (nw && tools.text) { tools.text = `${tools.text} ${nw}`; }
+        const er = [printWords(), eventsEnd(id, errText), tools.text ? '' : nw].filter(Boolean).join(' ');   // #440: the events that wait and how it ended, before the Run's own end line
+        printEnd();
         const pl = practiceSaid;
         practiceSaid = null;
-        const em = endMark();
-        if (!tools.text) { if (er || em) { say([er, em].filter(Boolean).join(' ')); } return; }
+        const em = [endMark(), wheelOf(id)].filter(Boolean).join(' ');
+        if (!tools.text) { if (er || em) { say([er, em].filter(Boolean).join(' ')); } wheelLine(id); return; }
         // the Run's practice line with it (lane cc8): written at once, the readout alone would drop that line, queued
         // (the end marker's words last; the one line below stays as cc8's rows find it)
         if (er || em) { say([er, tools.text, pl, em].filter(Boolean).join(' ')); } else
         say(pl ? `${tools.text} ${pl}` : tools.text);
         if (endPrinted()) { vscode.postMessage({ type: 'out', id, text: `${tools.text}\n` }); }
+        wheelLine(id);
     }
     /** TR-1s (G8.2.1, CHK_DESIGN §12 "a drawn end marker"): with "Mark each run's end" on, a numbered marker where the
      *  robot really was when the Run ended (the worker's reading, sent before its done); its words join the run-end line,
@@ -5047,6 +5607,14 @@
             el('p', { class: 'sub', id: 'trBel' }, 'No believed path: a program draws one with simtrail.believed(x, y).'),
             el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trKeep', 'aria-describedby': 'trKeepOut', onchange: (e) => setKeep(e.target.checked) }), 'Keep earlier trails (faint, up to 10: each kept when the robot is put back) and each Run\'s hand path'),
             el('p', { class: 'sub', id: 'trKeepOut' }),
+            // #422 item 6 (lane live422): one of the running program's numbers, changed as it runs
+            el('h2', {}, 'Change a number while it runs'),
+            el('p', { class: 'sub' }, 'For a number your program sets at its top, such as SPEED = 180, and reads again in its loop. The program has the new number the next time it reads it. Your file is not changed.'),
+            el('div', { class: 'grid' },
+                el('label', { for: 'nuName' }, 'Number to change'), el('select', { id: 'nuName', 'aria-describedby': 'nuOut', onchange: () => { LIVE.end = ''; numPick(); numSay(); } }),
+                el('label', { for: 'nuSlide' }, 'Slider'), el('input', { type: 'range', id: 'nuSlide', 'aria-disabled': 'true', 'aria-describedby': 'nuOut', oninput: (e) => numSet(e.target.value) }),
+                el('label', { for: 'nuVal' }, 'New value'), el('input', { type: 'number', id: 'nuVal', step: 'any', 'aria-disabled': 'true', 'aria-describedby': 'nuOut', autocomplete: 'off', onchange: (e) => numSet(e.target.value) })),
+            el('p', { class: 'sub', id: 'nuOut', role: 'status' }, 'Press Run first: then the simulator knows which numbers your program sets at its top.'),
             // #436 rec 9 (maps16-1222q): the same program once for each value of one of its numbers
             el('h2', {}, 'Try several values'),
             el('p', { class: 'sub' }, 'Your program runs from the start once for each value of one number that it sets at its top, such as SPEED = 180. Your file is not changed.'),
@@ -5584,7 +6152,7 @@
      *  host and nothing is scored. A run is the same each time it goes; one that is not (its result differs) is never shown as
      *  the scored one */
     async function plotScored(m, i, r) {
-        const named = `run ${r.run}`, no = (words) => { showNote(words, true); say(words); };
+        const named = `run ${r.run}`, no = (words) => { showNote(words, true, true); say(words); };
         if (pending.size || chLock) { no(pending.size ? `A program is running: open ${named} in Plot when it ends.` : `Runs are going: open ${named} in Plot when they end.`); return; }
         let got;
         await runJobLoop(m, {
@@ -6178,8 +6746,16 @@
     function plotMeta() {
         const sel = $('#course'), o = sel && sel.selectedOptions && sel.selectedOptions[0], r = rhw() || {};
         if (plot.from) { return { ...(plot.wall0 !== undefined ? { started: plot.wall0 } : {}), course: plot.from.title, robot: (plot.from.hw && plot.from.hw.name) || '', scored: plot.from.run }; }
+        // a studio's typed name can be a child's: no file says it (src/sim/engine/studio.ts STUDIO_NAME)
+        const studio = (mapOf(courseId) || {}).studio;
         const seed = snap && snap.field && typeof snap.field.seed === 'number' ? snap.field.seed : undefined;
-        return { ...(plot.wall0 !== undefined ? { started: plot.wall0 } : {}), course: o ? o.textContent : String(courseId || ''), robot: typeof r.name === 'string' ? r.name : '', ...(seed !== undefined ? { seed } : {}), runs: plot.held.length + 1 };
+        return { ...(plot.wall0 !== undefined ? { started: plot.wall0 } : {}), course: o ? o.textContent : String(courseId || ''), ...(studio ? { course: STU.name } : {}), robot: typeof r.name === 'string' ? r.name : '', ...(seed !== undefined ? { seed } : {}), ...plotChanged(), runs: plot.held.length + 1 };
+    }
+    /** #422 item 6: the numbers changed while one of the Runs held here ran */
+    function plotChanged() {
+        const of = new Set();
+        for (let n = plot.run || RUNS.n; n <= RUNS.n; n++) { for (const k of RUNS.changed.get(n) || []) { of.add(k); } }
+        return of.size ? { changed: [...of].join(', ') } : {};
     }
     function plotExport(type, words) {
         const text = plotCsv();
@@ -6427,8 +7003,6 @@
     /* Read from my board (#423 rec 5, maps16-1222q; src/sim/boardRobot.ts): the board's values put into the form, each said,
      * and each one that stays with its reason. Nothing is applied: Apply is the learner's, as after typing them */
     let boardHw;            // the last answer: { from, kept } or { error }; asking: { ask: the form as it was sent }
-    /** the robot as the form has it, the robot in use left as it is (readForm() makes the form's the one in use) */
-    function formHw() { const used = hw, form = readForm(); hw = used; plotHw(); return form; }
     function boardRead() {
         if (!cfg.boardRobot) { return []; }
         const b = boardHw || {};
@@ -6453,18 +7027,52 @@
         if (!m.error && !same) { m = { error: 'The form changed while the board was read, and it stays as you left it. Press Read from my board again.' }; }
         boardHw = m.error ? { error: m.error } : { from: m.from, kept: m.kept };
         const keep = document.activeElement && document.activeElement.id === 'cfgBoard';
-        if (!m.error) { const b = boardHw, used = hw; boardHw = undefined; hw = m.hw; buildConfig(); hw = used; boardHw = b; }   // the form alone: Apply makes it the robot
+        if (!m.error) { const b = boardHw, used = hw; boardHw = undefined; casterWas = null; hw = m.hw; buildConfig(); hw = used; boardHw = b; }   // the form alone: Apply makes it the robot
         boardSaid();
         if (keep && $('#cfgBoard')) { $('#cfgBoard').focus(); }
     }
 
     function buildConfig() {
-        const f = $('#cfgForm');
+        const f = $('#cfgForm'), at = refocus(f);
         f.textContent = '';
+        try { buildForm(f); } finally { at(); }
+        formNote();
+    }
+    /* walk21's C11 (home458-1223p): nothing in the form counts until Apply, so a form that differs from the robot in use says so
+     * beside Apply; it is only said, never asked. The form is compared with itself as it was built for that robot: a stored robot
+     * and its form do not have to be the same text */
+    let formWas;
+    function formUsed() { formWas = JSON.stringify(formHw()); formNote(); inView('#cfgWarn'); }
+    function formNote() {
+        const s = $('#cfgWait');
+        if (!s || formWas === undefined) { return; }
+        const t = JSON.stringify(formHw()) === formWas ? '' : 'Not in use yet: press Apply.';
+        if (s.textContent !== t) { s.textContent = t; }
+        // the form is long: its last row stays in view until Apply takes the change (sim.css)
+        s.parentElement.classList.toggle('wait', !!t);
+    }
+    /** a button of the form that builds the form anew (+ Add ..., Remove) keeps the focus: on the button with its words
+     *  nearest its place; gone or off, on the control nearest it (walk20 C29: a keyboard learner was back at the page's top) */
+    function refocus(f) {
+        const was = document.activeElement, all = () => [...f.querySelectorAll('button, input, select, textarea')];
+        const i = was && was.tagName === 'BUTTON' ? all().indexOf(was) : -1;
+        if (i < 0) { return () => { /* the focus is elsewhere, or in a field that its own code keeps */ }; }
+        const words = (b) => b.getAttribute('aria-label') || b.textContent, w = words(was);
+        return () => {
+            const now = all().map((b, k) => ({ b, d: Math.abs(k - i) })).filter((x) => !x.b.disabled).sort((x, y) => x.d - y.d);
+            const to = now.find((x) => x.b.tagName === 'BUTTON' && words(x.b) === w) || now[0];
+            if (to) { to.b.focus(); }
+        };
+    }
+    function buildForm(f) {
         const db = hw.driveBase;
         const model = el('select', { id: 'fMotor' }, ...cfg.models.map((m) => { const o = el('option', { value: m }, m); if (m === db.motor) { o.selected = true; } return o; }));
         const port = (id, v) => el('select', { id }, ...[1, 2, 3, 4].map((p) => { const o = el('option', { value: String(p) }, `M${p}`); if (p === v) { o.selected = true; } return o; }));
         const check = (id, v) => { const c = el('input', { type: 'checkbox', id }); c.checked = !!v; return c; };
+        // a choice that changes the form's own rows: read, built again, the focus kept
+        const pick = (id, v, opts, by) => el('select', { id, ...(by ? { 'aria-describedby': by } : {}), onchange: () => { readForm(); buildConfig(); $(`#${id}`).focus(); } }, ...opts.map(([k, text]) => { const o = el('option', { value: k }, text); if (k === v) { o.selected = true; } return o; }));
+        const tyre = db.grip === undefined ? '0.7' : db.grip === 1 && !ownGrip ? '1' : 'own';
+        const from = db.four ? 'from the middle between the axles' : 'from the middle of the axle';
         f.append(
             el('h2', {}, 'Drive base'),
             el('p', { class: 'sub' }, 'Two motors of one model drive the wheels. A mirrored motor turns its wheel backwards for a positive (clockwise) turn: the program needs Direction.COUNTERCLOCKWISE on it.'),
@@ -6474,7 +7082,15 @@
                 el('label', { for: 'fRight' }, 'Right wheel'), el('div', {}, port('fRight', db.rightPort), ' ', el('label', { class: 'inline' }, check('fRightM', db.rightMirrored), 'mirrored')),
                 el('label', { for: 'fWheel' }, 'Wheel diameter'), el('div', {}, numIn(db.wheelDiameter, { id: 'fWheel', min: 10, max: 300 }), ' mm'),
                 el('label', { for: 'fTrack' }, 'Axle track'), el('div', {}, numIn(db.axleTrack, { id: 'fTrack', min: 30, max: 600 }), ' mm'),
+                // #493 / #497: four driven wheels and the tyres' grip (docs/SIMULATOR_FOUR_WHEELS_DESIGN.md)
+                el('label', { for: 'fFour' }, 'Driven wheels'), el('div', {}, pick('fFour', db.four ? '4' : '2', [['2', 'Two, and a caster'], ['4', 'Four, no caster']], db.four ? 'fourSay newDriveSay' : '')),
+                ...(db.four ? [el('label', { for: 'fBase' }, 'Wheelbase'), el('div', {}, numIn(db.four.wheelbase, { id: 'fBase', min: 40, max: 400 }), ' mm, axle to axle')] : []),
+                el('label', { for: 'fTyre' }, 'Tyres'), el('div', {}, pick('fTyre', tyre, [['0.7', 'Standard (grip 0.7)'], ['1', 'Soft (grip 1.0)'], ['own', 'My own number']], db.grip !== undefined ? 'gripSay newDriveSay' : '')),
+                ...(tyre === 'own' ? [el('label', { for: 'fGrip' }, 'Grip'), el('div', {}, numIn(db.grip || '', { id: 'fGrip', min: 0.3, max: 1.5, step: 0.05 }), ' (0.3 to 1.5)')] : []),
             ),
+            ...(db.four ? [el('p', { class: 'sub', id: 'fourSay' }, 'Four driven wheels: each side\'s motor turns its two wheels together. Every distance below is from the middle between the axles. In a turn the wheels slide sideways, so the robot turns less than its wheels say: give DriveBase a larger axle_track, one that you measure. A long wheelbase or low line sensors can catch on the top of a ramp.')] : []),
+            ...(db.grip !== undefined ? [el('p', { class: 'sub', id: 'gripSay' }, 'Nobody has measured your tyres here: 1.0 for soft silicone is a guess, and dust lowers it. To measure yours, hold the wheels still and pull the robot with a scale. The grip is the pull divided by the weight on the driven wheels (four wheels: all of it, two: about 80 %).')] : []),
+            ...(db.four || db.grip !== undefined ? [el('p', { class: 'sub', id: 'newDriveSay' }, 'For practice: no level is scored with four driven wheels or another grip yet.')] : []),
             ...boardRead(),
             // the drive base presets (src/sim/engine/drivePresets.ts applyDrivePreset: a test compares them): the drive
             // base, the chassis and the name written into the form, the rest kept; Apply checks and applies it
@@ -6489,20 +7105,20 @@
         const auto = (id, v, attrs) => numIn(v ?? '', { id, placeholder: 'auto', ...attrs });
         f.append(
             el('h2', {}, 'Chassis'),
-            el('p', { class: 'sub' }, 'What the robot weighs and how big it is, from the middle of the axle: what a ramp pulls on, what scrapes over a speed bump, what an obstacle stops. Empty: worked out from the wheels and the sensors.'),
+            el('p', { class: 'sub' }, `What the robot weighs and how big it is, ${from}: what a ramp pulls on, what scrapes over a speed bump, what an obstacle stops. Empty: worked out from the wheels and the sensors.`),
             // ARM-1: a robot with a rig (an LB-3 bench, a fixed base) says it is bolted; the rig is kept through Apply (readForm)
             ...(hw.rig && !AM.noBoltLine ? [el('p', { class: 'sub', id: 'boltLine' }, 'Bolted down (the robot file\'s rig): the chassis stays put and its wheels turn in the air')] : []),
             el('div', { class: 'grid' },
                 el('label', { for: 'fMass' }, 'Mass'), el('div', {}, numIn(ch.mass ?? 600, { id: 'fMass', min: 50, max: 10000 }), ' g'),
-                el('label', { for: 'fFront' }, 'Front'), el('div', {}, auto('fFront', ch.front, { min: 0, max: 600 }), ' mm ahead of the axle'),
+                el('label', { for: 'fFront' }, 'Front'), el('div', {}, auto('fFront', ch.front, { min: 0, max: 600 }), db.four ? ' mm ahead of the middle' : ' mm ahead of the axle'),
                 el('label', { for: 'fRear' }, 'Rear'), el('div', {}, auto('fRear', ch.rear, { min: 0, max: 600 }), ' mm behind it'),
                 el('label', { for: 'fWidth' }, 'Width'), el('div', {}, auto('fWidth', ch.width, { min: 20, max: 800 }), ' mm'),
                 el('label', { for: 'fHeight' }, 'Height'), el('div', {}, numIn(ch.height ?? 100, { id: 'fHeight', min: 20, max: 600 }), ' mm (under a bridge: 250)'),
                 el('label', { for: 'fClear' }, 'Clearance'), el('div', {}, numIn(ch.clearance ?? 10, { id: 'fClear', min: 1, max: 100 }), ' mm under the body'),
-                el('label', { for: 'fCaster' }, 'Caster'), el('div', {}, auto('fCaster', ch.caster, { min: -600, max: 600 }), ' mm ahead (negative: behind)'),
+                ...(db.four ? [] : [el('label', { for: 'fCaster' }, 'Caster'), el('div', {}, auto('fCaster', ch.caster, { min: -600, max: 600 }), ' mm ahead (negative: behind)')]),
             ),
             el('h2', {}, `Colour sensors (up to ${cfg.maxSensors})`),
-            el('p', { class: 'sub' }, 'TCS34725 sensors looking down, placed from the middle of the axle: forward and to the left (negative: to the right). The height sets how big a patch of floor each one sees.'),
+            el('p', { class: 'sub' }, `TCS34725 sensors looking down, placed ${from}: forward and to the left (negative: to the right). The height sets how big a patch of floor each one sees.`),
         );
         const list = el('div', { id: 'sensors', style: 'display:flex;flex-direction:column;gap:8px' });
         hw.colorSensors.forEach((s, i) => list.append(sensorCard(s, i)));
@@ -6544,6 +7160,7 @@
             ),
         );
         periphConfig(f);
+        if (LT) { lightConfig(f); }
         mechConfig(f);
         showSetup();
     }
@@ -6571,23 +7188,48 @@
         hw.servos.forEach((s, i) => box.append(servoCard(s, i)));
         hw.touchArrays.forEach((t, i) => box.append(touchCard(t, i)));
         hw.adcs.forEach((a, i) => box.append(adcCard(a, i)));
-        const free = (list) => { const used = new Set(list.map((x) => x.port)); let p = 1; while (used.has(p)) { p++; } return p; };
         const add = (label, on, full) => { const b = el('button', { class: 'btn', type: 'button', onclick: () => { readForm(); on(); buildConfig(); } }, label); b.disabled = full; return b; };
         f.append(
             el('h2', {}, 'Servos, touch arrays and ADCs'),
             el('p', { class: 'sub' }, 'Servos on servo ports S1-S4 (Servo(n)); an MPR121 touch array (TouchArray(n)) or an ADS1115 ADC (ADC(n)) on an I2C port. A limit switch or bumper is a touch-array electrode or an ADC input: its feeler (where it sits, the way it points, its reach in mm) closes on a wall, a block or a ramp.'),
             box,
             el('div', { class: 'actions' },
-                add('+ Add a servo', () => hw.servos.push({ port: free(hw.servos), type: 'geekservo_270' }), hw.servos.length >= 4),
+                add('+ Add a servo', () => hw.servos.push({ port: freeServo(), type: 'geekservo_270' }), freeServo() > 4),
                 add('+ Add a touch array', () => hw.touchArrays.push({ port: freePort(), electrodes: [{ channel: 0, contact: swDefault() }] }), hw.touchArrays.length >= 2),
                 add('+ Add an ADC', () => hw.adcs.push({ port: freePort(), inputs: [{ input: 0, volts: 0, pressed: 3.3, contact: swDefault() }] }), hw.adcs.length >= 2)),
+        );
+    }
+    /** the lowest servo port with no servo and no LED strip on it (5: all four are taken) */
+    function freeServo() {
+        const used = new Set([...(hw.servos || []), ...(hw.leds || []).filter((l) => l.kind === 'strip')].map((x) => x.port));
+        let p = 1; while (used.has(p)) { p++; }
+        return p;
+    }
+    /** the robot's lights (src/sim/engine/lights.ts validateLights; lane studio422): `hw.leds` only on a robot that has some */
+    function lightConfig(f) {
+        const all = hw.leds || [], count = (k) => all.filter((l) => l.kind === k).length, seen = { matrix: 0, strip: 0 };
+        const add = (label, make, full) => {
+            const b = el('button', { class: 'btn', type: 'button', onclick: () => { readForm(); hw.leds = [...(hw.leds || []), make()]; buildConfig(); } }, label);
+            b.disabled = full;
+            return b;
+        };
+        f.append(
+            el('h2', { id: 'cfgLights' }, 'Lights'),
+            el('p', { class: 'sub' }, 'An LED matrix on an I2C port (MatrixLED(n)) or a strip of RGB LEDs on a servo port (RGBLED(n)), at most two of each. They sit on the robot\'s top. They change nothing in how it drives, and no sensor sees them. A challenge with its own robot has no lights.'),
+            el('div', { style: 'display:flex;flex-direction:column;gap:8px' }, ...all.map((l, i) => el('div', { class: 'sensor pdev', 'data-kind': l.kind, 'data-name': l.name },
+                pdevHead(l.kind === 'matrix' ? `LED matrix ${++seen.matrix}` : `RGB LED strip ${++seen.strip}`, 'leds', i),
+                el('label', {}, l.kind === 'matrix' ? 'I2C port' : 'servo port', numIn(l.port, { class: 'pPort', min: 1, max: l.kind === 'matrix' ? 16 : 4, step: 1 })),
+                ...(l.kind === 'strip' ? [el('label', {}, 'number of LEDs', numIn(l.count ?? 8, { class: 'pCount', min: 1, max: 64, step: 1 }))] : [])))),
+            el('div', { class: 'actions' },
+                add('+ Add an LED matrix', () => ({ kind: 'matrix', port: freePort() }), count('matrix') >= 2),
+                add('+ Add an RGB LED strip', () => ({ kind: 'strip', port: freeServo(), count: 8 }), count('strip') >= 2 || freeServo() > 4)),
         );
     }
     /* mechanisms (src/sim/engine/mechanisms.ts): a card each - its type, its servo or motor port, what it rides on, its
      * mount, its joint (joint = ratio x (shaft - zero), the limits), its sizes; a claw's gripper contacts and a
      * claw / scoop / bin's "ball held" switch wired to a touch-array electrode or an ADC input (I2C port / channel) */
     // the same as mechanisms.ts MECH_PRESETS (a test compares them); I2C port 0: the lowest free one
-    const MECH_PRESETS = [{"name":"Arm + claw on servos 1 / 2","servos":[{"port":1,"type":"geekservo_270"},{"port":2,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"arm","servo":1,"forward":30,"up":70,"level":true},{"type":"claw","servo":2,"on":0,"contacts":{"port":0,"channel":0},"held":{"port":0,"channel":1}}]},{"name":"Scoop on motor 3 + door on servo 1","servos":[{"port":1,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"scoop","motor":3,"forward":45,"up":0,"held":{"port":0,"channel":0}},{"type":"door","servo":1,"on":0}]},{"name":"Turntable + two-link arm + claw","servos":[{"port":1,"type":"geekservo_360"},{"port":2,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"turntable","servo":1,"up":60},{"type":"arm","motor":3,"on":0,"forward":30,"up":0,"zero":0,"ratio":1,"min":-30,"max":120,"length":110,"mass":15,"level":false},{"type":"arm","motor":4,"on":1,"zero":0,"ratio":1,"min":-150,"max":150,"length":90,"mass":15,"level":false},{"type":"claw","servo":2,"on":2,"mass":20,"contacts":{"port":0,"channel":0},"held":{"port":0,"channel":1}}]}];
+    const MECH_PRESETS = [{"name":"Arm + claw on servos 1 / 2","servos":[{"port":1,"type":"geekservo_270"},{"port":2,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"arm","servo":1,"forward":30,"up":70,"level":true},{"type":"claw","servo":2,"on":0,"contacts":{"port":0,"channel":0},"held":{"port":0,"channel":1}}]},{"name":"Scoop on motor 3 + door on servo 1","servos":[{"port":1,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"scoop","motor":3,"forward":45,"up":0,"held":{"port":0,"channel":0}},{"type":"door","servo":1,"on":0}]},{"name":"Turntable + two-link arm + claw","servos":[{"port":1,"type":"geekservo_360"},{"port":2,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"turntable","servo":1,"up":60},{"type":"arm","motor":3,"on":0,"forward":30,"up":0,"zero":0,"ratio":1,"min":-30,"max":120,"length":110,"mass":15,"level":false},{"type":"arm","motor":4,"on":1,"zero":0,"ratio":1,"min":-150,"max":150,"length":90,"mass":15,"level":false},{"type":"claw","servo":2,"on":2,"mass":20,"contacts":{"port":0,"channel":0},"held":{"port":0,"channel":1}}]},{"name":"Arm + claw + two-ball bin on servos 1 / 2 / 3","servos":[{"port":1,"type":"geekservo_270"},{"port":2,"type":"geekservo_270"},{"port":3,"type":"geekservo_270"}],"touchArrays":[{"port":0,"electrodes":[]}],"mechanisms":[{"type":"arm","servo":1,"forward":30,"left":40,"up":90,"zero":50,"ratio":0.75,"min":-36,"max":135,"length":130,"level":true},{"type":"claw","servo":2,"on":0,"left":-40,"contacts":{"port":0,"channel":0},"held":{"port":0,"channel":1}},{"type":"bin","forward":20,"up":132,"yaw":180,"zero":18,"min":-18,"max":-18,"length":110,"width":60,"mass":40,"held":{"port":0,"channel":2}},{"type":"door","servo":3,"on":2,"zero":135,"width":60,"height":50}]}];
     const MECH_KEYS = ['servo', 'motor', 'on', 'forward', 'left', 'up', 'yaw', 'zero', 'ratio', 'min', 'max', 'length', 'width', 'height', 'thick', 'mass'];
     function mechConfig(f) {
         hw.mechanisms = hw.mechanisms || [];
@@ -6611,6 +7253,8 @@
             const reuse = reuseFor(p);
             const port = reuse ? reuse.port : freePort(), fill = (o) => JSON.parse(JSON.stringify(o).replace(/"port":0/g, `"port":${port}`));
             hw.servos = [...hw.servos.filter((s) => !p.servos.some((q) => q.port === s.port)), ...p.servos];
+            // a strip on a servo port the preset needs goes, as a servo there does (check/world.ts withPreset)
+            if (hw.leds) { hw.leds = hw.leds.filter((l) => l.kind !== 'strip' || !p.servos.some((q) => q.port === l.port)); if (!hw.leds.length) { delete hw.leds; } }
             if (!reuse) { hw.touchArrays = [...hw.touchArrays, ...fill(p.touchArrays)]; }
             hw.mechanisms = fill(p.mechanisms);
         };
@@ -6712,8 +7356,17 @@
             ...SW_KEYS.map((k) => el('label', {}, k, numIn(c[k], { class: 'w_' + k }))),
             ...((!adc || e.contact) && swShort(c) ? [el('p', { class: 'warn', style: 'grid-column:1/-1;margin:0' }, 'Its tip does not reach past the body: it never closes on a wall (move it out or lengthen its reach).')] : []));
     }
+    /** #493 change 4: an ADC input that looks at the floor (docs/design/LINE_BAR.md section 4) */
+    const EYE_KEYS = ['forward', 'left', 'height'];
+    function eyeRow(e) {
+        return el('div', { class: 'sw eye', style: 'grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px' },
+            el('label', {}, 'input', numIn(e.input, { class: 'wCh', min: 0, max: 3, step: 1 })),
+            ...EYE_KEYS.map((k) => el('label', {}, k, numIn(e.floor[k], { class: 'w_' + k }))),
+            el('p', { class: 'warn', style: 'grid-column:1/-1;margin:0' }, 'A floor eye reads about 0.5 V on white and 2.9 V on black: a guess, measure your own. No level is scored with one.'));
+    }
     function readSw(row, chKey, adc) {
         const n = (sel) => Number($(sel, row).value);
+        if (row.classList.contains('eye')) { return { input: n('.wCh'), volts: 0, pressed: 3.3, contact: null, floor: Object.fromEntries(EYE_KEYS.map((k) => [k, n('.w_' + k)])) }; }
         const contact = Object.fromEntries(SW_KEYS.map((k) => [k, n('.w_' + k)]));
         return adc ? { input: n('.wCh'), volts: n('.wV'), pressed: n('.wP'), contact: $('.wOn', row).checked ? contact : null } : { channel: n('.wCh'), contact };
     }
@@ -6724,10 +7377,20 @@
             ...t.electrodes.map((e) => swRow('channel', 11, e, false)));
     }
     function adcCard(a, i) {
+        // a new input takes the lowest one that is free (four taken: none can be added)
+        const more = (label, e) => {
+            const b = el('button', { class: 'btn', type: 'button', onclick: () => { readForm(); const n = hw.adcs[i].inputs, input = [0, 1, 2, 3].find((k) => !n.some((o) => o.input === k)); if (input !== undefined) { n.push({ input, volts: 0, pressed: 3.3, contact: null, ...e }); n.sort((p, q) => p.input - q.input); } buildConfig(); } }, label);
+            b.disabled = a.inputs.length >= 4;
+            return b;
+        };
         return el('div', { class: 'sensor pdev', 'data-kind': 'adc', 'data-name': a.name }, pdevHead(`ADC ${i + 1}`, 'adcs', i),
             el('label', {}, 'I2C port', numIn(a.port, { class: 'pPort', min: 1, max: 16, step: 1 })),
-            el('button', { class: 'btn', type: 'button', onclick: () => { readForm(); const n = hw.adcs[i].inputs; n.push({ input: Math.min(3, n.length), volts: 0, pressed: 3.3, contact: swDefault() }); buildConfig(); } }, '+ input'),
-            ...a.inputs.map((e) => swRow('input', 3, e, true)));
+            more('+ input', { contact: swDefault() }), more('+ floor eye', { floor: { forward: 60, left: 0, height: 5 } }),
+            ...a.inputs.map((e, k) => {
+                const row = e.floor ? eyeRow(e) : swRow('input', 3, e, true);
+                row.append(el('button', { class: 'btn inX', type: 'button', style: 'grid-column:1/-1;justify-self:start', onclick: () => { readForm(); hw.adcs[i].inputs.splice(k, 1); buildConfig(); } }, 'Remove this input'));
+                return row;
+            }));
     }
     function readPeriph() {
         const out = { servos: [], touchArrays: [], adcs: [] };
@@ -6738,6 +7401,8 @@
                 const tq = $('.pTorque', c).value.trim();
                 out.servos.push({ port, type: $('.pType', c).value, ...(tq === '' ? {} : { torque: Number(tq) }), ...nameOf(c) });
             } else if (c.dataset.kind === 'touch') { out.touchArrays.push({ port, electrodes: rows.map((r) => readSw(r, 'channel', false)), ...nameOf(c) }); }
+            else if (c.dataset.kind === 'matrix') { (out.leds = out.leds || []).push({ kind: 'matrix', port, ...nameOf(c) }); }
+            else if (c.dataset.kind === 'strip') { (out.leds = out.leds || []).push({ kind: 'strip', port, count: Number($('.pCount', c).value), ...nameOf(c) }); }
             else if (c.dataset.kind === 'adc') { out.adcs.push({ port, inputs: rows.map((r) => readSw(r, 'input', true)), ...nameOf(c) }); }
         }
         return out;
@@ -6746,7 +7411,7 @@
     /** the lowest I2C port no device of the robot has, nor one of `not` */
     function freePort(not = []) {
         const used = new Set([...not, ...hw.colorSensors.map((s) => s.port), ...(hw.distanceSensors || []).map((s) => s.port), ...(hw.imu ? [hw.imu.port] : []), ...(hw.compass ? [hw.compass.port] : []),
-            ...(hw.touchArrays || []).map((s) => s.port), ...(hw.adcs || []).map((s) => s.port)]);
+            ...(hw.touchArrays || []).map((s) => s.port), ...(hw.adcs || []).map((s) => s.port), ...(hw.leds || []).filter((l) => l.kind === 'matrix').map((l) => l.port)]);
         let p = 1; while (used.has(p)) { p++; }
         return p;
     }
@@ -6847,7 +7512,7 @@
         const max = cfg.maxCameras || 2;
         f.append(
             el('h2', {}, `Cameras (up to ${max})`),
-            el('p', { class: 'sub' }, 'A camera on the robot whose picture your own program on this computer reads (OpenCV: cv2.VideoCapture). Where it sits (forward, left, height in mm from the middle of the axle), where it looks (yaw to the left, tilt down, roll, in degrees), its resolution, horizontal field of view and frame rate. Frames are timed by the simulation\'s clock, so they keep their numbers and times at every Speed.'),
+            el('p', { class: 'sub' }, 'A camera on the robot whose picture your own program on this computer reads (OpenCV: cv2.VideoCapture). Where it sits (forward, left, height in mm from the middle of the axle, or of the four wheels), where it looks (yaw to the left, tilt down, roll, in degrees), its resolution, horizontal field of view and frame rate. Frames are timed by the simulation\'s clock, so they keep their numbers and times at every Speed.'),
         );
         const list = el('div', { style: 'display:flex;flex-direction:column;gap:8px' });
         (hw.cameras || []).forEach((c, i) => list.append(camCard(c, i)));
@@ -6909,7 +7574,7 @@
         const max = cfg.maxLidars || 4;
         f.append(
             el('h2', {}, `Lidars (up to ${max})`),
-            el('p', { class: 'sub' }, 'A 2D scanning lidar (LD06-class: 360 degrees, about 450 points a turn, 12 m) on the robot, read by your own program on this computer with evnsim.lidar(id) (the extension\'s evnsim.py). Where its centre sits (forward, left, height in mm from the middle of the axle), where its 0 mark looks (yaw, degrees to the left) and how many turns a second its head makes. Its turns are timed by the simulation\'s clock.'),
+            el('p', { class: 'sub' }, 'A 2D scanning lidar (LD06-class: 360 degrees, about 450 points a turn, 12 m) on the robot, read by your own program on this computer with evnsim.lidar(id) (the extension\'s evnsim.py). Where its centre sits (forward, left, height in mm from the middle of the axle, or of the four wheels), where its 0 mark looks (yaw, degrees to the left) and how many turns a second its head makes. Its turns are timed by the simulation\'s clock.'),
         );
         // the host cannot serve the scans (a browser page opens no port: cfg.lidarServed false) - said here, not only in
         // the log (review lidar3-1211c r3 note; mutant webNoteOff)
@@ -6959,17 +7624,33 @@
         });
     }
 
-    function readForm() {
+    /** the form's tyres: no key for the standard ones (a robot of before keeps its JSON). `ownGrip`: "My own number" is chosen,
+     *  so a 1.0 typed there stays there */
+    let ownGrip = false;
+    /** the caster the form had before Four was chosen: back with Two */
+    let casterWas = null;
+    function gripOf() {
+        const k = $('#fTyre').value, g = $('#fGrip');
+        ownGrip = k === 'own';
+        return k === '0.7' ? {} : { grip: k === '1' ? 1 : g ? Number(g.value) : hw.driveBase.grip ?? 0.7 };
+    }
+
+    /** the form made the robot in use, with a fresh Plot (another robot's Runs are not compared with its) */
+    function readForm() { hw = formHw(); plotHw(); return hw; }
+    /** the robot as the form has it; the robot in use and the Plot's Runs stay as they are (home458 r1 B1: a key press asks) */
+    function formHw() {
         const n = (sel, root = document) => Number($(sel, root).value);
         const opt = (sel) => { const v = $(sel).value.trim(); return v === '' ? null : Number(v); };
+        if ($('#fCaster')) { casterWas = opt('#fCaster'); }
         const next = {
             version: 1, name: hw.name,
             driveBase: {
                 motor: $('#fMotor').value, leftPort: n('#fLeft'), rightPort: n('#fRight'),
                 leftMirrored: $('#fLeftM').checked, rightMirrored: $('#fRightM').checked,
                 wheelDiameter: n('#fWheel'), axleTrack: n('#fTrack'),
+                ...gripOf(), ...($('#fFour').value === '4' ? { four: { wheelbase: $('#fBase') ? n('#fBase') : Math.max(100, Math.ceil(n('#fWheel')) + 10) } } : {}),
             },
-            chassis: { mass: n('#fMass'), front: opt('#fFront'), rear: opt('#fRear'), width: opt('#fWidth'), height: n('#fHeight'), clearance: n('#fClear'), caster: opt('#fCaster') },
+            chassis: { mass: n('#fMass'), front: opt('#fFront'), rear: opt('#fRear'), width: opt('#fWidth'), height: n('#fHeight'), clearance: n('#fClear'), caster: $('#fFour').value === '4' ? null : casterWas },
             colorSensors: [...document.querySelectorAll('.sensor:not(.dist):not(.pdev):not(.cam):not(.lidar)')].map((c) => ({ port: n('.sPort', c), forward: n('.sFwd', c), left: n('.sLeft', c), height: n('.sH', c),
                 // a downward sensor carries no facing / cal keys (today's robots stay as they were)
                 ...(c.querySelector('.sFace')?.value === 'forward' ? { facing: 'forward' } : {}),
@@ -6995,12 +7676,13 @@
         // LIDAR-3 (LIDAR_SCAN.md §8.5 item 4): the lidar cards (a key only when there is one: a robot without keeps today's JSON)
         const lidars = readLidars();
         if (lidars.length && !LM.formDrop) { next.lidars = lidars; }
-        hw = next;
-        plotHw();
         return next;
     }
 
     function clearErr() { $('#cfgErr').textContent = ''; }
+    /** why Apply did not take the form, brought into view: Apply is in reach from the form's top (formNote), its answers are at the end */
+    function cfgNo(why) { $('#cfgErr').textContent = why; inView('#cfgErr'); }
+    function inView(sel) { const e = $(sel); if (e && !e.hidden && e.scrollIntoView) { e.scrollIntoView({ block: 'nearest' }); } }
     /** the configurator's warnings on the robot applied (simPanel.ts: hardware.ts moduleOverlaps, OQ 494 - sensors closer than
      *  their 24 mm modules): a list under the form, never a refusal; none clears it */
     function cfgWarn(ws) {
@@ -7170,6 +7852,70 @@
     const VIC = { r: (o) => o.radius || (o.type === 'victim' ? 22.5 : o.form === 'image' ? 22.5 : 15), css: (o) => (o.type === 'victim' ? (o.kind === 'live' ? '#c8ccd2' : '#141414') : o.form === 'image' ? (o.look === 'live' ? '#9a9fa5' : '#111') : (o.look === 'live' ? '#a3a7ab' : '#262626')) };
     const isVic = (o) => o.type === 'victim' || o.type === 'fakeVictim';
 
+    /* ---- the Studio (src/sim/engine/studio.ts; lane studio422): a map of paper, pictures and things, no line ---------------- */
+    const STU = cfg.studio || { looks: {}, floor: [0, 0, 0, 0] };
+    const thingId = () => (pickObj && pickObj.startsWith('thing:') ? pickObj.slice(6) : undefined);
+    const thingNew = (look, x, y) => { const k = STU.looks[look]; return { type: 'obstacle', x, y, rot: 0, shape: k.shape, w: k.w, d: k.d, h: k.h, mass: k.mass, look }; };
+    const thingName = (o) => (STU.looks[o.look] || { name: 'Thing' }).name;
+    /** where the next thing goes when its place is typed, not clicked */
+    let thingAt = { x: 750, y: 750 };
+    /** the paper and its edge */
+    function studioPaper([x0, y0, x1, y1]) {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        ctx.strokeStyle = 'rgba(90,79,64,0.7)'; ctx.lineWidth = 6; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    }
+    const thingBox = (o) => {
+        const pts = objOutline(o), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    const inCell = (o, col, row) => { const b = thingBox(o); return b[0] < col * 300 + 299.9 && b[2] > col * 300 + 0.1 && b[1] < row * 300 + 299.9 && b[3] > row * 300 + 0.1; };
+    /** why this thing does not go there ('' : it may), as tiles.ts checkStudio */
+    function thingBlocked(o) {
+        const b = thingBox(o), f = STU.floor, s = draft.start || { col: 0, row: 0 };
+        if (![o.x, o.y].every(Number.isFinite) || b[0] < f[0] - 0.1 || b[1] < f[1] - 0.1 || b[2] > f[2] + 0.1 || b[3] > f[3] + 0.1) { return `That is off the paper: it is ${f[2]} x ${f[3]} mm.`; }
+        if ((draft.objects || []).some((q) => q !== o && Math.abs(q.x - o.x) < 30 && Math.abs(q.y - o.y) < 30)) { return 'A thing is there already.'; }
+        return inCell(o, s.col, s.row) ? 'The robot starts there: put the thing on another cell, or set the start on another cell.' : '';
+    }
+    function placeThing(look, x, y) {
+        const o = thingNew(look, snap5(x), snap5(y)), why = thingBlocked(o);
+        if (why) { mapPane(); $('#mapErr').textContent = why; return; }
+        draft.objects = [...(draft.objects || []), o];
+        edited();
+        say(`${thingName(o)} placed at (${o.x}, ${o.y}).`);
+    }
+    function moveThing(o, x, y, from) {
+        const at = from || { x: o.x, y: o.y };
+        o.x = x; o.y = y;
+        const why = thingBlocked(o);
+        if (why) { o.x = at.x; o.y = at.y; mapPane(); $('#mapErr').textContent = why; draw(); return; }
+        edited();
+    }
+    /** what a studio start may not be ('' : it may): a cell of the paper with no thing on it */
+    const startBlocked = (col, row) => (![col, row].every(Number.isInteger) || col < 0 || row < 0 || col * 300 >= STU.floor[2] || row * 300 >= STU.floor[3] ? 'The start goes on the paper.'
+        : (draft.objects || []).some((o) => inCell(o, col, row)) ? 'A thing is on that cell: the start goes on a cell with no thing.' : '');
+    /** the builder's parts of a route map or of a studio: `data-for` on each says which it is for */
+    function studioUi() {
+        for (const e of document.querySelectorAll('#mapPane [data-for]')) { e.hidden = (e.dataset.for === 'studio') !== !!draft.studio; }
+        if (draft.studio) {
+            for (const b of document.querySelectorAll('#things button')) { toggled(b, b.dataset.look === thingId()); }
+            const s = $('#mapThings'), have = draft.objects || [];
+            s.textContent = '';
+            s.append(el('option', { value: '' }, have.length ? `Choose one of ${have.length}` : 'None yet'), ...have.map((o, i) => el('option', { value: String(i) }, `${thingName(o)} (${o.x}, ${o.y})`)));
+            s.value = selObj === undefined ? '' : String(selObj);
+            s.disabled = !have.length;
+        }
+    }
+    /** a studio's report: what is on it, in words; no line to measure and no contest's rule to quote */
+    function studioReport(box) {
+        const n = {};
+        for (const o of draft.objects || []) { n[o.look] = (n[o.look] || 0) + 1; }
+        const pics = (draft.pictures || []).length;
+        const parts = [...Object.keys(STU.looks).filter((k) => n[k]).map((k) => `${n[k]} ${n[k] === 1 ? STU.looks[k].name.toLowerCase() : STU.looks[k].more}`), ...(pics ? [`${pics} picture${pics === 1 ? '' : 's'}`] : [])];
+        if (mapInfo && !mapInfo.ok) { box.append(el('p', { class: 'err' }, mapInfo.error)); }
+        box.append(el('p', {}, parts.length ? `On this floor: ${parts.join(', ')}.` : 'An empty floor: put a thing or a picture on it.'));
+        if (parts.length) { box.append(el('p', { class: 'sub' }, 'The robot bumps into things, and its distance sensor sees them. It does not see the pictures.')); }
+    }
+
     /* ---- floor pictures (#429 rec 8, maps16-1222q; tiles.ts MapPicture): one picture on one empty cell -------------- */
     const FP = self.evnFloorPictures;
     const picId = () => (pickObj && pickObj.startsWith('picture:') ? pickObj.slice(8) : undefined);
@@ -7178,10 +7924,12 @@
     /** is a picture under these cells [col0, row0, col1, row1]? */
     const picsUnder = (r) => (draft.pictures || []).some((q) => q.col >= r[0] && q.col < r[2] && q.row >= r[1] && q.row < r[3]);
     const PIC_THERE = 'A picture is there: move or remove the picture first.';
+    const noCell = (col, row) => (!Number.isInteger(col) || !Number.isInteger(row) || Math.abs(col) > 60 || Math.abs(row) > 60 ? 'A cell\'s column and row are whole numbers from -60 to 60.' : '');
     /** why no picture goes on this cell ('' : it may), `but` a picture's own index */
     function picBlocked(col, row, but = -1) {
-        if (!Number.isInteger(col) || !Number.isInteger(row) || Math.abs(col) > 60 || Math.abs(row) > 60) { return 'A cell\'s column and row are whole numbers from -60 to 60.'; }
+        if (noCell(col, row)) { return noCell(col, row); }
         const k = picAt(col, row);
+        if (draft.studio && (col < 0 || row < 0 || col * 300 >= STU.floor[2] || row * 300 >= STU.floor[3])) { return 'That cell is off the paper.'; }
         if (tileAt(col, row) >= 0 || zoneHas(col, row) || (k >= 0 && k !== but)) { return `Cell (${col}, ${row}) is not empty: a picture has a cell of its own.`; }
         return '';
     }
@@ -7207,6 +7955,7 @@
 
     function placeObject(type, x, y, low) {
         if (picId()) { placePic(picId(), Math.floor(x / 300), Math.floor(y / 300)); return; }
+        if (thingId()) { placeThing(thingId(), x, y); return; }
         draft.objects = draft.objects || [];
         // seated where it is put (the snapped point: on a slope the click's own point is up to 1 mm off)
         const o = { type, x: snap5(x), y: snap5(y), ...OBJ_DEFAULTS[type] };
@@ -7370,6 +8119,7 @@
     }
 
     function draftBounds() {
+        if (draft.studio) { return [-150, -150, STU.floor[2] + 150, STU.floor[3] + 150]; }
         const rs = draft.tiles.map((t) => rectOf(t));
         if (draft.zone) { const z = draft.zone; rs.push([z.col, z.row, z.col + z.cols, z.row + z.rows]); }
         for (const q of draft.pictures || []) { rs.push([q.col, q.row, q.col + 1, q.row + 1]); }
@@ -7389,6 +8139,25 @@
         draft.tiles = draft.tiles.filter((o) => !overlaps(o, t));
         draft.tiles.push(t);
         sel = draft.tiles.length - 1; selZone = false;
+        edited();
+    }
+
+    /** tile i was at `from` and is let go where it is now: dragged there, or its cell typed (mapProps). Back where it was, with
+     *  the reason, where another tile, a picture or the evacuation zone is */
+    function dropTile(i, from) {
+        const t = draft.tiles[i], back = (why) => { t.col = from.col; t.row = from.row; $('#mapErr').textContent = why; mapPane(); draw(); };
+        if (t.col === from.col && t.row === from.row) { return; }
+        // review rcjnotes r1 N4: a tile dragged onto another is put back, never replacing it (no undo here)
+        const hit = tileHit(i);
+        if (hit) { back(`#${defOf(hit).id} is on that cell: a tile moved there does not replace it. ${REPLACE_HOW}`); return; }
+        if (picsUnder(rectOf(t))) { back(PIC_THERE); return; }
+        if (draft.zone && zoneOver(draft.zone, t)) { back('The evacuation zone is there: a tile goes beside it.'); return; }
+        // what lies on it goes with it
+        const r = rectOf({ ...t, col: from.col, row: from.row }), dx = (t.col - from.col) * 300, dy = (t.row - from.row) * 300;
+        for (const o of draft.objects || []) {
+            if (o.x >= r[0] * 300 && o.x < r[2] * 300 && o.y >= r[1] * 300 && o.y < r[3] * 300 && Math.abs((o.z || 0) - supportZAt(t, o.x, o.y, from)) < 21) { o.x += dx; o.y += dy; }
+        }
+        sel = i;
         edited();
     }
 
@@ -7451,7 +8220,8 @@
         const i = tileAt(col, row);
         startMode = false;
         // a map of pictures alone starts on a picture's cell (tiles.ts pictureStart); one with tiles on a tile
-        const onPic = i < 0 && !draft.tiles.length && picAt(col, row) >= 0;
+        const onPic = i < 0 && !draft.tiles.length && (draft.studio || picAt(col, row) >= 0);
+        if (draft.studio) { const why = startBlocked(col, row); if (why) { mapPane(); $('#mapErr').textContent = why; draw(); return; } }
         if (i < 0 && !onPic) { $('#mapErr').textContent = draft.tiles.length || !draft.pictures ? 'The start goes on a tile.' : 'The start goes on a picture.'; mapPane(); return; }
         const u = x - col * 300, v = y - row * 300;
         const def = onPic ? {} : defOf(draft.tiles[i]);
@@ -7525,17 +8295,18 @@
             dirty = false;
             mapPane();
             // the course being driven is this map: it is laid out again
-            if (m.drive || courseId === 'map:' + m.saved) { setCourse('map:' + m.saved, true); }
+            if (m.drive || (!m.race && courseId === 'map:' + m.saved)) { setCourse('map:' + m.saved, true); }
             if (m.drive) { setPane(''); }
             showNote(m.drive ? `Driving "${m.saved}": put a program on the robot and Run it.` : `Saved "${m.saved}".`);
         }
     }
 
-    function saveDraft(drive) {
+    function saveDraft(drive, race) {
         const name = $('#mapName').value.trim();
         if (!name) { $('#mapErr').textContent = 'Give the map a name first.'; $('#mapName').focus(); return; }
         draft.name = name;
-        vscode.postMessage({ type: 'map-save', map: draft, drive });
+        $('#mapErr').textContent = '';
+        vscode.postMessage(race ? { type: 'track-race', map: draft } : { type: 'map-save', map: draft, drive });
     }
 
     /** a green marker's corners in a tile's frame: a 25 mm square in the corner of its junction, sides along the arms */
@@ -7590,6 +8361,7 @@
         ctx.setTransform(view.k * dpr, 0, 0, -view.k * dpr, W / 2 - view.cx * view.k * dpr, H / 2 + view.cy * view.k * dpr);
         const x0 = wx(0), x1 = wx(W / dpr), y0 = wy(H / dpr), y1 = wy(0);
         const px = 1 / view.k / dpr;
+        if (draft.studio) { studioPaper(STU.floor); }
         // the grid
         ctx.strokeStyle = 'rgba(127,127,127,0.35)';
         ctx.lineWidth = px;
@@ -7631,7 +8403,7 @@
             ctx.stroke();
             ctx.setLineDash([]);
             startArrow(mapInfo.start);
-        } else if (mapInfo && mapInfo.ok && draft.pictures && !draft.tiles.length) { startArrow(mapInfo.start); }
+        } else if (mapInfo && mapInfo.ok && (draft.pictures || draft.studio) && !draft.tiles.length) { startArrow(mapInfo.start); }
         // the tile about to be placed, or the start about to be set
         if (hover && pick) {
             const t = { id: pick, col: hover.col, row: hover.row, rot: pickRot };
@@ -7653,6 +8425,8 @@
         } else if (hoverPt && picId()) {
             const col = Math.floor(hoverPt[0] / 300), row = Math.floor(hoverPt[1] / 300);
             ctx.globalAlpha = 0.55; drawPicCell(picId(), col, row, picBlocked(col, row) ? '#b5523b' : '#5f9e88', 4 * px); ctx.globalAlpha = 1;
+        } else if (hoverPt && thingId()) {
+            drawObject(thingNew(thingId(), snap5(hoverPt[0]), snap5(hoverPt[1])), false, true);
         } else if (hoverPt && pickObj) {
             drawObject({ type: pickObj, x: snap5(hoverPt[0]), y: snap5(hoverPt[1]), ...OBJ_DEFAULTS[pickObj] }, false, true);
         }
@@ -7678,7 +8452,7 @@
         const px = 1 / view.k / dpr;
         ctx.globalAlpha = ghost ? 0.55 : 1;
         if (o.type === 'obstacle') {
-            ctx.fillStyle = o.mass > 0 ? '#b5523b' : '#7d3b30';
+            ctx.fillStyle = o.look ? (STU.looks[o.look] || {}).color || '#7d3b30' : o.mass > 0 ? '#b5523b' : '#7d3b30';
             ctx.strokeStyle = '#2b1b17';
         } else if (o.type === 'ball') {
             ctx.fillStyle = o.color || '#d8d8d8';
@@ -7698,7 +8472,8 @@
         ctx.lineWidth = Math.max(1, 1.2 * px);
         poly(pts); ctx.fill(); ctx.stroke();
         ctx.setLineDash([]);
-        if (o.type === 'obstacle') { label(`${Math.round(o.h)}${o.mass > 0 ? '' : ' fixed'}`, o.x, o.y, '#ffffff', 10); }
+        if (o.look) { lookTop(o.look, o.x, o.y, o.rot || 0, objOutline({ ...o, x: 0, y: 0, rot: 0 })); }
+        else if (o.type === 'obstacle') { label(`${Math.round(o.h)}${o.mass > 0 ? '' : ' fixed'}`, o.x, o.y, '#ffffff', 10); }
         if (selected) {
             ctx.strokeStyle = '#a8977b';
             ctx.lineWidth = 4 * px;
@@ -7775,6 +8550,7 @@
         if (!s) { return; }
         s.textContent = '';
         s.append(el('option', { value: '' }, 'Open…'), el('option', { value: '#sample' }, 'Tile set sample (a copy)'), el('option', { value: '#hazards' }, 'Hazards sample (a copy)'), el('option', { value: '#game' }, 'RCJ game sample (a copy)'));
+        if (cfg.studio) { s.append(el('option', { value: '#studio' }, 'Studio floor (a copy)')); }
         for (const m of maps) { s.append(el('option', { value: 'map:' + m.name }, m.name)); }
         // the 2026 official fields (the RCJ Rescue Committee's), imported by the panel (rcjImport.ts)
         if ((cfg.rcjFields || []).length) {
@@ -7796,21 +8572,25 @@
         if (pick || pickObj || startMode || greenMode || zoneMode || sel !== undefined || selObj !== undefined || selZone || !(draft.pictures || [])[selPic]) { selPic = undefined; }
         const pc = selPic !== undefined ? draft.pictures[selPic] : undefined;
         pictureList();
+        studioUi();
         const t = sel !== undefined ? draft.tiles[sel] : undefined;
         const def = t && defOf(t);
         const ob = selObj !== undefined && draft.objects ? draft.objects[selObj] : undefined;
         const zn = selZone ? draft.zone : undefined;
         const OBJ_NAME = { obstacle: 'an obstacle', bump: 'a speed bump', debris: 'a piece of debris', live: 'a live victim', dead: 'a dead victim', fake: 'a fake victim', image: 'a fake victim\'s image', victim: 'a victim', fakeVictim: 'a fake victim' };
-        $('#mapSel').textContent = pick ? `Placing #${pick} ${tdef(pick).name}, turned ${pickRot * 90}°: click the grid (R turns it, Esc stops). It takes the height of the tile it joins.`
+        $('#mapSel').textContent = pick ? `Placing #${pick} ${tdef(pick).name}, turned ${pickRot * 90}°: click the grid, or set its column and row below (R turns it, Esc stops). It takes the height of the tile it joins.`
             : picId() ? `Placing a picture, ${picWord(picId())}: click an empty cell, or set its column and row below (Esc stops).`
+            : thingId() ? `Placing a thing, ${STU.looks[thingId()].name}: click where it goes, or type its place below (Esc stops).`
             : pickObj ? `Placing ${OBJ_NAME[pickObj]}: click where it goes (Shift+click: on the tile under a bridge; Esc stops). Select it to set its size; R turns it 15°.`
                 : zoneMode ? `Click the cell for the evacuation zone's bottom-left corner (${draft.zone ? 'it moves there' : '4 x 3 cells, 120 x 90 cm with its walls'}; Esc stops). The line ends at its entrance and begins again at its exit: put a tile's line up to each doorway.`
                 : zn ? `The evacuation zone at (${zn.col}, ${zn.row}), ${zn.cols} x ${zn.rows} cells: drag it to move it, R turns it, Delete removes it. Set its doorways and evacuation points below.`
+                : startMode && draft.studio ? 'Click the cell the robot starts on, near the side its back is to; or type it below (Esc stops).'
                 : startMode ? 'Click a tile near the side the robot comes in by (a Start tile: near its middle).'
                     : greenMode ? 'Click a dashed square to put a green marker down, a marker to take it up. Before a junction, a marker on the robot\'s left turns it left, on its right turns it right, one on each side turns it round; none sends it straight on.'
+                        : ob && ob.look ? `${thingName(ob)} at (${ob.x}, ${ob.y}) mm, turned ${ob.rot || 0}°: drag it to move it, R turns it, Delete removes it.`
                         : ob ? `${OBJ_NAME[ob.type][0].toUpperCase()}${OBJ_NAME[ob.type].slice(1)} at (${ob.x}, ${ob.y}) mm, turned ${ob.rot || 0}°: drag it to move it, R turns it, Delete removes it.`
                             : pc ? `A picture, ${picWord(pc.picture)}, at (${pc.col}, ${pc.row}): drag it to move it, Delete removes it.`
-                            : def ? `#${def.id} ${def.name} at (${t.col}, ${t.row}), turned ${t.rot * 90}°.` : 'Pick a tile below, then click the grid to place it.';
+                            : def ? `#${def.id} ${def.name} at (${t.col}, ${t.row}), turned ${t.rot * 90}°.` : draft.studio ? 'Pick a thing or a picture, then click the floor to place it.' : 'Pick a tile below, then click the grid to place it.';
         $('#mapRot').disabled = !t && !pick && !ob && !zn;
         $('#mapDel').disabled = !t && !ob && !zn && !pc;
         if (picId()) { $('#mapRot').disabled = true; }
@@ -7833,17 +8613,50 @@
             s.addEventListener('change', () => set(s.value));
             return [el('label', {}, label), s];
         };
-        if (pc || picId()) {
-            // a picture's cell in numbers: without a mouse it is placed and moved here
-            const at = pc || picCell, num = (id, v) => numIn(v, { min: -60, max: 60, step: 1, id });
+        if (draft.studio && startMode) {
+            const s = draft.start || { col: 0, row: 0, side: 'S' };
+            const c = numIn(s.col, { min: 0, max: STU.floor[2] / 300 - 1, step: 1, id: 'startCol' }), r = numIn(s.row, { min: 0, max: STU.floor[3] / 300 - 1, step: 1, id: 'startRow' });
+            const way = el('select', { id: 'startWay' }, ...[['S', 'up'], ['W', 'right'], ['N', 'down'], ['E', 'left']].map(([v, text]) => el('option', { value: v }, text)));
+            way.value = ['S', 'W', 'N', 'E'].includes(s.side) ? s.side : 'S';
+            box.append(el('div', { class: 'grid' }, el('label', { for: 'startCol' }, 'Column'), c, el('label', { for: 'startRow' }, 'Row'), r, el('label', { for: 'startWay' }, 'It looks'), way),
+                el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'startGo', onclick: () => {
+                    const col = Number(c.value), row = Number(r.value), why = startBlocked(col, row);
+                    if (why) { $('#mapErr').textContent = why; return; }
+                    draft.start = { col, row, side: way.value }; startMode = false; edited(); $('#mapStart').focus();
+                    say(`The robot starts on cell (${col}, ${row}).`);
+                } }, 'Start there')));
+        } else if (thingId() || (ob && ob.look)) {
+            // a thing's place in numbers: without a mouse it is placed and moved here
+            const at = ob || thingAt, x = numIn(at.x, { min: 0, max: STU.floor[2], step: 5, id: 'thingX' }), y = numIn(at.y, { min: 0, max: STU.floor[3], step: 5, id: 'thingY' });
+            const go = el('button', { class: 'btn', type: 'button', id: 'thingGo', onclick: () => {
+                const q = { x: Number(x.value), y: Number(y.value) };
+                if (ob) { moveThing(ob, q.x, q.y); } else { thingAt = q; placeThing(thingId(), q.x, q.y); }
+                const again = $('#thingGo'); if (again) { again.focus(); }
+            } }, ob ? 'Move it there' : 'Place it there');
+            box.append(el('div', { class: 'grid' }, el('label', { for: 'thingX' }, 'Across'), el('div', {}, x, ' mm'), el('label', { for: 'thingY' }, 'Up'), el('div', {}, y, ' mm')), el('div', { class: 'actions' }, go));
+            if (ob) {
+                const set = (k) => (v) => { ob[k] = v; if (k === 'w' && ob.shape === 'cylinder') { ob.d = v; } edited(); };
+                box.append(el('div', { class: 'grid' }, ...field('Turned', ob.rot || 0, { min: -360, max: 360, step: 15 }, set('rot'), '°'),
+                    ...field('Width', ob.w, { min: 10, max: 600 }, set('w'), 'mm'), ...(ob.shape === 'cylinder' ? [] : field('Depth', ob.d, { min: 10, max: 600 }, set('d'), 'mm')),
+                    ...field('Height', ob.h, { min: 10, max: 600 }, set('h'), 'mm'), ...field('Weight', ob.mass, { min: 0, max: 20000, step: 10 }, set('mass'), 'g (0: it stands still; else the robot can push it)')));
+            }
+        } else if (pc || picId() || pick || (t && !ob && !zn)) {
+            // a picture's cell in numbers, and a tile's (walk20 C30): without a mouse it is placed and moved here
+            const tile = !pc && !picId(), at = pc || (tile && !pick ? t : picCell), num = (id, v) => numIn(v, { min: -60, max: 60, step: 1, id });
             const c = num('picCol', at.col), r = num('picRow', at.row);
             const read = () => { picCell = { col: Number(c.value), row: Number(r.value) }; return picCell; };
             box.append(el('div', { class: 'grid' }, el('label', { for: 'picCol' }, 'Column'), c, el('label', { for: 'picRow' }, 'Row'), r),
                 el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'picGo', onclick: () => {
                     const q = read();
-                    if (pc) { movePic(selPic, q.col, q.row); } else { placePic(picId(), q.col, q.row); }
+                    if (tile) {
+                        const why = noCell(q.col, q.row), id = pick || defOf(t).id;
+                        if (why) { $('#mapErr').textContent = why; return; }
+                        if (pick) { placeTile(pick, q.col, q.row, pickRot); } else { const from = { col: t.col, row: t.row }; Object.assign(t, q); dropTile(sel, from); }
+                        const now = draft.tiles[sel];
+                        if (now && now.col === q.col && now.row === q.row && !$('#mapErr').textContent) { say(`#${id} ${pick ? 'placed at' : 'moved to'} (${q.col}, ${q.row}).`); }
+                    } else if (pc) { movePic(selPic, q.col, q.row); } else { placePic(picId(), q.col, q.row); }
                     const again = $('#picGo'); if (again) { again.focus(); }
-                } }, pc ? 'Move it there' : 'Place it there')));
+                } }, pc || (tile && !pick) ? 'Move it there' : 'Place it there')));
         } else if (zn) {
             const doors = [];
             for (const side of ['S', 'E', 'N', 'W']) {
@@ -7867,7 +8680,8 @@
             box.append(el('div', { class: 'actions' }, 'Seed ', seed, ' fakes ', fakes,
                 el('button', { class: 'btn', type: 'button', id: 'mapRandom', title: 'Put 2 live and 1 dead victim (and the fakes) at random on the zone\'s floor, the same for the same seed (rules 3.10.4); the victims there go',
                     onclick: () => { vicSeed = Number(seed.value) || 0; vicFakes = Number(fakes.value) || 0; vscode.postMessage({ type: 'map-victims', map: draft, seed: vicSeed, fakes: vicFakes }); vicSeed++; } }, 'Randomise victims')));
-        } else if (t) {
+        }
+        if (t && !ob && !zn && !pc && !picId() && !thingId() && !(draft.studio && startMode)) {
             const items = [...field('Height', t.z || 0, { min: 0, max: 1000, step: 0.5 }, (v) => setTileZ(sel, v), isRamp(def) ? 'mm at its low end' : 'mm')];
             const SIDES = ['top', 'left', 'bottom', 'right'];
             if (isRamp(def)) { const k = (def.uphill || 0) % 2 ? 0 : 1; items.push(el('span', {}), el('span', { class: 'sub' }, `climbs ${riseOf(def, t).toFixed(1)} mm to its drawn ${SIDES[def.uphill || 0]} (${Math.hypot(riseOf(def, t), def.plan[k]).toFixed(1)} mm of slope)`)); }
@@ -7973,6 +8787,7 @@
         if (!box) { return; }
         box.textContent = '';
         printPane();
+        if (draft.studio) { studioReport(box); return; }
         if (!draft.tiles.length && !draft.zone && !draft.pictures) { box.append(el('p', { class: 'sub' }, 'An empty map: place a Start tile (#1), the tiles of the course and a Goal (#99).')); return; }
         if (!mapInfo) { return; }
         if (!mapInfo.ok) { box.append(el('p', { class: 'err' }, mapInfo.error)); return; }
@@ -7991,7 +8806,7 @@
      *  there is nothing to print */
     function printPane() {
         const p = $('#mapSheets'), n = mapInfo && mapInfo.ok && mapInfo.sheets, paper = $('#mapPaper').value;
-        p.textContent = n && n.why ? n.why : n ? `${n[paper]} sheets of ${paper}, the first says how to put them together.` : 'Place a tile or a picture to print the map.';
+        p.textContent = n && n.why ? n.why : n ? `${n[paper]} sheets of ${paper}, the first says how to put them together.` : draft.studio ? 'Place a thing or a picture to print the floor.' : 'Place a tile or a picture to print the map.';
         $('#mapPrint').disabled = !n || !!n.why;
     }
 
@@ -8014,7 +8829,7 @@
     function keepLayout() { try { if (vscode.setState) { vscode.setState({ ...((vscode.getState && vscode.getState()) || {}), layout }); } } catch { /* no state here */ } }
     const docked = () => (typeof layout.dock === 'boolean' ? layout.dock : window.innerWidth >= DOCK_MIN_PX || window.innerWidth <= DOCK_NARROW_PX);
     /** the folds: [button id, the id of what it hides, open by default] */
-    const FOLDS = [['sensFold', 'bars', () => true], ['refFold', 'refMore', () => docked()], ['wroFold', 'wroMore', () => docked()]];
+    const FOLDS = [['sensFold', 'bars', () => true], ['lightFold', 'lightPics', () => true], ['refFold', 'refMore', () => docked()], ['wroFold', 'wroMore', () => docked()], ['mazeFold', 'mazeMore', () => docked()]];
     const foldOpen = (id, dflt) => (layout.fold && typeof layout.fold[id] === 'boolean' ? layout.fold[id] : dflt());
     function layoutUi() {
         document.body.classList.toggle('docked', docked());
@@ -8028,7 +8843,7 @@
     }
     function setDock(on) { layout.dock = !!on; keepLayout(); layoutUi(); }
     /* #431 (lane panel431): More, the header's disclosure of the tools a first run does not need - closed until the learner
-     * opens it, then open until they close it (layout.more, kept as Dock readouts is). Its box follows the button in the
+     * opens it, then open until they close it or a pane needs its room (setPane; layout.more, kept as Dock readouts is). Its box follows the button in the
      * header, so Tab goes from More into its tools (a11y_simpanel.js panel431Rows) */
     const moreOpen = () => layout.more === true;
     function moreUi() {
@@ -8094,6 +8909,13 @@
         } else {
             pick = undefined; pickObj = undefined; startMode = false; greenMode = false; zoneMode = false; hover = undefined;
         }
+        // in the smallest panel More's tools alone fill the window: they fold as a pane opens, or the press shows nothing (lane rest20)
+        const head = name && moreOpen() && document.querySelector(`#${{ config: 'cfg', builder: 'map' }[name] || name}Pane h2`);
+        if (head && head.getBoundingClientRect().bottom > innerHeight) {
+            const inside = $('#moreBox').contains(document.activeElement);   // the extension's configure can open a pane with the keyboard on a tool in the box
+            setMore(false);
+            if (inside) { document.getElementById('moreBtn').focus(); }
+        }
         // in a small panel a tool's button goes behind More as its pane closes (sim.css): the keyboard stays, on More (lane first17)
         const at = document.activeElement;
         if (at && ['plotBtn', 'cfgBtn', 'mapBtn'].includes(at.id) && !at.getClientRects().length) { $('#moreBtn').focus(); }
@@ -8105,7 +8927,8 @@
     function mapPaneDom() {
         return el('div', { id: 'mapPane', class: 'pane' },
             el('h2', {}, 'Map builder'),
-            el('p', { class: 'sub' }, 'Tiles of a RoboCup Junior Rescue Line set (300 mm). Place them on the grid, turn them (R, or a right click), drag them to move them, Delete to remove one; green markers tell the robot where to turn at a junction. Give a tile a height to raise it (250 mm clear under its 10 mm slab, 260 mm over the floor: a bridge, another tile may go under it; down to 225 mm clear warned, the -10 % of rules 3.11.5; Shift+click picks the lower one), make a straight a seesaw, lay a line tile as a ramp (select it, tick Ramp and pick the side it climbs to: a junction, a gap or a marker on a slope, rules 3.7.5), put obstacles, speed bumps and debris on the course, and an evacuation zone on it. The dashed line is the line the robot follows from the start, the arrow where it starts.'),
+            el('p', { class: 'sub', 'data-for': 'studio', hidden: '' }, 'A studio floor: 2.4 x 1.8 m of paper for a story, a picture or a robot for someone. Put things and pictures on it, set where the robot starts, then Drive this map. It has no line and no score.'),
+            el('p', { class: 'sub', 'data-for': 'route' }, 'Tiles of a RoboCup Junior Rescue Line set (300 mm). Place them on the grid, turn them (R, or a right click), drag them to move them, Delete to remove one; green markers tell the robot where to turn at a junction. Give a tile a height to raise it (250 mm clear under its 10 mm slab, 260 mm over the floor: a bridge, another tile may go under it; down to 225 mm clear warned, the -10 % of rules 3.11.5; Shift+click picks the lower one), make a straight a seesaw, lay a line tile as a ramp (select it, tick Ramp and pick the side it climbs to: a junction, a gap or a marker on a slope, rules 3.7.5), put obstacles, speed bumps and debris on the course, and an evacuation zone on it. The dashed line is the line the robot follows from the start, the arrow where it starts.'),
             el('div', { class: 'grid' },
                 el('label', { for: 'mapName' }, 'Name'), el('input', { type: 'text', id: 'mapName', maxlength: '60', placeholder: 'My map', oninput: () => { dirty = true; mapPane(); } }),
             ),
@@ -8117,6 +8940,7 @@
                     if (v === '#sample') { loadDraft({ ...cfg.sample, name: 'My map' }, true); }
                     else if (v === '#hazards') { loadDraft({ ...cfg.hazards, name: 'My hazards map' }, true); }
                     else if (v === '#game' && cfg.game) { loadDraft({ ...cfg.game, name: 'My RCJ game' }, true); }
+                    else if (v === '#studio' && cfg.studio) { loadDraft({ ...cfg.studio.map, name: 'My studio' }, true); }
                     else if (v.startsWith('rcj:')) { vscode.postMessage({ type: 'map-rcj-official', file: v.slice(4) }); }
                     else if (mapOf(v)) { loadDraft(mapOf(v), false); }
                     e.target.value = '';
@@ -8129,16 +8953,26 @@
                 el('button', { class: 'btn', type: 'button', title: 'Open a map from a file', onclick: () => vscode.postMessage({ type: 'map-import' }) }, 'Import…'),
                 el('button', { class: 'btn', type: 'button', title: 'Open a field saved by the RCJ Map Editor (its JSON, as the rescue CMS saves it)', onclick: () => vscode.postMessage({ type: 'map-import-rcj' }) }, 'Import RCJ field…'),
             ),
+            // #422.3 (docs/design/OWN_TRACKS.md): the map as a level of its own, and a classmate's
+            el('div', { class: 'actions' },
+                el('button', { class: 'btn', type: 'button', id: 'mapRace', 'data-for': 'route', title: 'Make the map a track: Run challenge scores it, and your own robot sets its par time', onclick: () => saveDraft(false, true) }, 'Race this map…'),
+                el('button', { class: 'btn', type: 'button', id: 'trackOpen', title: 'Open a track file: a map with a par time to beat', onclick: () => vscode.postMessage({ type: 'track-open' }) }, 'Open a track…'),
+            ),
             el('div', { class: 'err', id: 'mapErr', role: 'status' }),
             el('div', { class: 'card selbox' },
                 el('div', { id: 'mapSel' }),
                 el('div', { class: 'actions' },
                     el('button', { class: 'btn', type: 'button', id: 'mapRot', title: 'Turn it a quarter turn, an object 15° (R)', onclick: () => { if (pick) { pickRot = (pickRot + 1) % 4; mapPane(); draw(); } else if (selObj !== undefined) { rotateObject(selObj, 1); } else if (selZone) { rotateZone(); } else if (sel !== undefined) { rotateTile(sel, 1); } } }, 'Turn'),
                     el('button', { class: 'btn', type: 'button', id: 'mapDel', title: 'Remove it (Delete)', onclick: () => { if (selObj !== undefined) { removeObject(selObj); } else if (selZone) { removeZone(); } else if (sel !== undefined) { removeTile(sel); } else if (selPic !== undefined) { removePic(selPic); } } }, 'Remove'),
-                    el('button', { class: 'btn', type: 'button', id: 'mapStart', 'aria-pressed': 'false', title: 'Set where the robot starts: click a tile near the side it comes in by', onclick: () => { startMode = !startMode; greenMode = false; zoneMode = false; pick = undefined; palette(); mapPane(); draw(); } }, 'Set start'),
-                    el('button', { class: 'btn', type: 'button', id: 'mapGreen', 'aria-pressed': 'false', title: 'Put green intersection markers down: click a dashed square at a junction (click again to take it up)', onclick: () => { greenMode = !greenMode; startMode = false; zoneMode = false; pick = undefined; pickObj = undefined; palette(); mapPane(); draw(); } }, 'Green markers'),
+                    el('button', { class: 'btn', type: 'button', id: 'mapStart', 'aria-pressed': 'false', title: 'Set where the robot starts: click a tile near the side it comes in by', onclick: () => { startMode = !startMode; greenMode = false; zoneMode = false; pick = undefined; pickObj = undefined; palette(); mapPane(); draw(); } }, 'Set start'),
+                    el('button', { class: 'btn', type: 'button', id: 'mapGreen', 'data-for': 'route', 'aria-pressed': 'false', title: 'Put green intersection markers down: click a dashed square at a junction (click again to take it up)', onclick: () => { greenMode = !greenMode; startMode = false; zoneMode = false; pick = undefined; pickObj = undefined; palette(); mapPane(); draw(); } }, 'Green markers'),
                 ),
-                el('div', { class: 'actions' },
+                el('div', { class: 'actions', id: 'things', 'data-for': 'studio', hidden: '' },
+                    ...Object.entries(STU.looks).map(([look, k]) => el('button', { class: 'btn', type: 'button', 'data-look': look, 'aria-pressed': 'false', title: `${k.name}: ${k.mass ? 'the robot can push it' : 'it stands still'}`,
+                        onclick: () => { pickObj = thingId() === look ? undefined : `thing:${look}`; pick = undefined; startMode = false; greenMode = false; zoneMode = false; sel = undefined; selObj = undefined; selZone = false; palette(); mapPane(); draw(); } }, k.name))),
+                el('div', { class: 'grid', 'data-for': 'studio', hidden: '' }, el('label', { for: 'mapThings' }, 'On this floor'),
+                    el('select', { id: 'mapThings', title: 'Select a thing of this floor, to move, change or remove it', onchange: (e) => { const v = e.target.value; pick = undefined; pickObj = undefined; startMode = false; greenMode = false; zoneMode = false; sel = undefined; selZone = false; selPic = undefined; selObj = v === '' ? undefined : Number(v); palette(); mapPane(); draw(); } })),
+                el('div', { class: 'actions', 'data-for': 'route' },
                     ...[['mapObs', 'obstacle', 'Obstacle', 'A brick, a block or a weight on the course (rules 3.5: 150 mm or more high; heavy, fixed, or light enough to push)'],
                         ['mapBump', 'bump', 'Speed bump', 'A speed bump across the line (rules 3.5: at most 10 mm high, fixed to the floor)'],
                         ['mapDebris', 'debris', 'Debris', 'A toothpick or a dowel lying loose (rules 3.5: at most 3 mm thick)'],
@@ -8162,11 +8996,11 @@
                 $('#mapErr').textContent = '';
                 vscode.postMessage({ type: 'map-print', paper: $('#mapPaper').value, map: { ...draft, name: $('#mapName').value.trim() || 'My map' } });
             } }, 'Save as PDF…')),
-            el('h2', {}, 'Tiles'),
-            el('p', { class: 'sub' }, 'Under each tile: how many this map uses, of how many one competition set has (the library is examples, rules 3.1.4: a map may use any number). A ramp climbs from the height it is given at its drawn bottom; a tile placed next to another takes its height there.'),
-            el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'tileNew', title: 'Draw a tile of your own: any design within the rules (3.1.4: the library is examples); a placed tile\'s Edit a copy starts from its print', onclick: () => teOpen({ name: '', elements: [] }) }, 'New tile…')),
+            el('h2', { 'data-for': 'route' }, 'Tiles'),
+            el('p', { class: 'sub', 'data-for': 'route' }, 'Under each tile: how many this map uses, of how many one competition set has (the library is examples, rules 3.1.4: a map may use any number). A ramp climbs from the height it is given at its drawn bottom; a tile placed next to another takes its height there.'),
+            el('div', { class: 'actions', 'data-for': 'route' }, el('button', { class: 'btn', type: 'button', id: 'tileNew', title: 'Draw a tile of your own: any design within the rules (3.1.4: the library is examples); a placed tile\'s Edit a copy starts from its print', onclick: () => teOpen({ name: '', elements: [] }) }, 'New tile…')),
             el('div', { id: 'tileEd', class: 'card', hidden: '' }),
-            el('div', { id: 'palette' }),
+            el('div', { id: 'palette', 'data-for': 'route' }),
             el('h2', {}, 'Pictures'),
             el('p', { class: 'sub' }, 'A picture lies on an empty cell: one cell, one picture. It is for the eye and for the printed map; it changes no rule and no score.'),
             el('div', { class: 'grid' }, el('label', { for: 'mapPics' }, 'On this map'),
@@ -8468,17 +9302,18 @@
         app.append(
             el('header', {},
                 el('h1', {}, 'EVN simulator'),
-                el('span', { id: 'status', class: 'chip' }, el('span', { class: 'dot' }), el('span', { id: 'statusText' }, 'starting')),
+                el('span', { id: 'status', class: 'chip', role: 'status' }, el('span', { class: 'dot' }), el('span', { id: 'statusText' }, 'starting')),
                 el('span', { id: 'conn', class: 'chip', title: 'What the extension is doing with the simulated board' }),
                 el('button', { id: 'licence', class: 'chip', type: 'button', onclick: () => vscode.postMessage({ type: 'licence' }) }),
                 el('span', { class: 'spacer' }),
                 el('label', { class: 'inline' }, 'Course', courseSel),
-                el('span', { class: 'inline', id: 'chBox', hidden: '' },
+                el('span', { class: 'inline', id: 'chBox', role: 'group', 'aria-label': 'This level', hidden: '' },
                     el('label', { class: 'inline', title: 'How many times the challenge runs your program, each from a slightly different start (1 to 20): the runs are part of a submission' },
                         'Runs', el('input', { type: 'number', id: 'chRuns', min: String(chCfg.min), max: String(chCfg.max), value: String(chCfg.runs), style: 'width:3.5em', 'aria-describedby': 'chRunsWhy', onchange: chRunsChanged })),
                     // why a fixed level's box is greyed, for a screen reader (the input's title is out of reach: review chk57 r2 N3)
                     el('span', { class: 'sr', id: 'chRunsWhy' }),
                     el('button', { class: 'btn primary', id: 'chRun', title: 'Run the program in the editor on this challenge, every run from its own start, and score it', onclick: () => chStart() }, 'Run challenge'),
+                    el('button', { class: 'btn', id: 'chTask', type: 'button', hidden: '', 'aria-expanded': 'false', 'aria-controls': 'chTaskText', title: 'What this level asks of your program', onclick: () => taskPress() }, 'The task'),
                     // #431 fix 5: the level's par and the learner's best score, beside Run challenge (card.js goal)
                     el('span', { class: 'v', id: 'chGoal', hidden: '' }),
                     // P0c-2r §5.12 (R14): one round of a rounds level, a rehearsal (never recorded or savable)
@@ -8500,10 +9335,10 @@
                 el('button', { class: 'btn', id: 'wroEnd', hidden: '', disabled: '', title: 'End the run (the team\'s STOP, General Rules 10.7.5): it is scored once the robot stands still', onclick: () => wroEndRun() }, 'End run'),
                 el('label', { class: 'inline' }, 'Speed', speedSel),
                 el('button', { class: 'btn', id: 'resetBtn', title: 'Put the robot back at the start (when no program runs)', onclick: () => { place(undefined); } }, 'Back to start'),
-                el('button', { class: 'btn', id: 'newBtn', title: 'A first program for this robot, in your projects folder: a square on a floor with no line, a line follower on a line course. Then press Run', onclick: () => vscode.postMessage({ type: 'new-program' }) }, 'New program'),
+                el('button', { class: 'btn', id: 'newBtn', title: 'A first program for this robot, in your projects folder: a square on a floor with no line, a line follower on a line course; a blocks program when you work in blocks. Then press Run', onclick: () => vscode.postMessage({ type: 'new-program' }) }, 'New program'),
                 // #431 (lane panel431): Run beside Stop - the Python program in the editor, run on this board (simPanel.ts runFromPanel; the
                 // editor's own Run, evn.runFile). Primary unless a challenge's Run challenge is shown (runUi): one obvious Run
-                el('button', { class: 'btn primary', id: 'runBtn', type: 'button', title: 'Run the program in the editor on the simulated robot, always (Ctrl+F5, on a Mac Ctrl+Cmd+R, runs it on the board in use)', onclick: () => { if (!runsNow()) { vscode.postMessage({ type: 'run-program' }); } } }, 'Run'),
+                el('button', { class: 'btn primary', id: 'runBtn', type: 'button', title: 'Run the program in the editor on the simulated robot, always. So does Ctrl+F5 (on a Mac Ctrl+Cmd+R) in this panel; in the editor it runs the program on the board in use', onclick: () => { if (!runsNow()) { vscode.postMessage({ type: 'run-program' }); } } }, 'Run'),
                 el('button', { class: 'btn stop', id: 'stopBtn', title: 'Stop the program (Ctrl-C): every motor coasts', disabled: '', onclick: () => vscode.postMessage({ type: 'stop' }) }, 'Stop'),
                 el('button', { class: 'btn', id: 'camBtn', hidden: '', 'aria-pressed': 'false', title: 'Show the first camera\'s picture (its newest frame at its release, as your program gets it)', onclick: () => camPreviewToggle() }, 'Camera'),
                 // #431: Tools, Plot and Configure robot stay in view - the lessons name them (owner 2026-12-18 "Keep the three in view")
@@ -8525,7 +9360,7 @@
                     el('button', { class: 'btn', id: 'followBtn', title: 'Keep the robot in the view (in 3D: follow it from behind, close up, the robot low in the view)', 'aria-pressed': 'false', onclick: (e) => { follow = !follow; toggled(e.currentTarget, follow); if (v3) { v3.follow = follow; } if (!follow) { userView = false; fit(); draw(); } } }, 'Follow'),
                     el('button', { class: 'btn', id: 'view3dBtn', 'aria-pressed': 'false', title: 'See the course and the robot in 3D (drag to turn the view, Shift+drag to move it, scroll to zoom)', onclick: () => set3d(!mode3d) }, '3D'),
                     el('button', { class: 'btn on only3d-btn', id: 'modelsBtn', 'aria-pressed': 'true', title: 'Draw the EVN board and the sensors as their models (off: the plain boxes); looks only, the simulation is the same', onclick: (e) => { const on = !(v3 && v3.models); if (v3) { v3.models = on; } toggled(e.currentTarget, on); draw(); } }, 'Models'),
-                    el('button', { class: 'btn', id: 'btnBtn', title: 'The board\'s user button (hold to press): evn.button.pressed()', onpointerdown: () => pressButton(true), onpointerup: () => pressButton(false), onpointerleave: () => pressButton(false) }, 'Button'),
+                    el('button', { class: 'btn', id: 'btnBtn', title: 'The board\'s user button (hold to press): evn.button.pressed()', onpointerdown: () => pressButton(true), onpointerup: () => pressButton(false), onpointerleave: () => pressButton(false), onkeydown: pressKey, onkeyup: pressKey, onblur: () => pressButton(false), onclick: pressClick }, 'Button'),
                 ),
             ),
             el('div', { class: 'main' },
@@ -8545,12 +9380,20 @@
                         el('div', { class: 'card sens', id: 'sensCard' },
                             foldBtn('sensFold', 'bars', 'Sensors', 'Show or hide the sensors\' and motors\' readings'),
                             el('div', { class: 'bars', id: 'bars' })),
+                        el('div', { class: 'card sens', id: 'lightBox', hidden: '' },
+                            el('div', { class: 'row' },
+                                foldBtn('lightFold', 'lightPics', 'Lights', 'Show or hide the picture of the robot\'s lights'),
+                                el('button', { class: 'btn fold', id: 'lightHold', type: 'button', 'aria-pressed': 'false', title: 'Keep the lights as they show now, on the robot and here; the program goes on', onclick: () => { lit.hold(!lit.held); } }, 'Hold still'),
+                                el('button', { class: 'btn fold', id: 'lightSay', type: 'button', title: 'Say what the lights show, as text a screen reader speaks', onclick: () => sayLights() }, 'Say the lights')),
+                            el('div', { class: 'more', id: 'lightPics' }),
+                            el('p', { class: 'sub', id: 'lightFast', hidden: '' }, 'The lights change faster than this page shows.'),
+                            el('p', { class: 'sub', id: 'lightWords', hidden: '' })),
                         el('div', { class: 'card ref', id: 'refCard', hidden: '' },
                             el('div', { class: 'row' },
                                 el('span', { title: 'The field score: (line tracing + exit bonus) x the evacuation zone multiplier (rules 5.6.12)' }, el('span', { class: 'k' }, 'score '), el('span', { class: 'v', id: 'rScore' }, '-')),
                                 el('span', { title: 'What is left of the game\'s 8 minutes, calibration included (rules 5.3.1)' }, el('span', { class: 'k' }, 'left '), el('span', { class: 'v', id: 'rClock' }, '-')),
                                 el('span', { title: 'Lacks of progress (rules 5.5)' }, el('span', { class: 'k' }, 'LoP '), el('span', { class: 'v', id: 'rLop' }, '-')),
-                                el('span', { title: 'Victims rescued: entirely in their evacuation point, the robot not touching them, at rest 0.2 s (rules 5.6.6); the referee takes each one out' }, el('span', { class: 'k' }, 'rescued '), el('span', { class: 'v', id: 'rVic' }, '-')),
+                                el('span', { id: 'rVicRow', title: 'Victims rescued: entirely in their evacuation point, the robot not touching them, at rest 0.2 s (rules 5.6.6); the referee takes each one out' }, el('span', { class: 'k' }, 'rescued '), el('span', { class: 'v', id: 'rVic' }, '-')),
                                 el('span', { class: 'v', id: 'rPrac', hidden: '', title: 'Not a rules run (rules 5.3.7, 4.1.1): the score is kept, marked practice' }),
                                 foldBtn('refFold', 'refMore', 'Settings and events', 'Show or hide the referee\'s settings and its last events')),
                             el('div', { class: 'more', id: 'refMore' }, el('div', { class: 'row' },
@@ -8564,8 +9407,10 @@
                                 el('label', { title: 'Seconds of calibration counted before the run (rules 5.3.1)' }, 'calib ', el('input', { type: 'number', id: 'rCal', min: '0', max: '480', value: '0', style: 'width:4em', onchange: refSettings }), ' s'),
                                 el('label', { title: 'The run\'s seed (a whole number, 0 to 4294967295): where victims carried out of the evacuation zone are put back at random at a lack of progress (rules 5.5.6) - the same seed, the same places' }, 'seed ', el('input', { type: 'number', id: 'rSeed', min: '0', max: '4294967295', step: '1', value: '1', style: 'width:7em', onchange: refSeedChange }))),
                             el('div', { class: 'log', id: 'rLog' }))),
+                        mazeCard(),
                         roundCard(),
                         card.element(),
+                        card.backElement(),
                         ckCard.element(),
                         el('div', { class: 'card ref wro', id: 'wroCard', hidden: '' },
                             el('div', { class: 'row' },
@@ -8583,6 +9428,8 @@
                     el('div', { class: 'hint build-only' }, 'Click to place the picked tile, drag a tile to move it, R or a right click turns it, Delete removes it. Drag the floor to pan, scroll to zoom.'),
                     el('div', { class: 'rigline only3d-view', id: 'rigLine', hidden: '' }),
                     el('div', { class: 'note card', id: 'note', hidden: '' }),
+                    el('div', { class: 'sr', id: 'noteSay', role: 'status' }),
+                    el('div', { class: 'note card task', id: 'chTaskText', role: 'region', 'aria-label': 'What this level asks', tabindex: '0', hidden: '' }),
                     el('div', { class: 'cue card run-only', id: 'trCue', hidden: '' }, 'Robot selected: the arrow keys move it. Escape lets go', el('span', { class: 'only2d' }, ', or click the floor'), '.'),
                     card.region(),
                     el('div', { class: 'campv card', id: 'camPv', hidden: '' }, el('canvas', { id: 'camPvC', role: 'img', width: '320', height: '240', 'aria-label': 'The first camera\'s newest frame' }), el('div', { class: 'camx', id: 'camX', hidden: '', 'aria-hidden': 'true' }), el('div', { class: 'camhsv', id: 'camHsv' }), el('div', { class: 'hsvpad', id: 'camHsvPad', role: 'group', 'aria-label': 'Move the crosshair' }), el('div', { class: 'camst', id: 'camSt' })),
@@ -8590,13 +9437,15 @@
                 ),
                 el('aside', {},
                     el('div', { id: 'cfgPane', class: 'pane' },
-                        el('div', { id: 'cfgForm', style: 'display:flex;flex-direction:column;gap:10px' }),
+                        el('p', { id: 'cfgKit', class: 'sub', hidden: '' }),
+                        el('div', { id: 'cfgForm', style: 'display:flex;flex-direction:column;gap:10px', oninput: () => formNote(), onchange: () => formNote() }),
                         el('div', { class: 'err', id: 'cfgErr' }),
                         el('ul', { class: 'warn', id: 'cfgWarn', role: 'status', hidden: '' }),
                         el('div', { class: 'actions' },
-                            el('button', { class: 'btn primary', type: 'button', onclick: () => { clearErr(); const h = readForm(); const why = camRefusal(h) || calRefusal(h); if (why) { $('#cfgErr').textContent = why; return; } vscode.postMessage({ type: 'apply-hw', hw: h }); } }, 'Apply'),
+                            el('button', { class: 'btn primary', type: 'button', onclick: () => { clearErr(); const h = readForm(); const why = camRefusal(h) || calRefusal(h) || fourOut(h, courseId); if (why) { cfgNo(why); return; } vscode.postMessage({ type: 'apply-hw', hw: h }); } }, 'Apply'),
                             el('button', { class: 'btn', type: 'button', onclick: () => { clearErr(); vscode.postMessage({ type: 'default-hw' }); } }, 'Defaults'),
                             el('button', { class: 'btn', type: 'button', title: 'Copy the program lines this robot needs', onclick: () => vscode.postMessage({ type: 'copy-setup', hw: readForm() }) }, 'Copy setup code'),
+                            el('p', { class: 'sub', id: 'cfgWait', role: 'status' }),
                         ),
                         el('h2', {}, 'This robot in a program'),
                         el('pre', { class: 'code', id: 'setup' }),
@@ -8607,8 +9456,15 @@
                     plotPaneDom(),
                 ),
             ),
+            el('div', { id: 'prints', class: 'prints', role: 'group', 'aria-label': 'What the program printed', hidden: '' },
+                el('span', { class: 'k' }, 'printed '), el('span', { class: 'v', id: 'printText' }), el('span', { class: 'k', id: 'printNo' }),
+                el('button', { class: 'btn', id: 'printAll', type: 'button', title: 'Open the terminal: all that the program printed, and the REPL', onclick: () => vscode.postMessage({ type: 'terminal' }) }, 'Show all'),
+                el('span', { class: 'end', id: 'printEnd' }),
+            ),
         );
+        printTell();
         layoutUi();
+        new ResizeObserver(hudSized).observe($('.hud'));
         courseOptions();
         wroHeader();
         challengeHeader();
@@ -8617,6 +9473,7 @@
         wsBox();
         handBox();   // TR-1s hand path: off by default, disabled with its reason when the robot has no hand
         cfgWarn(cfg.hwWarnings);
+        formUsed();
         setLicence(cfg.licence);
         if (cfg.configure) { setPane('config'); }
     }

@@ -28,19 +28,19 @@ window.EvnBuyConfig = Object.freeze({
         'retest': '',
         'badge-retest': '',
         'badge-teacher': '',
-        'licence-learner': '',
-        'licence-class': '',
-        'licence-school': ''
+        'licence-learner': 'https://buy.stripe.com/14AcN4dMi0iO31m6kVfrW00',
+        'licence-class': 'https://buy.stripe.com/00w7sKfUqfdIbxSgZzfrW01',
+        'licence-school': 'https://buy.stripe.com/cNi00i23A0iO7hCfVvfrW02'
     }),
     PRICES: Object.freeze({
         'retest': '',
         'badge-retest': '',
         'badge-teacher': '',
-        'licence-learner': '',
-        'licence-class': '',
-        'licence-school': '',
-        'licence-school-sg': ''
+        'licence-learner': 'US$60',
+        'licence-class': 'US$600',
+        'licence-school': 'US$6,000',
+        'licence-school-sg': 'S$6,000'
     }),
-    CONTACT: '',
-    TERMS: ''
+    CONTACT: 'kenneth@coresg.tech',
+    TERMS: 'https://evn.coresg.tech/terms/'
 });

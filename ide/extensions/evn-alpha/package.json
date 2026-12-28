@@ -2,7 +2,7 @@
   "name": "evn-alpha-micropython",
   "displayName": "EVN ALPHA MicroPython",
   "description": "Early-access tooling for the EVN ALPHA robotics controller: flash the MicroPython firmware, run programs, open the REPL, autocomplete for the evn motor API, and a Blockly block editor that generates MicroPython.",
-  "version": "0.2.83",
+  "version": "0.2.84",
   "publisher": "evn-alpha",
   "license": "MIT",
   "preview": true,
@@ -48,6 +48,7 @@
     "onView:evn.console",
     "onCustomEditor:evn.dataLogViewer",
     "onCustomEditor:evn.frameViewer",
+    "onWebviewPanel:evn.simulator",
     "onNotebook:jupyter-notebook"
   ],
   "browser": "./dist/web/extension.js",
@@ -68,10 +69,19 @@
     }
   },
   "contributes": {
+    "configurationDefaults": {
+      "workbench.editor.autoLockGroups": {
+        "mainThreadWebview-evn.simulator": true
+      }
+    },
     "jsonValidation": [
       {
         "fileMatch": "*.evnfloor.json",
         "url": "./assets/courses/schema/evn-own-level-1.schema.json"
+      },
+      {
+        "fileMatch": "*.evntrack.json",
+        "url": "./assets/courses/schema/evn-own-track-1.schema.json"
       }
     ],
     "commands": [
@@ -770,7 +780,7 @@
       },
       {
         "command": "evn.simulator.openOwnFloor",
-        "title": "Open an own floor file...",
+        "title": "Open an own floor or track file...",
         "category": "EVN"
       },
       {
@@ -892,6 +902,11 @@
         "category": "EVN"
       },
       {
+        "command": "evn.dataLogger.compare",
+        "title": "Compare board and simulator",
+        "category": "EVN"
+      },
+      {
         "command": "evn.frameViewer.open",
         "title": "Open in the frame viewer (H, S, V)",
         "category": "EVN"
@@ -963,6 +978,11 @@
         },
         {
           "command": "evn.dataLogger.view",
+          "when": "resourceExtname == .csv",
+          "group": "navigation@9"
+        },
+        {
+          "command": "evn.dataLogger.compare",
           "when": "resourceExtname == .csv",
           "group": "navigation@9"
         },
@@ -1483,6 +1503,11 @@
           "group": "2_edit@1"
         },
         {
+          "command": "evn.dataLogger.compare",
+          "when": "view == evn.projects && viewItem == evnDataLog",
+          "group": "1_open@1"
+        },
+        {
           "command": "evn.duplicateProject",
           "when": "view == evn.projects && viewItem =~ /^evnProject(File|Blocks)$/",
           "group": "2_edit@2"
@@ -1931,6 +1956,12 @@
         "when": "activeCustomEditorId == evn.blocksEditor"
       },
       {
+        "command": "evn.simulator.run",
+        "key": "ctrl+f5",
+        "mac": "ctrl+cmd+r",
+        "when": "activeWebviewPanelId == 'evn.simulator' && !evn.juniorActive && !inDebugMode"
+      },
+      {
         "command": "evn.simulator.runFromStart",
         "key": "ctrl+alt+r",
         "mac": "cmd+alt+r",
@@ -2225,12 +2256,12 @@
             "off"
           ],
           "enumDescriptions": [
-            "Underline names with no value, and members evn does not have, only where no Pylance / Pyright / BasedPyright does",
+            "Underline names with no value, and members evn does not have, only where no Pylance / Pyright / BasedPyright does; a name the robot's Python does not have, always",
             "Always, also next to the language server's own warnings",
             "Never"
           ],
           "default": "auto",
-          "description": "Before you run a program that uses evn: underline a name that has no value and a member that evn does not have. A warning never stops a run."
+          "description": "Before you run a program that uses evn: underline a name that has no value, a member that evn does not have, and a name that runs in the simulator and stops on the robot (math.hypot). A warning never stops a run."
         },
         "evn.python.units": {
           "type": "string",
@@ -2288,7 +2319,7 @@
         "evn.updates.check": {
           "type": "boolean",
           "default": true,
-          "description": "Once a day, look up whether a newer extension or firmware has been published (one small download of latest.json from the documentation site; nothing is installed without asking)."
+          "description": "Once a day, look up whether a newer extension or firmware has been published (one small download of latest.json from the documentation site; nothing is installed without asking). In the browser also: when a panel opens or the page is looked at again, at most once a minute, look whether the page's own site was updated since."
         },
         "evn.console.enabled": {
           "type": "boolean",

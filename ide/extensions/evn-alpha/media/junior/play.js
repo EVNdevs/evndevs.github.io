@@ -13,7 +13,8 @@
  *     (#399 rec 5; review jrplay_r1 B1: workOf - its Check passed, or its Run challenge's level passed, or with neither a
  *     Run that ended well; page.js' 'check-face', 'ch-faces' and 'done' hooks; kept per lesson and pair while Junior mode
  *     stays open, so Back from the floor keeps it), *Back to the lesson* (the lesson's page) on the play floor; neither
- *     while a Run runs (the host refuses one too);
+ *     while a Run runs (the host refuses one too); on the lessons site (`junior-open`'s `lessonPage`) *Back to the lesson page*
+ *     on a lesson, at any time but a Run's: the page the child came from (walk20 C11; lane record421-1223p);
  *   - slot('play-tray'), beside the robot's tools, on the play floor only: THINGS, the floor pictures a child puts on a
  *     floor square (media/junior/floor_pictures.js, the zoo's and the street's: a look only, never an obstacle or a
  *     sensor's paint, as on the zoo's floor). A thing is put by a drag from the tray onto the floor (sim.js
@@ -280,7 +281,17 @@
             const box = page.slot('play');
             if (!box) { return; }
             box.replaceChildren();
+            const out = !!P.open && !P.play && P.open.lessonPage === true;
+            doc.body.classList.toggle('jr-way-back', out);
             if (P.empty && P.open.floorBack === null) { return; }   // nowhere to go back to: the teacher leaves by the gear
+            if (out) {
+                box.append(btn('jrLessonPage', 'lesson', 'control.lesson-page', () => {
+                    page.saveNow();
+                    // a sound recording still going is finished and sent first (record.js; phone449-1223p)
+                    const rec = win.__evnJuniorRecord, go = () => page.post({ type: 'junior-lesson-page' });
+                    if (rec && rec.state !== 'idle' && rec.finished) { rec.finished().then(go); } else { go(); }
+                }, { disabled: P.running }));
+            }
             if (P.play) {
                 // lane floor17-1222q: the empty floor's way back is the list of lessons, and it is large
                 // (in VS Code, `floorBack` 'lesson', it is the lesson opened last)

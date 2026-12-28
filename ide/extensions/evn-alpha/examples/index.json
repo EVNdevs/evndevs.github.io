@@ -143,6 +143,7 @@
         "evn_colorsensor_calibrate",
         "evn_colorsensor_sees",
         "evn_colorsensor_color",
+        "evn_colorsensor_sure",
         "evn_colorsensor_ambient",
         "evn_colorsensor_detect",
         "evn_colorsensor_channel"

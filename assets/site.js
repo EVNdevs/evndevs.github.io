@@ -226,9 +226,23 @@
 
   function setUpMenu() {
     var btn = document.getElementById('menu-btn');
-    btn.addEventListener('click', function () {
-      var open = nav.classList.toggle('open');
+    function show(open) {
+      nav.classList.toggle('open', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    btn.addEventListener('click', function () {
+      var open = !nav.classList.contains('open');
+      show(open);
+      // the open menu lies over the page and stands before its button: without this, Tab went on behind it (walk20-1223p)
+      var first = open && nav.querySelector('a[href]');
+      if (first) { first.focus(); }
+    });
+    // Escape closes it, back on its button; so does Tab past either end, for what comes next lies behind it
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('open')) { show(false); btn.focus(); }
+    });
+    nav.addEventListener('focusout', function (e) {
+      if (nav.classList.contains('open') && e.relatedTarget && !nav.contains(e.relatedTarget) && e.relatedTarget !== btn) { show(false); }
     });
     nav.addEventListener('click', function (e) {
       if (e.target.tagName === 'A') { nav.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
@@ -665,6 +679,9 @@
       markScrollers(body);
 
       scrollToSlug(route.slug, route.doc);
+      var now = document.activeElement;           // a reader who has gone on to the menu or the search keeps their place
+      if (pendingHeading && pendingHeading === route.slug && (!now || now === document.body || now === main)) { focusHeading(route.slug); }
+      pendingHeading = null;
       startSpy(toc);
     }).catch(function (e) {
       if (current !== route) { return; }
@@ -808,10 +825,10 @@
     card.setAttribute('data-feature', f.id);
     if (f.image) {
       var img = el('img', 'fcard-img');
+      img.loading = 'lazy';                                // before src: Firefox and Safari begin the fetch at src
       img.src = f.image.src;
       img.width = f.image.width;
       img.height = f.image.height;
-      img.loading = 'lazy';
       img.alt = f.image.alt;
       card.appendChild(img);
     }
@@ -868,6 +885,18 @@
     return true;
   }
 
+  /* A link to a section of a document (keys484, WCAG 2.4.3): the keyboard goes on from the section's heading, as after a link
+     inside any page. On <main> the next Tab was the first link of the contents, however far down the section stood. A document
+     not drawn yet does it when it is (`pendingHeading`, renderDoc). */
+  var pendingHeading = null;
+  function focusHeading(slug) {
+    var t = slug ? document.getElementById(slug) : null;
+    if (!t || !main.contains(t)) { return false; }
+    if (!t.hasAttribute('tabindex')) { t.setAttribute('tabindex', '-1'); }
+    try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
+    return true;
+  }
+
   /* where the focus is inside `root`, to put it back on the same element once `root`'s content is rebuilt (the prerendered
      cards replaced by the same cards: an element with an id, or a link by its address and text; review site76_r8b S3) */
   function focusKey(root) {
@@ -917,7 +946,7 @@
      (above it in the stacked layout) with or without WebGL, the 3D layer taking its place at the same angle where it runs
      (hero3d.js marks the chapter has-3d once its scene is in). The owner, 2026-11-10: "The home page looks to be missing the
      renders". */
-  var STAGE_STILL = { src: 'assets/images/stage-board.webp', width: 1280, height: 913 };
+  var STAGE_STILL = { src: 'assets/images/stage-board.webp', width: 1280, height: 913, small: [720, 960] };
   /* Chapter 05's clips (the owner, 2026-11-17: "re-record. also let's allow user to select between 3 different courses"):
      the simulator's 3D view of one run each, recorded from the Simulator panel's own page after the panel's stall fix
      (0.2.77), the simulation at 0.5x and the clip at 2x its run time (a "2x speed" label in each), looped whole: a
@@ -960,13 +989,13 @@
     return g;
   }
   var CHAPTER_STILLS = {
-    motors: { src: 'assets/images/chapter-motors.webp', width: 1280, height: 892,
+    motors: { src: 'assets/images/chapter-motors.webp', width: 1280, height: 892, small: [720, 960],
       alt: 'The EVN ALPHA board with LEGO MINDSTORMS EV3 and NXT motors and a small gearmotor plugged into its four motor ports.' },
-    sensors: { src: 'assets/images/chapter-sensors.webp', width: 1279, height: 1024,
+    sensors: { src: 'assets/images/chapter-sensors.webp', width: 1279, height: 1024, small: [720, 960],
       alt: 'The EVN ALPHA board with a colour sensor, a distance sensor, a gesture sensor and an OLED display showing the EVN logo, cabled to its ports.' },
-    code: { src: 'assets/images/chapter-code.webp', width: 1275, height: 845,
+    code: { src: 'assets/images/chapter-code.webp', width: 1275, height: 845, small: [720, 960],
       alt: 'The EVN ALPHA board on a USB-C cable to a laptop showing the EVN blocks editor with its Python panel.' },
-    technic: { src: 'assets/images/chapter-robot.webp', width: 1224, height: 804,
+    technic: { src: 'assets/images/chapter-robot.webp', width: 1224, height: 804, small: [720, 960],
       alt: 'A two-wheeled competition robot built from LEGO Technic parts around the EVN ALPHA board.' },
     simulator: { src: 'assets/images/chapter-sim.webp', width: 1280, height: 1075,
       alt: 'A laptop running the EVN robot simulator in 3D: a robot running the course chosen beside it: the RoboCup Junior Rescue Line field, the WRO RoboMission Junior table or the EVN Cup mission challenge.',
@@ -978,6 +1007,16 @@
            "2x speed" label in each clip): the render's alt then says so */
         speed: 2 } }
   };
+
+  /* a render's smaller copies for a phone (lane slow483: <name>-720.webp, <name>-960.webp; small_pictures.py makes them):
+     the browser takes the one whose pixels are nearest to its screen's; `sizes` is how wide the page draws it. Set
+     before src, or the big one is asked for as well */
+  function smallCopies(img, still, sizes) {
+    if (!still.small) { return; }
+    img.sizes = sizes;
+    img.srcset = still.small.map(function (w) { return still.src.replace('.webp', '-' + w + '.webp') + ' ' + w + 'w'; })
+      .concat(still.src + ' ' + still.width + 'w').join(', ');
+  }
 
   /* A render's screen (CHAPTER_STILLS screen): the clip's first frame laid over the render's own screen, so the page,
      a phone and a crawler all show the 3D Rescue Line course; then, in a browser, once the render comes into view and
@@ -992,11 +1031,11 @@
     box.style.transformOrigin = ((50 - b[0]) / b[2] * 100).toFixed(2) + '% ' + ((50 - b[1]) / b[3] * 100).toFixed(2) + '%';
     var cur = function () { return scr.clips[simClip] || scr.clips[0]; };
     var poster = el('img', 'chapter-screen-still');
+    poster.loading = 'lazy';
     poster.src = cur().poster;
     poster.width = 1280;
     poster.height = 768;
     poster.alt = '';
-    poster.loading = 'lazy';
     poster.decoding = 'async';
     box.appendChild(poster);
     fig.appendChild(box);
@@ -1030,7 +1069,11 @@
     function sources() {
       while (video.firstChild) { video.removeChild(video.firstChild); }
       video.poster = cur().poster;
-      cur().sources.forEach(function (s) { var so = el('source'); so.src = s[0]; so.type = s[1]; video.appendChild(so); });
+      /* a phone draws the clip about 240 px wide, a third of its own width, and a slow line waits for it: there the MP4 comes
+         first, a quarter of the WebM's bytes (lane slow483: 1.1 to 0.25 MB; the two are 37 to 40 dB alike at full size) */
+      var list = cur().sources.slice();
+      if (slowLine() || window.matchMedia('(max-width: 760px)').matches) { list.reverse(); }
+      list.forEach(function (s) { var so = el('source'); so.src = s[0]; so.type = s[1]; video.appendChild(so); });
     }
     /* a course button: the new clip's first frame at once, its file loaded and played where the old one played */
     function onChoose() {
@@ -1084,14 +1127,26 @@
   ];
 
 
+  /* A slow line (lane slow483): the browser says so (navigator.connection: slower than its "4g", Chromium only), or this
+     page's own load took over 2.5 s (3.4 s on 1.5 Mbit/s, 3 s on a fast line with 300 ms of delay, 2 s on ordinary 4G). There the 3D layer's 2.8 MB would hold
+     the line for 15 s and more, while the visitor waits for the pictures they scroll to: they keep the board's photoreal
+     render. Safari and Firefox say nothing of the line, so a later visit there, its files kept, is not known for slow. */
+  var loadTook = 0, SLOW_LOAD_MS = 2500;
+  window.addEventListener('load', function () { loadTook = window.performance && performance.now ? performance.now() : 0; }, { once: true });
+  function slowLine() {
+    var c = navigator.connection;
+    return !!(c && c.effectiveType && c.effectiveType !== '4g') || loadTook > SLOW_LOAD_MS;
+  }
+
   /* The 3D layer (assets/hero3d.js) loads only where it helps: after the page has loaded and gone idle, with
-     IntersectionObserver and WebGL, never under prefers-reduced-motion or Save-Data. It finds the model in
+     IntersectionObserver and WebGL, never under prefers-reduced-motion, Save-Data or on a slow line. It finds the model in
      assets/3d/models.json. Whatever stops it, the photo stays and data-3d on the stage says why. */
   function startStage(stage) {
     if (!('IntersectionObserver' in window) || !window.matchMedia) { return; }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { stage.setAttribute('data-3d', 'still-reduced-motion'); return; }
     var c = navigator.connection;
     if (c && c.saveData) { stage.setAttribute('data-3d', 'still-save-data'); return; }
+    var keep = /[?&]evn3d=keep\b/.test(location.search);
     var gl = null;
     try { var probe = document.createElement('canvas'); gl = probe.getContext('webgl2') || probe.getContext('webgl'); } catch (e) { gl = null; }
     if (!gl) { stage.setAttribute('data-3d', 'still-no-webgl'); return; }
@@ -1099,6 +1154,7 @@
     if (lose) { lose.loseContext(); }
     function go() {
       if (!stage.isConnected) { return; }
+      if (!keep && slowLine()) { stage.setAttribute('data-3d', 'still-slow-line'); return; }
       stage.setAttribute('data-3d', 'loading');
       fetch('assets/3d/models.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; })
         .catch(function () { return {}; })
@@ -1106,7 +1162,7 @@
           return import(new URL('assets/hero3d.js', document.baseURI).href).then(function (m) {
             /* ?evn3d=keep (screen captures on a software renderer only): keep the layer even if its first frames are slow */
             if (!stage.isConnected) { return; }
-            return m.start(stage, { models: models, keepSlow: /[?&]evn3d=keep\b/.test(location.search),
+            return m.start(stage, { models: models, keepSlow: keep,
               simClips: SIM_CLIPS, simClip: function () { return simClip; } }).then(function (h) {
               if (stage.isConnected) { stageHandle = h; } else { h.stop('left'); }
             });
@@ -1131,7 +1187,7 @@
   function stopStage() { if (stageHandle) { stageHandle.stop('left'); stageHandle = null; } }
 
   /* ---- the page indicator: the EVN RGB LED, its eight WS2812B pixels one per section of the home page ----------
-     assets/images/rgb-led-strip.png is the marketing pipeline's own render of the module as it ships (in its printed mount,
+     assets/images/rgb-led-strip.webp is the marketing pipeline's own render of the module as it ships (in its printed mount,
      with its headers and the plugged cable, from the docs photo's view: docs/session/2026-11-10_site76/data/
      render_led_strip.py), turned so pixel 0 (the IN end) is at the top; LED_AT is each pixel's centre in that picture,
      measured on the lit render. Every pixel is a link to its section, named beside it on hover and focus; the section in
@@ -1146,11 +1202,11 @@
     var nav = el('nav', 'led-nav');
     nav.setAttribute('aria-label', 'Sections of this page');
     var img = el('img', 'led-strip');
-    img.src = 'assets/images/rgb-led-strip.png';
+    img.loading = 'lazy';                                // fetched only where it shows: 900 px and wider, or a portrait screen
+    img.src = 'assets/images/rgb-led-strip.webp';
     img.width = 138;
     img.height = 640;
     img.alt = '';
-    img.loading = 'lazy';                                // fetched only where it shows: 900 px and wider, or a portrait screen
     nav.appendChild(img);
     var ol = el('ol');
     var links = LED_SECTIONS.map(function (s, i) {
@@ -1269,6 +1325,8 @@
     vis.setAttribute('aria-hidden', 'true');
     var still = el('img', 'stage-still');
     stage.style.setProperty('--still-r', (STAGE_STILL.height / STAGE_STILL.width).toFixed(4));
+    still.setAttribute('fetchpriority', 'high');           // the first screen's picture, before every other
+    smallCopies(still, STAGE_STILL, '(max-width: 760px) min(78vw, 324px), (max-width: 1100px) min(71vw, 560px), 716px');   // site.css .stage-still
     still.src = STAGE_STILL.src;
     still.width = STAGE_STILL.width;
     still.height = STAGE_STILL.height;
@@ -1349,11 +1407,12 @@
       if (still && !still.pending) {                       // pending: its render is not in the repository yet
         var fig = el('figure', 'chapter-fig');
         var im = el('img');
+        im.loading = 'lazy';
+        smallCopies(im, still, '(max-width: 760px) min(92vw, 560px), 1280px');
         im.src = still.src;
         im.width = still.width;
         im.height = still.height;
         im.alt = still.alt + (still.screen && still.screen.speed > 1 ? ' The clip on its screen runs at ' + still.screen.speed + 'x speed.' : '');
-        im.loading = 'lazy';
         im.decoding = 'async';
         fig.appendChild(im);
         if (still.screen) { chapterScreen(fig, still.screen); }
@@ -1682,10 +1741,10 @@
       var figure = el('a', 'shot');
       figure.href = sectionOf(g[4]);
       var im = el('img');
+      im.loading = 'lazy';
       im.src = 'assets/images/' + g[0];
       im.width = 480;
       im.height = 360;
-      im.loading = 'lazy';
       im.alt = g[3];
       figure.appendChild(im);
       var cap = el('span', 'cap');
@@ -2179,12 +2238,15 @@
 
   function route() {
     var r = parseRoute();
+    pendingHeading = DOCS[r.doc] && r.slug ? r.slug : null;
+    var drawn = !!(current && current.doc === r.doc);      // a section of the document on the page: a link of its contents
     if (r.doc === 'home') { renderHome(r.slug); } else if (r.doc === 'audience') { renderAudience(r.slug); } else if (PAGES[r.doc]) { renderPage(r); } else { renderDoc(r); }
     if (firstRoute) { firstRoute = false; return; }   // a page load announces itself
     if ((r.doc === 'home' || PAGES[r.doc]) && r.slug) {   // a section of the home page or of a page: its heading
       if (focusSection(r.slug)) { return; }
       if (r.doc === 'home') { pendingFocus = r.slug; }
     }
+    if (pendingHeading && drawn && focusHeading(r.slug)) { pendingHeading = null; return; }
     var info = r.doc === 'home' || r.doc === 'audience' ? { title: document.title } : (PAGES[r.doc] || DOCS[r.doc] || { title: SITE });
     announce(info.title);
     try { main.focus({ preventScroll: true }); } catch (e) { main.focus(); }

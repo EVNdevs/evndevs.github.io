@@ -31,6 +31,9 @@ button, select, input { font: inherit; color: inherit; }
 header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--border); }
 header h1 { font-size: 1.1em; font-weight: 600; color: var(--ink); margin: 0; letter-spacing: 0.01em; }
 header .sub { color: var(--muted); flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header .lost { flex: 1 0 100%; margin: 0; color: var(--danger); overflow-wrap: anywhere; }
+header .runs { flex: 1 0 100%; margin: 0; overflow-wrap: anywhere; }
+header .lost:empty, header .runs:empty { display: none; }
 .btn { border: 1px solid var(--border-strong); background: var(--surface); border-radius: 6px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
 .btn:hover:not(:disabled) { border-color: var(--accent); }
 .btn:disabled { opacity: 0.5; cursor: default; }

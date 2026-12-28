@@ -84,10 +84,15 @@
      * `standardRobot` member drives. It is also the setup block's own field defaults (WHEEL, TRACK): a hand-written
      * block without them keeps the meaning it always had. Never edited. */
     const SITE25_ROBOT = Object.freeze({ left: '4', right: '3', mirrored: true, wheel: 62.4, track: 170 });
-    /** The standard robot for new programs: an empty document's, a never-loaded workspace's (the toolbox's flyout) and
-     * the toolbox's "set up robot". ROBOT176 S0: SITE-25's values (no number moves); S1 holds OQ 691's robot.
+    /** The standard robot for new programs: the lessons' class robot (lane robot17; GitHub #421 finding 4, #430 F2 (e)),
+     * so a new program drives the robot of the lessons and of the simulator as it is. An empty document's, a never-loaded
+     * workspace's (the toolbox's flyout) and the toolbox's "set up robot". The same robot as driveBaseWizard.ts STANDARD,
+     * hardware.ts defaultHardware() and blocksEditor.ts EMPTY_DOCUMENT (the R2 row, scripts/test_blocks.js). OQ 691's
+     * 176 mm track is ROBOT176's S1 (docs/design/ROBOT176.md), which moves this value with the lessons' robot.
      * `let` for the test hook only (api._setDefaultRobotForTest, scripts/test_blocks.js' golden row). */
-    let DEFAULT_ROBOT = SITE25_ROBOT;
+    let DEFAULT_ROBOT = Object.freeze({ left: '1', right: '2', mirrored: true, wheel: 62.4, track: 178 });
+    /** DEFAULT_ROBOT as the product holds it: what the test hook's null puts back */
+    const PRODUCT_DEFAULT_ROBOT = DEFAULT_ROBOT;
 
     /** The document member `standardRobot` checked: ports '1'-'4' (strings: the fields compare strings) that differ,
      * `mirrored` (the left motor's forward is counterclockwise) a boolean, `wheel` 1-999 and `track` 1-1999 numbers
@@ -460,6 +465,13 @@
             args0: [portField(I2C_PORTS)],
             output: null, style: 'evn_sense_blocks',
             tooltip: 'The colour the sensor sees: red, yellow, green, blue, white or nothing.',
+        },
+        {   // GitHub #456 point 5: a program that can say "not sure"
+            type: 'evn_colorsensor_sure',
+            message0: 'colour sensor %1 how sure (0-100)',
+            args0: [portField(I2C_PORTS)],
+            output: 'Number', style: 'evn_sense_blocks',
+            tooltip: 'How sure "colour sensor ... colour" is of its answer: 100 is right on a colour of its list, 0 is halfway between two. "Only reports" sets the list. A colour that is not on the list still gets an answer, but a less sure one.',
         },
         {
             type: 'evn_colorsensor_calibrate',
@@ -2186,8 +2198,15 @@
     const HATS = [SETUP_HAT, PROGRAM_HAT];
 
     /** Switch off every stack attached to neither hat (and back on once it is), and the stack of a hat
-     * the user disabled (Blockly would still generate the blocks after a disabled first block). Idempotent. */
+     * the user disabled (Blockly would still generate the blocks after a disabled first block). Idempotent.
+     * What is grey follows from where the blocks are, so it is no step of Undo: Undo took the grey back alone, this wrote it
+     * again, and no earlier edit was reached (walk20-1223p, lane fit401). */
     function applySections(workspace) {
+        const undoable = Blockly.Events.getRecordUndo();
+        Blockly.Events.setRecordUndo(false);
+        try { greyAll(workspace); } finally { Blockly.Events.setRecordUndo(undoable); }
+    }
+    function greyAll(workspace) {
         for (const root of workspace.getTopBlocks(false)) {
             const all = root.getDescendants(false);
             const live = (HATS.indexOf(root.type) >= 0 && !hasOwnReason(root)) || STANDALONE_ROOTS.indexOf(root.type) >= 0
@@ -2350,17 +2369,17 @@
      * `standardRobot` is the document's member of that name (undefined / null: the file has none): it decides, once,
      * the robot a program without "set up robot" drives (ROBOT176 R1, workspace.evnStandardRobot):
      *   1. a valid member: that robot (an invalid one is ignored, with a note);
-     *   2. else a document with at least one block as written (counted before repairSections adds the hats; a file of
-     *      only the two hats counts): SITE-25's robot, what a version-3 file meant when it was saved. A version 1 / 2
+     *   2. else a document with at least one block besides the two hats, as written (counted before repairSections adds
+     *      the hats): SITE-25's robot, what a version-3 file meant when it was saved. A version 1 / 2
      *      file gets the same, after keepSavedRobot (unchanged) gave a program that drove the default robot
      *      LEGACY_ROBOT's "set up robot" block: once upgraded it is a version-3 file of the SITE-25 years;
-     *   3. else (an empty document: VS Code's New File, EMPTY_DOCUMENT, of any version): DEFAULT_ROBOT - its Python
-     *      names no robot, so nothing it meant can change. */
+     *   3. else (an empty document: VS Code's New File, of any version, or a file of the two hats alone - the owner,
+     *      2026-12-04: "The default robot"): DEFAULT_ROBOT - its Python names no robot, so nothing it meant can change. */
     function loadWorkspace(state, workspace, version, standardRobot) {
         let notes;
         const member = validStandardRobot(standardRobot);
         const hasBlocks = !!(state && typeof state === 'object' && state.blocks && Array.isArray(state.blocks.blocks)
-            && state.blocks.blocks.length);
+            && state.blocks.blocks.some((b) => !b || HATS.indexOf(b.type) < 0 || b.next));
         workspace.evnStandardRobot = member || (hasBlocks ? SITE25_ROBOT : DEFAULT_ROBOT);
         zeroBased(workspace);
         loadingDepth++;
@@ -2419,8 +2438,9 @@
 
     /** A saved program keeps its meaning (site review B1, s1019): a file older than STANDARD_ROBOT_VERSION that drives
      * or reads the default robot gets a "set up robot" block with the robot it drove then (LEGACY_ROBOT), at the end of
-     * the "set up" stack, and a note says so - it would otherwise move to the standard robot's ports 4 / 3 and its
-     * geometry. Invariant: such a file generates the Python it generated when it was saved. Returns the notes. */
+     * the "set up" stack, and a note says so - it would otherwise move to the workspace's standard robot (SITE-25's ports
+     * 4 / 3 for such a file: loadWorkspace) and its geometry. Invariant: such a file generates the Python it generated when
+     * it was saved. Returns the notes. */
     function keepSavedRobot(workspace) {
         if (!usesDefaultRobot(workspace)) { return []; }
         const hat = workspace.getBlocksByType(SETUP_HAT, false)[0];
@@ -2524,6 +2544,17 @@
                 }
             }
         } finally { Blockly.Events.enable(); }
+    }
+
+    /** rest462-1223p (walk20 L6): while the user builds, the set-up stack that has grown over "program" moves that stack down, clear of
+     *  it (separateStacks does it for a file that opens). Events on: the move is the same step as the one that made it, so Undo takes
+     *  both back. Only this pair: a loose stack stays where the user put it */
+    function keepProgramClear(workspace) {
+        const setup = workspace.getBlocksByType(SETUP_HAT, false)[0], program = workspace.getBlocksByType(PROGRAM_HAT, false)[0];
+        if (!workspace.rendered || !setup || !program || !program.getBoundingRectangle) { return; }
+        if (Blockly.renderManagement && Blockly.renderManagement.triggerQueuedRenders) { Blockly.renderManagement.triggerQueuedRenders(workspace); }
+        const s = setup.getBoundingRectangle(), p = program.getBoundingRectangle();
+        if (p.top >= s.top && p.top < s.bottom && p.left < s.right && s.left < p.right) { program.moveBy(0, s.bottom + 24 - p.top); }
     }
 
     /* ---- generator helpers --------------------------------------------------------------- */
@@ -2664,7 +2695,7 @@
                 if (setup.getFieldValue('DIRECTION') === 'CCW') { use('Direction'); args.push('positive_direction=Direction.COUNTERCLOCKWISE'); }
                 if (setup.getFieldValue('UNIT') === 'PERCENT') { use('SpeedUnit'); args.push('speed_unit=SpeedUnit.PERCENT'); }
             } else if (defaultMirrored(block, port)) {
-                // the standard robot's left motor, mounted mirrored (SITE-25): forward is counterclockwise
+                // the workspace's standard robot's left motor, mounted mirrored: forward is counterclockwise
                 use('Direction'); args.push('positive_direction=Direction.COUNTERCLOCKWISE');
             }
             use('Motor');
@@ -3242,6 +3273,10 @@
 
     generator.forBlock['evn_colorsensor_setup'] = setupGenerator('ColorSensor');
     generator.forBlock['evn_colorsensor_color'] = call('ColorSensor', 'color');
+    // color_match() is (the colour, 1.0 on it .. 0.0 halfway to the next): the second part, as a whole number out of 100
+    generator.forBlock['evn_colorsensor_sure'] = function (block) {
+        return ['round(' + deviceRef(block, 'ColorSensor') + '.color_match()[1] * 100)', Order.FUNCTION_CALL];
+    };
     generator.forBlock['evn_colorsensor_ambient'] = call('ColorSensor', 'ambient');
     generator.forBlock['evn_colorsensor_calibrate'] = function (block) {
         const what = block.getFieldValue('WHAT') === 'white' ? 'white' : 'black';
@@ -4295,6 +4330,7 @@ def ${generator.FUNCTION_NAME_PLACEHOLDER_}(name):
                         { kind: 'block', type: 'evn_colorsensor_calibrate' },
                         { kind: 'block', type: 'evn_colorsensor_sees' },
                         { kind: 'block', type: 'evn_colorsensor_color' },
+                        { kind: 'block', type: 'evn_colorsensor_sure' },
                         { kind: 'block', type: 'evn_colorsensor_ambient' },
                         { kind: 'block', type: 'evn_colorsensor_detect' },
                         { kind: 'block', type: 'evn_colorsensor_channel' },
@@ -4673,12 +4709,12 @@ def ${generator.FUNCTION_NAME_PLACEHOLDER_}(name):
     const JUNIOR_FOREVER_YIELD_MS = 10;
     // CORE_NAMES / DEVICE_NAMES are exported for scripts/test_blocks.js, which compares them with the module's table.
     Object.assign(api, { JUNIOR_FOREVER_YIELD_MS, lineBlocks, SIGN_ART, SIGNS, signUri, TOOLBOX, lessonToolbox, PALETTE, BLOCK_STYLES, CATEGORY_STYLES, workspaceToPython, CORE_NAMES, DEVICE_NAMES, SETUP_TYPES,
-        CONNECTION_CHECKER, SETUP_HAT, PROGRAM_HAT, COMMENT, ZERO_BASED, DICT_CREATE, DICT_GET, DICT_CONTAINER, DICT_ITEM, applySections, repairSections, upgradeWorkspace, loadWorkspace, setRobot, STANDARD_ROBOT_VERSION, setBoardConnected,
+        keepProgramClear, CONNECTION_CHECKER, SETUP_HAT, PROGRAM_HAT, COMMENT, ZERO_BASED, DICT_CREATE, DICT_GET, DICT_CONTAINER, DICT_ITEM, applySections, repairSections, upgradeWorkspace, loadWorkspace, setRobot, STANDARD_ROBOT_VERSION, setBoardConnected,
         SERIAL_TYPES, serialClash, SITE25_ROBOT, standardRobotOf, validStandardRobot, documentOf });
     /** The golden row's hook (scripts/test_blocks.js, ROBOT176 R1): DEFAULT_ROBOT as given (a valid robot), null back to
-     * SITE-25's. The toolbox was built when the factory ran and does not move with it. Tests only. */
+     * the product's (PRODUCT_DEFAULT_ROBOT). The toolbox was built when the factory ran and does not move with it. Tests only. */
     api._setDefaultRobotForTest = function (r) {
-        const v = r === null ? SITE25_ROBOT : validStandardRobot(r);
+        const v = r === null ? PRODUCT_DEFAULT_ROBOT : validStandardRobot(r);
         if (!v) { throw new Error('_setDefaultRobotForTest: not a robot'); }
         DEFAULT_ROBOT = v;
     };

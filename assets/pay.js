@@ -544,14 +544,21 @@
 
     var KEY_USE = 'on two devices: paste it into EVN in VS Code or the browser, and at learn.coresg.tech';
 
+    /** KEY_USE on the page: the same words, its two places as links, so that a buyer goes on from their key (shop473) */
+    function keyUse(before) {
+        var at = KEY_USE.split(/(browser|learn\.coresg\.tech)/), to = { 'browser': '../ide/', 'learn.coresg.tech': 'https://learn.coresg.tech/' };
+        return [before + at[0]].concat(at.slice(1).map(function (t) { return to[t] ? el('a', { href: to[t] }, [t]) : t; }), ['.']);
+    }
+
     /** where a teacher licence key signs in (learn/private/app.php's teacher pages) */
     var TEACHER_PAGE = 'https://learn.coresg.tech/teacher/';
 
     /** one key as the text of its file and of its mail: a teacher licence key's says first whom it is for */
     function keyText(k, until) {
         var staff = opensTeacher(k.key);
-        return (staff ? 'An EVN Learn TEACHER licence key, for staff only. It opens the teacher pages, which hold the answers: never give it to a learner.\r\nTeacher pages: ' + TEACHER_PAGE + '\r\n' : 'Your EVN Learn licence key\r\n') + '\r\n' + k.key + '\r\n\r\nLicence id: ' + k.id + '\r\n'
-            + (until ? 'Valid until ' + until + ', ' + KEY_USE + '.\r\n' : 'Use it ' + KEY_USE + '.\r\n');
+        return (staff ? 'An EVN Learn TEACHER licence key, for staff only. It opens the teacher pages, which hold the answers: never give it to a learner.\r\nTeacher pages: ' + TEACHER_PAGE + '\r\n' : 'Your EVN Learn licence key\r\n') + 'To use it, copy only the long line below.\r\n\r\n' + k.key + '\r\n\r\nLicence id: ' + k.id + '\r\n'
+            + (until ? 'Valid until ' + until + ', ' + KEY_USE + '.\r\n' : 'Use it ' + KEY_USE + '.\r\n')
+            + refusedText(staff ? 'licence-class' : 'licence-learner') + '\r\n';
     }
 
     /** the "Email it to myself" address: the buyer's own mail program, the key in the body (no server mail, UX-S3) */
@@ -595,7 +602,7 @@
     function copyOut(button, text, shown, what) {
         var alone = function () { if (asked && asked[0] !== button) { asked[0].textContent = asked[1]; asked = null; } };
         alone();
-        var said = function () { button.textContent = 'Copied'; };
+        var said = function () { button.textContent = 'Copied'; tell('Copied'); };
         var older = function () {
             var box = el('textarea', { value: text, readOnly: true, className: 'pay-copy' }, []), done = false;
             document.body.appendChild(box);
@@ -608,6 +615,7 @@
             alone();                                    // another button may have asked while this one waited for the clipboard
             if (shown) { window.getSelection().selectAllChildren(shown); asked = asked || [button, button.textContent]; }
             button.textContent = shown ? 'Now copy the ' + what + ': it is selected' : 'Not copied: use the download';
+            tell(button.textContent);
         };
         if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(said, older); } else { older(); }
     }
@@ -644,12 +652,13 @@
      *  OQ 8471). WHAT says "50 keys, for 1 teacher and 49 learners, or for 50 learners", never "seats": a key's `seats` are its devices */
     var SHOP_WHO = { 'licence-learner': 'One learner', 'licence-class': 'A class', 'licence-school': 'A school' };
 
-    /** the first release of the extension that holds the shop key (docs/LAUNCH.md step 28): an earlier one refuses the keys
-     *  sold. scripts/buy_pages.js refuses SHOP_SWITCH on in a release older than it */
-    var SHOP_SINCE = '0.2.83';
+    /** the first release of the extension that holds the shop key (docs/LAUNCH.md step 28b): an earlier one refuses the keys
+     *  sold. scripts/open_shop.js writes the release's own number here; scripts/buy_pages.js refuses SHOP_SWITCH on in a release
+     *  older than it, and any number but the release's whose changelog first names /buy/ */
+    var SHOP_SINCE = '0.2.84';
     /** the first release whose reader takes a teacher licence key sold in the shop (SHOP_KEY_DESIGN §21.4): an earlier one
      *  refuses it. scripts/buy_pages.js refuses the class and the school link in a release older than it */
-    var TEACHER_SINCE = '0.2.83';
+    var TEACHER_SINCE = '0.2.84';
 
     /** the name typed at checkout: a parent's for a child under 13 (OQ 8478 (a)); for a class the buyer's or the school's */
     var SHOP_NAME = {
@@ -667,7 +676,7 @@
             'learn.coresg.tech need nothing.',
         'What EVN learns from the purchase: the buyer\'s name and email and the licence name, from Stripe, and nothing more about the learner.',
         'A licence does not renew by itself. To keep using EVN Learn, buy again in its last month: the new key is a new licence, so ' +
-            'learn.coresg.tech starts that learner\'s progress afresh (what was done under the old key is not carried over).',
+            'learn.coresg.tech starts that learner\'s progress afresh. A file saved first with "Back up my progress" brings it back.',
         'The price includes no local tax.',
         'On a shared computer, remove your keys from this browser once you have them (/paid/).'
     ];
@@ -683,6 +692,15 @@
                 : i === 2 ? t.replace('that learner\'s', 'each learner\'s')
                 : i === 4 ? 'On a shared computer, remove the purchase from this browser once you have the files (/paid/).' : t;
         });
+    }
+
+    /** what a class's or a school's own learners must be told: they never open /paid/ (review open464_r1 S3) */
+    var TELL_VERSION = 'Write in that mail: in VS Code, the key needs EVN\'s extension ' + TEACHER_SINCE + ' or later.';
+
+    /** what to do when an EVN that is not this new refuses a key of `purpose`: 0.2.82 says only that the key is wrong, and a page of the
+     *  browser IDE open since before the shop's release still runs the old one (lane open464-1223p) */
+    function refusedText(purpose) {
+        return 'Does EVN refuse a key? In VS Code, update EVN\'s extension to ' + (purpose === 'licence-learner' ? SHOP_SINCE : TEACHER_SINCE) + ' or later first. In the browser, reload the page.';
     }
 
     /** /buy/'s line above a school licence's button: who buys elsewhere (the owner, 2026-12-22: schools paying through Vendors@Gov
@@ -845,7 +863,7 @@
             shown,
             copyButton('Copy the key', k.key, shown),
             el('p', {}, ['Licence id: ' + k.id]),
-            el('p', { className: 'pay-last' }, [until ? 'Valid until ' + until + ', ' + KEY_USE + '.' : 'Use it ' + KEY_USE + '.']),
+            el('p', { className: 'pay-last' }, keyUse(until ? 'Valid until ' + until + ', ' : 'Use it ')),
             saveButton('Save as a file', (opensTeacher(k.key) ? 'evn-TEACHER-licence-' : 'evn-licence-') + k.id.replace(/[^A-Za-z0-9-]/g, '_') + '.txt', keyText(k, until), 'text/plain'),
             ' ',
             el('a', { className: 'btn btn-ghost pay-btn', href: mailtoOf(k, until) }, ['Email it to myself'])
@@ -860,7 +878,7 @@
         var kids = [
             el('h4', {}, [staff.length === 1 ? 'Teacher licence key: not for learners' : 'Teacher licence keys: not for learners']),
             el('p', {}, [(staff.length === 1 ? 'It opens' : 'Each opens') + ' the teacher pages, which hold the answers. Keep ' + (staff.length === 1 ? 'it' : 'them') + ' with staff, and sign in with it at ',
-                el('a', { href: TEACHER_PAGE }, [TEACHER_PAGE]), '. Does VS Code refuse it? Update EVN\'s extension to ' + TEACHER_SINCE + ' or later first.'])
+                el('a', { href: TEACHER_PAGE }, [TEACHER_PAGE]), '.'])
         ];
         if (many) {
             kids.push(el('p', {}, [staff.length + ' keys, ' + staff[0].id + ' to ' + staff[staff.length - 1].id + (until ? ', each valid until ' + until : '') + '.']),
@@ -889,18 +907,19 @@
         var box = staffBox(groups.staff, 'licence-class', until);
         return el('div', { className: 'pay-class' }, [el('p', {}, [splitText(all50, contact)])].concat(box ? [box] : [], [
             el('h4', {}, ['Learner keys']),
-            el('table', { role: 'table', className: 'pay-keys' }, [       // the roles are said: on a phone its rows are drawn as blocks (pay.css)
-                el('caption', {}, ['The ' + n + ' learner keys of this class licence' + (until ? ', each valid until ' + until + ' on two devices' : '')]),
-                el('thead', { role: 'rowgroup' }, [el('tr', { role: 'row' }, ['#', 'Licence id', 'Key', 'Copy'].map(function (t) { return el('th', { role: 'columnheader' }, [t]); }))]),
-                el('tbody', { role: 'rowgroup' }, rows)
-            ]),
+            // what a teacher needs of 49 keys stands before them: on a phone the list is 18,000 px long (shop473-1223p)
             copyButton('Copy all learner keys', all),
             ' ',
             saveButton('Download the learner keys for a mail merge', 'evn-class-learner-keys' + (until ? '-until-' + until : '') + '.csv', csvOf(keys, until), 'text/csv'),
             el('ol', { className: 'pay-steps' }, [
                 el('li', {}, ['Fill in each learner\'s name and email in the file.']),
-                el('li', {}, ['Mail each learner their own key, one key a learner.']),
+                el('li', {}, ['Mail each learner their own key, one key a learner. ' + TELL_VERSION]),
                 el('li', {}, ['Keep the file: when a learner loses a key, ' + contactOf(contact) + ' its licence id, and EVN replaces that one key.'])
+            ]),
+            el('table', { role: 'table', className: 'pay-keys' }, [       // the roles are said: on a phone its rows are drawn as blocks (pay.css)
+                el('caption', {}, ['The ' + n + ' learner keys of this class licence' + (until ? ', each valid until ' + until + ' on two devices' : '')]),
+                el('thead', { role: 'rowgroup' }, [el('tr', { role: 'row' }, ['#', 'Licence id', 'Key', 'Copy'].map(function (t) { return el('th', { role: 'columnheader' }, [t]); }))]),
+                el('tbody', { role: 'rowgroup' }, rows)
             ])
         ]));
     }
@@ -918,11 +937,11 @@
         var box = staffBox(groups.staff, o.purpose, until);
         return el('div', { className: 'pay-school' }, [el('p', {}, [splitText(o.keys, contact)])].concat(box ? [box] : [], [
             el('h4', {}, ['Learner keys']),
-            el('p', {}, [keys.length.toLocaleString('en-US') + ' keys, ' + keys[0].id + ' to ' + keys[keys.length - 1].id + (until ? ', each valid until ' + until : '') + ', ' + KEY_USE + '.']),
+            el('p', {}, keyUse(keys.length.toLocaleString('en-US') + ' keys, ' + keys[0].id + ' to ' + keys[keys.length - 1].id + (until ? ', each valid until ' + until : '') + ', ')),
             saveButton('Download the learner keys', 'evn-school-learner-keys' + (until ? '-until-' + until : '') + '.csv', csvOf(keys, until), 'text/csv'),
             el('ol', { className: 'pay-steps' }, [
                 el('li', {}, [(box ? 'Download both files now. Each is' : 'Download the file now. It is') + ' a table with one key a row, ready for a mail merge: keep ' + (box ? 'them' : 'it') + ' where only staff can open ' + (box ? 'them' : 'it') + '.']),
-                el('li', {}, ['Fill in a name and an email beside each key you give out, and mail each person their own key' + (box ? ': a teacher a key from the teachers\' file, a learner one from the learners\' file.' : '.')]),
+                el('li', {}, ['Fill in a name and an email beside each key you give out, and mail each person their own key' + (box ? ': a teacher a key from the teachers\' file, a learner one from the learners\' file.' : '.') + ' ' + TELL_VERSION]),
                 el('li', {}, ['Keep the file' + (box ? 's' : '') + ': when someone loses a key, ' + contactOf(contact) + ' its licence id. EVN mails a new one to the email address you paid with, and the file downloaded here then holds it.'])
             ])
         ]));
@@ -934,6 +953,22 @@
         return o.keys.map(function (k) { return learnerKey(k, o.until); });
     }
 
+    /** under a purchase's keys on /paid/ (buyer469 F4, F8): who may use a key, what to do when one is lost, when somebody else
+     *  has it and when a learner leaves, each as Help's "For whoever bought the licence" says it; and the terms of sale, once
+     *  links.js names their page. No promise the terms do not make: whether a leaver's place goes to a new learner is OQ 13760 */
+    function afterKeys(purpose, contact, terms) {
+        var one = purpose === 'licence-learner', kids = [
+            el('h3', {}, ['Later: a lost key, or one somebody else has']),
+            el('p', {}, ['One key is for one learner. Is a key lost, or does somebody else have it? ' + contactOf(contact).replace(/^m/, 'M') + ' its licence id. EVN stops the old key and sends a new one to the email address you paid with. ' +
+                'A new key starts with no ticks: where the old key is still signed in, open My progress at learn.coresg.tech and press Back up my progress first.'])
+        ];
+        if (!one) { kids.push(el('p', {}, ['Does a learner leave? Their key works until its last day. To have it stopped, ' + contactOf(contact) + ' its licence id.'])); }
+        if (typeof terms === 'string' && /^https:\/\//.test(terms)) {
+            kids.push(el('p', {}, ['The ', el('a', { href: terms }, ['terms of sale']), ' say what you bought, how a refund works and what happens when the year ends.']));
+        }
+        return el('div', { className: 'pay-note' }, kids);
+    }
+
     /** one order of a licence purchase as the site answered it (normOrder's shape), for /paid/ */
     function shopView(o, contact) {
         var kids = [el('h3', {}, [WHAT[o.purpose].title])];
@@ -943,6 +978,7 @@
             if (o.state === 'issued' && !o.live) { note(SHOP_TEXT.test, true); }
             if (o.disputed) { note(SHOP_TEXT.disputed, true); }
             if (swapText(o.swaps)) { note(swapText(o.swaps), true); }
+            if (o.live || o.state === 'reissued') { note(refusedText(o.purpose)); }
             kids = kids.concat(keysOf(o, contact));
         } else if (o.state === 'held') {
             note(o.reason === BY_HAND ? SHOP_TEXT.byHand(contact) : SHOP_TEXT.held(contact));
@@ -955,6 +991,22 @@
             note(SHOP_TEXT.replacing, true);
         }
         return el('div', { className: 'pay-code pay-licence', dataset: { state: o.state } }, kids);
+    }
+
+    /** keys484 (WCAG 4.1.3): a few words for a screen reader, in a part that is not seen; one after another, so that what two
+     *  purchases have to say is all heard. The parts that hold a key or a code are no live region: a key was read out sign by
+     *  sign, all 200 of them, and a class's 50 keys after one another. Never a key or a code here */
+    function tell(text) {
+        var part = document.getElementById('pay-said');
+        if (!part) { return; }
+        var line = part.appendChild(el('p', {}, [text]));
+        window.setTimeout(function () { line.remove(); }, 20000);
+    }
+
+    /** what a listener is told of a purchase's order beside where its keys are: its name and the notes shown on it, never a key */
+    function orderSaid(o, contact) {
+        var notes = [].slice.call(shopView(o, contact).children).filter(function (n) { return n.classList.contains('pay-note'); });
+        return notes.length ? [WHAT[o.purpose].title + '.'].concat(notes.map(function (n) { return n.textContent; })).join(' ') : '';
     }
 
     /** whether any of `orders` gives keys to save now (never a held, refunded or replaced one: review launch14_school_r1 B1) */
@@ -988,12 +1040,12 @@
         PREFIX: PREFIX, PURPOSES: PURPOSES, KEYS: KEYS, API: API, KEEP_MS: KEEP_MS, POLL_MS: POLL_MS, POLL_FOR_MS: POLL_FOR_MS, ASK_MS: ASK_MS,
         b64url: b64url, fromB64url: fromB64url, sha256Hex: sha256Hex, referenceOf: referenceOf, paidIdOf: paidIdOf,
         codeOf: codeOf, sessionOfCode: sessionOfCode, linkOk: linkOk, sessionFrom: sessionFrom, newSecret: newSecret, untilPassed: untilPassed,
-        Store: Store, ask: ask, settle: settle, recheck: recheck, WHAT: WHAT, NEEDS_KEY: NEEDS_KEY, el: el, codeCard: codeCard, lostText: lostText,
+        Store: Store, ask: ask, settle: settle, recheck: recheck, WHAT: WHAT, NEEDS_KEY: NEEDS_KEY, el: el, tell: tell, orderSaid: orderSaid, codeCard: codeCard, lostText: lostText,
         endedText: endedText, unreadText: unreadText, STILL: STILL, UNSAVED: UNSAVED,
         CODE_PURPOSES: CODE_PURPOSES, SHOP_PURPOSES: SHOP_PURPOSES, SHOP_API: SHOP_API, SHOP_WHO: SHOP_WHO, SHOP_NAME: SHOP_NAME,
-        LATER: LATER, SHOP_LINES: SHOP_LINES, SHOP_SINCE: SHOP_SINCE, TEACHER_SINCE: TEACHER_SINCE, SHOP_TEXT: SHOP_TEXT, teacherLines: teacherLines, splitText: splitText, swapText: swapText, opensTeacher: opensTeacher, groupsOf: groupsOf, shopLines: shopLines, schoolText: schoolText, keptText: keptText, givesKeys: givesKeys, drawnOf: drawnOf, storageOf: storageOf, NOT_KEPT: NOT_KEPT, stillShop: stillShop, UNSAVED_KEYS: UNSAVED_KEYS, normOrder: normOrder, keyUntil: keyUntil, licenceId: licenceId, askShop: askShop,
+        LATER: LATER, SHOP_LINES: SHOP_LINES, SHOP_SINCE: SHOP_SINCE, TEACHER_SINCE: TEACHER_SINCE, SHOP_TEXT: SHOP_TEXT, teacherLines: teacherLines, splitText: splitText, swapText: swapText, opensTeacher: opensTeacher, groupsOf: groupsOf, shopLines: shopLines, refusedText: refusedText, schoolText: schoolText, keptText: keptText, givesKeys: givesKeys, drawnOf: drawnOf, storageOf: storageOf, NOT_KEPT: NOT_KEPT, stillShop: stillShop, UNSAVED_KEYS: UNSAVED_KEYS, normOrder: normOrder, keyUntil: keyUntil, licenceId: licenceId, askShop: askShop,
         settleShop: settleShop, mergeOrders: mergeOrders, recheckLicence: recheckLicence, recentPurchase: recentPurchase, csvCell: csvCell,
-        csvOf: csvOf, keyText: keyText, lostShopText: lostShopText, noNewText: noNewText, goneText: goneText, alsoText: alsoText, nothingText: nothingText, mailtoOf: mailtoOf, dayOf: dayOf, shopView: shopView, licenceCard: licenceCard
+        csvOf: csvOf, keyText: keyText, afterKeys: afterKeys, lostShopText: lostShopText, noNewText: noNewText, goneText: goneText, alsoText: alsoText, nothingText: nothingText, mailtoOf: mailtoOf, dayOf: dayOf, shopView: shopView, licenceCard: licenceCard
     };
 
     /* ---- the page chrome: the stored colour scheme before the first paint, the theme and menu buttons -------------- */

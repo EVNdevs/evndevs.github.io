@@ -137,6 +137,8 @@ tried with the real part yet. If you have it, run the test and send what you saw
 
 ## Reporting problems
 
+**A key, a payment or a licence, or no GitHub account?** Write to [kenneth@coresg.tech](mailto:kenneth@coresg.tech), and say what you did and what you saw. Never send a whole key. Learners: ask a parent or your teacher to write.
+
 Report a problem as an issue on the site's GitHub repository: **[Report a problem](https://github.com/EVNdevs/evndevs.github.io/issues/new?template=report-a-problem.yml)**. This form is for teachers and adults: what you type here is public, and GitHub's terms require its users to be 13 or older. Learners: ask your teacher to report the problem. It opens a form with a field for each of these (you need a free GitHub account; the issue is public):
 
 1. The output of **EVN: Collect board diagnostics** (it opens as a document; its **Report a problem** button copies them to the clipboard and opens the form).

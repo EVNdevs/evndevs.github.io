@@ -1,0 +1,230 @@
+{
+ "format": "evn-course/1",
+ "id": "evn-cup-4",
+ "challenge": "evn-cup",
+ "level": 4,
+ "version": 1,
+ "module": "G7.4",
+ "title": "EVN Cup mission · Level 4: Square from a kit (practice)",
+ "brief": "Practice: level 1's mat, the start 25 mm further back. Ten starts, each up to 10° crooked and ±10 mm. Drive to the black guide line ahead and stop square to it, your program ended. You may move your robot's colour sensors: the level's kit says where, and every other part stays as on the class robot. A run counts when the robot has driven at least 10 mm and stands still. Its points: 100, less 10 for each degree it ends off square and 5 for each second. The card gives the mean and the worst number of degrees off, the mean time and the robot you built. A practice level: it has no pass.",
+ "field": {
+  "arena": {
+   "size": [
+    2000,
+    1200
+   ],
+   "startBox": [
+    0,
+    475,
+    250,
+    725
+   ],
+   "startPaint": false,
+   "goal": null,
+   "wallH": 50,
+   "wallT": 20,
+   "obstacleH": 80,
+   "obstacles": [
+    {
+     "name": "rover",
+     "shape": "box",
+     "x": 1000,
+     "y": 800,
+     "w": 120,
+     "d": 80,
+     "h": 60,
+     "massG": 150,
+     "color": "#ff8c00"
+    },
+    {
+     "name": "beacon",
+     "shape": "cylinder",
+     "x": 700,
+     "y": 400,
+     "w": 60,
+     "d": 60,
+     "h": 120,
+     "massG": 80,
+     "color": "#1e64c8"
+    }
+   ],
+   "areas": [
+    {
+     "name": "crater",
+     "circle": [
+      1000,
+      800,
+      150
+     ],
+     "paint": "red"
+    },
+    {
+     "name": "base",
+     "rect": [
+      300,
+      700,
+      600,
+      950
+     ],
+     "paint": "green"
+    },
+    {
+     "name": "signal",
+     "circle": [
+      1400,
+      400,
+      80
+     ],
+     "paint": "yellow"
+    },
+    {
+     "name": "garage",
+     "rect": [
+      1450,
+      650,
+      1750,
+      950
+     ],
+     "paint": "blue"
+    }
+   ],
+   "lines": [
+    {
+     "name": "guide",
+     "path": [
+      [
+       "S",
+       1500
+      ],
+      [
+       "A",
+       50,
+       90
+      ],
+      [
+       "S",
+       700
+      ],
+      [
+       "A",
+       50,
+       90
+      ],
+      [
+       "S",
+       1500
+      ],
+      [
+       "A",
+       50,
+       90
+      ],
+      [
+       "S",
+       700
+      ],
+      [
+       "A",
+       50,
+       90
+      ]
+     ],
+     "at": [
+      250,
+      200,
+      0
+     ],
+     "line": 20,
+     "paint": "black",
+     "startLine": 0
+    }
+   ]
+  }
+ },
+ "robot": {
+  "rule": "learner",
+  "kit": {
+   "colorSensors": {
+    "max": 4,
+    "forward": [
+     24,
+     48
+    ],
+    "left": [
+     -64,
+     64
+    ]
+   }
+  }
+ },
+ "start": {
+  "nominal": {
+   "x": 100,
+   "y": 600,
+   "heading": 0
+  },
+  "vary": {
+   "xy": 10,
+   "heading": 10
+  },
+  "draw": "uniform-square-v1"
+ },
+ "runs": {
+  "min": 1,
+  "max": 20,
+  "default": 5,
+  "fixed": 10
+ },
+ "kernel": {
+  "name": "pointToPoint",
+  "limitS": 120,
+  "goal": "footprintInside",
+  "end": "afterProgram",
+  "still": {
+   "s": 1,
+   "dps": 5,
+   "mms": 3
+  },
+  "final": "runEnd"
+ },
+ "constants": {
+  "driven": 10
+ },
+ "score": {
+  "run": "if(stopped & endX - startX >= driven, round(max(0, 100 - 10 * abs(wrap180(endHeading)) - 5 * time), 1), 0)",
+  "values": {
+   "counted": {
+    "value": "count(r in runs: r.stopped & r.endX - r.startX >= driven)",
+    "unit": "runs"
+   },
+   "offMean": {
+    "value": "if(counted > 0, round(sum(r in runs: if(r.stopped & r.endX - r.startX >= driven, abs(wrap180(r.endHeading)), 0)) / counted, 1), 0)",
+    "unit": "degrees"
+   },
+   "offWorst": {
+    "value": "round(max(r in runs: if(r.stopped & r.endX - r.startX >= driven, abs(wrap180(r.endHeading)), 0)), 1)",
+    "unit": "degrees"
+   },
+   "seconds": {
+    "value": "if(counted > 0, round(sum(r in runs: if(r.stopped & r.endX - r.startX >= driven, r.time, 0)) / counted, 1), 0)",
+    "unit": "s"
+   }
+  },
+  "summary": "round(sum(r in runs: r.points) / n, 1)"
+ },
+ "pass": null,
+ "sources": [
+  {
+   "doc": "docs/session/2026-12-23_s1223p/design/kit439.md",
+   "where": "section 5: the practice level, its kit and its points (#439 finding 2; OQ 12450)"
+  },
+  {
+   "doc": "vscode-evn-alpha/assets/courses/evn-cup/level-1.v2.json",
+   "where": "the mat, the walls and the guide line"
+  },
+  {
+   "doc": "vscode-evn-alpha/docs/COURSE_FORMAT_DESIGN.md",
+   "where": "§13.9 robot.kit; §11.8 afterProgram"
+  }
+ ]
+}

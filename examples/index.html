@@ -97,22 +97,22 @@
 <h2>Robot (DriveBase) <small>two wheel motors driven together</small></h2>
 <ul class="ex-list">
   <li class="ex-row">
-    <div class="t"><strong>Robot: minimal</strong><span class="ex-file">robot_minimal.py &middot; robot_minimal.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart, and 40 cm of clear floor ahead</span></div>
+    <div class="t"><strong>Robot: minimal</strong><span class="ex-file">robot_minimal.py &middot; robot_minimal.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart, and 40 cm of clear floor ahead</span></div>
     <div class="go"><a class="btn btn-ghost" href="03_robot/robot_minimal.py" download>Python</a> <a class="btn btn-ghost" href="03_robot/robot_minimal.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=03_robot/robot_minimal.py" aria-label="Open in the browser IDE: robot_minimal.py">Open in the browser IDE</a></div>
   </li>
   <li class="ex-row">
-    <div class="t"><strong>Robot: the whole DriveBase API</strong><span class="ex-file">robot_complete.py &middot; robot_complete.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead and 20 cm to each side (the robot also pivots about 45 degrees on its right wheel and back). Keep the robot still while the program starts: the IMU calibrates its gyro 8 to 25 s into stillness.</span></div>
+    <div class="t"><strong>Robot: the whole DriveBase API</strong><span class="ex-file">robot_complete.py &middot; robot_complete.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead and 20 cm to each side (the robot also pivots about 45 degrees on its right wheel and back). Keep the robot still while the program starts: the IMU calibrates its gyro 8 to 25 s into stillness.</span></div>
     <div class="go"><a class="btn btn-ghost" href="03_robot/robot_complete.py" download>Python</a> <a class="btn btn-ghost" href="03_robot/robot_complete.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=03_robot/robot_complete.py" aria-label="Open in the browser IDE: robot_complete.py">Open in the browser IDE</a></div>
   </li>
 </ul>
 <h2>Pose (where the robot is) <small>position and heading from the wheels, an IMU and a compass</small></h2>
 <ul class="ex-list">
   <li class="ex-row">
-    <div class="t"><strong>Pose: minimal</strong><span class="ex-file">pose_minimal.py &middot; pose_minimal.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart; you push it along the floor while the program runs.</span></div>
+    <div class="t"><strong>Pose: minimal</strong><span class="ex-file">pose_minimal.py &middot; pose_minimal.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart; you push it along the floor while the program runs.</span></div>
     <div class="go"><a class="btn btn-ghost" href="04_pose/pose_minimal.py" download>Python</a> <a class="btn btn-ghost" href="04_pose/pose_minimal.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=04_pose/pose_minimal.py" aria-label="Open in the browser IDE: pose_minimal.py">Open in the browser IDE</a></div>
   </li>
   <li class="ex-row">
-    <div class="t"><strong>Pose: the whole API</strong><span class="ex-file">pose_complete.py &middot; pose_complete.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead and to the right. A compass on I2C port 14, calibrated on the robot (Compass.calibrate()), is used when it is there. Keep the robot still while the program starts: the IMU calibrates its gyro 8 to 25 s into stillness.</span></div>
+    <div class="t"><strong>Pose: the whole API</strong><span class="ex-file">pose_complete.py &middot; pose_complete.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead and to the right. A compass on I2C port 14, calibrated on the robot (Compass.calibrate()), is used when it is there. Keep the robot still while the program starts: the IMU calibrates its gyro 8 to 25 s into stillness.</span></div>
     <div class="go"><a class="btn btn-ghost" href="04_pose/pose_complete.py" download>Python</a> <a class="btn btn-ghost" href="04_pose/pose_complete.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=04_pose/pose_complete.py" aria-label="Open in the browser IDE: pose_complete.py">Open in the browser IDE</a></div>
   </li>
 </ul>
@@ -317,11 +317,11 @@
 <h2>Controllers (PID and ADRC) <small>your own control loops: a line follower, a heading hold</small></h2>
 <ul class="ex-list">
   <li class="ex-row">
-    <div class="t"><strong>Controllers: minimal</strong><span class="ex-file">controllers_minimal.py &middot; controllers_minimal.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart; an EVN colour sensor on I2C port 2 facing the floor a few mm up, over the edge of a dark line on a light floor</span></div>
+    <div class="t"><strong>Controllers: minimal</strong><span class="ex-file">controllers_minimal.py &middot; controllers_minimal.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart; an EVN colour sensor on I2C port 2 facing the floor a few mm up, over the edge of a dark line on a light floor</span></div>
     <div class="go"><a class="btn btn-ghost" href="23_controllers/controllers_minimal.py" download>Python</a> <a class="btn btn-ghost" href="23_controllers/controllers_minimal.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=23_controllers/controllers_minimal.py" aria-label="Open in the browser IDE: controllers_minimal.py">Open in the browser IDE</a></div>
   </li>
   <li class="ex-row">
-    <div class="t"><strong>Controllers: complete</strong><span class="ex-file">controllers_complete.py &middot; controllers_complete.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels 170 mm apart; an EVN colour sensor on I2C port 2 facing the floor a few mm up, over the edge of a dark line on a light floor; an EVN IMU on I2C port 1</span></div>
+    <div class="t"><strong>Controllers: complete</strong><span class="ex-file">controllers_complete.py &middot; controllers_complete.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart; an EVN colour sensor on I2C port 2 facing the floor a few mm up, over the edge of a dark line on a light floor; an EVN IMU on I2C port 1</span></div>
     <div class="go"><a class="btn btn-ghost" href="23_controllers/controllers_complete.py" download>Python</a> <a class="btn btn-ghost" href="23_controllers/controllers_complete.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=23_controllers/controllers_complete.py" aria-label="Open in the browser IDE: controllers_complete.py">Open in the browser IDE</a></div>
   </li>
 </ul>
@@ -426,6 +426,7 @@
     <div class="f-col">
       <h2>EVN</h2>
       <ul>
+        <li><a href="https://evn.coresg.tech/buy/">Buy EVN Learn</a></li>
         <li><a href="https://coresg.tech/evn" target="_blank" rel="noopener">The EVN ALPHA controller</a></li>
         <li><a href="https://github.com/EVNdevs" target="_blank" rel="noopener">GitHub organisation</a></li>
         <li><a href="https://github.com/EVNdevs/EVN-arduino" target="_blank" rel="noopener">Arduino library</a></li>

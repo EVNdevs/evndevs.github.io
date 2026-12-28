@@ -3,7 +3,7 @@
    inside the webview. */
 html, body { margin: 0; height: 100%; background: #ffffff; color: #111518; font: 18px/1.4 system-ui, sans-serif; }
 #jr8Stage { position: fixed; inset: 0; }
-.jr8-cover { position: fixed; inset: 0; z-index: 1; background: #ffffff; display: grid; place-items: center; }
+.jr8-cover, .jr8-first { position: fixed; inset: 0; z-index: 1; background: #ffffff; display: grid; place-items: center; }
 .jr8-wait { display: grid; justify-items: center; gap: 20px; }
 .jr8-wait svg { width: 132px; animation: jr8-rock 1.6s ease-in-out infinite alternate; }
 .jr8-wait progress { width: 200px; height: 16px; accent-color: #1f5fb4; }

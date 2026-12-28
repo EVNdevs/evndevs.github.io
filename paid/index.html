@@ -58,9 +58,11 @@
   <div class="wrap pay-main">
     <h1>Your keys and codes</h1>
     <p class="pay-lead">Thank you. When your payment is confirmed, what you bought appears below, in the browser you bought
-      it from. A <strong>licence key</strong> goes into EVN in VS Code or the browser, and into the sign-in page at
-      learn.coresg.tech. A <strong>code</strong> goes into the EVN extension where it asks for one.</p>
-    <div id="paid-new" aria-live="polite"></div>
+      it from. A <strong>licence key</strong> goes into EVN in VS Code or the <a href="../ide/">browser</a>, and into the sign-in page at
+      <a href="https://learn.coresg.tech/">learn.coresg.tech</a>. A <strong>code</strong> goes into the EVN extension where it asks for one.</p>
+    <!-- what holds a key or a code is no live region: a screen reader would read every sign of it (pay.js tell) -->
+    <div id="pay-said" class="visually-hidden" aria-live="polite"></div>
+    <div id="paid-new"></div>
     <div id="paid-status" aria-live="polite"></div>
     <noscript><p class="notice">This page needs JavaScript to show what you bought.</p></noscript>
     <section class="pay-section" id="paid-code-part" hidden>
@@ -68,14 +70,23 @@
       <p>Codes you bought in this browser stay here until they are used or their last day has passed. Safari (iPad, iPhone, Mac)
         can clear them after seven days without a visit here, so write them down too.</p>
       <button type="button" class="btn btn-ghost pay-btn" id="paid-show">Show my codes</button>
-      <div id="paid-codes" aria-live="polite"></div>
+      <div id="paid-codes"></div>
     </section>
     <section class="pay-section" id="paid-licences" hidden>
       <h2>Licence keys kept in this browser</h2>
       <p>Licence keys you bought in this browser can be shown here until their last day. Safari (iPad, iPhone, Mac) can clear
         them after seven days without a visit here, so save them too. On a shared computer, save them, then remove them from this browser.</p>
       <button type="button" class="btn btn-ghost pay-btn" id="paid-show-keys">Show my keys</button>
-      <div id="paid-keys" aria-live="polite"></div>
+      <div id="paid-keys"></div>
+    </section>
+    <section class="pay-section">
+      <h2>If something is not right with a licence</h2>
+      <p><strong>A slip in the name?</strong> First, each learner opens <em>My progress</em> at learn.coresg.tech and presses <em>Back up my progress</em>:
+        a new key starts with no ticks, and the file brings them back. Write to the address in the <a href="../terms/">terms of sale</a>, from the email address you
+        paid with, and give the name as it should be. The keys of that purchase are made again and shown on this page, and the old ones stop.</p>
+      <p><strong>A key lost, or used by somebody else?</strong> Write to the same address, with the key's licence id. No id? Write the day you paid and the
+        email address you paid with. The new key starts with no ticks too: back up first.</p>
+      <p><strong>A refund?</strong> Within 14 days of paying, for any reason: the <a href="../terms/">terms of sale</a> say how, and where to write.</p>
     </section>
     <p class="pay-section"><a href="../buy/">Open the buy page</a></p>
   </div>
@@ -124,6 +135,7 @@
     <div class="f-col">
       <h2>EVN</h2>
       <ul>
+        <li><a href="https://evn.coresg.tech/buy/">Buy EVN Learn</a></li>
         <li><a href="https://coresg.tech/evn" target="_blank" rel="noopener">The EVN ALPHA controller</a></li>
         <li><a href="https://github.com/EVNdevs" target="_blank" rel="noopener">GitHub organisation</a></li>
         <li><a href="https://github.com/EVNdevs/EVN-arduino" target="_blank" rel="noopener">Arduino library</a></li>

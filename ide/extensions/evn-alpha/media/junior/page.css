@@ -199,6 +199,33 @@ body.junior.jr-tools #jr .jr-robot { visibility: hidden; transition: none; }
     /* more words below: a shade at the edge, which the text's own end covers (local: it scrolls with the words) */
     .jr-card-text { background: linear-gradient(transparent, var(--bg) 60%) bottom / 100% 32px no-repeat local, linear-gradient(transparent, var(--border-strong)) bottom / 100% 12px no-repeat scroll; }
 }
+/* phone449-1223p: the robot's drawer leaves the edge of the blocks' list, which shuts it at a tap: at 62 % the street was 200 px wide */
+@media (max-width: 480px) {
+    body.jr-drawer .jr-robot { width: calc(100% - 48px); }
+    .jr .jr-step { width: 48px; }
+    body.jr-drawer.jr-cats .jr-robot { width: calc(100% - 104px); }      /* the word categories stand over the drawer (review r2 B2) */
+    body.jr-drawer.jr-show-reading .jr-robot { --jr-street: min(218px, calc(100% - 64px)); }
+}
+/* ... and its street keeps 140 px, or room for the readouts and the robot under them, and stays in view: the buttons of a challenge left it
+   none on a phone (phone449 review r1 S4). Where they do not all fit under it, they scroll */
+body.jr-drawer .jr-robot { --jr-street: min(140px, calc(100% - 64px)); grid-template-rows: minmax(var(--jr-street), 1fr) auto auto auto auto; overflow: hidden auto; }
+/* the reading pad open: the street gives way, so its ten digits stay in sight (test_junior_page.js jrjunior / access, 1280 x 720 at 125 %) */
+body.jr-drawer .jr-robot:has(.jr-entry-open) { --jr-street: 0px; }
+body.jr-drawer .jr-stage { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+/* a shade at the column's foot while there is more below (review r2 S2; as .jr-card-text has it) */
+body.junior .jr .jr-robot { background: linear-gradient(transparent, var(--bg) 60%) bottom / 100% 32px no-repeat local, linear-gradient(transparent, var(--border-strong)) bottom / 100% 12px no-repeat scroll, var(--bg); }
+/* a phone held sideways whose robot stands beside the program, not in the drawer; a low panel on a laptop (976 x 408) keeps its own way */
+@media (max-height: 440px) and (max-width: 940px) {
+    .jr-robot { grid-template-rows: minmax(min(140px, calc(100% - 64px)), 1fr) auto auto auto auto; overflow: hidden auto; }
+    .jr-robot:has(.jr-entry-open) { grid-template-rows: minmax(0, 1fr) auto auto auto auto; overflow: visible; }      /* the pad's last keys in sight without a pull (review r3 S3) */
+    .jr-entry-open .jr-readbox { gap: 4px; padding: 0; }      /* ... with the page's own letters too: Cancel was 8 px below a window of 390 px */
+    body.jr-play .jr-robot { grid-template-rows: minmax(80px, 1fr) auto auto auto auto; }      /* the play floor: all eight things in sight (review r2 S2) */
+    .jr-stage { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+}
+/* record421-1223p: phones of 360 and 375 px: Stop was still 5 to 20 px past the edge where a lesson has a Check */
+@media (max-width: 380px) { .jr-big { width: 50px; } }
+/* int22: ... and at 360 px Check's face, 48 px, sent Go and Stop to a second row that a short bar cut: 4 px were wanting */
+@media (max-width: 380px) { .jr-top .jr-check-face { width: 40px; height: 40px; } }
 
 /* a category toolbox (G2.4's word blocks, a Junior toolbox over 12 entries; jrg24tb, the owner 2026-11-22: "Narrower word
    toolbox"): the categories a column of words at least 44 px tall, and a category's flyout opening over the robot's side
@@ -314,6 +341,14 @@ body.junior.jr-captions .jr-bottom { display: flex; min-height: 60px; }
    width: a fixed 30 % there cut the blocks' own labels at 640 px (review e_r2 B1) */
 body.jr-cards #jrCaption { flex: 0 0 45%; }
 @media (max-width: 760px) { body.jr-cards #jrCaption { flex-basis: 30%; max-width: 30%; } }
+/* phone449-1223p: held upright the two do not fit side by side: the first caption made the page wider than the phone, and Run and Stop
+   went past its edge. The caption takes a row of its own under the card; without cards, the whole row */
+@media (max-width: 480px) {
+    body.junior #jrCaption { max-width: 100%; }
+    body.jr-cards .jr-bottom { flex-wrap: wrap; row-gap: 4px; }
+    body.jr-cards #jrCards { flex: 1 1 0; min-width: 0; }
+    body.jr-cards #jrCaption { flex: 0 0 100%; }
+}
 #jrCaption:empty { display: none; }
 .jr-caption-pic > img { display: block; width: 40px; height: 40px; }
 /* at most two 20 px lines (40 px: inside the bar's 43 px, 60 less its padding and border, and the short window's 44), so
@@ -374,6 +409,33 @@ g.jr-cue-pulse { outline: none; filter: drop-shadow(0 0 6px #f3a712); }
 
 /* lane jrplay-1218p (#399 rec 5, JR_DESIGN.md JD-17; media/junior/play.js): the play floor's tray of things and the ghost a
    drag carries; each thing a picture at least 48 px in a button at least 44 px (JD-2) */
+/* record421-1223p (walk20 C11): the way back to the lesson's page, under the teacher's gear in the bar's first corner; it takes no width, which
+   a phone's bar has none of (Stop would go past the window's edge). A short window's bar is one row: there Run and Stop give it theirs, and on a
+   short phone held upright the bar is as tall as in a tall window */
+body.jr-way-back .jr-gear { align-self: flex-start; margin-top: -6px; }
+#jrLessonPage { position: absolute; left: 12px; top: 50px; }
+/* phone449-1223p: a phone's bar keeps a column for the two: in a bar of three rows (320 px) the way back lay over the first program */
+@media (max-width: 480px) {
+    #jrLessonPage { left: 6px; }
+    body.jr-way-back .jr-top { padding-left: 50px; }
+    body.jr-way-back .jr-top .jr-gear { position: absolute; left: 6px; top: 2px; margin-top: 0; }      /* .jr-top: before the short bar's -4px below */
+}
+@media (max-height: 560px) and (max-width: 480px) {
+    /* int22-1223p: two rows of 48 px need more than 96 (a lesson with program cards at 360 px); the pictures to pick lie under the bar, however tall it is */
+    body.jr-way-back .jr { grid-template-rows: minmax(96px, auto) minmax(0, 1fr) auto; }
+    body.jr-way-back #jrPairs { position: absolute; grid-area: 2 / 1 / -1 / -1; top: 0; }
+}
+@media (max-height: 560px) and (min-width: 481px) {
+    body.jr-way-back .jr-gear { align-self: auto; margin-top: 0; }
+    #jrLessonPage { position: static; }
+    body.jr-way-back .jr-big { width: 68px; }
+    /* beside Play, once the lesson's work is done: one row, never cut by the cards (a full bar put the one over the other) */
+    body.jr-way-back #jrPlay { display: flex; gap: 4px; flex: none; }
+}
+@media (max-height: 560px) and (min-width: 481px) and (max-width: 860px) {
+    body.jr-way-back .jr-top { gap: 4px; }
+    body.jr-way-back .jr-big { width: 52px; }
+}
 .jr-play-out { min-width: 72px; min-height: 56px; }
 .jr-play-out svg { width: 44px; height: 44px; }
 .jr-floor-card { height: 84px; width: auto; border: 2px solid #111518; border-radius: 8px; flex: none; }
@@ -399,3 +461,8 @@ body.jr-robot-on .jr-teacher-head { padding-right: 76px; }
 .jr-name-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; width: 100%; }
 #jrNamePad .jr-name-keys .jr-key { width: auto; min-width: 0; height: 44px; min-height: 44px; padding: 0; font-size: 22px; }
 @media (max-width: 760px) { .jr-robot-tools { flex-wrap: wrap; } }
+/* phone449-1223p: the readouts' fold (57 x 22) and the speed list (69 x 29) for a finger; a mouse's page is as it was */
+@media (pointer: coarse) {
+    body.junior #sensFold { min-height: 44px; min-width: 44px; }
+    body.junior #jrSpeed #speed { min-height: 44px; }
+}

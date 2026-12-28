@@ -46,6 +46,7 @@
     --grid: #eaeaec;
     --shadow: 0 1px 2px rgba(17, 21, 24, 0.06), 0 4px 16px rgba(17, 21, 24, 0.06);
     --danger: #b5493f;
+    --danger-ink: #a23f36;   /* the status line's words on their pink: --danger is 4.19:1 there */
     --ok: #5f9e88;
 
     --code-kw: #6a5e4c;   /* on the code pane's surface: the hover tan is 4.32:1 there */
@@ -79,6 +80,7 @@
     --grid: #1d2329;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.35);
     --danger: #d8776d;
+    --danger-ink: #d8776d;
     --ok: #7fbba6;
     --ok-ink: #7fbba6;
 
@@ -191,8 +193,7 @@ button { font-family: inherit; }
     text-overflow: ellipsis;
 }
 #status:empty { display: none; }
-/* a ring, no red tint under the words: on the tint they were 4.19:1 (12 px; WCAG 1.4.3 asks 4.5), on the toolbar 4.8 */
-#status.error { color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+#status.error { color: var(--danger-ink); background: rgba(181, 73, 63, 0.10); }
 #status.ok { color: var(--ok-ink); }
 
 /* ---- a lesson's blocks (blocks17-1222q) ---------------------------------------------------- */

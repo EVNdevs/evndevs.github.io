@@ -30,6 +30,36 @@ The status bar says **EVN: no board on WSL** (or *on the remote computer*, *the 
 - **A codespace** is a computer in the cloud. No board can be plugged into it.
 - **To flash the firmware**, use a window on the computer that has the board. WSL and a computer without a desktop do not open the `RPI-RP2` drive by themselves ([Linux: no RPI-RP2 drive](#linux-no-rpi-rp2-drive-during-a-flash)).
 
+## A school or office network blocks the simulator
+
+**What you see:** the browser IDE opens, but the simulator, the blocks editor, a notebook or a guide stays an empty tab. After half
+a minute the simulator says that it is blocked on this network.
+
+**Why, most often:** a web filter lets EVN's pages through and stops one other address. The browser IDE is VS Code, and VS Code opens each panel from
+an address of Microsoft's. What is in the panel still comes from evn.coresg.tech, and your programs stay in your browser.
+
+**What to do:** send this to whoever looks after the network.
+
+> Please let these three addresses through on the learners' computers, all of them https, port 443:
+>
+> - `evn.coresg.tech` (the browser IDE and its simulator)
+> - `learn.coresg.tech` (the lessons)
+> - `*.vscode-cdn.net` (Microsoft's address for VS Code's panels; the part before the dot is different for each panel, so the star is needed)
+>
+> Nothing is installed, and no learner needs an account or an e-mail address (the lessons open with a licence key). Chrome or Edge is best.
+
+**To try it:** on one of the school's computers, open [evn.coresg.tech/ide/](https://evn.coresg.tech/ide/) and press **Open the simulator**.
+A robot on a floor means that all is well. Do this some days before the first lesson. Then load the page again wherever it was blocked.
+
+## The network goes while you work in the browser
+
+Go on. The editor, the simulator and a program that is open work without a network, and your work is kept in this browser.
+Only your first **Run challenge** needs the network.
+
+**Do not load the page again, and do not close a blocks program or the simulator**, until the network is back. Their pages come over the
+network, so they would stay empty. EVN then says that the blocks are kept: press **Open again** when the network is back. For an
+empty simulator, close it and open it again.
+
 ## The port is "in use"
 
 Only one program can hold the board's port at a time. One board at a time works per VS Code window; the *EVN ALPHA* terminal holds the port, and every other command closes that terminal first.
@@ -77,7 +107,7 @@ If the drive still does not appear, try another cable: a charge-only cable carri
 
 A board with no firmware comes back in BOOTSEL mode, and the extension says so: flash it.
 
-**The flash says the board did not come back.** The extension reports **firmware flashed** (or that the board reports the version that was flashed) only when the board answers with the new version within 40 s. A message that the drive went away during the copy means that the firmware may be only half on the board: check the cable. A board that stays in BOOTSEL mode, comes back silent or answers with another version is reported as such. Flash again; if it fails again, [report it](#reporting-problems).
+**The flash says the board did not come back.** The extension reports **firmware flashed** (or that the board reports the version that was flashed) only when the board answers with the new version within 40 s. If the drive went away during the copy and no board answers with the new version, the firmware may be only half on the board: check the cable. A board that stays in BOOTSEL mode, comes back silent or answers with another version is reported as such. Flash again; if it fails again, [report it](#reporting-problems).
 
 ### More than one board on USB
 
@@ -119,9 +149,9 @@ Run **EVN: Check Python setup** with the file open. It says what applies and off
 
 A file on the board named `boot.py` runs at every start. One that starts `main.py` by itself, drives a motor or never ends can keep you out.
 
-**Firmware 0.2.83 and older:** the held user button skips `main.py` only. Lift the wheels off the table, connect the USB cable and run **EVN: Open REPL**. Press Ctrl-C there to end a `boot.py` that never ends, then type `import os; os.rename('boot.py', 'old_boot.py')`.
+**Firmware 0.2.84 and older:** the held user button skips `main.py` only. Lift the wheels off the table, connect the USB cable and run **EVN: Open REPL**. Press Ctrl-C there to end a `boot.py` that never ends, then type `import os; os.rename('boot.py', 'old_boot.py')`.
 
-**Firmware 0.2.84 or later** (not out when 0.2.83 came): hold the user button while you switch the board on, and let go when the blue light blinks. Neither `boot.py` nor `main.py` runs then. Connect the USB cable, run **EVN: Open REPL** and type `import os; os.rename('boot.py', 'old_boot.py')`. `boot.py` stays off until you switch the board off and on again. A Bluetooth console that it starts is off too.
+**Firmware 0.2.85 or later** (not out when 0.2.84 came): hold the user button while you switch the board on, and let go when the blue light blinks. Neither `boot.py` nor `main.py` runs then. Connect the USB cable, run **EVN: Open REPL** and type `import os; os.rename('boot.py', 'old_boot.py')`. `boot.py` stays off until you switch the board off and on again. A Bluetooth console that it starts is off too.
 
 If the board still does not answer, [flash the firmware](GETTING_STARTED.md#4-put-the-firmware-on-the-board). That does not remove your files, so `boot.py` runs again after it.
 
@@ -176,6 +206,8 @@ Change one thing at a time. Two changes at once cannot tell you which one fixed 
   </details>
 
 ## Reporting problems
+
+**A key, a payment or a licence, or no GitHub account?** Write to [kenneth@coresg.tech](mailto:kenneth@coresg.tech), and say what you did and what you saw. Never send a whole key. Learners: ask a parent or your teacher to write.
 
 Report a problem as an issue on the site's GitHub repository: **[Report a problem](https://github.com/EVNdevs/evndevs.github.io/issues/new?template=report-a-problem.yml)**. This form is for teachers and adults: what you type here is public, and GitHub's terms require its users to be 13 or older. Learners: ask your teacher to report the problem. It opens a form with a field for each of these (you need a free GitHub account; the issue is public, so leave out passwords and personal data):
 

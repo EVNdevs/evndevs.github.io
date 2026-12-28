@@ -60,8 +60,16 @@
     /** the program's own width beside the toolbox, CSS px (OQ 1343 round 2: the toolbox never covers the program): the
      *  start block (~135 px at the Junior zoom) and a chain under it, the undo / bin pair at its foot */
     const PROGRAM_MIN = 240;
-    /** ... and on a phone, beside a flat toolbox (phonePlan): the start block and a chain under it, and the block's margin */
-    const PHONE_PROGRAM_MIN = 200;
+    /** what a block in the program has beside its width in the list, CSS px: its speaker sign, which a full list hides, and the margins (fit()) */
+    const PROGRAM_SPARE = 112;
+    /** ... and on a phone, beside a flat toolbox (phonePlan): the start block with its sign (190 px at the Junior zoom), its
+     *  margin and the scrollbar: at 200 px the bar lay over the block's end (phone449-1223p) */
+    const PHONE_PROGRAM_MIN = 226;
+    /** Where no list leaves it that (tightPlan): the program at this zoom (a block 46 px tall, over TARGET_MIN), and the width
+     *  that the same start block takes then */
+    const PHONE_ZOOM = 1, PHONE_PROGRAM_LEAST = 176;
+    /** a turn that came with a block in the hand: the look again, every so many ms, whether it is down (inject's `lay`) */
+    const OWED_MS = 100;
     /** the robot's column at its narrowest, CSS px: below this the robot moves into a drawer the child opens (and Run
      *  opens), so the program keeps PROGRAM_MIN (fit()) */
     const ROBOT_MIN = 320;
@@ -84,7 +92,9 @@
     const PICK_MS = 3000;
     /** the tools a lesson may name (src/junior/manifest.js SHOW; a row holds the two equal) */
     const SHOW_TOOLS = ['timer', 'step', 'counter', 'wheels', 'grid', 'path', 'reading-colour', 'reading-brightness',
-        'reading-distance', 'speed', 'nudge-pad', 'ruler', 'markers'];
+        'reading-distance', 'speed', 'nudge-pad', 'ruler', 'markers', 'lines'];
+    /** the spacing of a lesson's `show: lines` in mm: 10 cm, as its pages say */
+    const LINES_MM = 100;
     /** the pictures a pair is picked by (src/junior/juniorFiles.ts PAIR_PICTURES; a row holds the two equal). Each is a
      *  marked placeholder (OQ 685): a shape and a colour, no words */
     const PAIR_PICTURES = ['cat', 'dog', 'fish', 'bird', 'frog', 'owl', 'bee', 'snail', 'rabbit', 'bear', 'duck',
@@ -144,7 +154,7 @@
         const v = Math.max(0, Math.min(100, Math.round(sn.hsv[2])));
         const known = typeof sn.colour === 'string' && Object.prototype.hasOwnProperty.call(READING_SWATCH, sn.colour);
         const word = text(known ? 'word.COLOR.' + sn.colour : 'reading.colour.unknown');
-        return { word, v, swatch: known ? READING_SWATCH[sn.colour] : null, text: text('reading.colour', { WORD: word, V: v }) };
+        return { name: text('reading.name'), word, v, swatch: known ? READING_SWATCH[sn.colour] : null, text: text('reading.colour', { WORD: word, V: v }) };
     }
 
     /**
@@ -207,6 +217,28 @@
             if (g.fits && left >= PHONE_PROGRAM_MIN) { return { scale: s, grid: g }; }
             if (!best || (g.fits && !best.grid.fits) || (g.fits === best.grid.fits && left > best.left)) { best = { scale: s, grid: g, left }; }
             if (s <= least) { return best; }
+        }
+    }
+
+    /** A flat toolbox's flyout where phonePlan() leaves the program less than PHONE_PROGRAM_MIN (lane phone449-1223p: a list of
+     *  twelve took all of a phone and more, and the start block lay past its edge), beside a program drawn at PHONE_ZOOM. The
+     *  invariant: the program has PHONE_PROGRAM_LEAST. The largest scale that holds the list in what is left; where none does, the
+     *  smallest (a block still TARGET_MIN tall), in as many columns as that width takes, and the list scrolls up and down under the
+     *  finger (`scroll`): the one place where JD-3's "never a scroll" gives way. A block wider than the width is cut at its
+     *  end, its picture shown (`cap`: the flyout's width at most) */
+    function tightPlan(sizes, o) {
+        const cap = o.room - PHONE_PROGRAM_LEAST;
+        const least = Math.min(o.zoom, TARGET_MIN / Math.min(...sizes.map((z) => z.h)));
+        for (let k = o.zoom; ; k = Math.max(least, k - FLYOUT_SCALE_STEP)) {
+            const g = gridPlan(sizes, o.boxPx / k - 2 * o.margin, FLYOUT_GAP, MAX_COLS);
+            if (g.fits && o.width(g, k) <= cap) { return { scale: k, grid: g, scroll: false }; }
+            if (k <= least) { break; }
+        }
+        // fewer columns, each longer: the box taller by a block's height until the width holds them, or one column is left
+        const step = Math.min(...sizes.map((z) => z.h));
+        for (let h = o.boxPx / least - 2 * o.margin; ; h += step) {
+            const g = gridPlan(sizes, h, FLYOUT_GAP, MAX_COLS);
+            if (g.cols === 1 || o.width(g, least) <= cap) { g.cap = cap; return { scale: least, grid: g, scroll: true }; }
         }
     }
 
@@ -724,7 +756,10 @@
             if (api.set3d) { api.set3d(!!P.show.wheels); }
             if (api.follow) { api.follow(P.follow !== false); }
             // jr-ide5: `true`, the lines on the floor's squares (the start in the middle of one: sim.js gridOffset)
-            if (api.grid) { api.grid(P.show.grid ? (S.B && S.B.junior ? S.B.junior.SQUARE_MM : 300) : 0, true); }
+            // rest462-1223p (walk20's C7): `lines`, the floor's 10 cm lines, through 0 as the Tools pane's *Grid every* 100 draws
+            // them: a level's start line lies on a whole 100 mm, so one line is on it and a child counts from there
+            if (api.grid && P.show.lines) { api.grid(LINES_MM, false); }
+            else if (api.grid) { api.grid(P.show.grid ? (S.B && S.B.junior ? S.B.junior.SQUARE_MM : 300) : 0, true); }
             if (api.pen) { api.pen(!!P.show.path); }
         }
         S.doc.addEventListener('keydown', onKey, true);
@@ -744,6 +779,7 @@
         const k = S.keep || {}, api = S.api;
         if (S.saveTimer) { clearTimeout(S.saveTimer); S.saveTimer = null; flushSave(); }
         letGo();
+        if (S.unswipe) { S.unswipe(); }
         if (S.ws) { try { S.ws.dispose(); } catch (e) { /* gone */ } S.ws = null; }
         if (k.stage && k.stageParent) { k.stageParent.insertBefore(k.stage, k.stageNext && k.stageNext.parentNode === k.stageParent ? k.stageNext : null); }
         if (k.speed && k.speedParent) { k.speedParent.insertBefore(k.speed, k.speedNext && k.speedNext.parentNode === k.speedParent ? k.speedNext : null); }
@@ -789,7 +825,7 @@
             layout_(contents) {
                 this.workspace_.scale = this.targetWorkspace.scale;
                 const items = contents.filter((c) => c.getType() !== 'sep');
-                const zoom = this.workspace_.scale || 1;
+                const zoom = (S.tight ? ZOOM : this.workspace_.scale) || 1;      // S.tight: the program is drawn smaller, the list is planned from the Junior zoom
                 const svgEl = this.targetWorkspace.getParentSvg && this.targetWorkspace.getParentSvg();
                 const boxPx = (svgEl && svgEl.getBoundingClientRect ? svgEl.getBoundingClientRect().height : 0) || 600;
                 const measured = () => items.map((c) => { const r = c.getElement().getBoundingRectangle(); return { w: r.getWidth(), h: r.getHeight() }; });
@@ -812,7 +848,15 @@
                     // PROGRAM_MIN, the blocks are drawn smaller, so that fewer columns hold them
                     const room = S.win.innerWidth - this.jrLeft();
                     this.jrNarrow = room - this.jrWidth(g, zoom) < PROGRAM_MIN;
-                    if (this.jrNarrow) { const p = phonePlan(sizes, { zoom, boxPx, room, margin: this.MARGIN, width: (gr, s) => this.jrWidth(gr, s) }); g = p.grid; scale = p.scale; }
+                    let tight = false;
+                    if (this.jrNarrow) {
+                        const o = { zoom, boxPx, room, margin: this.MARGIN, width: (gr, s) => this.jrWidth(gr, s) };
+                        let p = phonePlan(sizes, o);
+                        tight = S.junior && sizes.length > 0 && !(p.grid.fits && room - this.jrWidth(p.grid, p.scale) >= PHONE_PROGRAM_MIN);
+                        if (tight) { p = tightPlan(sizes, o); }
+                        g = p.grid; scale = p.scale;
+                    }
+                    S.tight = tight;
                 }
                 this.workspace_.scale = scale;
                 this.jrScale = scale;
@@ -827,7 +871,7 @@
             /** the flyout's CSS px width for a grid at a scale (reflowInternal_'s, so catPlan's room test is the width drawn) */
             jrWidth(g, s) {
                 const units = g.colW.reduce((a, b) => a + b, 0) + FLYOUT_GAP * Math.max(0, g.cols - 1) + this.MARGIN * 1.5 + this.tabWidth_;
-                return units * s + Blockly.Scrollbar.scrollbarThickness;
+                return Math.min(g.cap || Infinity, units * s + Blockly.Scrollbar.scrollbarThickness);
             }
             /** the injection box's left edge in the window, CSS px */
             jrLeft() {
@@ -884,6 +928,7 @@
             name: 'evn_junior_page', base: Blockly.Themes.Classic, blockStyles: B.evn.BLOCK_STYLES, categoryStyles: B.evn.CATEGORY_STYLES,
             fontStyle: { family: "'Jost', 'Segoe UI', system-ui, sans-serif", weight: '500', size: 13 }, startHats: false,
         });
+        S.tight = false;
         S.ws = Blockly.inject($('#jrBlockly'), {
             toolbox: toolbox(), media: (S.cfg && S.cfg.junior && S.cfg.junior.media) || undefined, renderer: 'zelos', theme,
             zoom: { controls: false, wheel: false, pinch: false, startScale: ZOOM, minScale: ZOOM, maxScale: ZOOM },
@@ -893,6 +938,7 @@
             oneBasedIndex: B.evn.ZERO_BASED.oneBasedIndex,
         });
         const ws = S.ws;
+        zoomProgram();
         // a category toolbox: its flyout opens over the robot's side, above the drawer (page.css body.jr-cats)
         S.doc.body.classList.toggle('jr-cats', !!ws.getToolbox());
         // no context menu on the Junior page (review jr2a_r1 S3, JD-15): its items are words, Add Comment needs typing,
@@ -900,9 +946,12 @@
         if (Blockly.ContextMenuRegistry && Blockly.ContextMenuRegistry.registry) { Blockly.ContextMenuRegistry.registry.reset(); }
         ws.configureContextMenu = (opts) => { opts.length = 0; };
         $('#jrBlockly').addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
-        $('#jrBlockly').addEventListener('pointerdown', (e) => { if (!ws.isDragging()) { S.pointer = e.pointerId; } }, true);   // the finger that drags, not one that comes down beside it
+        $('#jrBlockly').addEventListener('pointerdown', (e) => { if (!ws.isDragging()) { S.pointer = e.pointerId; } }, true);   // keepPointer's: the finger that drags, not a thumb that comes down beside it
+        swipeList(ws);
         watchChosen();
         binArea(ws);
+        /** `fn`'s changes are of the event's own step of Undo */
+        const inGroup = (g, fn) => { const was = Blockly.Events.getGroup(); Blockly.Events.setGroup(g); try { fn(); } finally { Blockly.Events.setGroup(was); } };
         ws.addChangeListener((e) => {
             if (S.loadingProgram) { return; }
             // JR5 (review jr5page_r1 S1): a block dropped into the program by a drag, or dragged out of it, is cued as
@@ -911,6 +960,7 @@
             if (S.ws === ws && e.type === Blockly.Events.BLOCK_DELETE && !(e.group && (e.group === S.binGroup || e.group === S.refusedGroup))) { cue('block-removed'); }
             // Blockly gives the focus of a block that went to the block above it: the learner did not choose that one (review walk20_r2 A1)
             if (S.ws === ws && e.type === Blockly.Events.BLOCK_DELETE) { S.chosen = null; }
+            if (S.ws === ws && e.type === Blockly.Events.BLOCK_DELETE) { const f = Blockly.getFocusManager().getFocusedNode(); S.given = (f && f.id) || null; }
             // a held block that went (dropped on the bin or the list) is held no more: its markers would move the program instead
             if (S.ws === ws && e.type === Blockly.Events.BLOCK_DELETE && S.held && S.held.block && S.held.block.isDeadOrDying()) { letGo(); }
             // a block that came and went in one step (from the list to the bin, or a refused put) leaves no step that Undo would do nothing for
@@ -922,17 +972,18 @@
             if (e.type === Blockly.Events.CLICK && e.targetType === 'workspace' && S.held) { letGo(); return; }
             if (e.type === Blockly.Events.BLOCK_CREATE && !S.placing && !ws.isDragging()) {
                 // a toolbox click in category mode makes a loose block (Blockly's own autoClose flyout): it is held
-                const b = ws.getBlockById(e.blockId);
-                if (b && !b.getParent() && b.type !== B.jrb.JR_START && b.type !== B.evn.PROGRAM_HAT && b.type !== B.evn.SETUP_HAT) { intoView(b); hold({ block: b }); emit('tap', b); }
+                // its move into view is the tap's own step: Undo took that back alone and left the block (fit401)
+                inGroup(e.group, () => {
+                    const b = ws.getBlockById(e.blockId);
+                    if (b && !b.getParent() && b.type !== B.jrb.JR_START && b.type !== B.evn.PROGRAM_HAT && b.type !== B.evn.SETUP_HAT) { intoView(b); hold({ block: b }); emit('tap', b); }
+                });
             }
             // jr-followups r1 S1 (JD-8): a tap on a marked *end* (the block, or its warning icon) puts where it can go up as
             // a note, its picture and caption, said as the page's notes are (voice.js); the warning bubble alone was neither
             if (S.ws === ws && S.junior && endWarned(e)) { note('no', 'warn.end-place'); }
             if (e.isUiEvent) { if (S.held) { layMarkers(); } return; }
             if (!ws.isDragging()) {
-                const group = Blockly.Events.getGroup();
-                Blockly.Events.setGroup(e.group);
-                try { (S.junior ? B.jrb.applySections : B.evn.applySections)(ws); } finally { Blockly.Events.setGroup(group); }
+                inGroup(e.group, () => (S.junior ? B.jrb.applySections : B.evn.applySections)(ws));
             }
             if (e.type === Blockly.Events.FINISHED_LOADING) { return; }
             changed();
@@ -941,35 +992,96 @@
         if (fl) { watchFlyout(fl); }
         ws.addChangeListener((e) => { if (e.type === Blockly.Events.TOOLBOX_ITEM_SELECT) { const f = ws.getToolbox() && ws.getToolbox().getFlyout(); if (f) { watchFlyout(f); } } });
         // a new height lays the flyout's grid again (its rows are the height's); a new width too where a flat list is planned for it, else it only places it (fit())
-        const ro = S.win.ResizeObserver ? new S.win.ResizeObserver(() => {
-            if (!$('#jrBlockly')) { return; }   // the layout closed: its last size change (none) is no error (lane floor17-1222q)
+        let again = null, owed = false, colW = 0;   // `colW`: the blocks' column as last laid; `owed`: a turn that came while a block was in the hand (lane junior20-1223p), made up for once it is down
+        const lay = () => {
+            clearTimeout(again); again = null;
+            if (S.ws !== ws || !$('#jrBlockly')) { return; }   // the layout closed: its last size change (none) is no error (lane floor17-1222q)
+            const at = startAt();
             Blockly.svgResize(ws);
-            const f = ws.getFlyout && ws.getFlyout(), h = $('#jrBlockly').getBoundingClientRect().height;
-            const turned = !!(f && f.jrWinW && f.jrWinW !== S.win.innerWidth);
-            if (f && f.jrBoxPx && Math.abs(f.jrBoxPx - h) > 0.5 && !ws.getToolbox()) { ws.updateToolbox(toolbox()); }
+            const f = ws.getFlyout && ws.getFlyout(), { height: h, width: w } = $('#jrBlockly').getBoundingClientRect(), flat = !!f && !ws.getToolbox();
             // a phone's flat list is planned for its width too (phonePlan): a window that alone grows wider or narrower plans it again (floor18 r2 S1)
-            if (f && f.jrWinW && !ws.getToolbox() && f.jrWinW !== S.win.innerWidth && (f.jrNarrow || S.win.innerWidth - f.getWidth() < PROGRAM_MIN)) { ws.updateToolbox(toolbox()); }
+            const newWidth = flat && f.jrWinW && f.jrWinW !== S.win.innerWidth && (f.jrNarrow || S.win.innerWidth - f.getWidth() < PROGRAM_MIN);
+            const stale = flat && ((f.jrBoxPx && Math.abs(f.jrBoxPx - h) > 0.5) || newWidth);
+            // what was in view may be past the edge after a new width or a new list (a wider one pushes the program right: at 1280 px the list is laid
+            // again just after a program has loaded). Only a start block that was in view comes back: a tap in the list, or a longer step card, lays the
+            // list again too, and a pair that looks at a loose block far off keeps it (junior20 r1 B1). In a new width a part of it in view is enough
+            const was = colW || w, list = flat ? f.getWidth() : 0, wider = Math.abs(was - w) > 0.5;
+            const seen = !!at && (wider ? at.right > list && at.left < was : at.left >= list - 1 && at.right <= was + 1);
+            const turned = owed || ((stale || wider) && seen);
+            if (stale) { keepPointer(ws); replan(ws, f, () => ws.updateToolbox(toolbox())); if (!ws.isDragging()) { zoomProgram(); } ws.resize(); }   // resize: the program drawn beside the new list's width before its place is read
             // ... and the program is placed beside the new list (floor18 r2 N3: a phone turned upright left it past the edge), only
-            // sideways: a pair at the foot of a long program stays there (floor19 r1 S1); a block in the hand is not moved from under it
-            if (turned && S.junior && f.jrNarrow && !ws.getToolbox() && !ws.isDragging()) { keepStartInView(true); }
+            // sideways: a pair at the foot of a long program stays there (floor19 r1 S1); a block in the hand is not moved from under it, so the
+            // program is placed once the block is down (floor19 r2 N3)
+            owed = turned && S.junior && flat && ws.isDragging();
+            if (turned && S.junior && flat && !owed) { keepStartInView(true); }
             // an open category's flyout is planned for its window (catPlan): a new width or height plans it again (jrflyout2)
-            if (f && ws.getToolbox() && f.isVisible() && (f.jrWinW !== S.win.innerWidth || Math.abs(f.jrBoxPx - h) > 0.5)) { replan(ws, f); }
+            if (f && !flat && f.isVisible() && (f.jrWinW !== S.win.innerWidth || Math.abs(f.jrBoxPx - h) > 0.5)) { replan(ws, f, () => ws.getToolbox().refreshSelection()); }
+            // the zoom waits too for a block in the hand to be down: under the finger it would jump
+            if (ws.isDragging() && ws.scale !== programScale(ws)) { owed = true; } else if (!stale) { zoomProgram(); }
             fit();
             if (S.held) { layMarkers(); }
-        }) : null;
+            colW = w;
+            if (owed) { again = setTimeout(lay, OWED_MS); }
+        };
+        const ro = S.win.ResizeObserver ? new S.win.ResizeObserver(lay) : null;
         if (ro) { ro.observe($('#jrBlockly')); }
         fit();
+        showGrown();
+    }
+    /** phone449 review r2 B1, S1: the robot's column scrolls under its street where a phone cannot hold it all (page.css, --jr-street).
+     *  What the child asked for there is shown: the faces of a challenge when they come, the Python pane when it opens, and the
+     *  control that Tab or the switch scan reaches, which would else stand under the street or past the column's foot */
+    function showInRobot(x) {
+        const r = $('#jrRobot'), st = $('#jrStage');
+        if (!r || !st || r.scrollHeight <= r.clientHeight + 1 || st.contains(x)) { return; }
+        const a = x.getBoundingClientRect(), b = r.getBoundingClientRect(), top = b.top + st.getBoundingClientRect().height;
+        if (a.bottom > b.bottom) { r.scrollTop += Math.min(a.bottom - b.bottom + 4, a.top - top - 4); } else if (a.top < top) { r.scrollTop -= top - a.top + 4; }
+    }
+    function showGrown() {
+        const r = $('#jrRobot'), was = new Map(), w = S.win;
+        if (!r || r.jrShows || !w.ResizeObserver) { return; }
+        r.jrShows = true;
+        const ro = new w.ResizeObserver((all) => { for (const e of all) { const h = e.target.getBoundingClientRect().height; if (h > 8 && !(was.get(e.target) > 8)) { showInRobot(e.target); } was.set(e.target, h); } });
+        for (const x of [$('#jrFaces'), $('#jrPy')]) { if (x) { ro.observe(x); } }
+        // not after a press: what is pressed is in sight, and must not move under the finger
+        let pressed = -1e9;
+        r.addEventListener('pointerdown', () => { pressed = w.performance.now(); }, true);
+        r.addEventListener('focusin', (e) => { if (w.performance.now() - pressed > 1000) { showInRobot(e.target); } });
     }
 
-    /** An open category's flyout planned again for a new window (refreshSelection rebuilds its blocks). A keyboard focus on
-     *  one of its blocks stays on that block's place in the new flyout (fold-b C, jrflyout2 r1 note: it fell to the
-     *  flyout's workspace, so the child's next arrow key started from nothing) */
-    function replan(ws, f) {
+    /** the program at the zoom that the list's plan leaves it (tightPlan): PHONE_ZOOM beside a phone's long list, else the Junior zoom */
+    function programScale(ws) { return ws.setScale && ws.options && ws.options.zoomOptions ? (S.tight ? PHONE_ZOOM : ZOOM) : ws.scale; }
+    function zoomProgram() {
+        const ws = S.ws, z = programScale(ws);
+        if (ws.scale === z) { return; }
+        ws.options.zoomOptions.minScale = ws.options.zoomOptions.maxScale = z;
+        ws.setScale(z);
+    }
+
+    /** the start block's left and right edge in the blocks' column, px; null without one */
+    function startAt() {
+        const b = startBlock(), box = S.ws.getInjectionDiv && S.ws.getInjectionDiv().getBoundingClientRect();
+        if (!b || !box) { return null; }
+        const r = b.getBoundingRectangle(), x = S.B.Blockly.utils.svgMath.wsToScreenCoordinates(S.ws, new S.B.Blockly.utils.Coordinate(r.left, r.top)).x - box.left;
+        return { left: x, right: x + (b.width || 0) * S.ws.scale };
+    }
+
+    /** The finger or mouse that drags a block goes on: a block taken from the list holds its pointer by the list's own block, which a new list takes
+     *  away, and the browser then never says that the finger was lifted (the block stayed in the hand for good). The workspace holds it from here on */
+    function keepPointer(ws) {
+        if (S.pointer === undefined || !ws.isDragging()) { return; }
+        try { ws.getParentSvg().setPointerCapture(S.pointer); } catch (e) { /* that finger is up already, or a key moves the block */ }
+    }
+
+    /** A flyout planned again for a new window, by `lay` (a flat list's updateToolbox, an open category's refreshSelection: both
+     *  build its blocks again). A keyboard focus on one of its blocks stays on that block's place in the new flyout (fold-b C, jrflyout2 r1 note:
+     *  it fell to the flyout's workspace, so the child's next arrow key started from nothing; a flat list the same: floor19 r1 N5) */
+    function replan(ws, f, lay) {
         const FM = S.B.Blockly.getFocusManager && S.B.Blockly.getFocusManager();
         const had = FM && FM.getFocusedNode && FM.getFocusedNode();
         const was = had ? f.getWorkspace().getTopBlocks(false).indexOf(had) : -1;
         const type = was >= 0 ? had.type : null;
-        ws.getToolbox().refreshSelection();
+        lay();
         if (was < 0) { return; }
         const nf = ws.getFlyout && ws.getFlyout();
         const now = nf && nf.isVisible() ? nf.getWorkspace().getTopBlocks(false)[was] : null;
@@ -998,6 +1110,35 @@
                 if (top) { holdType(top.type); emit('tap', top); }
             }
         });
+    }
+
+    /** A phone's list that scrolls (tightPlan): a finger that moves up or down on a block of it scrolls the list, one that moves
+     *  sideways takes the block, as before. Blockly 13 gives every drag that starts on a block to the block (updateIsDragging:
+     *  a draggable node, isMovable()), and scrolls by the list's bare ground alone, which a phone's column has almost none of; a
+     *  swipe made a block and threw it away. So the block under the finger does not move until the drag has shown which way it goes */
+    const SWIPE_STEEP = 2.75;
+    function swipeList(ws) {
+        const box = $('#jrBlockly');
+        let from = null;
+        const loose = () => { if (from && from.held && !from.held.isDeadOrDying()) { from.held.setMovable(true); } from = null; };
+        box.addEventListener('pointerdown', (e) => {
+            loose();
+            const f = ws.getFlyout && ws.getFlyout();
+            if (e.pointerType !== 'mouse' && f && !ws.getToolbox() && f.jrGrid && f.jrGrid.cap && f.isScrollable() && e.target.closest && e.target.closest('.blocklyFlyout')) { from = { id: e.pointerId, x: e.clientX, y: e.clientY, held: null }; }
+        }, true);
+        // on the window: Blockly's own listeners are on the document, in the capture phase, and take the first move past its radius
+        const move = (e) => {
+            if (!from || e.pointerId !== from.id) { return; }
+            const f = ws.getFlyout(), n = S.B.Blockly.getFocusManager().getFocusedNode(), b = n && n.getSourceBlock ? n.getSourceBlock() : n;
+            const top = b && b.getRootBlock && b.workspace === f.getWorkspace() ? b.getRootBlock() : null;
+            if (!top || ws.isDragging()) { return; }
+            // steeper than 70 degrees scrolls: the program's first block is above the list's lower blocks, so a pull to it is steep too (review r1 S2)
+            const up = Math.abs(e.clientY - from.y) > SWIPE_STEEP * Math.abs(e.clientX - from.x);
+            if (up && !from.held && top.isMovable()) { from.held = top; top.setMovable(false); } else if (!up && from.held) { from.held.setMovable(true); from.held = null; }
+        };
+        const w = S.win, done = () => setTimeout(loose, 0), on = [['pointermove', move], ['pointerup', done], ['pointercancel', done]];
+        for (const [t, fn] of on) { w.addEventListener(t, fn, true); }
+        S.unswipe = () => { for (const [t, fn] of on) { w.removeEventListener(t, fn, true); } S.unswipe = null; };
     }
 
     function loadProgram(m) {
@@ -1073,7 +1214,7 @@
      *  program wider than the view (J2's G2.2.7-bug-wait-until, G2.2.8-floor at 1280 x 720) would start under the
      *  categories (jrflyout2's Left; jr-code-fold): the view moves right just enough that the program (the start
      *  block's stack) starts at least `pad` right of them, its start block clear of a category's flyout (catPlan keeps PROGRAM_MIN);
-     *  a start block that scrollCenter left past the view's right edge (a loose stack far left) comes back to that margin. `aside` (a new width, page.js' ResizeObserver): only beside a flat list, never up or down */
+     *  a start block that scrollCenter left past the view's right edge (a loose stack far left) or its foot (one far above) comes back to that margin. `aside` (a new width, page.js' ResizeObserver): only beside a flat list, never up or down */
     function keepStartInView(aside) {
         try { // the view only: never stops a program's load (its refreshPane / emit after it)
             const B = S.B, ws = S.ws, start = startBlock();
@@ -1091,12 +1232,15 @@
             // pushes the program out on the right: review jr-code-fold r2 N3's row) comes back to that same left margin
             const pastRight = at.x + (start.width || 0) * ws.scale > box.right - pad;
             const dx = tb && (from.x < left || pastRight) ? left - from.x : 0;
-            const dy = at.y < top && !aside ? top - at.y : 0;
+            // ... and one past its foot (a loose stack far above) to the top margin: *Find my program* never leaves it out of view (lane junior20-1223p)
+            const pastFoot = at.y + (start.height || 0) * ws.scale > box.bottom - pad;
+            // ... and beside a phone's long list the program starts at the top: centred, its first block lay under the foot's buttons (phone449-1223p)
+            const dy = (at.y < top || pastFoot || S.tight) && !aside ? top - at.y : 0;
             if (dx || dy) { ws.scroll(ws.scrollX + dx, ws.scrollY + dy); }
             // the program starts right of a flat toolbox (a phone: lane floor18-1222q): centring alone put it under that. In any
             // window: a phone held sideways, 667 px, is no narrow one, and its program lay 11 px under the list (floor19)
             const fl = !tb && ws.getFlyout && ws.getFlyout(), edge = fl ? left + fl.getWidth() - from.x : 0;
-            const side = fl && (fl.jrNarrow || edge > pad) ? edge : 0;
+            const side = fl && (fl.jrNarrow || edge > pad || pastRight) ? edge : 0;   // pastRight: floor19 r1 N4, a wide window too
             if (side > 0 || (side && pastRight)) { ws.scroll(ws.scrollX + side, ws.scrollY); }
         } catch (e) { S.keepStartErr = String(e && e.message || e); }
     }
@@ -1252,12 +1396,15 @@
             const w = where(e), g = w === 'program' && e.target.closest('.blocklyDraggable[data-id]'), b = g && S.ws && S.ws.getBlockById(g.getAttribute('data-id'));
             // the block itself, not a field in it, nor its like in the list (Blockly names its own selection only after this event)
             if (w !== 'tools') { S.chosen = b && b.getFocusableElement() === e.target ? b.id : null; }
+            // nor the one Blockly gave the focus to after a delete, when the page gets its focus back (review walk20_r2 R3-1): another block or a tap first
+            if (w !== 'tools' && S.chosen) { if (S.chosen === S.given) { S.chosen = null; } else { S.given = null; } }
         });
         S.doc.addEventListener('pointerdown', (e) => {
             S.lifted = false;
             const w = where(e), g = w === 'program' && e.target.closest('.blocklyDraggable[data-id]'), b = g && S.ws && S.ws.getBlockById(g.getAttribute('data-id'));
             // a tap on the block that has the focus already brings no focusin
             if (b) { S.chosen = b.id; } else if (!w) { S.chosen = null; }
+            if (b) { S.given = null; }
         }, true);
         S.doc.addEventListener('pointerup', (e) => { if (e.pointerId === S.pointer) { S.lifted = true; } }, true);
     }
@@ -1440,7 +1587,8 @@
 
     /* ---- small windows (OQ 1343 round 2, the owner 2026-11-22: "Fit 125% small screens") ---- */
 
-    /** The layout for the window: `--jr-work-min` the toolbox's width plus PROGRAM_MIN (the work column's least, page.css),
+    /** The layout for the window: `--jr-work-min` the toolbox's width plus the program strip's (the work column's least, page.css): PROGRAM_MIN,
+     *  or beside a flat list the list's widest block and PROGRAM_SPARE, as far as the robot keeps ROBOT_MIN,
      *  and `jr-drawer` when the robot's column would be under ROBOT_MIN beside them: the robot then lies in a drawer over
      *  the program, opened by its button, by Run or by *Show Python* (G2.4's pane lies in it), shut by its button, Escape
      *  or a tap on a toolbox block. The toolbox's rows are the height's (the flyout's grid), so the decision is the
@@ -1453,10 +1601,17 @@
         const tb = S.ws.getToolbox && S.ws.getToolbox(), fl = S.ws.getFlyout && S.ws.getFlyout();
         const fly = Math.ceil((tb && tb.getWidth ? tb.getWidth() : 0) + (fl && fl.isVisible && fl.isVisible() && !fl.autoClose ? fl.getWidth() : 0));
         const root = $('#jr');
-        if (root) { root.style.setProperty('--jr-work-min', (fly + PROGRAM_MIN) + 'px'); }
         const drawer = S.win.innerWidth - fly - PROGRAM_MIN < ROBOT_MIN;
+        // rest462-1223p (walk20 C5): beside a flat list the program is as wide as the list's widest block in a program, so the
+        // block's number is not cut off; the robot's column gives the room, down to ROBOT_MIN, and the drawer's rule is as it was
+        const widest = !tb && fl && fl.jrGrid && fl.jrGrid.colW.length ? Math.max(...fl.jrGrid.colW) * S.ws.scale + PROGRAM_SPARE : 0;
+        const program = drawer ? PROGRAM_MIN : Math.max(PROGRAM_MIN, Math.min(Math.ceil(widest), S.win.innerWidth - fly - ROBOT_MIN));
+        if (root) { root.style.setProperty('--jr-work-min', (fly + program) + 'px'); }
         const was = S.doc.body.classList.contains('jr-drawer');
         S.doc.body.classList.toggle('jr-drawer', drawer);
+        // the blocks' column is as wide as the window from here: Blockly reads its size now, not at the next resize, or a program that
+        // loads in between is placed for the old width, half under the list (667 x 375: phone449-1223p)
+        if (drawer !== was && S.B.Blockly.svgResize) { S.B.Blockly.svgResize(S.ws); }
         const py = $('#jrPy');
         if (!drawer) { setRobot(false); } else if (!was && (S.running || (py && !py.hidden))) { setRobot(true); }
     }
@@ -1475,6 +1630,8 @@
         if (S.running || (S.api.running && S.api.running())) { note('no', 'page.note.running'); return; }
         S.turned = false;
         S.api.place(undefined);
+        // walk21 C19: the view too, or a floor slid out of sight keeps the robot out of sight
+        if (S.api.viewHome) { S.api.viewHome(!(S.plan && S.plan.follow === false)); }
     }
     /** jr-code7 (`show: nudge-pad`, OQ 6481): the robot moved `mm` along its own heading or turned `deg` (+ left), from where it
      *  is, by the panel's own put-down (sim.js juniorApi.nudge: TRAIL's nudges, its refusals); never while a program runs */
@@ -1673,13 +1830,14 @@
     /* ---- the note: a refusal in place, a picture and a caption (JD-15) ---- */
     /** how long a note shows (ms), unless it holds the focus (jr-ide3) */
     const NOTE_MS = 4000;
+    const NOTE_LEAST = 360;   // px: narrower than this a note is lifted, not squeezed (noteClear)
     /** junior444 (#444 findings 2 (c) and 3 (c)): the notes that stay up until the child's next action (a press or a key
      *  anywhere but on the note), never on a timer: a check's or a guess's verdict, and every note that sends the child to
      *  the teacher (each strings.js note ending "Ask your teacher.": scripts/test_junior_page.js junior444 holds this list
      *  to the table), so a slow reader finds the words still there and the teacher finds what the child saw */
     const NOTE_STAYS = new Set(['check.pass', 'check.fail', 'check.fail.hint', 'check.fail.place', 'check.fail.place.hint', 'judge.right', 'judge.wrong', 'judge.passed',
         'page.note.cannot-run', 'page.note.run-error', 'page.note.run-error-line',
-        'robot.sending', 'robot.sent', 'robot.sent-named', 'robot.none', 'robot.busy', 'robot.teacher', 'robot.failed', 'robot.off', 'page.note.no-program', 'page.note.not-opened', 'page.note.not-loaded',
+        'robot.sending', 'robot.sent', 'robot.sent-named', 'robot.none', 'robot.busy', 'robot.teacher', 'robot.failed', 'robot.off', 'page.note.no-program', 'page.note.not-opened', 'page.note.not-saved', 'page.note.not-loaded',
         'challenge.note.no-level', 'challenge.note.cannot', 'challenge.note.did-not-run', 'challenge.note.ask-teacher',
         'challenge.note.not-saved', 'challenge.note.own-not-opened', 'record.note.not-kept', 'record.note.cannot-play', 'reading.cannot',
         // review r1 S5: the end-place note (the child made it) and the wait at 0 s stay too
@@ -1699,6 +1857,7 @@
         // jr-ide4 (review jr-ide3 r3 S2): a region mount made less than LIVE_SETTLE_MS ago gets them when it has settled
         liveSay(T(key, values));
         emit('note', { key, text: T(key, values), el: n });
+        noteClear(n);
         // review jr-ide3 r2 N1: the focus moved as voice.js moves its caption's (V.refocus), so a keyboard focus is not taken
         // for a request to speak the note
         if (hadFocus) {
@@ -1706,6 +1865,26 @@
             if (sp && typeof sp.focus === 'function') { if (V) { V.refocus = true; } try { sp.focus({ preventScroll: true }); } finally { if (V) { V.refocus = false; } } }
         }
         noteLater();
+    }
+    /** walk21 L11: a note that would lie on the robot's buttons (the house, the nudges) stands beside them at the window's foot,
+     *  clear of the bin too, so no block of the program is under it; with no room there (a small window, whose robot lies over
+     *  the program) it stands above them, over the floor. Nor does it lie on the bin alone, or on the lesson card's Back button: a long
+     *  note is made narrower, so its words take one line more. While a measuring tool is out it has a place of its own
+     *  (page.css jr-measure-open) */
+    function noteClear(n) {
+        n.style.bottom = n.style.translate = n.style.maxWidth = '';
+        const t = $('.jr-robot-tools'), win = S.win;
+        if (!t || !win || S.doc.body.classList.contains('jr-measure-open') || win.getComputedStyle(t).visibility === 'hidden') { return; }
+        const a = n.getBoundingClientRect(), b = t.getBoundingClientRect(), box = (id) => { const e = $(id); return e && e.getBoundingClientRect(); };
+        const over = (q) => !!q && a.right > q.left && a.left < q.right && a.bottom > q.top && a.top < q.bottom;
+        const c = box('#jrBin'), onBin = over(c), on = over(b);
+        if (!on && !onBin) { return; }
+        const right = (onBin ? (on ? Math.min(b.left, c.left) : c.left) : b.left) - 8;
+        const p = box('#jrCardPrev'), left = p && p.width && a.bottom > p.top ? p.right + 8 : 8;
+        if (right - a.width >= left || right - left >= NOTE_LEAST) {
+            n.style.maxWidth = right - a.width < left ? `${Math.floor(right - left)}px` : '';
+            n.style.translate = `${Math.round(right - n.getBoundingClientRect().right)}px 0`;
+        } else if (on) { n.style.bottom = `${Math.round(win.innerHeight - b.top + 8)}px`; }
     }
     /** the note hides NOTE_MS from now; at that time a note holding the focus stays (its focusout starts this again) */
     function noteLater() {
@@ -2550,6 +2729,8 @@
         // review b1_r1 S4: a program block lit is scrolled into the program's view (a tall program's lower blocks), so the
         // child sees the highlight it hears
         if (blk && placed !== null && S.ws.scrollBoundsIntoView && blk.getBoundingRectangle) { try { S.ws.scrollBoundsIntoView(blk.getBoundingRectangle()); } catch (e) { /* not drawn */ } }
+        // ... and a list block in a phone's list, which scrolls (phone449 review r1 S3)
+        if (blk && placed === null && blk.workspace.scrollBoundsIntoView && blk.getBoundingRectangle) { try { blk.workspace.scrollBoundsIntoView(blk.getBoundingRectangle()); } catch (e) { /* not drawn */ } }
         if (blk) { emit('scan-lit', blk); }
         return !!blk;
     }
@@ -2608,8 +2789,8 @@
     function stepStill(on) { if (S.mounted) { emit('step-still', !!on); } }
 
     return {
-        ZOOM, PICTURE_SIZE, PICTURE_MIN, BLOCK_MIN, TARGET_MIN, MAX_COLS, FLYOUT_GAP, PROGRAM_MIN, PHONE_PROGRAM_MIN, ROBOT_MIN, FLYOUT_SCALE_MIN, FLYOUT_SCALE_LEAST, TYPED_PYTHON, GEAR_MS, PIN_LENGTH, SAVE_MS, SHOW_TOOLS, PAIR_PICTURES,
-        plan, gridPlan, catPlan, phonePlan, typedPython, Gear, PinEntry, kindOf, slotsOf, placeAt, docOf, runOf, bindOf, pairPicture, challengePlan, faceSvg,
+        ZOOM, PICTURE_SIZE, PICTURE_MIN, BLOCK_MIN, TARGET_MIN, MAX_COLS, FLYOUT_GAP, PROGRAM_MIN, PHONE_PROGRAM_MIN, PHONE_ZOOM, PHONE_PROGRAM_LEAST, ROBOT_MIN, FLYOUT_SCALE_MIN, FLYOUT_SCALE_LEAST, TYPED_PYTHON, GEAR_MS, PIN_LENGTH, SAVE_MS, SHOW_TOOLS, PAIR_PICTURES,
+        plan, gridPlan, catPlan, phonePlan, tightPlan, typedPython, Gear, PinEntry, kindOf, slotsOf, placeAt, docOf, runOf, bindOf, pairPicture, challengePlan, faceSvg,
         boot, message, slot, on, setCue, scanOrder, robot, stepStill, cue,
         /** JR2b (media/junior/step.js): a Run with a Step's marks, the workspace, the panel's api, a note */
         runWith, robotStop, uploadSource, teacherWhy, passMarks, partMarks, workspace: () => S.ws, api: () => S.api, note, quietEnd: () => { S.stopped = true; },
@@ -2621,6 +2802,8 @@
         round, roundSource,
         /** JR7 (media/junior/record.js): the page's strings */
         text: T,
+        /** record421 (media/junior/play.js): the last edits sent now, before the page is left */
+        saveNow,
         /** jr-code7 (OQ 4883 (a); media/sim/sim.js hud()): a colour sensor's Junior reading (readingOf), the swatches */
         reading: (sn) => readingOf(sn, T), readingOf, READING_SWATCH,
         /** tests only: the page's state */

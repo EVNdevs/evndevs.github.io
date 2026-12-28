@@ -186,6 +186,7 @@
                 if (this.geom) { this.scene.setGeom(this.geom); }
                 if (this.snap) { this.scene.setSnap(this.snap); }
                 if (this.ws) { this.scene.setWorkspace(this.ws); }
+                if (this.gridOn) { this.scene.setGrid(this.gridOn); }
                 this.lost = false;
                 if (this.onChange) { this.onChange(); }
             });
@@ -328,8 +329,14 @@
 
         setSnap(snap) { this.snap = snap; if (this.scene) { this.scene.setSnap(snap); } }
 
+        /** the robot's lights as the page shows them (lights.js Shown), before each frame; none: nothing more is drawn */
+        setLights(is) { if (this.scene) { this.scene.lights = is.length && window.EVNLights ? { is, api: window.EVNLights } : null; } }
+
         /** ARM-4: the workspace answer (sim.js onWorkspace) or null, kept for a scene rebuilt after a lost context */
         setWorkspace(ws) { this.ws = ws || null; if (this.scene) { this.scene.setWorkspace(this.ws); } }
+
+        /** the grid overlay's lines on the floor (sim.js grid3d) or null, kept for a scene rebuilt after a lost context */
+        setGrid(g) { this.gridOn = g || null; if (this.scene) { this.scene.setGrid(this.gridOn); } }
 
         render() {
             const gl = this.gl;

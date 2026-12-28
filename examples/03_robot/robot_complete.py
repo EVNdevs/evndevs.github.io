@@ -7,20 +7,20 @@ for itself (imu=3; robot.pose). The moves go out and come back, so the robot end
 Distances are mm, angles degrees (positive = clockwise, seen from above), speeds mm/s and deg/s (or % of
 the robot's full speed after robot.speed_unit(SpeedUnit.PERCENT)).
 
-Needs: a robot: left wheel motor on port 4 (mounted mirrored), right on port 3, 62.4 mm wheels
-170 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead
+Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels
+178 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead
 and 20 cm to each side (the robot also pivots about 45 degrees on its right wheel and back). Keep the robot still while the program starts: the IMU calibrates its
 gyro 8 to 25 s into stillness.
 """
 from evn import Motor, Direction, DriveBase, IMU, SpeedUnit, Stop, StopWatch, wait, stop_all
 
 # --- the robot ------------------------------------------------------------------------------------
-left = Motor(4, Direction.COUNTERCLOCKWISE)      # the mirrored motor: forward is counterclockwise
-right = Motor(3)
+left = Motor(1, Direction.COUNTERCLOCKWISE)      # the mirrored motor: forward is counterclockwise
+right = Motor(2)
 # The IMU and the pose are only for the gyro part at the end. Built now, the IMU settles while
 # the robot is still; a robot that moves before then may keep it from settling for a long time.
 imu = IMU(3)                                     # fixed flat to the chassis; build it before the base
-robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=170, imu=3)   # the base builds its own Pose
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178, imu=3)   # the base builds its own Pose
 # Measure your own wheel and track: the track that matters is between the two contact patches,
 # so check it with one robot.turn(360) against a mark on the floor and adjust until it ends there.
 # imu=3 makes the base build its evn.Pose from these same ports, wheel, track and the mirrored
