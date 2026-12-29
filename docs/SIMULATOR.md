@@ -40,22 +40,22 @@ A real board plugged in while the simulator is open is listed too; **EVN: Select
 board in BOOTSEL mode can be flashed while the simulator is open.
 
 The simulator needs no Python and no mpremote on your computer (a real board does), and it runs in the browser IDE
-as it does on the desktop. It is free until the end of 2026; from 2027 it has a 14-day trial, then opens with a licence
+as it does on the desktop. From 1 January 2027 it has a 14-day trial, then opens with a licence
 key ([Licence](#licence)).
 
 ## Licence
 
-The simulator is **free until 31 December 2026**. From 1 January 2027 it is free for **14 days from the first time it
-opens** (the trial), and after that it opens with a **licence key**.
+From 1 January 2027 the simulator is free for **14 days from the first time it opens** on a computer or in a browser
+(the trial), and after that it opens with a **licence key**. Days before 1 January 2027 do not count.
 
 The simulator and the lessons together are **EVN Learn**. An EVN Learn licence key opens both.
 The 14 free days are for the simulator. The lessons need a key from the first day; their preview pages need none.
 
-The panel's header shows which: *Free until 31 Dec 2026*, or the trial's days left. Click it to see the licence. The
+The panel's header shows the trial's days left. Click them to see the licence. The
 *Simulator* row of the *Board* view shows it too, in its tooltip while the panel is open. A panel that is open when the
 trial ends stays open: the next opening asks for the key.
 
-- **Entering a key.** Once the trial is over, opening the simulator asks for one: press **Enter licence key** and paste
+- **Entering a key.** From 1 January 2027 the first opening asks for one, and so does every opening after the trial: press **Enter licence key** and paste
   the key. **EVN: Enter a licence key** does the same at any time.
   - A key is one line of text that starts with `EVNSIM1.`. You can paste the whole key file or mail: EVN finds the key in it
     and keeps the key alone. With two keys in it, EVN names them, and you paste the one you want. On the lessons site, paste the
@@ -65,7 +65,7 @@ trial ends stays open: the next opening asks for the key.
   - Is a key refused that you copied whole? Update the EVN extension first; in the browser, reload the page. An older
     version cannot read every newer key.
 - **Your licence.** **EVN: Show the licence** says who the licence is for and its last day (or that it does
-  not end). Without a licence, it says until when the simulator is free, or the trial's days left. **EVN: Remove the
+  not end). Without a licence, it says the trial's days left. **EVN: Remove the
   licence key** takes the key off this computer.
 - **Getting a licence.** Buy EVN Learn, with a learner, a class or a school licence, at
   https://evn.coresg.tech/buy/. A school that pays through Vendors@Gov, or needs a purchase order or an

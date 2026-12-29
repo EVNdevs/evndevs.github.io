@@ -6,8 +6,8 @@ the tools and the measurements behind each release. What is not tested yet is on
 
 ## 0.2.84 (2026-12-28)
 
-- **EVN Learn is on sale** at https://evn.coresg.tech/buy/, for a learner, a class or a school. The simulator is free until 31 December 2026, and
-  then for 14 days from its first opening. A key bought there needs this version or later.
+- **EVN Learn is on sale** at https://evn.coresg.tech/buy/, for a learner, a class or a school. From 1 January 2027 the
+  simulator is free for 14 days from its first opening. A key bought there needs this version or later.
 - **Change a number while the simulator runs:** in Tools, a slider moves one of your program's numbers, and the robot drives on with it.
 - **Race your own map.** A map you build can become a track with a par of its own, and a classmate can race it. *Configure robot* adds lights,
   a wider line sensor and an arm with a claw, and **Studio** is a new floor for a story or a picture.

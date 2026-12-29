@@ -48,7 +48,7 @@
       "page": { "title": "EVN ALPHA for competition teams: a WRO and RoboCup Junior robot simulator",
                 "description": "Practise WRO RoboMission and RoboCup Junior Rescue Line without a field: the tables and tiles in a robot simulator, a referee scoring each run, your own robot configured.",
                 "lead": "The WRO RoboMission tables and the RoboCup Junior Rescue Line tiles in a robot simulator, with a referee scoring each run.",
-                "open": { "title": "Open a WRO RoboMission 2026 table now", "line": "In Chrome, Edge or another browser: nothing to install. The simulator is free until 31 December 2026. After that, the first time you open it starts a 14-day trial, then it needs a licence key.",
+                "open": { "title": "Open a WRO RoboMission 2026 table now", "line": "In Chrome, Edge or another browser: nothing to install. From 1 January 2027, the first time you open the simulator starts a 14-day trial. After the trial it needs a licence key.",
                           "links": [["Elementary", "ide/?table=elementary"], ["Junior", "ide/?table=junior"], ["Senior", "ide/?table=senior"]] } } },
     { "id": "higher-learning", "title": "Institutes of higher learning",
       "line": "Control, data and the firmware's own code.",
