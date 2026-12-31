@@ -6,7 +6,8 @@ sensor measures by itself about 25 times a second; the getters return the latest
 once and read() waits for the next one. Anything the example changes it puts back. Units: degrees
 Celsius, % relative humidity, pascals (about 101300 Pa at sea level; 100 Pa = 1 hPa = 1 mbar).
 
-Needs: the environment sensor (BME280) on I2C port 1, with its small vent hole left uncovered.
+Needs: the environment sensor (BME280) on I2C port 1, with its small vent hole left uncovered; you breathe
+on it when the program asks, and see the humidity rise.
 """
 from evn import EnvSensor, StopWatch, wait
 

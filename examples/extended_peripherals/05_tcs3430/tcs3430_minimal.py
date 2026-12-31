@@ -6,7 +6,7 @@ TCS3430 sees five times a second for ten seconds.
 The Python of tcs3430_minimal.evnblocks: the blocks and this file are the same program (open the
 blocks file under Examples to see it as blocks).
 
-Needs: an ams-OSRAM TCS3430 colour sensor on I2C port 16
+Needs: an ams-OSRAM TCS3430 colour sensor on I2C port 16, a white sheet of paper, and a few coloured things
 """
 from evn import wait, TCS3430
 

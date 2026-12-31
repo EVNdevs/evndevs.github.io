@@ -14,6 +14,7 @@ Some commands show in the palette only when they can be used: the ones for a Pyt
 | Command | What it does |
 | :--- | :--- |
 | Run current file on the board / Stop all motors | **Ctrl+F5** (on a Mac, **Ctrl+Cmd+R**) / **Ctrl+Shift+F5** (on a Mac, **Cmd+Shift+F5**; [Programs](PROGRAMS.md#running-a-program)) |
+| Run the program last in front | what **Ctrl+F5** does when you clicked somewhere else last: it runs the program that you looked at last and that is still open ([Programs](PROGRAMS.md#running-a-program)) |
 | Upload current file as main.py / Remove main.py from the board | the program the user button starts ([A program that starts from the user button](MAIN_PY.md)) |
 | Open REPL | the board's prompt (Ctrl+] leaves it and coasts the motors); also the `REPL` button in the status bar and the terminal icon next to Run |
 | New Python program / New blocks program | ask for a name and make the program in your projects folder ([Programs](PROGRAMS.md#your-own-programs)) |
@@ -55,7 +56,7 @@ Some commands show in the palette only when they can be used: the ones for a Pyt
 
 | Command | What it does |
 | :--- | :--- |
-| Set up drive base | on the *Motors* row (the rocket): the two wheel ports, both calibrated, each wheel's direction from a short drive, the wheel, the axle track, the IMU and a 300 mm square as a test drive, ending in the lines for your program, or in the blocks of an open blocks program ([Calibration](CALIBRATION.md)) |
+| Set up drive base | on the *Motors* row (the rocket): the two wheel ports, both calibrated, each wheel's direction from a short drive, the wheel, the axle track and the IMU; then the robot measures itself (with an IMU) or drives a 300 mm square. It can store the robot on the board, and ends in the lines for your program, or in the blocks of an open blocks program ([Calibration](CALIBRATION.md)) |
 | What is calibrated (calibration page) | one page with every motor, IMU, compass and colour sensor, and what each still needs ([Calibration](CALIBRATION.md)) |
 | Calibrate what needs it... | pick from the ones that are not calibrated yet; they are done one after the other |
 | Calibrate all motors (one after the other)... / Calibrate colour sensors... | the four motor ports in turn, or every colour sensor side by side in one panel |

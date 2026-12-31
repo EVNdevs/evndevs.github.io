@@ -1,6 +1,6 @@
 # Calibrating your robot
 
-Four parts of an EVN ALPHA robot are worth calibrating: each **motor**, the **IMU** (gyro and accelerometer), the **compass** and the **colour sensors** (`ColorSensor`, `GestureSensor`, and the extended `TCS3430` and `HiTechnicColorSensor`). The extended **VL53L1X** distance sensor has its own offset calibration too.
+Four parts of an EVN ALPHA robot are worth calibrating: each **motor**, the **IMU** (gyro and accelerometer), the **compass** and the **colour sensors** (`ColorSensor`, `GestureSensor`, and the extended `TCS3430` and `HiTechnicColorSensor`). The extended **VL53L1X** distance sensor has its own offset calibration too. A two-wheel robot with an IMU can also measure its own axle track and the difference between its two wheels: `robot.calibrate()`, in [Let the robot measure itself](API_ROBOT.md#let-the-robot-measure-itself-calibrate).
 
 Each calibration takes a few seconds to a minute. The board stores it for that port, and every program uses it from then on, from any computer, after every reboot. You calibrate once, and again only when something on the robot changes.
 
@@ -96,17 +96,36 @@ A motor's calibration measures the motor on the port: how strongly and how quick
 
 1. Pick the left and the right wheel's port (1 and 2 are pre-picked, as on the lessons' robot; a robot you set up before keeps its ports). Not sure which is which? Choose **Find the wheels**: with the wheels off the ground, one motor at a time turns about a quarter turn, and you say which wheel it was.
 2. Calibrate both, after one "wheels off the ground", or keep the calibrations they have.
-3. Put the robot on the floor and press **Drive**: both wheels turn for 0.6 s and coast. Say what the robot did (forward, backward, turned left or right). A wrong wheel direction is flipped and it drives again. Then press **Turn**: the robot turns on the spot for 0.6 s, and you say which way. If it turned left, the two ports are swapped for you.
-4. Pick the wheel (or type its diameter).
-5. Type the axle track (wheel centre to wheel centre).
-6. If the board has an IMU, choose it (with its one-click calibration, or with the calibration it has), or *No IMU*.
-7. Press **Drive the square** to check the set-up, or cancel to skip it. The robot drives a 300 mm square on its wheels alone, turning right at each corner, then coasts. If the cable comes out or Bluetooth drops, it finishes the side it is on and coasts; if something blocks it, press the user button. Give it half a metre of free floor and mark where it starts. *Cancel* in the progress message stops it, and so does the user button. Then say how it ended:
+3. Put the robot on the floor and press **Drive**: both wheels turn for 0.6 s and coast. Say what the robot did (forward, backward, turned left or right). A wrong wheel direction is flipped and it drives again. Then press **Turn**: the robot turns on the spot for 0.6 s, and you say which way. If it turned left, the two ports are swapped for you. With an IMU on the board, each question also says whether its gyro saw a turn; what you saw is what counts.
+4. Pick the wheel (or type its diameter) and type the axle track (wheel centre to wheel centre). Roughly right is enough for a robot with an IMU: step 6 measures the track.
+5. Choose the IMU (with its one-click calibration, or with the calibration it has), or *No IMU*.
+6. With an IMU, press **Measure**. The robot turns on the spot both ways, drives 80 cm out and back, and ends where it began.
+   - Put it on the floor with 1 m clear in front of it and room to turn round (a wheel bigger than 88 mm needs more: the wizard says how much). Charge the battery, and keep a cable slack and clear of the wheels.
+   - Keep it still until it moves: the gyro settles first (up to 35 s). The drive takes under a minute.
+   - To stop it, press the user button on the board. The motors coast.
+   - It then shows both wheels and the axle track. **Store on the board** keeps them; **Measure again** drives once more; *Cancel* stores nothing.
+
+   How far the robot drives still comes from the wheel size you typed. `robot.calibrate_distance()` in a program corrects that with a tape ([API reference](API_ROBOT.md)).
+7. Without an IMU, or when you did not measure, press **Drive the square** to check the set-up, or cancel to skip it. The robot drives a 300 mm square on its wheels alone, turning right at each corner, then coasts. If the cable comes out or Bluetooth drops, it finishes the side it is on and coasts; if something blocks it, press the user button. Give it half a metre of free floor and mark where it starts. *Cancel* in the progress message stops it, and so does the user button. Then say how it ended:
    - it turned too far: type a smaller axle track. Not far enough: type a larger one;
    - its sides were longer than 300 mm: type a larger wheel diameter. Shorter: type a smaller one.
 
    After a new number it offers the square again.
 
-It ends with the lines for your program and remembers your answers for next time. For the standard robot with an IMU on port 3:
+It ends with the lines for your program and remembers your answers for next time.
+
+**Store on the board** keeps the robot in the board's own memory: the two motors with their directions, the IMU's port and the sizes. It is offered after **Measure**, and at the end for sizes you typed. Nothing is stored until you press it. The *Stored robot* row under *Motors* then shows it, and a program needs no sizes:
+
+```python
+from evn import DriveBase
+
+robot = DriveBase.stored()   # this board's own robot
+robot.use_gyro(True)   # only with an IMU. Keep the robot still: this waits until the gyro is ready
+```
+
+What you set on the IMU by hand, with its **axes** button or as a heading correction, is not kept: the lines then set the IMU up before the stored robot. To use blocks, calibrate the IMU first (that finds its axes and keeps them), then store. A robot with a heading correction has no block.
+
+Measuring and storing need firmware 0.2.85 or newer. On an older board the wizard says so, moves nothing for it, and gives the lines with the sizes you typed. For a robot with its left motor on port 1, its right on port 2 and an IMU on I2C port 3:
 
 ```python
 from evn import Motor, DriveBase, Direction, IMU
@@ -116,7 +135,7 @@ robot = DriveBase(Motor(1, Direction.COUNTERCLOCKWISE), Motor(2), 62.4, 178, imu
 robot.use_gyro(True)   # keep the robot still: this waits until the gyro is ready
 ```
 
-Copy them, or insert them at the cursor of an open Python file. With a blocks program open, **Add to** *(its name)* sets its **set up robot** and **set up motor** blocks instead. When you chose an IMU, it also puts **robot follows its gyro** first in the program (one that is already there stays where it is). One undo takes that back.
+Copy them, or insert them at the cursor of an open Python file. With a blocks program open, **Add to** *(its name)* sets its **set up robot** and **set up motor** blocks instead. When you chose an IMU, it also puts **robot follows its gyro** first in the program (one that is already there stays where it is). For a stored robot it puts in the **use the stored robot** block and takes out **set up robot** and the two wheels' **set up motor** blocks. One undo takes that back.
 
 The board calibrates one motor at a time (**Calibrate all motors** runs them one after another). The row's icon shows the calibration, and its tooltip says it in words:
 
@@ -161,11 +180,13 @@ while any(evn.calibration(p)["busy"] for p in (1, 2, 3, 4)):
 <details>
 <summary>Collecting the results with calibrate()</summary>
 
-A `calibrate()` on each port collects the results as well: it joins a run that is still going and hands over the result of one that has already finished. A command that moves, holds or stops the motor in between drops that result, and the `calibrate()` then measures again: `m.run()`, `m.stop()`, `m.hold()`, or its `DriveBase`, `close()`, a take-over, `evn.stop_all()`. Reads and settings do not: `m.angle()`, `m.speed()`, `m.reset_angle()`, `m.settings()`.
+A `calibrate()` on each port collects the results as well: it joins a run that is still going and hands over the result of one that has already finished. A command that moves, holds or stops the motor in between ends the run and drops its result, and the `calibrate()` then measures again: `m.run()`, `m.stop()`, `m.hold()`, or its `DriveBase`, `close()`, a take-over, `evn.stop_all()`. Reads and settings do not: `m.angle()`, `m.speed()`, `m.reset_angle()`, `m.settings()`.
 
 </details>
 
-If the shaft cannot turn, or nothing a controller could run on was measured, `calibrate()` raises `RuntimeError("calibration failed: …")`. The reason is also kept in `evn.calibration(port)["error"]`. Ctrl-C or the user button stop it: the motor coasts and `calibrate()` raises `KeyboardInterrupt`. The full description is in the [API reference](API_ROBOT.md#calibrating-the-motor-calibrate).
+Calibrating borrows 5,600 bytes of the program's memory until it ends. If they are not free, `calibrate()` raises `MemoryError` before the motor moves: free some (`del` a large list or buffer, then `gc.collect()`) and calibrate again.
+
+If the shaft cannot turn, or nothing a controller could run on was measured, `calibrate()` raises `RuntimeError("calibration failed: …")`. The reason is also kept in `evn.calibration(port)["error"]`. Ctrl-C or the user button stops it: the motor coasts and the program ends (`KeyboardInterrupt` for Ctrl-C, `SystemExit` for the button). The full description is in the [API reference](API_ROBOT.md#calibrating-the-motor-calibrate).
 
 ### From blocks
 

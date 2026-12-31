@@ -150,6 +150,8 @@
     /** is it a ramp (tiles.ts isRamp): one of the set's, or a line tile laid as one - every ramp rule here keys on it */
     const isRamp = (def) => !!def.plan;
     let maps = cfg.maps || [];
+    /** the names of the stored maps that this version cannot read */
+    let mapsUnread = cfg.mapsUnread || [];
     let draft = { version: 1, name: '', tiles: [] };
     let dirty = false;
     let pick;               // the library tile being placed (its id), or undefined
@@ -4907,7 +4909,7 @@
         EV.hold = ''; EV.nl = true;
     }
     function setEvents(on) {
-        layout.events = !!on; keepLayout();
+        layout.events = !!on; keepLayout({ events: layout.events });
         toggled($('#evBtn'), layout.events);
         EV.id = undefined; EV.q = []; EV.hold = '';
         EV.mid = running;      // a Run that is on already: its start is over, so it is not said
@@ -5635,7 +5637,7 @@
             el('div', { class: 'grid' }, ...['trTx:Target x:mm', 'trTy:Target y:mm', 'trTh:Target heading:°'].map((t) => t.split(':')).flatMap(([id, label, unit]) => [el('label', { for: id }, label), el('div', {}, el('input', { type: 'number', id, step: 'any', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); setTarget(); } } }), ` ${unit}`)])),
             el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', id: 'trTarget', title: 'The end-point and heading errors measure from this target: all empty, from the run\'s start', onclick: setTarget }, 'Set target')),
             el('p', { class: 'sub', id: 'trErr' }, 'Run a program: the errors show here.'),
-            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trPrint', ...(layout.endLine === false ? {} : { checked: '' }), onchange: (e) => { layout.endLine = e.target.checked; keepLayout(); } }), 'Print these to the output when a run ends'),
+            el('label', { class: 'inline' }, el('input', { type: 'checkbox', id: 'trPrint', ...(layout.endLine === false ? {} : { checked: '' }), onchange: (e) => { layout.endLine = e.target.checked; keepLayout({ endLine: layout.endLine }); } }), 'Print these to the output when a run ends'),
             el('h2', {}, 'Measure'),
             el('p', { class: 'sub' }, 'Drawn on the 2D view; the numbers here hold in 3D too.'),
             el('div', { class: 'actions' },
@@ -8287,6 +8289,7 @@
 
     function onMaps(m) {
         maps = m.maps || [];
+        mapsUnread = m.mapsUnread || [];
         // the map being driven was deleted: back to the Rescue Line course
         if (courseId.startsWith('map:') && !mapOf(courseId)) { setCourse('rcj', true); } else { courseOptions(); }
         mapList();
@@ -8559,11 +8562,14 @@
         s.value = '';
     }
 
+    /** is a map kept under this name? One that this version cannot read counts: Save refuses its name, so Delete must take it */
+    function mapKept(name) { return maps.some((m) => m.name === name) || mapsUnread.includes(name); }
+
     /** the pane's state: the selected tile, the save button, the report of the line */
     function mapPane() {
         if (!$('#mapPane')) { return; }
         $('#mapSave').textContent = dirty ? 'Save *' : 'Save';
-        $('#mapDelete').disabled = !maps.some((m) => m.name === $('#mapName').value.trim());
+        $('#mapDelete').disabled = !mapKept($('#mapName').value.trim());
         toggled($('#mapStart'), startMode);
         toggled($('#mapGreen'), greenMode);
         for (const [id, type] of [['#mapObs', 'obstacle'], ['#mapBump', 'bump'], ['#mapDebris', 'debris'], ['#mapLive', 'live'], ['#mapDead', 'dead'], ['#mapFake', 'fake'], ['#mapImage', 'image']]) { toggled($(id), pickObj === type); }
@@ -8823,14 +8829,39 @@
      * they are docked under it (sim.css @media 760 px; lane first17). Each card that grows - the sensors' bars, the referee's
      * settings and events (RCJ), the WRO referee's notes and switch - folds behind a disclosure button (aria-expanded,
      * aria-controls naming what it hides): the sensors open by default, the referees' parts open while docked and folded
-     * over the field. The learner's choices are kept in the webview's state (vscode.setState) when it has one. */
+     * over the field. The learner's choices are kept: the host remembers each
+     * one (the 'layout' message, back in cfg.layout; src/sim/panelLayout.ts), as it does Speed. The webview's own state holds
+     * those made on this page alone: they are newer than its cfg when it is loaded again, and go first.
+     * The Junior page (body.junior) has the defaults and keeps nothing: its presses are a child's (layoutJr, for that lesson). */
     const DOCK_MIN_PX = 1000, DOCK_NARROW_PX = 480;
-    const layout = (() => { try { const st = vscode.getState && vscode.getState(); return st && typeof st.layout === 'object' && st.layout ? { ...st.layout } : {}; } catch { return {}; } })();
-    function keepLayout() { try { if (vscode.setState) { vscode.setState({ ...((vscode.getState && vscode.getState()) || {}), layout }); } } catch { /* no state here */ } }
-    const docked = () => (typeof layout.dock === 'boolean' ? layout.dock : window.innerWidth >= DOCK_MIN_PX || window.innerWidth <= DOCK_NARROW_PX);
+    const layoutOver = (a, b) => ({ ...a, ...b, fold: { ...a.fold, ...b.fold } });
+    let layoutOwn = (() => {
+        try { return layoutOver({}, vscode.getState().layout); } catch { return {}; }      // no state here
+    })();
+    const layout = layoutOver(layoutOver({}, cfg.layout || {}), layoutOwn);
+    const isJunior = () => document.body.classList.contains('junior');
+    let layoutJr = isJunior() ? {} : undefined;
+    const layoutNow = () => layoutJr || layout;
+    // the Junior layout opened or closed on this page, or went from one lesson to the next: media/junior/page.js then takes the
+    // class off and puts it on in one step, which only the records' old values show
+    new MutationObserver((records) => {
+        const was = records.every((r) => /(^|\s)junior(\s|$)/.test(r.oldValue || ''));
+        if (was && isJunior()) { return; }
+        if (!layoutJr && !isJunior()) { return; }
+        layoutJr = isJunior() ? {} : undefined;
+        layoutUi();
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    /** what the learner just chose: this page's, and for the host to remember */
+    function keepLayout(chosen) {
+        if (layoutJr) { return; }
+        layoutOwn = layoutOver(layoutOwn, chosen);
+        try { vscode.setState({ ...(vscode.getState() || {}), layout: layoutOwn }); } catch { /* no state here */ }
+        vscode.postMessage({ type: 'layout', layout: chosen });
+    }
+    const docked = () => (typeof layoutNow().dock === 'boolean' ? layoutNow().dock : window.innerWidth >= DOCK_MIN_PX || window.innerWidth <= DOCK_NARROW_PX);
     /** the folds: [button id, the id of what it hides, open by default] */
     const FOLDS = [['sensFold', 'bars', () => true], ['lightFold', 'lightPics', () => true], ['refFold', 'refMore', () => docked()], ['wroFold', 'wroMore', () => docked()], ['mazeFold', 'mazeMore', () => docked()]];
-    const foldOpen = (id, dflt) => (layout.fold && typeof layout.fold[id] === 'boolean' ? layout.fold[id] : dflt());
+    const foldOpen = (id, dflt) => (layoutNow().fold && typeof layoutNow().fold[id] === 'boolean' ? layoutNow().fold[id] : dflt());
     function layoutUi() {
         document.body.classList.toggle('docked', docked());
         toggled($('#dockBtn'), docked());
@@ -8841,17 +8872,18 @@
             if (x) { x.classList.toggle('folded', !open); }
         }
     }
-    function setDock(on) { layout.dock = !!on; keepLayout(); layoutUi(); }
+    function setDock(on) { layoutNow().dock = !!on; keepLayout({ dock: !!on }); layoutUi(); }
     /* #431 (lane panel431): More, the header's disclosure of the tools a first run does not need - closed until the learner
      * opens it, then open until they close it or a pane needs its room (setPane; layout.more, kept as Dock readouts is). Its box follows the button in the
      * header, so Tab goes from More into its tools (a11y_simpanel.js panel431Rows) */
-    const moreOpen = () => layout.more === true;
+    const moreOpen = () => layoutNow().more === true;
     function moreUi() {
         const open = moreOpen(), box = $('#moreBox');
         toggled($('#moreBtn'), open, 'aria-expanded');
         if (box) { box.hidden = !open; }
     }
-    function setMore(on) { layout.more = !!on; keepLayout(); moreUi(); }
+    /** `chosen` false: the panel itself made room, so nothing is kept */
+    function setMore(on, chosen = true) { layoutNow().more = !!on; if (chosen) { keepLayout({ more: !!on }); } moreUi(); }
     /* #431: Run is the header's primary button, but a challenge's Run challenge (#chBox) is the course's own primary: one
      * obvious Run on every course. Disabled while a program runs (Stop is the press then), as Stop is disabled while none does */
     function runUi() {
@@ -8878,12 +8910,13 @@
     /* the default follows the window until the learner chooses (simui-1204p): read once at load, a panel opened 1100 px
      * wide and narrowed to a split editor's 680 px kept the HUD docked under a field squeezed to a third of the panel */
     window.addEventListener('resize', () => {
-        if (typeof layout.dock !== 'boolean' && document.body.classList.contains('docked') !== docked()) { layoutUi(); }
+        if (typeof layoutNow().dock !== 'boolean' && document.body.classList.contains('docked') !== docked()) { layoutUi(); }
     });
     function setFold(id) {
         const f = FOLDS.find((x) => x[0] === id);
-        layout.fold = { ...(layout.fold || {}), [id]: !foldOpen(id, f[2]) };
-        keepLayout(); layoutUi();
+        const fold = { [id]: !foldOpen(id, f[2]) };
+        layoutNow().fold = { ...layoutNow().fold, ...fold };
+        keepLayout({ fold }); layoutUi();
     }
     /** a fold's button: its words say what it opens; Enter and Space work as on any button */
     const foldBtn = (id, part, words, title) => el('button', { class: 'btn fold', id, type: 'button', 'aria-expanded': 'true', 'aria-controls': part, title, onclick: () => setFold(id) }, words);
@@ -8913,7 +8946,7 @@
         const head = name && moreOpen() && document.querySelector(`#${{ config: 'cfg', builder: 'map' }[name] || name}Pane h2`);
         if (head && head.getBoundingClientRect().bottom > innerHeight) {
             const inside = $('#moreBox').contains(document.activeElement);   // the extension's configure can open a pane with the keyboard on a tool in the box
-            setMore(false);
+            setMore(false, false);
             if (inside) { document.getElementById('moreBtn').focus(); }
         }
         // in a small panel a tool's button goes behind More as its pane closes (sim.css): the keyboard stays, on More (lane first17)

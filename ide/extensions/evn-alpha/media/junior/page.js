@@ -946,7 +946,7 @@
         if (Blockly.ContextMenuRegistry && Blockly.ContextMenuRegistry.registry) { Blockly.ContextMenuRegistry.registry.reset(); }
         ws.configureContextMenu = (opts) => { opts.length = 0; };
         $('#jrBlockly').addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
-        $('#jrBlockly').addEventListener('pointerdown', (e) => { if (!ws.isDragging()) { S.pointer = e.pointerId; } }, true);   // keepPointer's: the finger that drags, not a thumb that comes down beside it
+        $('#jrBlockly').addEventListener('pointerdown', (e) => { if (!gestureOf(ws)) { S.pointer = e.pointerId; } }, true);   // keepPointer's: the finger that drags, not a thumb that comes down beside it, before the block moves (hand825) or after
         swipeList(ws);
         watchChosen();
         binArea(ws);
@@ -1066,6 +1066,8 @@
         return { left: x, right: x + (b.width || 0) * S.ws.scale };
     }
 
+    /** Blockly's gesture under way, from the first finger's touch on, moved or not; null without one. Only that finger's end ends its drag */
+    function gestureOf(ws) { const g = ws.getGesture ? ws.getGesture(null) : null; return g && g.hasStarted() ? g : null; }
     /** The finger or mouse that drags a block goes on: a block taken from the list holds its pointer by the list's own block, which a new list takes
      *  away, and the browser then never says that the finger was lifted (the block stayed in the hand for good). The workspace holds it from here on */
     function keepPointer(ws) {
@@ -1163,9 +1165,35 @@
         if (m.pick) { showPairs(true); emit('pick', m); return; }
         const B = S.B, ws = S.ws;
         S.last = null;
-        if (m.text === null || m.text === undefined) { note('no', 'page.note.no-program'); return; }
+        // read834 G1: a program that is not there, or that did not open (its file cut short, a block that this version does not know):
+        // the page is empty, never the program before it nor a part of this one, and nothing is saved over the file (flushSave: no text)
+        const empty = (why, e) => {
+            S.program = Object.assign({}, m, { text: null });
+            S.last = null;
+            if (e) { S.teacherError = String(e.message || e); }
+            if (ws) {
+                S.chosen = null;
+                if (S.held) { letGo(); }
+                B.Blockly.Events.disable();
+                try { ws.clear(); } finally { B.Blockly.Events.enable(); }
+                ws.clearUndo();
+            }
+            note('no', why);
+            refreshPane();
+            emit('program', S.program);
+        };
+        if (m.text === null || m.text === undefined) { empty('page.note.no-program'); return; }
         let doc;
-        try { doc = JSON.parse(m.text); } catch (e) { S.teacherError = String(e.message || e); note('no', 'page.note.no-program'); return; }
+        try { doc = JSON.parse(m.text); } catch (e) { empty('page.note.not-opened', e); return; }
+        let failed = null;
+        // JSON, but not a program of this page's kind and version: `{}`, or one that a newer EVN saved. Loaded as far as it goes, the next edit
+        // would write it back as this version's (the blocks editor shows such a file read-only)
+        const object = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+        if (B && ws && !(object(doc) && object(doc.workspace) && doc.format === B.junior.FILE_FORMAT
+            && (S.junior ? doc.kind === B.junior.KIND && !(Number(doc.version) > B.junior.JUNIOR_VERSION) : doc.kind === undefined && !(Number(doc.version) > 3)))) {
+            empty('page.note.not-opened', new Error(`it is not a program that this page knows (${doc && doc.format}, version ${doc && doc.version}, kind ${doc && doc.kind})`));
+            return;
+        }
         S.last = Object.assign({}, doc);
         delete S.last.workspace; delete S.last.speed;
         if (B && ws) {
@@ -1185,11 +1213,17 @@
                     B.evn.applySections(ws);
                 }
             } catch (e) {
-                S.teacherError = String(e.message || e);
-                note('no', 'page.note.no-program');
+                failed = e || new Error('it did not load');
             } finally {
                 B.Blockly.Events.enable();
                 S.loadingProgram = false;
+            }
+            if (failed) {
+                // Blockly's load has no `finally`: one that threw leaves its event group open and Undo not recording, for the next program too
+                B.Blockly.Events.setGroup(false);
+                B.Blockly.Events.setRecordUndo(true);
+                empty('page.note.not-opened', failed);
+                return;
             }
             ws.clearUndo();
             if (S.junior) { ws.scrollCenter(); keepStartInView(); } else { scrollToStart(); }
@@ -2015,7 +2049,7 @@
     }
     /** the panel's own screen for the teacher (course, robot, Speed, map builder): the stage back in the panel while on */
     function setTools(on) {
-        if (!!on === S.tools || !S.keep) { return; }
+        if (!!on === S.tools || !S.keep || (on && S.open && S.open.noTools)) { return; }
         S.tools = !!on;
         const k = S.keep;
         S.doc.body.classList.toggle('jr-tools', S.tools);
@@ -2073,7 +2107,7 @@
                     tb('jrOwnBack', 'teacher.own-floor.back', () => S.api.post({ type: 'junior-own-back' }), { hidden: true })),
                 el('p', { id: 'jrOwnNote', class: 'jr-teacher-why' })),
             el('section', { class: 'jr-teacher-sec jr-row' },
-                tb('jrTools', 'teacher.tools', () => setTools(!S.tools), { 'aria-pressed': 'false' }),
+                tb('jrTools', 'teacher.tools', () => setTools(!S.tools), { 'aria-pressed': 'false', hidden: !!(S.open && S.open.noTools) }),
                 tb('jrFull', 'teacher.fullscreen', () => S.api.post({ type: 'junior-fullscreen' })),
                 tb('jrLeave', 'teacher.leave', () => S.api.post({ type: 'junior-leave' }))));
         return pane;

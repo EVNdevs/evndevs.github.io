@@ -14,7 +14,7 @@ Two more views, *Board* and *Console*, are in the secondary side bar on the othe
 
 ## Running a program
 
-Open a program and press **Ctrl+F5** (on a Mac, **Ctrl+Cmd+R**; *EVN: Run current file on the board*). Your own files also have a **Run on the board** button next to their name, and examples a **Run example on the board** button. Pressing Run twice within a second is one Run. A later press starts the program again.
+Open a program and press **Ctrl+F5** (on a Mac, **Ctrl+Cmd+R**; *EVN: Run current file on the board*). Your own files also have a **Run on the board** button next to their name, and examples a **Run example on the board** button. Pressing Run twice within a second is one Run. A later press starts the program again. The key also works from a side bar, the status bar or the terminal (*EVN: Run the program last in front* in the list of keyboard shortcuts).
 
 The output appears in the *EVN ALPHA* terminal. (In the [simulator](SIMULATOR.md#running-a-program) the last printed line stands under the robot, and the terminal opens by itself when there is more to read.) While the program runs, the status bar reads `Running motor_minimal.py`; click it to bring the terminal back. Afterwards it reads `motor_minimal.py finished`, `stopped`, or where and how it failed: `motor_minimal.py, line 12: NameError`.
 
@@ -64,6 +64,7 @@ If the board cannot be reached when you leave, the terminal says so in red. **En
 ## Stopping a program
 
 - **Ctrl+C** in the terminal, **Ctrl+Shift+F5** (on a Mac, **Cmd+Shift+F5**; *EVN: Stop all motors*) or the red **Stop** button in the status bar. Each stops the program and coasts every motor. The terminal stays open with everything the program printed; it closes only when it cannot stop the board itself and VS Code has to do it from outside.
+- **A program whose loop catches every error (`except:` with no error name) also catches Ctrl+C and Stop, and the robot drives on.** Write `except Exception:` instead. For such a program use the user button, or switch the robot off.
 - The board's **user button** coasts every motor and ends the program (`SystemExit`), with no computer at all; no motor moves again until the next program starts. A program that reads the button calls `evn.set_stop_button(None)` first, and then the button stops nothing until it ends: stop it with Ctrl+C or **Stop motors**.
 - Closing the program's terminal stops the program on the board that terminal was using, even with a second VS Code window on another board.
 - Connecting a tool to the board also coasts the motors.

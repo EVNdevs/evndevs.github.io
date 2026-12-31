@@ -25,4 +25,4 @@ board.
 
 ## Good to know
 
-The simulator is free until the end of 2026. From 2027 it has a 14-day trial, then opens with a licence key.
+From 1 January 2027 the simulator has a 14-day trial, then opens with a licence key.

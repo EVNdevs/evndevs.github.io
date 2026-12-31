@@ -35,6 +35,7 @@ print("percent", cs.percent())          # the four as % of full scale
 print("ambient", cs.ambient(), "%")     # the clear channel alone, in % of full scale
 print("lux about", cs.lux(), "colour temperature about", cs.color_temperature(), "K")   # estimates, not calibrated
 print("reading is", cs.age(), "ms old")
+print("measured at", cs.sample_time(), "us")   # on time.ticks_us()'s clock, for pose.correct(at=)
 
 # --- your own list of colours ----------------------------------------------------------------------
 # Standard colours or measured ones: print cs.hsv() over the thing you want to find and put those

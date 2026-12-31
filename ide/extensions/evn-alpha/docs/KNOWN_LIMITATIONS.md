@@ -21,12 +21,25 @@ been tried on real hardware yet. If you have the parts for one of the untested i
 - **A non-LEGO motor whose encoder counts the other way cannot run a move until it is calibrated.** The board coasts
   it within about a quarter of a second of running away. The program gets a `RuntimeError` asking for `calibrate()`
   ([Motor](API_ROBOT.md#motor)).
-- **A move on a port with no motor may never end, with no message.** Such a port counts by itself, so `run_angle()`,
-  `straight()` or `turn()` waits for a wheel that is not there. Press **Stop**, then check the plugs and the port
-  numbers ([Troubleshooting](TROUBLESHOOTING.md#the-robot-misbehaves-on-the-table)).
+- **A port with no motor can count by itself.** A move that waits on such a port usually stops with a `RuntimeError`
+  that names the port ([Motor](API_ROBOT.md#motor)). It can also end without an error, when the port counts slowly or
+  the way the motor should turn. A stronger robot that pushes yours back at a steady speed can cause the error too,
+  although every motor is plugged in.
+- **Some waits on a port with no motor may never end.** These are your own loops, such as `while not robot.done()`, and
+  `run_until_stalled()` when the port counts the way the motor should turn or when `duty_limit` is low. The same goes for every move that
+  waits, once you have set `stall_timeout=0`.
+- **A move of ten minutes or more on a motor that is not LEGO's** can stop more than a degree off its target, and then a move that waits never
+  ends. Make shorter moves.
+- **`run_until_stalled()` may never return when a callback stops or moves the same motor.** Do not command that motor from a callback.
 
 ### Files, ports and the extension
 
+- **With `evn.autostart(True)`, a `main.py` that ends with `sys.exit()` starts again by itself, over and over,** with nobody at the button.
+  Leave the `sys.exit()` out: a program that just ends waits for the button ([main.py](MAIN_PY.md)).
+- **A `main.py` that makes a `UART`, a `Bluetooth` or an `RGBLED` can stop at the second press of the button** with
+  `serial port 1 is already open` or `servo port 1 already has an RGBLED strip`. The port stays taken after the first run. Close it in a
+  `finally:` at the end of the program, so that it also runs after a stop or an error: `uart.deinit()`, `bt.close()` or `leds.close()`. Or
+  switch the board off and on.
 - **A file write is refused while a motor drives:** it raises `OSError: [Errno 16] EBUSY`. Motors that hold, brake or
   coast do not block it. Keep readings in a list while the robot moves and write the file after `stop()` or a
   `wait=True` move, or catch the `OSError` and write later.
@@ -83,7 +96,8 @@ been tried on real hardware yet. If you have the parts for one of the untested i
 - **A board that keeps its port open but never answers after a soft reset** (a `boot.py` that hangs, or a board stuck
   after `soft reboot`) is reported by the editor after 90 s. The console and the browser IDE
   over Bluetooth wait 270 s; Run and Upload with an `mpremote` older than 1.23 wait 10 s. The same wait
-  gives a file-system repair its time.
+  gives a file-system repair its time. If it is your `boot.py`, hold the user button while you switch the board on
+  ([what that skips](MAIN_PY.md#if-the-program-misbehaves); `boot.py` from firmware 0.2.85 on).
 - **At most 8 open files and directories per file system:** the 9th raises `OSError: [Errno 24] EMFILE` (the board
   runs one garbage collection first, so a file object dropped without `close()` frees its place). Each mounted file
   system sets about 1.6 KB of heap aside for this. A `vfs.VfsLfs2` you create yourself keeps that memory and its
@@ -106,9 +120,35 @@ been tried on real hardware yet. If you have the parts for one of the untested i
   program (or leave the REPL) first, or press the board's user button.
 - **A peripheral moved to another port is not followed.** An unplugged peripheral raises `OSError` from its next
   reading and recovers by itself when it is plugged back into the **same** port.
+- **`print()` skips lines when the computer stops reading, and says so.** If the computer stops reading the board's
+  output for more than about half a second while your program prints (a busy laptop, a paused terminal), the board skips the
+  lines it cannot send. Once the computer reads again, it prints one line such as
+  `[evn: 12 lines not shown - the computer was not reading]`.
+- **`print()` can still hold your program for up to half a second**, each time the computer falls behind, also when no line is
+  skipped. The motors keep their last command meanwhile. In a loop that steers the robot, print every tenth turn, or not at all.
+- **To keep your readings, write them to a file or use the data logger**, or print less often. A full data logger keeps
+  every second reading and goes on at half the rate: give it a larger `size=` for a long run.
+- **A second data log started while a motor drives loses the first one.** A stopped log is saved by itself when the next one
+  starts, but not while a motor drives: the board prints `DataLog: not saved (a motor is still driving; ...)`. Stop the
+  motors before the second `start()`. A first log in a variable of its own keeps its samples: stop the motors, then call its `save()`.
+- **Two large data logs in two variables may not fit in memory:** the second `start()` raises `MemoryError`. Save the first
+  log, then call its `close()`, which gives its memory back.
+- **A light's step of 35 minutes or more is too short, or does not wait at all.** This is a step in `blink()` or `animate()`. Use a shorter
+  one, or `wait()` in a loop of your own.
+- **A data log's `rate=` that asks for less than one reading in 35 minutes** can take every reading. Ask for more, or call `log()` yourself.
+- **A display can keep the `zoom()` or the `fade()` of the program before.** Call `oled.zoom(False)` and `oled.fade('off')` at the start of
+  your program.
+- **A very wide line that ends thousands of points off the display can restart the board:** `draw_line()` with a width near 64. Keep both ends
+  near the display.
+- **A program whose loop catches every error (`except:` with no error name) also catches Stop, and the robot drives on.** Write `except Exception:`
+  or the error's name. **Stop** says then that the robot did not answer: press the user button on it, or switch it off.
+- **Two robots on one computer: Stop stops only the one that the editor is using.** Another one drives on, with its cable in or out: press the
+  user button on it, or switch it off.
 
 ### Sensors
 
+- **Do not call `pose.correct()` while the IMU is unplugged.** When its plug is back, the position can drift away by metres. Then start the
+  program again.
 - **`Compass.calibrate_stop()` refuses a calibration** until the sensor has been turned through enough directions,
   and keeps collecting: turn it more and stop again, or `calibrate_cancel()`.
 - **`GestureSensor.thresholds()`:** the flags `status()` reads may never be set, because the chip's threshold
@@ -124,6 +164,8 @@ tried with the real part yet. If you have it, run the test and send what you saw
 
 | What | What you need | What to try |
 | :--- | :--- | :--- |
+| What is new in 0.2.85 | a robot with an IMU, a colour sensor and a distance sensor | *Set up drive base*, **Measure**, on 1 m of floor; `robot.straight(900, until=(eye, 50))` over a black line; `robot.square_up()` near a wall ([Lines and walls](API_ROBOT.md#lines-and-walls)) |
+| A sensor that worked with 0.2.84 and does not start now | a compass, a colour sensor, an environment sensor, a touch array, an ADC or an IMU that is a copy of the original | the board checks more of the chip than before, and a copied chip may not pass: tell us which module it is |
 | Colour calibration of the gesture sensor | an APDS-9960 gesture sensor | the gesture sensor's steps in [Calibrating your robot](CALIBRATION.md#the-gesture-sensor-is-different); then `gs.color()` over a few coloured cards |
 | Auto exposure on other colour sensors | a gesture sensor, a TCS3430 or a HiTechnic colour sensor | **Calibrate colour sensors...** in the *Board* view, **Take white** under the module's light, then **Take black**; the colour readings after a reset |
 | The QMC5883L compass | a QMC5883L module (the EVN compass is an HMC5883L) | `Compass(port)`, `c.chip()` reads `'QMC5883L'`; a calibration and a slow full turn ([Compass](API_SENSORS.md#compass--magnetometer-qmc5883l--hmc5883l)) |

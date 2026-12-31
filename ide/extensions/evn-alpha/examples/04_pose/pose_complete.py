@@ -12,10 +12,11 @@ forward is +y and its right is +x.
 Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels
 178 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead
 and to the right. A compass on I2C port 14, calibrated on the robot (Compass.calibrate()), is
-used when it is there. Keep the robot still while the program starts: the IMU calibrates its
+used when it is there; so are a colour sensor on port 5 (black and white calibrated) and a distance
+sensor on port 2, both looking from the robot's front. Keep the robot still while the program starts: the IMU calibrates its
 gyro 8 to 25 s into stillness.
 """
-from evn import Motor, Direction, DriveBase, IMU, Compass, Pose, StopWatch, wait, stop_all
+from evn import Motor, Direction, DriveBase, IMU, Compass, Pose, ColorSensor, DistanceSensor, StopWatch, wait, stop_all
 
 left = Motor(1, Direction.COUNTERCLOCKWISE)      # the mirrored motor: forward is counterclockwise
 right = Motor(2)
@@ -87,6 +88,39 @@ print("back at (%.1f, %.1f) mm, heading %.2f (started at %.2f)"
       % (x, y, pose.heading(), start_heading))
 # the filter's own uncertainty: (sigma x mm, sigma y mm, sigma heading degrees)
 print("uncertainty:", pose.covariance())
+# --- a fix from outside -----------------------------------------------------------------------------
+# Say a mark on the floor shows the robot is back on its start, to about 5 mm and 1 degree. correct()
+# weighs that against the filter's own uncertainty (position_error and heading_error are the fix's
+# 1-sigma, mm and degrees). It is not a re-framing: a DriveBase following the gyro drives the
+# difference out. A sensor's reading passes at=time.ticks_us() taken when it was read (None: now).
+pose.correct(0, 0, start_heading, position_error=5, heading_error=1)
+x, y = pose.position()
+print("after the fix: x %.1f mm, y %.1f mm, heading %.2f" % (x, y, pose.heading()))
+
+# --- a line and a wall whose places are known -------------------------------------------------------
+# straight(until=) stops at a line; correct_line() then puts the line's place into the pose and gives how
+# sure the fix is, in mm. correct_wall() does the same from the distance to a wall. point= is where the
+# sensor is: mm forward and left of the axle's middle. Here a line at y = 150 and a wall at y = 900, so
+# the robot must face north (heading 0); without a sensor, the line or the wall nothing is corrected.
+# correct_line() needs a sensor that measures every 20 ms or faster: a board can keep a slower setting.
+def sensor(kind, port):
+    try:
+        return kind(port)
+    except OSError:
+        print("no %s on port %d" % (kind.__name__, port))
+
+eye, sonic = sensor(ColorSensor, 5), sensor(DistanceSensor, 2)
+north = abs((pose.heading() + 180) % 360 - 180) < 10
+if (eye and eye.black_reference() is not None and eye.white_reference() is not None
+        and eye.integration_time() + eye.wait_time() <= 20):
+    if robot.straight(250, until=(eye, 50)) and north:
+        print("the line:", pose.correct_line(eye, y=150, point=(60, 20)))
+if sonic and north and (sonic.distance() or 2000) < 1000:
+    print("the wall:", pose.correct_wall(sonic, y=900, point=(60, 0)))
+for used in (eye, sonic):
+    if used:
+        used.close()
+
 # the wheel radii and the track the filter runs on: with an IMU in the set they are the base's
 # geometry as given (a compass can nudge them only after a stall or while the IMU is silent)
 print("r_left, r_right, track (mm):", pose.parameters())

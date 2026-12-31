@@ -37,9 +37,9 @@ Right-click a motor, the battery or a device in the *Board* view and choose **Ad
 - **A light set**, up to 100 values a second (the note under the list says), goes into the file as it is measured.
 - **A heavier set** (a motor at **max** is up to 1000 values a second) is kept in the board's memory while it records. The chart shows a preview meanwhile. The USB link is not made to carry a stream of samples while motors drive.
 
-The note says how long the memory lasts at full rate: about 10 s for one reading at max, longer at lower rates. When a reading's share is full, the board keeps every second sample and **halves its rate**. The recording never stops by itself; a long run comes back evenly thinned, and the file says where (`# rate halved: ...`).
+The note says how long the memory lasts at full rate: about 10 s for one reading at max, longer at lower rates. When a reading's share is full, the board keeps every second sample and **halves its rate**. The recording goes on; a long run comes back evenly thinned, and the file says where (`# rate halved: ...`).
 
-A run of identical readings is kept as two rows, its first and its last. A motor at rest costs two rows however long you record. The chart shows the value flat between them: every reading in between was taken and was the same. The file's last line gives the number of samples taken (`# samples taken: ...`), which is more than the rows.
+A run of identical readings is kept as two rows, its first and its last. A motor at rest costs two rows, and one more for each 71 minutes that it rests. The chart shows the value flat between them: every reading in between was taken and was the same. The file's last line gives the number of samples taken (`# samples taken: ...`), which is more than the rows.
 
 After **Stop** the logger waits until every motor has stopped, then fetches the samples and writes the file.
 
@@ -116,9 +116,11 @@ log.stop()
 print(log.save())
 ```
 
-A log not yet saved is saved by itself (`autosave=True`) once the motors coast: when `main.py` ends, the editor's Run finishes, the board soft-reboots or a `with` block ends.
+A log not yet saved is saved by itself (`autosave=True`) once the motors coast: when `main.py` ends, the editor's Run finishes, the board soft-reboots or a `with` block ends. If a motor still drives at the end of a `with` block, the samples are lost: stop the motors first.
 
 To get the file, open the **data** folder under *Files on the board* in the *Board* view and click the log, or its cloud button. It is copied into the **Data** folder of your projects folder and opens in the viewer. From a terminal, `mpremote cp :/data/run1_....csv .` does the same.
+
+A `reset_angle()` during the recording moves the motor's `angle` column too: a step in the chart where the motor did not move ([how to tell it from a move](API_SYSTEM.md#datalog--recording-on-the-board), under *Notes*).
 
 The board keeps the logger's rule: a run of identical samples is two rows. `log.log()` rows are each kept until the memory is full. Then every second one goes, as with the others, or no new one is kept with `on_full='drop'`. `log.log(x, y)` adds rows of your own values, in the columns of `DataLog('x', 'y', ...)`.
 

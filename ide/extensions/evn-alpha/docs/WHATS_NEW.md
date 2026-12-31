@@ -4,10 +4,105 @@ The main changes of each release, in a few lines. The [full changelog](../CHANGE
 the tools and the measurements behind each release. What is not tested yet is on
 [Known limitations and help us test](KNOWN_LIMITATIONS.md).
 
+## 0.2.85 (2026-12-31)
+
+Most of this version is on the board itself: step 3 below puts it there. Your programs, files and
+calibrations on the board are kept. The user button, stopping the motors,
+and the colour, distance and compass sensors were tried on a board. The other sensors were not all tried on this version, and a robot that
+measures itself, lines and walls have not been tried on a floor yet.
+
+**Before you update**
+
+- **Keep this order.** (1) Update EVN ALPHA on the teacher's computer: click **Update to 0.2.85** in the last row of *Start* in the EVN ALPHA side bar
+  ([Updates](COMMANDS.md#updates)). If that row says **Up to date** or **Check for updates**, click it once first: it looks again. Then click **Reload to start 0.2.85**.
+  Does EVN offer to flash the board now? Choose **Not now**. (2) Update every other computer in the same way, also those with 0.2.84.
+  (3) Then lift each robot's wheels off the table, keep hands away from its arm, and run *EVN: Flash MicroPython firmware* for its board. A program that starts by itself
+  (`evn.autostart(True)` in `boot.py`) moves the motors as soon as the new firmware is on. The button on the board stops it.
+- **Why this order?** A computer without the update puts the old firmware back when it flashes a board. While its live console (the first row of the *Board* view) is off,
+  it may copy only a part of a file from an updated board, and does not say so. Its blocks editor does not open a program with the block
+  **use the stored robot**, and its Junior page writes over such a file at the next edit: update every computer that shares the programs before you use that block.
+- **One computer cannot be updated?** Connect the live console there before you download a file. Check that the copy is as big as the file on the board
+  before you delete the file on the board.
+- **Coming from 0.2.83 or before?** Read the parts below for the versions you skipped too. Four things there ask something of you: a key from the
+  shop opens the simulator only from 0.2.84 on; `evn.pythonPath` counts only in your User settings; the set-up wizard's lines for a robot
+  with an IMU must be copied again; on a Mac, Run is Ctrl+Cmd+R.
+- **Hand-ins from before the update:** check them first. The simulated robot moves a hair differently now, so a few honest ones can read **NOT VERIFIED**
+  afterwards ([Simulator](SIMULATOR.md)).
+- **A computer that still has 0.2.83 or before** cannot check six new levels, and does not open a track, a program with *colour sensor how sure*, or all parts
+  of a new robot.
+- **The lessons or the browser IDE open in a tab?** Reload the page once: that updates the page. The boards still need step 3. Your programs, your settings, your simulated
+  robot and your progress are kept.
+
+**Safer robots, and work that stays yours.** All of this could go wrong before:
+
+- **`run_time()` lets go of a shaft that something holds,** such as a gripper at its end stop, when its time is up. Write `then=Stop.COAST` or
+  `then=Stop.BRAKE`. Before, the motor kept pushing at full power. Without `then=` it still does.
+  A motor that a load only slows down stops at its time too: it gets less far than before, and may still be turning.
+- **A motor that you stop during its calibration stays stopped.** It could turn again, for up to about 12 seconds.
+- **A `main.py` that ends with `sys.exit()` waits for the button** after *Upload and run now* or *Start main.py*. It could start again by itself, and the
+  robot drove off with nobody at the button. With `evn.autostart(True)` it still does: do not use `sys.exit()` there.
+- **When the firmware crashes, the motors get no more power, at once, in nearly every case.** They could keep it for up to 3 seconds. The board usually restarts by itself, but
+  the button does not start `main.py` then: switch the board off and on first.
+- **In the browser IDE, some errors in a program left the motors running.** Now they stop after every error in a program. When you pull the cable or
+  close the tab during a run, the robot still drives on: press its button.
+- **Stop says that the motors coasted only when the robot has answered.** A program that catches every error (`except:`) also catches Stop, and the robot
+  drives on. Before, Stop said that it had stopped. Now it says that the robot did not answer: press the user button on it, or switch it off.
+- **"Start a new program" in a lesson no longer empties a program you have.** It could when the same lesson was open in two tabs.
+- **Two data logs saved within one second are two files.** The second one was written over the first.
+- **A robot keeps its heading and its position** after a new `imu.ranges()` with `imu.dmp(False)`, and with a compass and no IMU. It could turn away, or be
+  metres off.
+
+**New**
+
+- **Your robot measures itself, and the board remembers it.** *Set up drive base* finds the axle track and the difference between the
+  two wheels with the IMU, on about 1 m of floor. Press **Store on the board** to keep them. A program then starts with `robot = DriveBase.stored()`, or the block **use the stored robot**.
+- **Lines and walls put the robot's position right:** stop after a line, square up to a wall, and correct the `Pose` (where the robot thinks it is)
+  from either. At full speed the robot needs 10 to 20 cm to stop after the line: drive slower for a short stop. For a line, calibrate the colour sensor
+  once with `calibrate_black()` and `calibrate_white()` ([Lines and walls](API_ROBOT.md#lines-and-walls)).
+- **`main.py` away from the computer:** when it stops with an error, the light shows one long and one short flash. Leave the board on
+  and do not press its button. Connect the cable: the console then shows the error.
+- **Locked out by your own `boot.py`?** Hold the user button while you switch on, until the LED blinks: `boot.py` and `main.py` are both
+  skipped. Then connect the USB cable, and delete or mend `boot.py` before you restart the board.
+- **When a program waits for a motor that is not plugged in,** it usually stops with an error that names the port.
+- **One press of the button reads as one press** in `evn.button.pressed()`. Before, a program could take it for two.
+- **A second data log in one program** works after `log.stop()`, without a `save()`, when it takes the place of the first one, as with `log = DataLog(...)` written twice.
+  Before, a large one could stop with `MemoryError`. Stop the motors before the second one starts, or you lose the first one. Two logs that you keep,
+  such as `log1` and `log2`, need memory for both.
+- **Long runs:** Bluetooth, lights, sensors and data logs go on working in a program that runs for more than 35 minutes. Before, a part that was not used
+  for that long could stop for up to 35 minutes more.
+- **A program that needs newer firmware than your board has** gets a hint that says which. *Flash MicroPython firmware* warns you when the board already
+  has newer firmware, if the Board view has read that board.
+- **Ctrl+F5 runs your program wherever you clicked last** (on a Mac, Ctrl+Cmd+R). Before, it could open *Run and Debug* after you chose the simulator.
+- **Run works on an iPhone and an iPad with iOS 27 or iPadOS 27** again. Not tried on a real one yet.
+- **The live console connects sooner** and updates more often when the board has time.
+- **The extension is about 1 MB smaller:** EVN's own design notes are no longer packed with it. No page of the documentation is gone.
+
+**Check your programs: these behave differently now**
+
+- **Give each motor a name in your program**, such as `left = Motor(1)`. A motor without a name, as in `Motor(1).run(500)`, can now stop too early,
+  during a `wait()`.
+- **`ColorSensor.lux()`** no longer changes with the sensor's `gain()` and `integration_time()`. A limit you tuned on the old numbers needs a new value.
+  It is `inf` when the light is too bright for these two.
+- **When you start `main.py` again with the button, the lists of its last run are gone**, and its dictionaries, texts and logs. So a program with a long log
+  can start again. A very large log can still run out of memory when the program also uses a display: make it smaller. Log files stay. Save to a file what the next run needs. Numbers stay from one press to the next, and so does a list that
+  holds a motor or a sensor.
+- **In a pushing match,** a stronger robot that pushes yours back for a second can stop your program during a move that waits, with the error of a motor that is
+  not plugged in. `run()` and moves with `wait=False` do not do that ([Motor](API_ROBOT.md#motor)).
+- **A data log with several runs in one file** has `#` lines before each run. A program of your own that reads it must skip every
+  line that starts with `#`.
+- **A printed line is dropped** after half a second when the computer does not read. In the live console that happens only when the computer is very busy,
+  and the board then prints how many. Your own program on the computer must read without a pause, or the robot must save on the board.
+- **A sensor worked before, and now the program says there is none on its port?** Check its plug first. The board now checks more of the chip in a compass,
+  a colour sensor, an environment sensor, a touch array, an ADC and an IMU. We know of no module that fails, but a copy of the original chip could. Tell us which
+  module it is ([Reporting problems](KNOWN_LIMITATIONS.md#reporting-problems)).
+- **A `DriveBase` with two wheel sizes** needs a `Pose` with the same two sizes, or none of your own. A program that makes no `Pose` need not change.
+
+**The simulator's free days:** the last of the 14 free days now counts whole. It opens until midnight.
+
 ## 0.2.84 (2026-12-28)
 
-- **EVN Learn is on sale** at https://evn.coresg.tech/buy/, for a learner, a class or a school. The simulator is free until 31 December 2026, and
-  then for 14 days from its first opening. A key bought there needs this version or later.
+- **EVN Learn is on sale** at https://evn.coresg.tech/buy/, for a learner, a class or a school. From 1 January 2027 the
+  simulator is free for 14 days from its first opening. A key bought there needs this version or later.
 - **Change a number while the simulator runs:** in Tools, a slider moves one of your program's numbers, and the robot drives on with it.
 - **Race your own map.** A map you build can become a track with a par of its own, and a classmate can race it. *Configure robot* adds lights,
   a wider line sensor and an arm with a claw, and **Studio** is a new floor for a story or a picture.

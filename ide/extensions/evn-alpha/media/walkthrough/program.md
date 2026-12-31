@@ -32,7 +32,7 @@ Restart: use the red **Stop** button then). Keep the wheels off the ground while
 **Upload as main.py** copies the program onto the board as `main.py`. After every power-on the board
 waits, LED double-blinking, and a press of the user button starts the program - no computer needed. You can choose to reset the board and start it right away.
 
-Three ways out if `main.py` misbehaves: hold the **user button while powering on** to skip it once,
+Three ways out if `main.py` misbehaves: hold the **user button while powering on** to skip it and `boot.py`,
 **Ctrl+Shift+F5** (on a Mac, **Cmd+Shift+F5**) to interrupt it from VS Code, or *EVN: Remove main.py from the board* to delete it.
 
 ## Blocks are Python

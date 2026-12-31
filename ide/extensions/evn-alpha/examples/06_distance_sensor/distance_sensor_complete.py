@@ -34,6 +34,7 @@ print("status", ds.status())            # 'valid' when the reading can be truste
 # when the status says it is not valid; the rates are in MCPS (millions of counts per second)
 print("raw", ds.raw())
 print("reading is", ds.age(), "ms old")
+print("measured at", ds.sample_time(), "us")   # on time.ticks_us()'s clock, for pose.correct(at=)
 
 # --- the four profiles ---------------------------------------------------------------------------
 # Each one sets the timing budget, signal rate limit and pulse periods together.

@@ -12,5 +12,5 @@ To try it locally: node scripts/serve_ide.js  (then http://localhost:8765/ide/).
 sw.js is the IDE's own service worker and offline.json its list of files (docs/curriculum/OFFLINE_DESIGN.md
 8.2): copy them with the rest. Opening the page with ?evn-sw=off removes the offline copy from that browser.
 
-extension: evn-alpha-micropython 0.2.84
-generated: 2026-12-27T23:51:31.020Z
+extension: evn-alpha-micropython 0.2.85
+generated: 2026-12-31T04:16:33.738Z

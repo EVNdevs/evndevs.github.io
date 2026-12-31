@@ -53,7 +53,7 @@ Every port row is also a way to drive that port. Its buttons appear only while t
 
 ### Motors
 
-The **Motors** rows show the angle and speed of ports 1 to 4, four times a second. Turn a shaft by hand and watch the number move: a quick check of wiring and direction. The row reads `90° · 0 °/s · EV3 Large`.
+The **Motors** rows show the angle and speed of ports 1 to 4, several times a second. Turn a shaft by hand and watch the number move: a quick check of wiring and direction. The row reads `90° · 0 °/s · EV3 Large`.
 
 **Say which motor is plugged in** with the **gear**:
 
@@ -116,7 +116,7 @@ The board lists the sensors and displays it finds on ports 1 to 16, each identif
 On a device it knows:
 
 - **Set a property of this device...** offers what can be set (a colour sensor's gain, its integration time, …), then asks for the value.
-- **Read this device live...** asks what to show (`hsv`, `rgb`, `lux`, `distance`, `heading`, …). The row then shows it four times a second, with a [chart](#the-charts) in the *Console* view. The eye-closed button stops it. `lux` can read *Too bright*: there is more light than the sensor can measure at its setting. Move the light away, or set a lower gain. A live reading is remembered for that board and comes back when the console reconnects.
+- **Read this device live...** asks what to show (`hsv`, `rgb`, `lux`, `distance`, `heading`, …). The row then shows it several times a second, with a [chart](#the-charts) in the *Console* view. The eye-closed button stops it. `lux` can read *Too bright*: there is more light than the sensor can measure at its setting. Move the light away, or set a lower gain. A live reading is remembered for that board and comes back when the console reconnects.
 - An IMU, compass, colour sensor, gesture sensor, HiTechnic colour sensor or TCS3430 also has a **pulse** button that calibrates it. The row then reads *calibrated*, with the date in the tooltip; right-click for **Clear calibration**. [Calibrating your robot](CALIBRATION.md) walks through each one.
 - A **VL53L1X** row shows its offset calibration the same way. It is calibrated from a program (`calibrate_offset(mm)`), with no button.
 

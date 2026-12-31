@@ -1,6 +1,28 @@
 {
   "v": 1,
-  "about": "Plain-language hints for the commonest Python errors (docs/ACCESSIBILITY.md). Each row: an error type and a pattern for its message as the board prints it (board) and as the simulator prints it (sim); the hint names the line and where to look; listed: the hint instead, where the editor's list opens after the dot. near: the hint instead, where the name differs in its capitals alone from one that the program has by then, or from one of Python's own (near). needs: what the program's own line must show, or there is no hint: word (the name asked for), sign (one of + - * / % & | ^ < > @), own-name (a name that gets its value in this function; needed on the board, whose message does not say which case it is). lacks: on the board, the hint instead, for a module, a name of a module or a text's function that the simulator's Python has and the board's has not (names; looks: what to write in its place; neither: the hint for the modules of unused, which the simulator imports and cannot use; the same list as src/boardLacks.ts). Patterns use JavaScript named groups (?<name>...). Setting: evn.python.errorHints.",
+  "about": "Plain-language hints for the commonest Python errors (docs/ACCESSIBILITY.md). Each row: an error type and a pattern for its message as the board prints it (board) and as the simulator prints it (sim); the hint names the line and where to look; listed: the hint instead, where the editor's list opens after the dot; boardListed: the same on the board, whose firmware can be older than the list. near: the hint instead, where the name differs in its capitals alone from one that the program has by then, or from one of Python's own (near). newer: on the board, the hint instead, for a name or a named value that came with a later firmware than the first ones (beside: the named values that such a function always took). needs: what the program's own line must show, or there is no hint: keyword (a name and an = sign inside brackets), word (the name asked for), sign (one of + - * / % & | ^ < > @), own-name (a name that gets its value in this function; needed on the board, whose message does not say which case it is). lacks: on the board, the hint instead, for a module, a name of a module or a text's function that the simulator's Python has and the board's has not (names; looks: what to write in its place; neither: the hint for the modules of unused, which the simulator imports and cannot use; the same list as src/boardLacks.ts). Patterns use JavaScript named groups (?<name>...). Setting: evn.python.errorHints.",
+  "newer": {
+    "hint": "Line {line}: {new} needs firmware {since} on the board, or a later one. Update the board's firmware.",
+    "names": {
+      "0.2.85": {
+        "ColorSensor": "sample_time",
+        "DistanceSensor": "sample_time",
+        "DriveBase": "calibrate calibrate_distance calibration clear_calibration square_up store stored",
+        "Pose": "correct correct_line correct_wall"
+      }
+    },
+    "keywords": {
+      "0.2.85": {
+        "control.state": "measured",
+        "straight": "until"
+      }
+    },
+    "beside": {
+      "control.state": "",
+      "straight": "distance then wait"
+    },
+    "modules": "evn time utime math random json os sys struct gc re array machine micropython collections binascii io select errno hashlib heapq asyncio"
+  },
   "lacks": {
     "hint": "Line {line}: the EVN ALPHA's Python has no {lack}, though the simulator has it. Run the program there, or do this step another way.",
     "look": "Line {line}: the EVN ALPHA's Python has no {lack}, though the simulator has it. Look at {look}.",
@@ -114,7 +136,7 @@
         "pattern": "^local variable referenced before assignment$"
       },
       "sim": {
-        "type": "UnboundLocalError",
+        "type": "NameError",
         "pattern": "^cannot access local variable '[^']*' where it is not associated with a value$"
       },
       "needs": "own-name",
@@ -134,16 +156,10 @@
         "type": "ImportError",
         "pattern": "^no module named '(?<name>(?!simtrail')[^']*)'$"
       },
-      "sim": [
-        {
-          "type": "ModuleNotFoundError",
-          "pattern": "^No module named '(?<name>[^']*)'$"
-        },
-        {
-          "type": "ImportError",
-          "pattern": "^no module named '(?<name>[^']*)'(?:: .*)?$"
-        }
-      ],
+      "sim": {
+        "type": "ImportError",
+        "pattern": "^[Nn]o module named '(?<name>[^']*)'(?:: .*)?$"
+      },
       "hint": "Line {line}: look at the module name '{name}'; EVN's own module is evn, and yours must be a .py file beside your program."
     },
     {
@@ -152,10 +168,16 @@
         "type": "ImportError",
         "pattern": "^can't import name (?<name>\\S+)$"
       },
-      "sim": {
-        "type": "ImportError",
-        "pattern": "^cannot import name '(?<name>[^']*)' from '[^']*' \\(.*\\)$"
-      },
+      "sim": [
+        {
+          "type": "ImportError",
+          "pattern": "^cannot import name '(?<name>[^']*)' from '[^']*' \\(.*\\)$"
+        },
+        {
+          "type": "ImportError",
+          "pattern": "^can't import name (?<name>\\S+)$"
+        }
+      ],
       "hint": "Line {line}: look at '{name}' here letter by letter, capitals too, and at the module name after the word from."
     },
     {
@@ -183,7 +205,8 @@
       },
       "needs": "word",
       "hint": "Line {line}: this line asks '{type}' for '{attr}'; look at '{attr}' letter by letter, and at where '{type}' came from.",
-      "listed": "Line {line}: delete '{attr}', type the dot after {obj} again and read the list of what '{type}' has."
+      "listed": "Line {line}: delete '{attr}', type the dot after {obj} again and read the list of what '{type}' has.",
+      "boardListed": "Line {line}: delete '{attr}', type the dot after {obj} again and read the list of what '{type}' has. Is it there? Update the board's firmware."
     },
     {
       "id": "none-value",
@@ -351,6 +374,15 @@
       "hint": "Line {line}: look at the name '{kw}' before the = sign; hover the function to see the names it takes."
     },
     {
+      "id": "extra-keyword",
+      "board": {
+        "type": "TypeError",
+        "pattern": "^extra keyword arguments given$"
+      },
+      "needs": "keyword",
+      "hint": "Line {line}: look at each name before an = sign in the brackets; hover the function to see the names it takes."
+    },
+    {
       "id": "mixed-types",
       "board": [
         {
@@ -434,7 +466,7 @@
         "pattern": "^maximum recursion depth exceeded$"
       },
       "sim": {
-        "type": "RecursionError",
+        "type": "RuntimeError",
         "pattern": "^maximum recursion depth exceeded\\b.*$"
       },
       "hint": "Line {line}: calls inside calls went too deep here; look at each call in this function, and at the lines that run before it."
@@ -643,6 +675,14 @@
         "pattern": "^(?:the simulated robot has no .+|no (?!(?:TCS34725|VL53L0X|MPU-6500) on ).+ on port .+|\\[Errno 110\\] ETIMEDOUT)$"
       },
       "hint": "Line {line}: look at the device this line uses."
+    },
+    {
+      "id": "motor-no-answer",
+      "board": {
+        "type": "RuntimeError",
+        "pattern": "^Motor\\(\\d\\) does not answer: .+$"
+      },
+      "hint": "Line {line}: this line turns motors; the message above says which one to look at."
     }
   ]
 }

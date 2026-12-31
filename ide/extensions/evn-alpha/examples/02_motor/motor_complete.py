@@ -4,7 +4,8 @@ Every Motor method once, in the order a program usually needs them: the construc
 calibration, measuring, the four moves, stopping, stall detection, the speed unit, the limits and
 tolerances of the controller, and the diagnostics. The speed unit, full speed and limits it
 changes it puts back; a calibration it makes stays stored on the board, and the control law ends on
-the default ADRC. Numbers are deg/s and degrees unless the line says otherwise.
+the default ADRC. Both shafts turn, port 1 both ways, and the steps that measure something
+print it. Numbers are deg/s and degrees unless the line says otherwise.
 
 Needs: motors on ports 1 and 2, wheels off the ground (the calibration turns each shaft for about
 twelve seconds, up to about a turn and a half each way); when the program asks, you hold the wheel on port 1 until it stops (stall detection).
@@ -89,6 +90,7 @@ m.control.limits(speed, accel, torque)           # back to what they were
 print("target tolerances", m.control.target_tolerances(), "stall tolerances", m.control.stall_tolerances())
 print("controller: done", m.control.done(), "stalled", m.control.stalled(), "load", m.control.load())
 print("controller state", m.control.state())
+print("exact angle", m.control.state(measured=True)[7], "for angle()", m.angle())   # to a thousandth of a degree
 print("thermal limit", m.control.thermal())       # (on, derated, heat_ms, limit_ms, hold_mv, cool_ratio)
 
 # --- the motor's settings and model -----------------------------------------------------------------

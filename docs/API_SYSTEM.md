@@ -42,9 +42,9 @@ evn.UART(id, baudrate=115200, bits=8, parity=None, stop=1, *, timeout=0, timeout
 | `txdone()` | `True` when nothing is left to send |
 | `sendbreak()` | the queued bytes go out first, then TX is held low for two frames (2.1 ms at 9600 8N1) |
 | `deinit()`, `close()` | release the port — it keeps running and keeps its queued bytes — so a `Bluetooth` object or another `UART` can take it; the REPL is taken off it; a heap receive ring (`rxbuf` above 255) is freed and the port is back on its 255-byte ring (the oldest 255 bytes received stay); every later call raises `ValueError("UART is closed")` (build a new object to use it again) |
-| `overflow()` | EVN's: bytes the receive ring (255 bytes, or `rxbuf`) dropped since the last call, plus FIFO overrun events (read and clear; 0 = nothing lost) |
+| `overflow()` | EVN's: bytes the receive ring (255 bytes, or `rxbuf`) dropped since the last call, plus FIFO overrun events (read and clear; 0 = none lost for want of room). Not counted: a zero byte taken for a break (parity, below), and a byte with a framing or parity error that came while the REPL was on the port or while no `UART` object had it |
 | `flush_rx()` | EVN's: drop everything received and not read yet (not `flush()`, which waits for output) |
-| `repl(True)`, `repl(False)`, `repl()` | EVN's: the MicroPython REPL on this port as well as USB (a USB-serial adapter on the header); survives a soft reboot |
+| `repl(True)`, `repl(False)`, `repl()` | EVN's: the MicroPython REPL on this port as well as USB (a USB-serial adapter on the header); survives a soft reboot. `repl(True)` throws away the bytes received and not read yet: they may be noise |
 
 `print(uart)` shows every setting: `UART(1, baudrate=115200, bits=8, parity=None, stop=1, tx=0, rx=1, txbuf=1023, rxbuf=255, timeout=0, timeout_char=1, invert=None)`.
 
@@ -73,6 +73,7 @@ print(line.strip() if line else "nothing came")
 | `deinit()` turns the UART off | releases the port; it keeps running for its queued bytes and the next owner; `close()` is the same | `Bluetooth` and the serial REPL share the port |
 | `sendbreak()` breaks at once | sends the queued bytes first, then a two-frame break | a break over a byte in flight would corrupt a byte `write()` accepted |
 | `irq()`, `IRQ_RXIDLE` / `IRQ_TXIDLE` / `IRQ_BREAK` | not provided: poll `any()` / `txdone()` | the receive interrupt already drains the FIFO into the ring for every user of the port (Bluetooth, the serial REPL), so an idle-line event cannot be told apart |
+| a byte with a framing or parity error is read | the same; dropped, uncounted, while the REPL is on the port | line noise must not reach the REPL as a Ctrl-C, which would stop the motors |
 | `readline()` only | `readline(timeout=ms)` for one call as well | a line with a longer wait without re-configuring the port |
 | `read(None)`: `TypeError` | the same as `read()` | kept from before 0.2.60 |
 | `UART(1, ...)` again returns the same object, re-initialised | `OSError("serial port N is already open")` until the first object's `deinit()`; an object dropped without `deinit()` keeps the port until a soft reset | one object per header (a `Bluetooth` object and the serial REPL share the ports): keep the object and call `init()` to change its settings |
@@ -81,6 +82,15 @@ print(line.strip() if line else "nothing came")
 **Before 0.2.60** `UART(n, baudrate)` took no keywords, `readline(timeout=5000)` waited 5 s by default and returned the line *without* its newline, and a long line never completed. Now the line keeps its `b"\n"` (`.strip()` it) and the wait is the object's `timeout` (0 unless you set it). A program written for the old `readline()` should pass `timeout=` to the constructor or to `readline()`.
 
 The old first argument was the timeout: `readline(2000)` now asks for at most 2000 bytes with the object's `timeout` (0 by default: it returns at once), so write `readline(timeout=2000)`.
+
+**A device that sends with parity.** Set the port to the device's format, which its manual gives: `UART(1, 9600, parity=0)` for 8E1 (even parity, the Modbus standard's own setting), `parity=1` for 8O1 (odd), `bits=7, parity=0` for 7E1. Do not leave `parity` out:
+
+- Most bytes are then still read right, but with even parity every zero byte (`0x00`) looks like a break and is lost, and `overflow()` does not count it.
+- What the robot sends goes out without the parity bit, and the device may refuse it.
+
+The other way round, a port with parity reads wrong bytes from a device that sends none.
+
+**Bytes with an error.** A wrong baud rate gives wrong bytes, or none. As in `machine.UART`, nothing says that a byte came with a framing or parity error: use the device's checksum to know that a message is whole, and put `decode()` in a `try`, since wrong bytes may not be text. A break is never read as a byte. Before 0.2.85 bytes with an error were dropped.
 
 **Notes.** One object per header: `UART(n)` raises `OSError` while an `evn.Bluetooth` object holds the port, `OSError("serial port N is already open")` while another `UART` object does, and the other way round. Opening or re-configuring a port that is already open never resets it and never drops queued or received bytes.
 
@@ -203,14 +213,16 @@ Other differences from `machine.I2C`:
 
 An 11 MB file system is mounted at `/`. `open()`, `import`, `os` and `vfs` work as in MicroPython. More in `examples/21_files/`; in blocks, the **Files** category ([blocks reference](BLOCKS.md#files-on-the-board)).
 
-- **Start-up:** `boot.py` runs at power-on and after Ctrl-D. `main.py` then waits for a press of the user button (the LED double-blinks, once a second). It runs again at the next press once it has ended.
+- **Start-up:** `boot.py` runs at power-on and after Ctrl-D. `main.py` then waits for a press of the user button (the LED double-blinks, once a second). It runs again at the next press once it has ended. If it [stopped with an error](MAIN_PY.md#if-mainpy-stopped-with-an-error), the LED shows one long and one short flash instead.
 
   Enter or a REPL control (Ctrl-A to Ctrl-E) at the port during the wait gives the REPL instead. The extension's own connections and `mpremote` send one of these first, so a session never runs `main.py`. Any other byte is ignored, so a device at the wrong baud rate on a serial header that carries the REPL no longer cancels the start.
 
   At a terminal (*Open REPL*, a serial monitor), **press Enter first**: text typed before it during the wait is dropped, not run. The wait prints its line again whenever a host opens the port, so the extension's live console sees it and sends nothing. The button starts `main.py` with the console listening.
 
   At the press the board prints `main.py: started by the user button` (a terminal shows it; the live console uses it to show the program as running, even one that prints nothing). In `boot.py`, `evn.autostart(True)` starts it without the press; `evn.reset(start=True)` does so for one boot.
-- **Skipping it:** hold the user button while powering on to skip `main.py` once; after a watchdog reboot it is skipped automatically.
+- **Skipping both files:** hold the user button while switching on, until the LED blinks. `boot.py` stays skipped, through Ctrl-D too, until the board restarts, and `main.py` is skipped once ([what is different then](MAIN_PY.md#if-the-program-misbehaves)). Firmware before 0.2.85 still runs `boot.py`.
+
+  After a watchdog reboot only `main.py` is skipped, by itself.
 - **When it ends:** every motor coasts.
 - **A file write is refused while a motor is driving:** `open(...).write(...)`, `flush()`, `close()`, `os.remove()` and any other flash write raise `OSError: [Errno 16] EBUSY` while any motor is driving. A motor is driving when it is in `run()`/`dc()`, in an unfinished `run_angle`/`run_target`/`run_time`/DriveBase maneuver, or tracking a moving target.
 
@@ -255,13 +267,13 @@ DataLog(*headers, name='log', timestamp=True, extension='csv', append=False, siz
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `*headers` | none | the columns of `log()`: at most 8 strings. Without headers the log has no `log()` |
-| `name` | `'log'` | the file is `/data/<name>.<extension>`; without the clock (or `timestamp=False`) the name gets `_1`, `_2` ... rather than overwrite a file. `save(path)` does not create the folder |
+| `name` | `'log'` | the file is `/data/<name>.<extension>`; a name that is taken (no clock, `timestamp=False`, two saves in one second) gets `_1`, `_2` ... rather than overwrite a file. `save(path)` does not create the folder |
 | `timestamp` | `True` | add `_<date>_<time>` to the file name (`/data/run1_2026-09-26_14-03-11.csv`), only when the board's clock is set: the extension's live console sets it when it connects |
 | `extension` | `'csv'` | the file's extension |
-| `append` | `False` | add the samples to an existing file, without a new header (a header first when the file does not exist yet). `time_s` starts again at 0 in each run; the viewer shows the runs together, and the notebook's `log.runs` takes them apart ([The notebook](NOTEBOOK.md)) |
+| `append` | `False` | add the samples to an existing file. Each save writes its own `#` lines first, so a reader can see where a run begins; the row of column names stands in the file once. `time_s` counts from each run's own `start()`; the viewer shows the runs together, and the notebook's `log.runs` takes them apart ([The notebook](NOTEBOOK.md)). In a reader of your own, skip every line that starts with `#`, not only the first ones (before firmware 0.2.85 an added save had no `#` lines) |
 | `size` | 32768 | bytes of RAM for the samples, 1024..1000000, taken from the heap at the first `start()` (`MemoryError` if the heap cannot give it). A sample of one value is 8 bytes: the default holds about 4 s of one 1 kHz channel before its first halving |
-| `autosave` | `True` | a DataLog **not yet saved** (still recording, or stopped) is stopped and saved by itself when `main.py` ends, the editor's Run finishes, the board soft-reboots or its `with` block ends, once the motors coast; a stopped one still owed its autosave is saved first when another DataLog `start()`s; a motor still driving is reported (`DataLog: not saved ...`) and the samples stay for a `save()` |
-| `on_full` | `'halve'` | what a channel whose share of the RAM is full does: `'halve'` keeps every second sample and halves its rate, so the recording never stops by itself and a long run comes back evenly thinned; `'drop'` drops the newest samples and counts them |
+| `autosave` | `True` | a DataLog **not yet saved** (still recording, or stopped) is stopped and saved by itself when `main.py` ends, the editor's Run finishes, the board soft-reboots or its `with` block ends, once the motors coast; a stopped one still owed its autosave is saved first when another DataLog `start()`s; a motor still driving is reported (`DataLog: not saved ...`). At the end of a `with` block the samples are then lost, so stop the motors before the block ends; stop them before another DataLog's `start()` too: a log not saved there is not saved by itself later, and only one that a variable still holds can be saved with `save()` |
+| `on_full` | `'halve'` | what a channel whose share of the RAM is full does: `'halve'` keeps every second sample and halves its rate, so the recording goes on and a long run comes back evenly thinned (a channel stops only when its share is full of readings over 35 minutes apart: `info()` counts what it misses in `dropped`); `'drop'` drops the newest samples and counts them |
 
 The first five are Pybricks' (`pybricks.tools.DataLog`); `size`, `autosave`, `on_full` and every method but `log()` are EVN's own.
 
@@ -269,17 +281,17 @@ The first five are Pybricks' (`pybricks.tools.DataLog`); `size`, `autosave`, `on
 
 | Method | Does |
 | :--- | :--- |
-| `add(source, quantity, rate=0, *, input=None)` | add a channel and return its index (before `start()`: `RuntimeError` while recording; at most 16). `source` is a `Motor`, `evn.battery`, `evn.button`, a standard-peripheral object or an Extended `TCS3430`, `VL53L1X`, `HiTechnicColorSensor` or `HiTechnicCompass`; `quantity` the method name (table below; `ValueError` for one the device on the port does not have, e.g. a HiTechnic Color V1's `color_index`); `rate` samples a second, **0 = every new reading**. A rate above the source's own gives the source's. `input=` (0..7, 4..7 the differential pairs as in `ADC.voltage()`) picks an `ADC` input (default: the one `voltage()` reads) |
+| `add(source, quantity, rate=0, *, input=None)` | add a channel and return its index (before `start()`: `RuntimeError` while recording; at most 16, or 15 when the log has headers). `source` is a `Motor`, `evn.battery`, `evn.button`, a standard-peripheral object or an Extended `TCS3430`, `VL53L1X`, `HiTechnicColorSensor` or `HiTechnicCompass`; `quantity` the method name (table below; `ValueError` for one the device on the port does not have, e.g. a HiTechnic Color V1's `color_index`); `rate` samples a second, **0 = every new reading**. A rate above the source's own gives the source's. `input=` (0..7, 4..7 the differential pairs as in `ADC.voltage()`) picks an `ADC` input (default: the one `voltage()` reads) |
 | `DataLog.quantities(source)` | a staticmethod: the quantity names `add()` takes for this source, e.g. `('angle', 'speed', 'load', 'stalled')` for a `Motor`. The sources are motors, `evn.battery`, `evn.button`, the standard peripherals and the Extended `TCS3430`, `VL53L1X`, `HiTechnicColorSensor` / `HiTechnicCompass` (a HiTechnic colour quantity is recorded only while the sensor is in its mode: the program's calls choose it, the logger never switches it); for a HiTechnic Color V1 only the names it has (`color`, `color_number`, `rgb`, `hsv`, `reflection`) |
 
 | Source | Quantities (unit) | New readings a second |
 | :--- | :--- | :--- |
-| `Motor` | `angle` (deg), `speed` (deg/s), `load` (mNm, at the motor as `Motor.load()`) - unrounded, where the methods round to an int - `stalled` (0/1) | every new reading: up to 1000 (the motor engine's tick; about 460 with an IMU on the bus) |
+| `Motor` | `angle` (deg; what `angle()` reads at that moment, so a `reset_angle()` moves it: see *Notes*), `speed` (deg/s), `load` (mNm, at the motor as `Motor.load()`) - unrounded, where the methods round to an int - `stalled` (0/1) | every new reading: up to 1000 (the motor engine's tick; about 460 with an IMU on the bus) |
 | `evn.battery` | `voltage` (mV), `cells` (mV: `cells.cell1`, `cells.cell2`) | 25 |
-| `evn.button` | `pressed` (0/1) | 1000 |
+| `evn.button` | `pressed` (0/1): the contact itself, so its bounce shows; `evn.button.pressed()` is debounced and changes 20 ms later | 1000 |
 | `IMU` | `heading` (deg), `tilt` (deg: `.pitch`, `.roll`), `euler` (deg: `.heading`, `.pitch`, `.roll`), `acceleration` (mm/s²: `.x`, `.y`, `.z`), `angular_velocity` (deg/s: `.x`, `.y`, `.z`), `up` (the side's name), `stationary` (0/1), `temperature` (°C) | 200 |
 | `Compass` | `heading` (deg), `heading_confidence`, `field` (G: `.x`, `.y`, `.z`), `raw` (`.x`, `.y`, `.z`), `temperature` (°C, QMC5883L) | 75 |
-| `ColorSensor` | `hsv` (as `hsv()`: through the port's colour calibration when it has one), `rgb`, `raw` / `read` (`.c`, `.r`, `.g`, `.b`), `percent` (%: `.c`, `.r`, `.g`, `.b`), `color` (the colour's name, from the object's detectable colours; a colour outside the named set is written as its palette index), `ambient` (%), `lux` (lx), `color_temperature` (K) | its integration time |
+| `ColorSensor` | `hsv` (as `hsv()`: through the port's colour calibration when it has one), `rgb`, `raw` / `read` (`.c`, `.r`, `.g`, `.b`), `percent` (%: `.c`, `.r`, `.g`, `.b`), `color` (the colour's name, from the object's detectable colours; a colour outside the named set is written as its palette index), `ambient` (%), `lux` (lx; empty while the light is too bright for the setting), `color_temperature` (K; 0 when it cannot be told) | its integration time |
 | `DistanceSensor` | `distance` (mm; empty when out of range), `status` (the status's name) | its timing budget |
 | `GestureSensor` | `gesture` (its name), `proximity`, `hsv` (as `hsv()`: through the port's colour calibration when it has one), `rgb`, `ambient` (%) | its cycle |
 | `EnvSensor` | `temperature` (°C), `pressure` (Pa), `humidity` (%), `all` (the three) | its cycle |
@@ -297,22 +309,23 @@ A multi-part quantity is one channel of several values, written as `quantity.par
 | Method | Does |
 | :--- | :--- |
 | `start()` | start a new recording (the samples of an earlier one are gone) and return the seconds the fastest-filling channel records before its first halving (`None` if it was already recording). The first `start()` takes `size` from the heap as one contiguous block (`size` plus about 3.4 KB), kept for the object's later starts until `close()`: a long program leaves the heap in pieces, so the block can be refused (`MemoryError`) with more than that free in total - make the `DataLog` and `start()` it early in the program, or give a smaller `size`. `ValueError` with no channel and no headers, or when `size` cannot give every channel room for 8 samples; `RuntimeError` while another DataLog records |
-| `stop()` | stop recording; the samples stay in RAM for `save()`. With `autosave` a stopped log not yet saved is saved by itself when `main.py` ends, the editor's Run finishes, the board soft-reboots or a `with` block ends, once the motors coast |
+| `stop()` | stop recording; the samples stay in RAM for `save()`. With `autosave` a stopped log not yet saved is saved by itself when `main.py` ends, the editor's Run finishes, the board soft-reboots or a `with` block ends, once the motors coast. If a motor still drives at the end of a `with` block, the samples are lost: stop the motors first. |
 | `running()` | `True` while recording |
 | `log(*values)` | Pybricks: one row of the program's own numbers, one per header, stamped with the board's time (`ValueError` for another count; `None` is an empty cell, `True`/`False` are 1/0). Starts the log if it was never started; after `stop()` it raises `RuntimeError` (`start()` again for a new recording) |
-| `info()` | a dict: `running`, `size`, `saved` (since the last start), `channels` (one dict each: `device`, `port`, `quantity`, `unit`, `rate` (samples a second now), `halvings`, `samples` (the rows held), `taken` (the samples taken), `same` (the samples folded into a run's end row, see *Notes*), `dropped` (the samples lost with `on_full='drop'`)); once started also `seconds`, `polls`, `cost_us` (the longest poll) and `cost_mean_us` |
+| `info()` | a dict: `running`, `size`, `saved` (since the last start), `channels` (one dict each: `device`, `port`, `quantity`, `unit`, `rate` (samples a second now), `halvings`, `samples` (the rows held), `taken` (the samples taken), `same` (the samples folded into a run's end row, see *Notes*), `dropped` (the samples that found no room: with `on_full='drop'`, or in a share that can halve no more)); once started also `seconds`, `polls`, `cost_us` (the longest poll) and `cost_mean_us` |
 
 ### Saving
 
 | Method | Does |
 | :--- | :--- |
 | `save(path=None, /)` | write the recording and return the file's path: `/data/<name>[_<date>_<time>].<extension>`, or `path` (positional). A coast the program just issued is given up to 5 ms to land, so `motor.stop(); log.stop(); log.save()` works; **while a motor still drives it is refused**, with `OSError(EBUSY)` (errno 16) and nothing written: stop or coast the motors first. If a refusal comes in the middle of a save (a `calibrate(wait=False)` started, for example), `save()` raises `OSError(EBUSY)` and the file holds the rows written so far once the motors stop; save again after the stop. `RuntimeError` while recording (`stop()` first), `ValueError` before anything was recorded |
-| `close()` | stop and free the RAM, **without saving**. `with DataLog(...) as log:` stops, saves if `autosave` is on and nothing was saved yet, then closes on exit |
+| `close()` | stop and free the RAM, **without saving**. `with DataLog(...) as log:` stops, saves if `autosave` is on and nothing was saved yet, then closes on exit (with a motor still driving it cannot save, and the samples are lost) |
 
 The file is the extension's CSV:
 
 - `# key: value` header lines: the firmware, the RAM, one `# channel:` line per channel with its rate, how often it was halved and its rows and samples, e.g. `| 1081 rows of 1221 samples`. The `log()` rows' line ends `| 2 columns | 5 rows`.
 - then `time_s,device,port,quantity,value,unit,note`, one line per value; the program's rows are under device `log` with the header names as quantities.
+- a save with `append=True` to a file that is there adds its own `#` lines and its values below, without the row of column names.
 
 `time_s` is the source's own time stamp since `start()`, in seconds, to the microsecond. Copy it to the computer with `mpremote cp :/data/run1.csv .` and open it with **Open in data viewer**, or `pandas.read_csv(f, comment='#')`.
 
@@ -344,9 +357,14 @@ print(log.save())                    # /data/run1_2026-09-26_14-03-11.csv
   The poll, and so a motor channel at max, runs at about 820 Hz with nothing on I2C and about 460 Hz with an IMU attached (its FIFO read holds Core 0). An IMU's acceleration at max records about 180 samples a second beside five other channels through the console, never twice within 2 ms. The heading records about 60 Hz with a compass also on the bus in the program bench.
 - **A run of identical samples is two rows.** A sample bit-identical to the channel's previous row (every part of a multi-part quantity; numbers and names alike) adds no row. The run's first row stays, and its second row, the run's end, has its time stamp moved forward to the newest sample. However many samples of one source do not change, they cost two rows, and the file and the viewer show the value flat from the first stamp to the last.
 
-  The window is exact, not a dead-band: every sample in it was taken and compared, and a change of one bit is recorded. `info()` counts the folded samples in `same`, so `taken` is more than `samples`. Rows from `log()` are never folded: every call is a row.
+  The window is exact, not a dead-band: every sample in it was taken and compared, and a change of one bit is recorded. `info()` counts the folded samples in `same`, so `taken` is more than `samples`. A run that lasts longer than 71 minutes has one row more for each 71 minutes: the board's clock starts again after that time, and the row keeps the file's times right. Rows from `log()` are never folded: every call is a row, until the log is full (then it halves, or with `on_full='drop'` takes no more).
 
   Measured on the board: a motor at rest recorded at max for 1.5 s is 2 rows of 1284 samples, the second stamped 1.499 s. A motor turning at 300 deg/s keeps about 88 % of its samples as rows (its 0.5° encoder steps repeat between ticks). The sampler's cost is unchanged.
+- **A `reset_angle()` while the log records** moves the `angle` column with `angle()`: the rows before it keep the angle they had, the rows after it count from the new zero. The chart then shows a step between two neighbouring rows, and the motor did not move there.
+
+  To mark the moment, give the log a column of your own, `DataLog('reset')`, and call `log.log(1)` at each reset. A `speed` column recorded at every new reading shows it too: it does not jump at a reset. At a low rate `speed` can miss a whole move, so it tells you nothing there.
+
+  The column follows the `Motor` object you gave to `add()`, not the port: a newer `Motor(1)` made during the recording, and its `reset_angle()`, do not move it.
 - **When the RAM is full** (`on_full='halve'`), a channel keeps every second sample it holds and records at half its rate from then on. `info()` counts the `halvings`, and the file's `# channel:` line names the rate it ended at. Folded runs make a channel's share fill more slowly. Each channel's share of `size` is set at `start()` from its expected rate, so a slow channel is not thinned by a fast one.
 - **Why the file waits.** A Pybricks hub writes each `log()` row at once. The EVN ALPHA must not write its flash while a motor drives (a sector erase stalls the 1 kHz motor loop), so rows and samples wait in RAM for `save()` or autosave. A `save()` of a few kB costs Core 1 about 45 missed ticks per flash sector it erases, which is why it is refused while a motor drives.
 - One recording at a time: `start()` of another DataLog raises `RuntimeError` while one records; the same object's second `start()` returns `None`. A recording object is kept alive while it records, so `DataLog(...).start()` without a name records until the program ends. Every other call after `close()` raises `ValueError('DataLog is closed')`; `running()` answers `False` and `close()` is idempotent.
@@ -356,8 +374,10 @@ print(log.save())                    # /data/run1_2026-09-26_14-03-11.csv
 
 | Call | Does |
 | :--- | :--- |
-| `evn.wait(time)` | pause the program for `time` ms (positional, or `time=` as in Pybricks), a fraction included (`wait(1.5)` is 1.5 ms). The pause is never shorter than `time`. It is longer by at most the one background refresh that is running when the time is up: tens of µs with little open, a few ms while a `Pose` runs, more if a sensor times out. The sensors keep being refreshed for the whole pause (2026-09-28; before, a wait could end up to 1 ms early, dropped the fraction, and ran up to 1 ms over). Motors keep doing what they were told |
+| `evn.wait(time)` | pause the program for `time` ms (positional, or `time=` as in Pybricks), a fraction included (`wait(1.5)` is 1.5 ms). The pause is never shorter than `time`. It is longer by at most the one background refresh that is running when the time is up: tens of µs with little open, a few ms while a `Pose` runs, more if a sensor times out. The sensors keep being refreshed for the whole pause (2026-09-28; before, a wait could end up to 1 ms early, dropped the fraction, and ran up to 1 ms over). Motors keep doing what they were told. A long enough wait also tidies the memory, see below the table |
 | `evn.StopWatch()` | `time()` ms since construction, `pause()`, `resume()`, `reset()` |
+
+**Memory.** A wait that is long enough also tidies the memory (`gc.collect()`), about once for every 16 KB the program has made, so that a list that grows while the robot drives finds room. The pause gets practically no longer. `time.sleep()` and `time.sleep_ms()` do the same. None of them does it while a file is open with something not yet written: close the file first.
 
 ## Appendix: diagnostics
 
@@ -368,7 +388,7 @@ These calls are for bug reports and for looking under the hood, not for programs
 | Call | Returns |
 | :--- | :--- |
 | `evn.core1_status()` | `(ticks, period_min_us, period_max_us, exec_max_us, missed, late)` of the 1 kHz motion engine, or `None` when it is not running — `missed` = deadlines lost to a gap (a flash write parks the motion core: the deadlines it skipped, and one a delayed tick then ran into), `late` = loop-body overruns (the deadlines a tick that ran past its 1 ms dropped; the count `exec_max_us` alone cannot give). Both should read 0 while the motors run |
-| `control.state()` | `(reference_deg, x1_deg, x2_degs, x3_degs2, applied_mv, hold, assist)`: the position reference, the ADRC observer's position / speed / total-disturbance estimates (output units; `x3` is the unmodelled acceleration being cancelled — `load()` is it through the torque constant), the voltage applied last tick, and whether the observer is at its hold bandwidth / the breakaway assist is armed. A 1 kHz diagnostic for tuning and benches. `model.state()` (below) is the legacy Luenberger observer, not this estimator |
+| `control.state()` | `(reference_deg, x1_deg, x2_degs, x3_degs2, applied_mv, hold, assist)`: the position reference, the ADRC observer's position / speed / total-disturbance estimates (output units; `x3` is the unmodelled acceleration being cancelled — `load()` is it through the torque constant), the voltage applied last tick, and whether the observer is at its hold bandwidth / the breakaway assist is armed. A 1 kHz diagnostic for tuning and benches. `control.state(measured=True)` adds an eighth item: the encoder's angle at the same instant, the one `angle()` gives in whole degrees, to a thousandth of a degree (within 8000 degrees of the zero). `model.state()` (below) is the legacy Luenberger observer, not this estimator |
 | `model.state()` | `(angle, speed, current, stalled)`: the legacy observer's estimates in deg, deg/s, mA and a flag; the angle is the estimate for its next 5 ms step, so while the shaft turns it runs on average speed × 3 ms ahead of `angle()` |
 | `model.settings()`, `model.settings(values)` | the observer's settings in firmware units; only the first four can be written (the four gain constants must be passed back unchanged, else `ValueError`); debug use |
 

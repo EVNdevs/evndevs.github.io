@@ -108,6 +108,8 @@ Before each cell runs, the notebook's Python gets a copy of the notebook's folde
 - **4 notebooks at once** on the desktop, and 2 in a browser tab. When you run one more, the notebook left idle the
   longest has its Python stopped, and its variables are cleared. Its next cell says so, and you run its cells again.
   If every notebook is busy running a cell, the new one starts anyway.
+- **The number beside a cell** counts the cells run in this notebook's Python. It starts at 1 again when that Python
+  starts again. The other cells keep their old numbers until you run them again, but their variables are gone.
 - **Memory.** If a notebook's Python uses more than 1 GB, the cell's output says so. Restart it to free the memory.
 - **A folder you do not trust** runs no cell. Each cell says `Trust this folder to run notebooks in it`.
 - The notebook does not talk to the board or the simulator. Download a log first, then read it.

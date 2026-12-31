@@ -21,8 +21,10 @@ right = Motor(2)
 # the robot is still; a robot that moves before then may keep it from settling for a long time.
 imu = IMU(3)                                     # fixed flat to the chassis; build it before the base
 robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178, imu=3)   # the base builds its own Pose
-# Measure your own wheel and track: the track that matters is between the two contact patches,
-# so check it with one robot.turn(360) against a mark on the floor and adjust until it ends there.
+# The track that matters is between the two contact patches. The robot can measure it: run
+# robot.calibrate() once from the REPL (1 m of clear floor). The board keeps the sizes, and then
+# DriveBase(left, right, imu=3) uses them. Sizes typed here always win.
+print("sizes the board keeps:", robot.calibration())
 # imu=3 makes the base build its evn.Pose from these same ports, wheel, track and the mirrored
 # motor's direction, so none of it is typed twice; robot.pose is that Pose.
 print("keep the robot still until the IMU is ready ...")

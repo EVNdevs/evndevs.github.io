@@ -12,12 +12,12 @@ These are parts of the `evn` module (`import evn`, or `from evn import battery, 
 
 | Call | Returns / does |
 | :--- | :--- |
-| `evn.battery.voltage()` | the pack voltage in mV; **0** when no pack is connected |
-| `evn.battery.cells()` | `(cell1, cell2)` mV (the pack is always two cells); `None` when no pack is connected |
-| `evn.battery.age()` | ms since the battery reading was taken; `None` when no pack is connected |
-| `evn.battery.present()` | `True` while a pack is connected and reporting |
+| `evn.battery.voltage()` | the pack voltage in mV; **0** when the board's charger chip gives no reading. With no pack in, the number means nothing |
+| `evn.battery.cells()` | `(cell1, cell2)` mV (the pack is always two cells); `None` when the board's charger chip gives no reading |
+| `evn.battery.age()` | ms since the battery reading was taken; `None` when the board's charger chip gives no reading |
+| `evn.battery.present()` | `True` when the board's charger chip answers and has given a reading. It does not say that a pack is in |
 | `evn.battery.low(threshold=6600)` | `True` when the pack is low: its mean over about the last second of readings is below `threshold` mV (a float is rounded to the nearest mV), or its weaker cell is below half of it. Once `True` it stays `True` until the pack is back 150 mV above the threshold **and** the weaker cell at half of that, so a motor's sag or the readings' noise does not make it flicker. (details below the table) |
-| `evn.button.pressed()` | `True` while the user button is pressed (it is also the emergency stop, see [Safety](API.md#safety-behaviour)): a program that reads it calls `evn.set_stop_button(None)` first |
+| `evn.button.pressed()` | `True` while the user button is pressed (it is also the emergency stop, see [Safety](API.md#safety-behaviour)): a program that reads it calls `evn.set_stop_button(None)` first. One press reads as one press: the value changes once the button has been down, or up, for 20 ms, and a shorter tap is not seen. The press that starts `main.py` is over before the program begins; in a program that you start from the computer with the button held down it reads `True` until you let go |
 | `evn.led.on()`, `.off()`, `.toggle()`, `.set(bool)` | the board LED. Until a program touches it, it is the board's heartbeat; once a program has touched it, the heartbeat stays off until the next reboot (Ctrl-D does not bring it back) |
 | `evn.stop_all()` | coast every motor |
 | `evn.set_stop_button(button)` | as Pybricks' `hub.system.set_stop_button`: `None` turns the user button's stop off for this program (a press no longer coasts the motors or ends the program: it is an input for `evn.button.pressed()`), `evn.button` turns it on again (a press already held then counts once the button has been released). A tuple of buttons, as in Pybricks, is on; `()` is off. Every program starts with the stop on, and it is on again when the program ends; at the REPL, and in the extension's console, a call lasts for its line. Ctrl-C and `evn.stop_all()` still work; holding the button 2 s reboots the board only while the stop is on (with it off the button is the program's input: Ctrl-C, the program's end or a power cycle with the button held are the ways back) |
@@ -25,7 +25,7 @@ These are parts of the `evn` module (`import evn`, or `from evn import battery, 
 **`evn.battery.low()` in detail**
 
 - The cell usually decides first (the pack reads a little more than its two cells together). So `low()` can be `True` while `voltage()` still reads slightly above the threshold, and a pack whose cells have drifted apart stays low with a healthy-looking total. Each threshold keeps its own state (up to four), so a program can warn at one level and stop at another.
-- `False` with no pack; a negative or NaN threshold raises `ValueError`.
+- `False` until the charger chip has given its first reading, and when it reads under 3 V; a negative or NaN threshold raises `ValueError`.
 - **Why 6600:** on a full run-down (four motors at ±800 deg/s) the pack fell about 200 mV an hour to 6.6 V, then dropped off a cliff. Its own protection switched the board off at about 6.14 V with no warning. The default tripped about half an hour before that cut (35 minutes on the weaker cell; the pack total crossed 6.6 V 30 minutes before, 6.4 V only 10).
 
 ### Clock, version and restarts
@@ -36,7 +36,7 @@ These are parts of the `evn` module (`import evn`, or `from evn import battery, 
 | `evn.clock()`, `evn.clock(seconds)` | the board's wall clock as seconds since 1970 UTC, 0 until a host sets it (there is no battery-backed clock); with an argument it is set first, to a date in 2025..2105 (`ValueError` otherwise, `TypeError` for anything but an int). The extension's console sets it at every connect; calibration records carry it as their date. `time.localtime()` / `time.gmtime()` are not in the build: turn the seconds into a date yourself |
 | `evn.reset(*, start=False)` | coast the motors and reboot; `start=True` makes that one boot run `main.py` at once instead of waiting for the user button |
 | `evn.bootloader()` | coast the motors and reboot into the RPI-RP2 drive, for flashing |
-| `evn.autostart()`, `evn.autostart(on)` | whether `main.py` starts at boot without the user-button press (default `False`, reset at every boot and soft reboot). It is read once, after `boot.py`: set it in `boot.py` — set in a program it does not change the boot already running |
+| `evn.autostart()`, `evn.autostart(on)` | whether `main.py` starts at boot without the user-button press (default `False`, reset at every boot and soft reboot). It is read once, after `boot.py`: set it in `boot.py` — set in a program it does not change the boot already running. A `main.py` that ends with `sys.exit()` then starts again by itself; one that just ends, or that you stop with the button, waits for the button |
 | `evn.reset_cause()` | `"watchdog"` after a watchdog reboot (a frozen board, one huge integer calculation or the printing of a huge number over about 30 s, or another single operation over 3 s without a wait: [Known limitations](TROUBLESHOOTING.md#known-limitations-of-this-build)), else `"normal"` |
 | `evn.core1_status()` | the motion engine's health counters (a diagnostic, see the [appendix](API_SYSTEM.md#diagnostics)) |
 
@@ -73,6 +73,8 @@ Motor(port, positive_direction=Direction.CLOCKWISE, gears=None, reset_angle=True
 | `speed_unit` | `SpeedUnit.DEG_S` | or `SpeedUnit.PERCENT`: the unit of every speed this motor takes or reports (see [Speed in percent](#speed-in-percent)) |
 | `model` | `None` | keyword-only: `"EV3 Large"`, `"EV3 Medium"`, `"NXT"`, `"JGA25-370 6V 77RPM"`, `"Pololu 25D 9.7:1 HP 12V"`, `"CHR-GM16-030PA 9V 1:63"` or `"CM22-2230 12V 1:49"` (`"large"`, `"medium"`, `"nxt"`, `"jga25"`, `"pololu25d_9_7"`, `"chr16_63"`, `"cm22_49"` also work; an unknown name is `ValueError`). `None` runs the motor the port is set up for (below) |
 
+**Keep the object in a variable** for as long as the motor is to run. A `Motor` or `DriveBase` that no name holds any more (one made inside a function that has ended) coasts and gives its ports back when the memory is next tidied, which can be in the next `wait()`.
+
 **Which motor a port runs.** With `model=None` the port runs, in this order:
 
 1. the motor it was **configured** for (`evn.configure_motor()` or the gear button in the extension's Board view, stored on the board: a library model or a custom motor);
@@ -87,12 +89,12 @@ Constants: `Port.A..D` = 1..4, `Direction.CLOCKWISE=0 / COUNTERCLOCKWISE=1`, `St
 
 | Method | Returns |
 | :--- | :--- |
-| `angle()` | deg, 64-bit, never wraps. **On a port with no motor plugged in it drifts** (and `speed()` follows it; only `angle()` was measured): measured at about 100°/s on a 50 Hz grid (2026-10-19), most likely mains pickup on the empty encoder inputs, whatever the port is driven with. This is not a fault; plug the motor in before a program or `calibrate()` uses the port |
+| `angle()` | deg, 64-bit, never wraps. **On a port with no motor plugged in it drifts** (and `speed()` follows it; only `angle()` was measured): measured at 100 to 155°/s, forwards on one board and backwards on another (on one of them most likely mains pickup on the empty encoder inputs), whatever the port is driven with. This is not a fault; plug the motor in before a program or `calibrate()` uses the port |
 | `reset_angle()`, `reset_angle(angle)` | makes the current position read `angle`; with no argument (or `None`) it becomes the **0 reference** every later move counts from. `angle` is positional only: `reset_angle(90)`, not `reset_angle(angle=90)` (`TypeError`) |
 | `speed()` | deg/s, the controller's own estimate |
 | `load(*, output=False)` | mNm at the motor, the torque the calibrated motor does not account for; positive opposes the motor in the positive direction; `output=True` (keyword-only) at the output of the gears |
 | `stalled()` | `True` while the motor pushes as hard as it is allowed to (the voltage cap, or the `duty_limit` of `run_until_stalled`) and the shaft does not turn, for `control.stall_tolerances()` (the Pybricks meaning) |
-| `done()` | `True` when the motor is passive, or a profiled move has finished with the shaft within `control.target_tolerances()`; `False` while the motor runs at a constant speed. On a motor whose rotor cogs (the Pololu 25D) also when the shaft rests in the detent the controller aims at - the one nearest the target: within 2.5 encoder edges (1.9°) of it, up to about 5.2° from the target - unless `target_tolerances()` set a tighter position than the default |
+| `done()` | `True` when the motor is passive, or a profiled move has finished with the shaft within `control.target_tolerances()`; `False` while the motor runs at a constant speed. It is also `True` while `dc()` drives the motor. On a motor whose rotor cogs (the Pololu 25D) also when the shaft rests in the detent the controller aims at - the one nearest the target: within 2.5 encoder edges (1.9°) of it, up to about 5.2° from the target - unless `target_tolerances()` set a tighter position than the default |
 
 ### Moving
 
@@ -118,9 +120,10 @@ Constants: `Port.A..D` = 1..4, `Direction.CLOCKWISE=0 / COUNTERCLOCKWISE=1`, `St
 
 **How the moves count.**
 
-- `run_angle` counts from the aim the motor is holding, so chained relative moves are exact (ten `run_angle(200, 90)` are 900°); after a coast, brake or stall it counts from the measured angle.
+- `run_angle` counts from the aim the motor is holding, so chained relative moves are exact (ten `run_angle(200, 90)` are 900°); after a coast or a brake it counts from the measured angle. So it does after a stall, but not always when the shaft stopped less than 45° before its target: call `stop()` first to count from where the shaft is.
 - `run_time` covers the distance a trapezoid of `speed` covers in `time`. It uses the speed and acceleration the controller will actually allow at the present pack voltage. So a limit shortens the distance, never the duration. `speed` 0 is a timed hold of the measured angle (`done()` is `False` until `time` has passed). A float `time` is exact only below about 2147483520 (32-bit floats: `2147483647.0` rounds up and is refused, and the message says why).
-- `run_until_stalled` is `run(speed)` with the voltage capped at `duty_limit` % of `settings()`. It returns the angle once `stalled()` is true, ignoring the first 150 ms (the breakaway).
+- When something holds the shaft of a `run_time` back, `Stop.COAST`, `Stop.BRAKE` and `Stop.NONE` still come when the time is up, and the shaft has gone less far. `Stop.HOLD`, the default, keeps pushing toward its target: against an end stop, use `Stop.COAST` or `Stop.BRAKE`.
+- `run_until_stalled` is `run(speed)` with the voltage capped at `duty_limit` % of `settings()`. It returns the angle once `stalled()` is true, ignoring the first 150 ms (the breakaway). A `duty_limit` below 0 counts as 0, one above 100 as 100.
 - **`duty_limit` is the stall force**: the motor pushes up to that cap before the stall is reported. Without one it pushes with the whole pack (an EV3 Large gripper closes hard — pass `duty_limit=30` or so for a gentle grip).
 - `run_until_stalled` needs a real obstruction: an unloaded shaft creeps and the call does not return (Ctrl-C aborts). A `duty_limit` below the breakaway returns at once, where the shaft stands.
 - **A streamed target** (a new target every few ms, from a sensor or a joystick): `track_target(r)` hands each jump to the controller whole, so a big step drives the motor flat out. For a ramped stream call `run_target(speed, r, wait=False)` at each sample instead: each call re-plans the move from the present one's speed, within `control.limits()`, so the motor never sees a step. Each plan ends at rest on the latest sample, so it trails a moving target a little more than `track_target` does.
@@ -157,7 +160,7 @@ The speed limit still applies, but a calibrated motor's default limit is its mea
 | Method | Does |
 | :--- | :--- |
 | `calibrate()`, `calibrate(wait=True)` | the self-calibration of this port: about 12–13 s per port (a breakaway that has to be re-measured adds about 0.8 s each time, at most four times; one port drives at a time, so several ports take about the sum; the Board view waits up to 75 s per port, above the theoretical bound with every internal timeout hit, about 74 s; every calibration seen on the bench is under 15 s) with the shaft free to turn (it moves up to about a turn and a half each way and ends near where it started). Returns `(b0, tau_ms, v_break_mv, v_f_mv)` |
-| `calibrate(wait=False)` | start it and return `None` at once; a later `calibrate()` on the same port waits for it and returns its result - at once if the run has already finished. A command that moves, holds or stops the motor (or its DriveBase, `close()`, a take-over, `evn.stop_all()`) drops that result; reads and settings do not - after a drop, `calibrate()` measures afresh |
+| `calibrate(wait=False)` | start it and return `None` at once; a later `calibrate()` on the same port waits for it and returns its result - at once if the run has already finished. A command that moves, holds or stops the motor (or its DriveBase, `close()`, a take-over, `evn.stop_all()`) ends a run that still goes on and drops its result; reads and settings do not - after a drop, `calibrate()` measures afresh |
 
 **What it measures:**
 
@@ -187,14 +190,15 @@ The speed limit still applies, but a calibrated motor's default limit is its mea
 
 - `calibrate(wait=False)` starts a port and returns at once. The motion engine measures the started ports one after another while the program waits, so the program writes one loop instead of four.
 - Then `[m.calibrate() for m in motors]` collects the results: a port still running is joined, a port that has already finished hands over its result at once.
-- A command that moves, holds or stops the motor in between drops that result, and that `calibrate()` measures again. Such a command is `m.run()`, or its DriveBase, `close()`, a take-over, `evn.stop_all()`. Reads and settings such as `m.angle()` or `m.reset_angle()` do not drop it.
+- A command that moves, holds or stops the motor in between ends the run and drops its result, and that `calibrate()` measures again. Such a command is `m.run()`, or its DriveBase, `close()`, a take-over, `evn.stop_all()`. Reads and settings such as `m.angle()` or `m.reset_angle()` do not drop it.
 - Or wait with `evn.calibration(port)["busy"]`: `for m in motors: m.calibrate(wait=False)`, then `while any(evn.calibration(p)["busy"] for p in (1, 2, 3, 4)): wait(50)`. That loop ends when the runs do, before the records are in flash: wait for `["stored"]` too before switching off.
 
 **Errors:**
 
 - `RuntimeError("calibration failed: …")` when no controller could run on what was measured (the reason is also in `evn.calibration(port)["error"]`). Nothing is applied or stored and the port keeps the calibration it had.
-- `RuntimeError("port cannot calibrate: …")` when it cannot start. The reason is no motor model, the battery below 6.0 V, or the motor derated by `control.thermal()`'s limit, with the seconds left.
-- Ctrl-C, the user button or a soft reboot abort it: the motor coasts and `calibrate()` raises `KeyboardInterrupt`.
+- `RuntimeError("port cannot calibrate: …")` when it cannot start. The reason is no motor model, the battery below 6.0 V, or the motor derated by `control.thermal()`'s limit, with the seconds left. It can also ask you to let the shaft come to rest first.
+- `MemoryError("port cannot calibrate: not enough free memory …")` when the program has less than 5,600 bytes free in one piece. The motor has not moved. Free some memory (`del` a large list or buffer, then `gc.collect()`) and calibrate again.
+- Ctrl-C or the user button stops it: the motor coasts and the program ends (`KeyboardInterrupt` for Ctrl-C, `SystemExit` for the button).
 
 <details>
 <summary>The reasons a calibration fails</summary>
@@ -245,7 +249,7 @@ A first pulse that alone disagrees (gear play it took up, a touch only it met ea
 | Method | Does |
 | :--- | :--- |
 | `settings(max_voltage, stall_timeout=)`, `settings()` | `max_voltage`: the voltage cap in mV applied to every command, 0..12000 (default 9000, above any 2S pack, so no effect until lowered; a value that rounds to 0 becomes the smallest cap, not "no cap"). `stall_timeout` (keyword-only, ms, 0 or 1..60000, default 1000): a `wait=True` move returns once the motor has been stalled this long — the hold keeps pushing and `stalled()` is `True`, but the program is not stuck on a gripper closed on a brick; 0 waits forever (Pybricks). The getter returns `(max_voltage, stall_timeout)` |
-| `close()` | coast and free the port, returning once the coast has landed; later calls raise `RuntimeError("motor closed; create a new Motor")`. `with Motor(1) as m:` closes on exit. On an object a newer `Motor(port)` took the port over from, nothing |
+| `close()` | coast and free the port, returning once the coast has landed. While its port is closed, the board may not count a shaft that turns: a later `Motor(port, reset_angle=False)` can go on from the old angle. Later calls raise `RuntimeError("motor closed; create a new Motor")`. `with Motor(1) as m:` closes on exit. On an object a newer `Motor(port)` took the port over from, nothing |
 | `control.limits(speed, acceleration, torque)`, `control.limits()` | `speed` caps every speed argument. `acceleration` is a number or an `(accel, decel)` tuple in deg/s²: the profiler honours the two independently (ramp up at `accel`, down at `decel`; `run()` ramps at `decel` whenever the speed magnitude shrinks); the getter returns the tuple when they differ. `torque` (mNm) becomes an equivalent voltage cap through the motor model. New limits apply to the next command; a non-positive limit is `ValueError` |
 | `control.target_tolerances(speed, position)`, `control.target_tolerances()` | the `done()` criterion; defaults 50 deg/s, 1° (3.3° on the Pololu 25D, which rests in the detent nearest its target; at the default, or a looser position, `done()` also takes the shaft resting in that detent). Both read back as the floats that were set |
 | `control.stall_tolerances(speed, time)`, `control.stall_tolerances()` | stall detection below `speed` for `time` ms (0..10000); defaults 50 deg/s, 50 ms. The speed reads back as a float, the time as int ms. A soft reset (Ctrl-D) restores the defaults on every port, with `model.settings()`; the port's `calibrate()` record and its model are kept. Within a boot (later button runs included) a new `Motor(port)` keeps what the port was set to |
@@ -341,7 +345,15 @@ m.run(300); wait(1000); m.stop()
 print(m.angle(), m.speed(), m.load())
 ```
 
-**Notes.** Every call after `close()` raises `RuntimeError`, and every `control` call raises `RuntimeError` when the motion engine is not running. Setters of `control` return once the motion engine has applied the value (at most 5 ms), so a getter straight after a setter reads the new value. A direct `Motor` command on a wheel that belongs to a `DriveBase` ends the base's maneuver. What happens at the end of a program, Ctrl-C and the user button: [Safety behaviour](API.md#safety-behaviour).
+**Notes.** Every call after `close()` raises `RuntimeError`. Setters of `control` return once the motion engine has applied the value (at most 5 ms), so a getter straight after a setter reads the new value. A direct `Motor` command on a wheel that belongs to a `DriveBase` ends the base's maneuver. What happens at the end of a program, Ctrl-C and the user button: [Safety behaviour](API.md#safety-behaviour).
+
+**A port with no motor stops the program with an error.** Such a port can count by itself, so a move on it would never end. When the count has run against the motor's full voltage for the `stall_timeout` of `settings()` (1 s), the board lowers the voltage for 0.15 s. A real motor then turns at another speed. An empty port counts on as before:
+
+- A move that waits (`run_angle()`, `run_target()`, `run_time()`, or a `DriveBase` move) raises `RuntimeError("Motor(3) does not answer: is a motor plugged in on port 3? Check the plug and the port number")`. A `DriveBase` coasts both wheels first.
+- When the port counts the way the motor should turn, the error comes only after the count has passed the target. The move can also end there without an error, above all when the port counts slowly.
+- `run_until_stalled()` raises it too, but not when the port counts the way you asked and no faster than you asked. With a low `duty_limit` (or `max_voltage` in `settings()`), about a third or less of the battery, there may be no error either.
+- `run()`, `dc()`, moves with `wait=False` and `done()` do not look for it. With `stall_timeout=0` there is no error.
+- A motor that holds, lifts or stalls is never tested. A motor that something has turned back for that long, against its full voltage, is made weaker for 0.15 s, at most twice in a move, and then drives on. A stronger robot or machine that turns the wheel back at one steady speed looks like an empty port, and so can a very heavy robot: then you get the error although the motor is plugged in.
 
 **A motor that runs against its own drive is coasted (the runaway guard).** A motor whose encoder counts the other way from its drive runs away under every closed-loop command. Examples are a JGA25 or a Pololu 25D on the EVN cable before `calibrate()` has found and flipped it, or the port's own motor rewired after its calibration.
 
@@ -368,14 +380,14 @@ A correctly wired motor is coasted by it only if something outside forces it bac
 **Constructor**
 
 ```python
-DriveBase(left_motor, right_motor, wheel_diameter, axle_track, *, imu=None, compass=None, declination=None, pose=None, speed_unit=SpeedUnit.DEG_S)
+DriveBase(left_motor, right_motor, wheel_diameter=None, axle_track=None, *, imu=None, compass=None, declination=None, pose=None, speed_unit=SpeedUnit.DEG_S)
 ```
 
 | Parameter | Meaning |
 | :--- | :--- |
 | `left_motor`, `right_motor` | two open `Motor` objects. Each motor's `positive_direction` is its forward direction (a mirrored left motor: `Motor(1, Direction.COUNTERCLOCKWISE)`), and its `gears=` make the values wheel degrees |
-| `wheel_diameter` | mm, 1..1000 (`ValueError` otherwise): one number for both wheels, or `(left, right)` with each wheel's own, at most a tenth apart (0.2.83 firmware; the simulator takes one number) |
-| `axle_track` | mm, 1..2000 (`ValueError` otherwise), the **effective** track between the tyres' contact patches. Measure it with one `turn(360)` against a floor mark. Then rebuild the base with the measured value (the base builds its `Pose` from it) |
+| `wheel_diameter` | mm, 1..1000 (`ValueError` otherwise), or the two wheels' `(left, right)`, at most a tenth apart. Left out: the stored one (*Let the robot measure itself* below) |
+| `axle_track` | mm, 1..2000 (`ValueError` otherwise), the **effective** track between the tyres' contact patches. `calibrate()` measures it. Left out: the stored one |
 | `imu`, `compass` | the I2C ports 1–16 of existing `IMU` / `Compass` objects (keyword-only; `OSError` if no object is on that port). Either one makes the base build and own a `Pose` |
 | `declination` | degrees added to the compass heading, east positive; needs `compass=` (`ValueError` without it) |
 | `pose` | a `Pose` the program built, adopted by the base after a geometry check (keyword-only; not together with `imu=` / `compass=` / `declination=`) |
@@ -412,13 +424,13 @@ The base holds that `Pose`, so it is never collected under the loop. `robot.clos
 
 </details>
 
-**The geometry has one home, the base.** A measured axle track (or wheel diameter) for a robot with a `DriveBase` goes into `DriveBase(..., axle_track=t_eff, imu=3)`. Rebuild the base, and it builds its `Pose` from it. `robot.pose.settings(axle_track=...)` on the base's Pose is refused at the next `use_gyro(True)`. If `use_gyro` is already on, the next maneuver raises `OSError` and turns it off (below). `Pose.settings()` is for a `Pose` without a base.
+**The geometry has one home, the base.** A measured axle track (or wheel diameter) for a robot with a `DriveBase` goes into `DriveBase(..., axle_track=t_eff, imu=3)`. Rebuild the base, and it builds its `Pose` from it. `robot.calibrate()` does both for you; leave the axle track out of the next program, because a size you type always wins. `robot.pose.settings(axle_track=...)` on the base's Pose is refused at the next `use_gyro(True)`. If `use_gyro` is already on, the next maneuver raises `OSError` and turns it off (below). `Pose.settings()` is for a `Pose` without a base.
 
 ### Driving
 
 | Method | Does |
 | :--- | :--- |
-| `straight(distance, then=Stop.HOLD, wait=True)` | drive `distance` mm (negative = backwards). `then`: `HOLD`, `COAST`, `BRAKE`, `COAST_SMART` (the next relative move counts from this move's aim; with `use_gyro(True)` from where the wheels are, as after `COAST`); `Stop.NONE` raises `ValueError` (use `drive()`). `wait=False` returns at once — poll `done()` |
+| `straight(distance, then=Stop.HOLD, wait=True, *, until=None)` | drive `distance` mm (negative = backwards). `then`: `HOLD`, `COAST`, `BRAKE`, `COAST_SMART` (the next relative move counts from this move's aim, unless a wheel rolled away from it; with `use_gyro(True)` from where the wheels are, as after `COAST`); `Stop.NONE` raises `ValueError` (use `drive()`). `wait=False` returns at once — poll `done()`. `until=(eye, level)` stops at the edge of a line and returns `True`, or `False` when there was none within `distance`: see [lines and walls](#lines-and-walls) |
 | `turn(angle, then=Stop.HOLD, wait=True)` | turn in place by `angle` degrees, clockwise positive |
 | `arc(radius, distance=None, angle=None, then=Stop.HOLD, wait=True)` | drive along a circle of \|`radius`\| mm on the right (positive radius) or left (negative) for `distance` mm of path **or** `angle` degrees of heading (one of the two); negative = backwards |
 | `curve(radius, angle, then=Stop.HOLD, wait=True)` | the same circle with the older Pybricks signs: the angle's sign picks the side (positive = right), the radius's sign the direction (negative = backwards), so `curve(-r, a)` retraces `curve(r, a)` |
@@ -427,7 +439,7 @@ The base holds that `Pose`, so it is never collected under the loop. `robot.clos
 | `stop()`, `brake()` | coast / brake both wheels; return once the wheels have taken it (at most 2 ms), so a file write straight after is not refused |
 | `hold()` | stop the robot and actively hold it in place (Pybricks): both wheels are held where they are, until the next command. A moving robot brakes as hard as its motors can (it can skid; use `straight()` / `turn()` or `drive(0, 0)` for a gentle stop) and the wheels are pulled back to where they were at the call. A robot already holding after a `then=Stop.HOLD` move is left exactly where it holds. With `use_gyro(True)` its place and heading are held. Returns once the wheels have taken it, as `stop()` |
 
-**A move never ends?** A motor port with nothing plugged in counts by itself, and the robot may wait for that wheel for ever: it stands still or creeps round in a curve. Press **Stop**, then check both motor plugs and both port numbers.
+**`Motor(3) does not answer`?** The robot moved in a curve or stood still for about a second, and then the program stopped. No motor is plugged into that port, its plug is loose, or the port number in your program is wrong. More under [Motor](#motor).
 
 ### Measuring
 
@@ -436,8 +448,74 @@ The base holds that `Pose`, so it is never collected under the loop. `robot.clos
 | `distance()`, `angle()` | mm driven and degrees turned since `reset()`, from the two encoders (ints) |
 | `state()` | `(distance, drive_speed, angle, turn_rate)` as floats (the two speeds in % with `SpeedUnit.PERCENT`) |
 | `reset(distance=0, angle=0)` | start the readings again from these values. The arguments go by position or by keyword: `reset(100, 0)`, `reset(distance=100)`, `reset(angle=90)`. A program run again from the user button does it by itself to a base an imported module kept (Python does not run the module again): the run starts at `distance()` / `angle()` 0 with no maneuver in force, the base's `settings()`, `follower()`, `use_gyro()` and `pose` kept, its `Pose` re-framed as `Pose.reset()` says (as Pybricks starts a program afresh; a kept `Motor` reads `angle()` 0 again if it was built with `reset_angle=True`, the default) |
-| `done()` | `True` when both wheels have finished — `Motor.done()`'s meaning: profile complete and inside `control.target_tolerances()` — or are passive, or either wheel is stalled. With `use_gyro(True)` the wheels are judged against target + trim, and `done()` also waits for the pose to settle (or the trim to reach its bound, or 2 s after the profiles). After `drive()` it stays `False` until the next command, with or without `use_gyro`. A wheel coasted by the runaway guard during a `wait=False` maneuver: `done()` coasts the other wheel too and returns `True`; the base's next command raises the wheel's `RuntimeError` |
+| `done()` | `True` when both wheels have finished — `Motor.done()`'s meaning: profile complete and inside `control.target_tolerances()` — or are passive. A stalled wheel is not finished: `stalled()` tells you. With `use_gyro(True)` the wheels are judged against target + trim, and `done()` also waits for the pose to settle (or the trim to reach its bound, or 2 s after the profiles). After `drive()` it stays `False` until the next command, with or without `use_gyro`. A wheel coasted by the runaway guard during a `wait=False` maneuver: `done()` coasts the other wheel too and returns `True`; the base's next command raises the wheel's `RuntimeError` |
 | `stalled()` | `True` while either wheel is stalled; like `Motor`, a `wait=True` maneuver on a stalled robot returns on the stall timeout (the shorter of the two wheels' `settings()` timeouts) |
+
+### Let the robot measure itself (`calibrate`)
+
+A tyre is never exactly what is printed on it, and the axle track that counts is where the tyres touch the floor. So the robot measures both and the board keeps them. You need a base with an IMU, a charged pack, no cable, and about 1 m of clear floor:
+
+```python
+from evn import Motor, Direction, DriveBase, IMU
+
+left, right = Motor(1, Direction.COUNTERCLOCKWISE), Motor(2)
+imu = IMU(3)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178, imu=3)   # roughly right
+robot.calibrate()                 # turns, drives out and back, ends where it began: about 25 s
+```
+
+Turns are now right and straights are straight. The IMU cannot see how *long* a straight is, so measure one with a tape. Drive it:
+
+```python
+robot.reset()
+robot.straight(1000)
+```
+
+Measure how far the robot went. Then type what the tape says, in mm:
+
+```python
+robot.calibrate_distance(997)
+```
+
+From then on a program needs no sizes: `robot = DriveBase(left, right)`. A size you type still wins over the stored one.
+
+It does not even need the motors. The board keeps their ports and directions and the IMU's port too, so this is a whole program:
+
+```python
+from evn import *
+robot = DriveBase.stored()
+robot.straight(300)
+```
+
+No IMU, or no room? Type the sizes once and keep them with `robot.store()`. To look at what `calibrate()` finds before you keep it, use `robot.calibrate(store=False)`, then `robot.store()`.
+
+```python
+from evn import Motor, Direction, DriveBase
+
+left_motor, right_motor = Motor(1, Direction.COUNTERCLOCKWISE), Motor(2)
+robot = DriveBase(left_motor, right_motor, 62.4, 178)   # typed once
+robot.store()                                           # now the board keeps them
+robot = DriveBase(left_motor, right_motor)              # and no size is typed any more
+print(robot.calibration())                              # what the board keeps
+```
+
+`robot.clear_calibration()` makes the board forget them. When it gives `True`, `DriveBase(left, right)` raises `OSError` until you store a robot again.
+
+| Method | Does |
+| :--- | :--- |
+| `calibrate(distance=None, turns=2, *, store=True)` | `turns` full turns each way (1 to 10), then `distance` mm out and back, slowly: 800 by default (more for wheels over 88 mm), up to 3000, and at least 9 wheel diameters (560 mm with 62.4 mm wheels), else `ValueError` at once: the wheels go on as they were. Finds the axle track and the difference between the two wheels, uses them from then on and stores them. Both wheels coast at the end, `distance()` and `angle()` are 0, your `settings()` and `use_gyro()` stay. Returns `calibration()`. It raises `RuntimeError` and changes nothing if a wheel slips or stalls or the two ways disagree. The same if the IMU does not follow the wheels: check each motor's `Direction` and `imu.axes()`. The same if the program stops the robot meanwhile. No IMU: `ValueError`. An IMU not ready in 35 s: `OSError`. `store=False` only uses the sizes: `store()` keeps them |
+| `calibrate_distance(distance, *, store=True)` | the mm the robot really went since `reset()`, driven straight, the robot now standing still. `distance()` must say 300 or more, forwards or backwards, and your number must be within a tenth of it (negative after a drive backwards). Too short, too far off or turned: `ValueError`; still moving: `RuntimeError`. Corrects both wheel diameters and stores them. A track `calibrate()` measured is corrected with them. Works without an IMU |
+| `store()` | keep this robot: the two motor ports, their directions and motor models, the IMU's port and the sizes in use, typed or measured. Nothing moves; both wheels coast. Returns `calibration()`. A moving robot: `RuntimeError`. Wheels outside 10–200 mm or a track outside 30–500 mm: `ValueError`. Another motor is driving: a WARNING, `stored` is `False` and `pending` `True`; stop that motor and call `calibration()`, which writes it. It could not be written at all: `OSError` |
+| `square_up(duty=40, *, distance=200)` | drive into a wall until both wheels stand against it: the robot is then square to the wall. `True`: held there. `False`: no wall within `distance` mm (10..2000), or a wheel still turns after 3 s; both wheels coast. `duty` 1..100 %, negative for backwards. If a wheel does not turn, both wheels get 30 more, once: 40 becomes 70. Wheels that cannot turn at all look like a wall and give `True` too: check that both motors are plugged in. Another command to a wheel meanwhile: `RuntimeError`. Then tell the Pose: [lines and walls](#lines-and-walls) |
+| `DriveBase.stored()` | the robot the board keeps, with nothing typed: its motors, its IMU and its sizes. An IMU your program already opened is used as it is. Nothing stored, or the IMU not plugged in: `OSError`. A robot stored with another kind of IMU, or with a motor this firmware does not know: `RuntimeError`. Motors with `gears=`: `RuntimeError`, build those yourself with the direction and `gears=` they had, then `DriveBase(left, right, imu=port)`, without `imu=` if the robot has no IMU. Set the IMU's `axes()` or `heading_correction` first, if it had one. An IMU that was turned with `imu.axes()`, or given a `heading_correction`: `RuntimeError` until your program has built that `IMU` and set it the same way. If you calibrated the IMU since, `store()` the robot again. A `Pose` of your own is open: `OSError`, close it first. Your `settings()`, a `speed_unit` and a compass are not kept: set them again |
+| `calibration()` | a dict of what is stored for these two motors, or of what `calibrate(store=False)` just measured (`stored` is then `False`): `calibrated`, `stored`, `pending` (another motor is driving: stop it and call this again), `wheel_diameter` `(left, right)`, `axle_track`, `gyro_calibrated`, `distance_calibrated`, `track_spread` and `wheel_spread` (how far apart the two ways were, in %) |
+| `clear_calibration()` | forget it. The base keeps the sizes it runs on. `False` while a motor drives, the robot's own wheels too: stop it and call `calibration()` |
+
+Calibrate from the stored sizes (`DriveBase(left, right, imu=3)`) to keep the length the tape gave; from typed sizes, use the tape again. If the board could not store the result, `OSError` says so: the sizes are in use until the program ends.
+
+The board keeps one robot, the last one stored. Store it again after changing a motor. Calibrate again after changing the wheels or the frame, and on a very different floor. The gyro's own scale is the limit. If `turn(360 * 5)` still misses a line on the floor by some degrees, correct the gyro with `imu.settings(heading_correction=...)` before `calibrate()` and calibrate again: the board keeps the sizes. The correction itself belongs in every program, on its `IMU`, before `DriveBase.stored()`.
+
+In the browser simulator the robot starts with the sizes shown in its robot panel stored, and what a program stores lasts until the simulated board restarts.
 
 ### Following the gyro (`use_gyro`)
 
@@ -449,7 +527,7 @@ The base holds that `Pose`, so it is never collected under the loop. `robot.clos
 
 - With a pose on the base, `use_gyro(True)` re-checks that its geometry still agrees with the base's: a `Pose.settings()` since the base took it raises `ValueError("use_gyro: the Pose's wheel_diameter and axle_track must equal the base's (rebuild the DriveBase with the measured values; it builds its Pose from them)")`. One made while `use_gyro` is on makes the next maneuver raise `OSError("use_gyro: the Pose's geometry no longer matches the base's (use_gyro is now off; rebuild the DriveBase with the measured wheel_diameter / axle_track - it builds its Pose from them)")`, with `use_gyro` turned off and nothing moved.
 - With no pose on the base but a `Pose` your program built running, `use_gyro(True)` adopts that one after the full check (ports, directions, gears, wheel diameter and axle track; a `ValueError` names what differs). It holds it from then on, so `robot.pose` returns it. The older form `pose = Pose(...)`, `robot = DriveBase(...)`, `robot.use_gyro(True)` keeps working and is now validated.
-- With no pose anywhere it raises `ValueError("use_gyro needs a pose: DriveBase(..., imu=port) builds one, pose= takes yours")`. Before the pose's first estimate it raises `OSError("the Pose has no estimate yet")`.
+- With no pose anywhere it raises `ValueError("use_gyro needs a pose: DriveBase(..., imu=port) builds one, pose= takes yours")`. When the motor core has stopped on a fault it raises `RuntimeError("the motor core stopped on a fault (every motor coasted): evn.reset()")`.
 - With an IMU in the `Pose`, `use_gyro(True)` first waits (up to 35 s) until the gyro has calibrated, else raises `OSError`. The IMU's `axes()` names the face that is up: the `Pose` turns about the body's z axis (see `imu.axes()` in [the IMU section](API_SENSORS.md)).
 - To be ready (`IMU.ready()`), keep the robot still, and in raw mode or with `dmp(True, gyro_cal=False)` its motors stopped too ([heading and motion](API_SENSORS.md#heading-and-motion-heading-reset_heading)). A calibrated IMU ([Calibrating your robot](CALIBRATION.md#imu)) is ready as soon as the robot is still.
 - To wait out the IMU's own gyro calibration too (8–25 s still), wait for `IMU.heading_confidence()` to reach 1, with a time limit, before `use_gyro(True)`. With a stored calibration the heading can creep a fraction of a degree until it lands.
@@ -533,7 +611,7 @@ Pose(left=None, right=None, wheel_diameter=None, axle_track=None, *, gear_ratio=
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `left`, `right` | `None` | motor ports 1–4 of the two drive wheels; both or neither |
-| `wheel_diameter`, `axle_track` | `None` | mm, both or neither, with the ports. The axle track that matters is the **effective** one (between the two contact patches as the robot really turns), see `settings()` |
+| `wheel_diameter`, `axle_track` | `None` | mm, both or neither, with the ports. `wheel_diameter` may be the two wheels' `(left, right)`, at most a tenth apart: a robot that drifts off a straight by the difference of its tyres then keeps its heading without an IMU: `Pose(1, 2, (62.4, 62.1), 178, reverse_left=True)`. A `DriveBase` gives its own two to the pose it builds. The axle track that matters is the **effective** one (between the two contact patches as the robot really turns), see `settings()` |
 | `gear_ratio` | 1.0 | motor turns per wheel turn |
 | `imu`, `compass` | `None` | the I2C ports of existing `IMU` / `Compass` objects (`OSError` if no object is on that port; the compass counts once a calibration is installed). Set the module's `axes(top=, front=)` from its silkscreen **before** building the `Pose` — the filter takes the body frame those objects publish |
 | `reverse_left`, `reverse_right` | `False` | that motor's positive direction is backwards (a mirrored mount) |
@@ -551,7 +629,7 @@ Frames: `x` East / `y` North in mm (without a compass, `x` is +90° from the hea
 | `velocity()` | `(speed, yaw_rate)`: mm/s, deg/s clockwise |
 | `state()` | `(x, y, heading, speed, yaw_rate)`: the above in one call |
 | `covariance()` | `(sigma_x, sigma_y, sigma_heading)`: mm, mm, degrees, the filter's own uncertainty |
-| `parameters()` | `(r_left, r_right, track)` in mm: the wheel geometry the filter runs on, starting from the geometry the pose was given (the constructor's, the `DriveBase`'s or `settings()`). With the wheels and a compass **without** an IMU the compass heading refines it as the robot drives. With an IMU it stays as given, except that a compass can nudge it slightly after a time gap (a program that stalled) or while the IMU is silent, the steps where the wheels carry the heading. Without a compass nothing changes it |
+| `parameters()` | `(r_left, r_right, track)` in mm: the wheel geometry the filter runs on, starting from the geometry the pose was given (the constructor's, the `DriveBase`'s or `settings()`). With the wheels and a compass **without** an IMU the compass heading refines it as the robot drives. With an IMU it stays as given, except that a compass can nudge it slightly after a time gap (a program that stalled) or while the IMU is silent, the steps where the wheels carry the heading. Without a compass only `correct()` can change it, and only on the wheels alone or while the IMU is silent |
 | `bounded()` | `False` while the live sources cannot bound the position (IMU alone, IMU + compass, none) |
 | `sources()` | the sources contributing right now: a subset of `('wheels', 'imu', 'compass')`. `'compass'` is absent while it contributes nothing: its field rejected, before its first reading, while its frame is being measured after it joins or after a `reset()`, and once a disagreement has been held for about 0.8 s (below) |
 | `configured()` | the sources the object was built with |
@@ -561,20 +639,100 @@ Frames: `x` East / `y` North in mm (without a compass, `x` is +90° from the hea
 
 | Method | Does |
 | :--- | :--- |
-| `reset(x=0, y=0, heading=0)` | set the pose (mm, mm, degrees clockwise from north); biases and wheel parameters are kept. A re-framing, never a command: a `DriveBase` with `use_gyro(True)` re-anchors its ideal on the new pose and nothing moves — close an offset an outside reference revealed with an explicit `straight()`/`turn()`. (details below the table) |
-| `settings()`, `settings(wheel_diameter=, axle_track=)` | read or apply a calibrated geometry in mm (1..1000 / 1..2000), keyword-only. Measure the effective track with one commanded 360° turn against a floor mark: `t_eff = t * turned_by_the_encoders / 360`. This is the recipe for a `Pose` **without** a base: with a `DriveBase`, rebuild the base with `axle_track=t_eff` (it builds its Pose from it) — `settings()` on the base's Pose is refused at the next `use_gyro(True)` (see [Following the gyro](#following-the-gyro-use_gyro)). The pose, the heading and the gyro bias are kept; the wheel estimates (`parameters()` and their uncertainty) restart at every call, even with the values already in force. **Not stored** — a power cycle brings back the constructor's numbers, so a program sets it at start-up. The setter raises `ValueError` without motor ports or for a value out of range, and `OSError` (EIO) when the motor core does not answer (below) |
+| `reset(x=0, y=0, heading=0)` | set the pose (mm, mm, degrees clockwise from north); biases and wheel parameters are kept. An argument left out is 0, as in `DriveBase.reset()`: `reset(heading=90)` also puts x and y at 0. A re-framing, never a command: a `DriveBase` with `use_gyro(True)` re-anchors its ideal on the new pose and nothing moves — to have the robot drive out an offset an outside reference revealed, use `correct()`. (details below the table) |
+| `correct(x=None, y=None, heading=None, *, position_error=1.0, heading_error=0.5, at=None, point=None)` | correct the pose from a fix outside the robot's own sensors: a wall at a known distance, a line edge at a known place, a square-up against a wall. Same units and frame as `position()` / `heading()`; a coordinate left at `None` is not measured. `position_error` (mm, 0.01..10000) and `heading_error` (degrees, 0.01..180) say how far the fix is trusted; `at` is when the reading was taken (`None`: now). `point=(forward, left)`: `x` and `y` are where that point of the robot is, in mm from the middle of the axle. Not a re-framing: a `DriveBase` with `use_gyro(True)` drives the robot back to its path. (details below the table) |
+| `correct_line(eye, *, x= or y=, point, level=50, edge="dark")` | correct the pose when a `ColorSensor` crosses the edge of a known line. Returns the error in mm, or `None` while there is no edge. See [lines and walls](#lines-and-walls) |
+| `correct_wall(sonic, *, x= or y=, point, facing=0, position_error=None)` | correct the pose from a `DistanceSensor`'s range to a known wall. Returns the error in mm, or `None` without a new reading or a target. See [lines and walls](#lines-and-walls) |
+| `settings()`, `settings(wheel_diameter=, axle_track=)` | read or apply a calibrated geometry in mm (1..1000 / 1..2000), keyword-only; `wheel_diameter` one number or `(left, right)`. `settings()` reads the mean of two different wheels, `parameters()` each. Measure the effective track with one commanded 360° turn against a floor mark: `t_eff = t * turned_by_the_encoders / 360`. This is the recipe for a `Pose` **without** a base: with a `DriveBase`, rebuild the base with `axle_track=t_eff` (it builds its Pose from it) — `settings()` on the base's Pose is refused at the next `use_gyro(True)` (see [Following the gyro](#following-the-gyro-use_gyro)). The pose, the heading and the gyro bias are kept; the wheel estimates (`parameters()` and their uncertainty) restart at every call. **Not stored**: a program sets it at start-up. The setter raises `ValueError` without motor ports or for a value out of range, and `OSError` (EIO) when the motor core does not answer (below) |
 | `settings(gyro_noise=, compass_noise=, accel_noise=, lateral_noise=, gyro_bias_walk=, accel_bias_walk=)` | set what the filter trusts each source by, keyword-only, any subset: `gyro_noise` deg/s (0.001..10, default 0.1), `compass_noise` deg (0.01..90, default 2), `accel_noise` and `lateral_noise` mm/s² (1..100000, defaults 1800 and 1500), `gyro_bias_walk` deg/s per √s (0..1, default 0.000573) and `accel_bias_walk` mm/s² per √s (0..10000, default 0.1). Live from the filter's next step, **not stored** (a new `Pose` starts on the defaults); all are checked before any is applied, so a `ValueError` changes nothing; allowed on a `DriveBase`'s Pose too. Each acts only where its source is used: the gyro figures with an IMU, `compass_noise` with a compass, the three accelerometer figures only on a Pose with an IMU and no wheels. `noise()` reads them back |
 | `close()` | stop the estimator so another `Pose` can start. `with Pose(...) as pose:` closes on exit; use this form |
 
 **Pose `reset()` in detail**
 
 - With a compass the new frame is kept: the compass is re-referenced to it from up to 16 readings taken while the heading is still the reset's and the robot stands still. Still is 0.3 s with its wheels not commanded to move and within about one encoder step of where they were (a motor holding its position and hunting a step back and forth counts as still). The compass is re-referenced at once from the readings taken before the reset (a turn may follow at once, and a straight driven since does not spoil them),
-  - else from the next ones (about 0.6 s after the robot stops).
+  - else from the next ones (about 1 s after the robot stops).
 - A robot that never stands still that long takes the readings it took cruising straight at a steady speed after 5 s, and `sources()` leaves `'compass'` out until then.
 - Only when the robot turns before any such reading are the ones it took cruising straight at a steady speed used instead. A drive motor's field, if it reaches the compass, is then in the frame: let the robot stand still for a second before or after `reset()`. A robot that turns before any reading at all waits for its heading to come back, 5 s at most, then takes them where it is, the gyro's error on that turn in the frame.
 - The compass then corrects the heading's drift in the frame, so `reset(heading=0)` at the start of a program gives a heading that starts at 0 and stays within the compass's local accuracy of it. Reset where the compass reads the Earth's field (away from steel): a disturbance there is taken into the frame.
 - A new compass frame under a running `Pose` (`Compass.north()`, a calibration installed or finished) leaves a frame `reset()` chose alone. To move only the origin and keep the compass's north, `reset(x, y, pose.heading())`.
 - A program run again from the user button does `reset()` by itself to a `Pose` an imported module kept (its own, or a `DriveBase`'s). It sets x, y and the heading 0, with a compass among the sources too (the compass then keeps the new frame, as above). Its sources, settings and what it has learnt are kept.
+
+**Pose `correct()` in detail**
+
+- A coordinate left at `None` is not measured, but it can still move, because the errors go together. A robot found 20 mm to the right after driving 400 mm was also heading about 3 degrees to the right. `correct(x=...)` puts both right.
+- **Known limit:** do not call `correct()` while the IMU's plug is out (`'imu'` is not in `sources()`). When the plug is back, the pose can drift away, up to a few metres. `reset()` does not mend that: start the program again.
+- Each value is weighed against the pose's own uncertainty with its 1-sigma error, as the filter weighs its own sensors. It is never refused for being far off. A fix the pose is already sure of moves it little; a sure fix on an unsure pose moves it almost all the way. Each call is one more measurement: correct once per independent reading, since the same reading given twice counts twice.
+- `at` is the `time.ticks_us()` the reading was taken at, not `time.ticks_ms()`. A reading is already a few milliseconds old when the program acts on it (10 mm at 500 mm/s after 20 ms). So it is compared with where the pose was at that instant, and the change is carried to the pose now. The Pose remembers at least the last 70 ms (16 steps), until a `reset()`: read the sensor, then call `correct()` at once. The sensor's `sample_time()` gives that time:
+
+  ```python
+  from evn import Motor, Direction, DriveBase, IMU, DistanceSensor
+
+  imu, sonic = IMU(3), DistanceSensor(2)        # the sensor looks ahead, 60 mm in front of the axle
+  robot = DriveBase(Motor(1, Direction.COUNTERCLOCKWISE), Motor(2), 62.4, 178, imu=3)
+  robot.straight(600, wait=False)
+  while not robot.done():
+      mm = sonic.read()                         # waits for a new reading
+      if mm is not None:                        # a wall at y = 1200
+          robot.pose.correct(y=1200 - 60 - mm, position_error=10, at=sonic.sample_time())
+  ```
+
+  This is the arithmetic that [`correct_wall()`](#lines-and-walls) does for you.
+- `ValueError` for a value not finite, an error outside its range, or `point=` without `x` or `y`. Also for `at` in the future, older than the Pose remembers or from before a `reset()` or a compass re-framing, and for more than four corrections since `at`.
+- `reset()` sets the pose and nothing moves; `correct()` tells the pose where it really is, and a `DriveBase` following the gyro steers the difference out from its next step. An error to the side goes on the next move that drives forward: a standing robot stays beside its line. One move takes out about 100 mm at most; the next moves take the rest.
+
+### Lines and walls
+
+A field has lines and walls whose places you know. These calls use them to put the pose right, so your program does not need the arithmetic.
+
+```python
+from evn import Motor, DriveBase, IMU, ColorSensor, DistanceSensor, Direction
+
+imu, eye, sonic = IMU(3), ColorSensor(5), DistanceSensor(2)
+robot = DriveBase(Motor(1, positive_direction=Direction.COUNTERCLOCKWISE), Motor(2), 62.4, 178, imu=3)
+pose = robot.pose
+
+if robot.straight(900, until=(eye, 50)):                     # stop at the line
+    pose.correct_line(eye, y=600, point=(60, 20))            # its near edge is at y = 600
+robot.straight(1050 - pose.position()[1])                    # to y = 1050, near the wall
+pose.correct_wall(sonic, y=1200, point=(60, 0))              # the wall is at y = 1200
+if robot.square_up():
+    pose.correct(y=1200, heading=0, point=(70, 0))           # the front bumper touches the wall
+```
+
+- `point=(forward, left)` is where the sensor (or bumper) is on the robot, in mm from the middle of the wheel axle: `(60, 20)` is 60 mm ahead and 20 mm to the left.
+- Give `y=` for a line or wall that runs east to west and `x=` for one that runs north to south, in the frame of `position()`: one of them, not both. For a line it is the place of the edge that `edge=` names: with `"dark"` the one the sensor meets first, with `"light"` the far one. Each number of `point` is at most 1000, and `facing` is -360 to 360, else `ValueError`.
+- Both return the error of the correction in mm: small is sure. `None` means nothing was corrected.
+
+**`straight(until=)`**
+
+- `until=(eye, level)` ends the drive where the `ColorSensor` passes from light onto dark. `until=(eye, level, "light")` waits for dark onto light, `"any"` for either. `level` is a number, 20 to 80: `until=(eye, "dark")` is a `TypeError`. It needs `wait=True`: with `wait=False` it is a `ValueError`.
+- Calibrate the sensor first with `calibrate_black()` and `calibrate_white()`. Without them it is a `ValueError`, and the robot does not move. The same if `integration_time()` and `wait_time()` are over 20 ms together.
+- `True` means the edge was there. `False` means it was not within the distance, or a wheel stalled before it. A callback that moves the robot before the line ends the watch: `False` too. A sensor that stops answering: the robot holds where it is, and `OSError`.
+- At full speed a line as thin as 20 mm can be missed when your program is held up for 40 ms, by a long callback for example. Then the answer is `False`, and the robot drives on to the end of the distance.
+- If something blocks the robot after it passed the edge, the answer is still `True`. Then do not call `correct()` until the way is free: the robot may move by the error it corrects.
+- The robot brakes gently, so it stops past the edge: 10 to 20 cm at full speed, less than 2 cm at 200 mm/s. For a short stop, lower `straight_speed` in `settings()` first.
+- Call `correct_line()` once right after it, with the same `level` and `edge`. It uses the edge the robot stopped at, not the place where it stands. It returns `None` when the robot turned while it stopped: one wheel went 5 mm farther than the other (15 mm with `use_gyro(True)`, which steers back to its line).
+
+**`correct_line()`**
+
+- Calibrate the sensor first with `calibrate_black()` and `calibrate_white()`; without them it raises `ValueError`.
+- To correct while driving on, call it in the loop of a `straight(900, wait=False)`, every few milliseconds. The longer between two calls, the larger the error; over about 70 ms the edge is not used.
+- `edge`: `"dark"` is from light onto dark, `"light"` the other way, `"any"` both. `level` (20..80) is how white the edge is, in percent.
+- The ground must read at least 10 above `level` and the line at least 10 below. Put `level` half way between the two.
+- Use one `correct_line()` for each sensor in a loop. A second one with another `edge` or `level` does not get the edge that the first has seen.
+- `integration_time()` and `wait_time()` must be 20 ms or less together, or the sensor is too slow to place the edge (`ValueError`).
+- The edge's own instant is worked out from the samples before and after it. So the speed does not shift it.
+
+**`correct_wall()`**
+
+- Each reading of the sensor is used once. Point the sensor at the wall nearly square; `facing` says which way it looks, in degrees clockwise from the robot's front (90: to the right).
+- The error is 5 mm and 4 % of the distance, more while the robot drives. `position_error=` sets your own.
+- `timing_budget()` must be 40 ms or less: a slower reading is too old for the pose.
+
+**`square_up()`**
+
+- Start close to the wall, facing it, and keep the duty low so that the tyres do not slip.
+- It squares the robot to the wall. The pose does not know that yet: tell it with `correct()`, as above.
 
 **Example**
 
@@ -588,7 +746,8 @@ with Pose(1, 2, 62.4, 178, reverse_left=True, imu=3) as pose:   # the standard r
 **Notes**
 
 - A second `Pose` on other sources raises `OSError` until the first is closed (one on the same sources takes it over, above); every call after `close()` raises `ValueError("Pose is closed")`.
-- The estimator runs on the board's second core, the motor core, beside the motors. If that core has stopped on a fault (every motor coasted; `evn.core1_status()` reads `None`), the readings raise `RuntimeError` and `Pose(...)`, `reset()` and `settings(...)` raise `OSError` (EIO: the motor core did not answer) instead of waiting; `evn.reset()` starts it again.
+- The estimator runs on the board's second core, the motor core, beside the motors. If that core has stopped on a fault (every motor coasted; `evn.core1_status()` reads `None`), the readings and `Pose(...)` raise `RuntimeError`, and `reset()`, `correct()` and `settings(...)` raise `OSError` (the motor core did not answer) instead of waiting; `evn.reset()` starts it again.
+- **The position moves while the robot stands still?** A motor port with nothing plugged in counts by itself ([`angle()`](#measuring) says more). The `Pose` takes that for a wheel that rolls: in a second it can move a few cm and turn by tens of degrees. The board cannot tell such a port from a wheel you turn by hand, so there is no error. Push both motor plugs fully in and check the two port numbers, then call `reset()`.
 - A `Pose` dropped without `close()` (a function-local, a re-run cell) is stopped at the next garbage collection. The next `Pose(...)` runs one collection before it decides, so a Pose dropped inside a function is released at once (no `gc.collect()` needed). A bare temporary in the same statement scope (`Pose(...).heading()` then `Pose(...)`) can survive that one collection: a `Pose(...)` on the same sources then takes it over, one on other sources raises "already exists" — use a function, `with`, or `close()`.
 - A `DriveBase` holds the `Pose` it built (`imu=` / `compass=`), was given (`pose=`) or adopted (`use_gyro(True)`), so you need not keep your own reference to it (see [DriveBase](#following-the-gyro-use_gyro)). A robot with a `DriveBase` normally does not build a `Pose` at all: `DriveBase(..., imu=port)` builds it, and `robot.pose` is it.
 - The `Pose` reads the IMU and the compass through their **ports**, not through the objects. A second `IMU(port)` takes the running IMU over ([IMU](API_SENSORS.md)). It leaves the Pose - and a `DriveBase`'s - running with its IMU and its heading, without a gap. `IMU(port, calibrate=True)` starts the chip again, and the IMU then leaves `sources()` and rejoins as below.

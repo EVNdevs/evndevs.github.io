@@ -551,8 +551,8 @@ _HELP = (
     "  evn.configure_motor(3, 'EV3 Medium')      # what is on the port, stored on the board: 'EV3 Large' / 'EV3 Medium' / 'NXT' / 'jga25' / 'pololu25d_9_7' / 'chr16_63' / 'cm22_49' / 'custom'\n"
     "  evn.configure_motor(2, 'jga25')           # a library motor: the JGA25-370 6V 77RPM (3432 counts, rated 6 V)\n"
     "  evn.configure_motor(1, 'pololu25d_9_7')   # a library motor: the Pololu 25D 9.7:1 HP 12V (464.64 counts)\n"
-    "  evn.configure_motor(3, 'chr16_63')        # a library motor: the CHR-GM16-030PA 9V 1:63 (1764 counts, 9 V cap)\n"
-    "  evn.configure_motor(2, 'cm22_49')         # a library motor: the CM22-2230 12V 1:49 (3136 counts, 12 V cap)\n"
+    "  evn.configure_motor(3, 'chr16_63')        # a library motor: the CHR-GM16-030PA 9V 1:63 (1764 counts, rated 9 V)\n"
+    "  evn.configure_motor(2, 'cm22_49')         # a library motor: the CM22-2230 12V 1:49 (3136 counts, rated 12 V)\n"
     "  evn.configure_motor(3, 'custom', counts_per_rev=1400, rated_voltage=6000, no_load_speed=500)\n"
     "  evn.calibration(2)['encoder_reversed']    # calibrate() finds which way a motor's encoder counts\n"
     '  # an encoder counting against its drive runs away: coasted in ~0.25 s, RuntimeError -> calibrate()\n'
@@ -560,15 +560,20 @@ _HELP = (
     '  evn.motor_config(3), evn.calibration(3), evn.clear_calibration(3), evn.clock()\n'
     '\n'
     'Drive base (Pybricks robotics.DriveBase; mm, mm/s, deg, deg/s, clockwise +):\n'
-    '  db = DriveBase(Motor(4, Direction.COUNTERCLOCKWISE), Motor(3), 62.4, 170, imu=3)\n'
+    '  db = DriveBase(Motor(1, Direction.COUNTERCLOCKWISE), Motor(2), 62.4, 178, imu=3)\n'
     '                      # imu= / compass=: the base builds its own Pose from its geometry\n'
     '  db.straight(300); db.turn(45); db.curve(150, -90)   # then=Stop.HOLD, wait=True\n'
     '  db.drive(200, 30); db.stop()             # forever: speed, turn rate / coast\n'
     '  db.brake(); db.hold()                    # passive brake / stop and hold the place\n'
-    '  pc = DriveBase(l, r, 62.4, 170, speed_unit=SpeedUnit.PERCENT); pc.drive(50, 25)\n'
+    '  pc = DriveBase(l, r, 62.4, 178, speed_unit=SpeedUnit.PERCENT); pc.drive(50, 25)\n'
     '                      # % speed, % steering (LEGO move steering: 50 pivots, 100 spins)\n'
     '  db.distance(), db.angle(), db.state(), db.reset(), db.done(), db.stalled()\n'
     '  db.settings(straight_speed=300, turn_rate=150)       # + the accelerations\n'
+    "  db.calibrate()      # on 1 m of floor, with an IMU: measures the robot's sizes and stores them\n"
+    '  db.calibrate_distance(997)               # after straight(1000): what a tape says\n'
+    '  db.straight(900, until=(cs, 50))          # ends just past the line ColorSensor cs meets: True\n'
+    '  db.square_up()      # into a wall until both wheels stand: True, held square to it\n'
+    '  db.store(); db = DriveBase.stored()      # keep this robot / build the kept one, nothing typed\n'
     "  db.use_gyro(True)   # close the loop over the base's pose (db.pose): the robot\n"
     '                      # follows the path, not just the wheels; follower(), pose_error()\n'
     "  db.pose.position(), db.pose.heading()   # the base's Pose (None without imu= / compass= / pose=)\n"
@@ -578,13 +583,19 @@ _HELP = (
     '\n'
     'Pose (the planar pose estimator: any subset of two wheel encoders, an IMU, a compass;\n'
     'mm, deg clockwise from north, mm/s, deg/s; x right, y forward at reset()):\n'
-    '  pose = Pose(left=4, right=3, wheel_diameter=62.4, axle_track=170, reverse_left=True,\n'
+    '  pose = Pose(left=1, right=2, wheel_diameter=62.4, axle_track=178, reverse_left=True,\n'
     '              imu=14, compass=None, declination=0)       # every keyword optional\n'
     '  pose.position() -> (x, y); pose.heading(); pose.velocity() -> (mm/s, deg/s)\n'
     '  pose.state() -> (x, y, heading, speed, yaw_rate); pose.covariance(); pose.bounded()\n'
     '  pose.reset(x=0, y=0, heading=0)   # re-frame only: a use_gyro base re-anchors, nothing moves;\n'
     '                                    # a compass keeps the new frame and corrects the drift in it\n'
     '                                    # (it holds off a disagreement the gyro cannot have made)\n'
+    '  pose.correct(y=600, at=t)          # a fix from outside (wall, line, square-up): None: that\n'
+    '                                    # one not measured; position_error=1 mm, heading_error=0.5 deg;\n'
+    '                                    # at= the reading\'s time module ticks; a use_gyro base drives it out\n'
+    '  pose.correct_line(eye, y=600, point=(60, 20))   # in the loop: None until the line\'s edge passes\n'
+    '  pose.correct_wall(sonic, y=1200, point=(60, 0)) # a known wall; both give the error in mm, point=\n'
+    '                                    # (forward, left) of the axle\'s middle: where the sensor is\n'
     "  pose.sources() / configured()     # 'wheels', 'imu', 'compass' (compass absent while its\n"
     '                                    # field is rejected, its frame is measured, or it disagrees)\n'
     '  pose.settings(wheel_diameter=, axle_track=); pose.parameters(); pose.close()\n'
@@ -606,10 +617,10 @@ _HELP = (
     '  a loop slower than dt_max raises ValueError on its second slow update: set dt_max\n'
     '\n'
     'DataLog (recorded on the board: each source at the rate it makes new readings, kept in RAM;\n'
-    'a full channel keeps every second sample and halves its rate, so it never stops;\n'
-    'a run of identical samples is two rows, its first and its last; log() rows always kept):\n'
+    'a full channel keeps every second sample and halves its rate, so it goes on;\n'
+    'a run of identical samples is two rows, its first and its last (one more each 71 min); log() rows always kept):\n'
     "  log = DataLog('x', 'y', name='run1', size=32768)  # headers = the columns of log()\n"
-    "  log.add(Motor(1), 'angle')        # 0 = every new reading (up to 1000/s)\n"
+    "  log.add(Motor(1), 'angle')        # 0 = every new reading (up to 1000/s); reset_angle() moves it too\n"
     "  log.add(imu, 'heading', 50)       # 50 a second; DataLog.quantities(imu) lists the names\n"
     '  log.start(); log.log(x, y); log.stop(); log.info()\n'
     '  log.save()   # /data/run1_<date>_<time>.csv once the motors coast (OSError EBUSY while one drives or the motor core does not answer)\n'
@@ -620,7 +631,8 @@ _HELP = (
     'every constructor raises OSError when nothing answers on the port):\n'
     '  ColorSensor(p)     color() color_match() detectable_colors() hsv() rgb() raw() read() percent() normalized()\n'
     '                     ranges(clear=(lo,hi),...) ambient() lux() color_temperature() gain(16)\n'
-    '                     integration_time(2.4) wait_time() thresholds(lo,hi,1) interrupt() id() age() close()\n'
+    '                     integration_time(2.4) wait_time() thresholds(lo,hi,1) interrupt() id() age()\n'
+    '                     sample_time() close()\n'
     '                     calibrate_black() calibrate_white() black_reference() white_reference()\n'
     '                     stored_calibration() clear_calibration(): calibrate_* STORED for the port;\n'
     '                     black (nothing in front) then white (a white sheet), once; evn.color_calibration(p)\n'
@@ -652,7 +664,7 @@ _HELP = (
     "                     exposure() auto_exposure('gain') calibrate_white(auto=) store_exposure()\n"
     "                     calibrate_gains(), as ColorSensor's\n"
     '  DistanceSensor(p)  distance() read() raw() status() timing_budget(33) signal_rate_limit()\n'
-    "                     vcsel_periods() inter_measurement() profile('long_range') age() close()\n"
+    "                     vcsel_periods() inter_measurement() profile('long_range') age() sample_time() close()\n"
     '  IMU(p)             heading() reset_heading() tilt() up() stationary() ready() settings()\n'
     '                     quaternion() euler() acceleration() linear_acceleration() gravity()\n'
     '                     angular_velocity() raw() read() temperature() tap() screen_orientation()\n'
@@ -736,11 +748,13 @@ _HELP = (
     '  half of it (the cell usually first); latched until 150 mV above. About 30 min\n'
     '  of driving before the pack cuts the board. From 6.6 V the board warns by itself:\n'
     '  a soft reset (Ctrl-D) prints a WARNING line, and the LED flashes 3 times every\n'
-    '  2 s unless main.py waits for its button or a program has used evn.led.\n'
+    '  2 s, also while main.py waits for its button. Once a program has used evn.led,\n'
+    '  it flashes only in that wait.\n'
     '\n'
     'Files: an 11 MB LittleFS filesystem is mounted at / (os, open, import).\n'
     '  main.py starts at the user button (after power-on and Ctrl-D), never in\n'
-    '  raw-REPL (mpremote) sessions; hold the button while the board boots to skip it.\n'
+    '  raw-REPL (mpremote) sessions. Hold the button while the board boots to skip\n'
+    '  boot.py and main.py: boot.py stays off until the next reset.\n'
     '  While it waits, Enter (or Ctrl-A..E) gives the REPL; other bytes, and text\n'
     '  typed before Enter, are dropped.\n'
     '  mpremote connect COM7 cp prog.py :main.py    mpremote connect COM7 ls\n'
@@ -787,8 +801,91 @@ def _no_pybricks(name, *a, **k):
     raise ImportError("no module named '%s': the EVN ALPHA has no pybricks; evn provides wait, StopWatch" % name)
 
 
+# ---------------------------------------------------------------- math as the board's numbers have it, modules as its flash has them
+
+_FLT_MAX = 3.4028234663852886e38        # the board's floats have 32 bits: past this, a number is inf there
+
+
+def _board_math(f):
+    """a math function whose result can be too large: the board's (extmod's v1.26.1 py/modmath.c math_generic_1 / _2) gives
+    ValueError "math domain error" for an inf that no argument had, where CPython gives OverflowError or a 64-bit number. An
+    argument past 32 bits is inf there, and so is the answer"""
+    def call(*a):
+        if any(type(x) in (int, float) and abs(x) > _FLT_MAX for x in a):
+            a = [x if type(x) not in (int, float) or not abs(x) > _FLT_MAX else _math.inf if x > 0 else -_math.inf for x in a]
+        try:
+            r = f(*a)
+        except ArithmeticError:        # OverflowError
+            raise ValueError("math domain error") from None
+        if -_FLT_MAX <= r <= _FLT_MAX or r != r or any(_math.isinf(x) for x in a):
+            return r
+        raise ValueError("math domain error")
+    call.__name__ = call.__qualname__ = f.__name__
+    return call
+
+
+# the program's math; the standard library keeps CPython's
+_m = types.ModuleType("math")
+for _k in dir(_math):
+    if not _k.startswith("__"):
+        setattr(_m, _k, getattr(_math, _k))
+for _k in ("exp", "expm1", "pow", "sinh", "cosh", "gamma"):
+    setattr(_m, _k, _board_math(getattr(_math, _k)))
+
+
+class _BoardModule(types.ModuleType):
+    """A module of the board lies in its flash: a program that sets or deletes a name of it (`evn.wait = 500` for
+    `evn.wait(500)`) stops with the board's error (py/objmodule.c module_attr). Only the program's own lines are refused:
+    this file, evn.py and the standard library set what they need. `from evn import wait` then `wait = 5` is the program's own name."""
+
+    def __setattr__(self, name, value):
+        if _caller_is_program():
+            raise AttributeError("'module' object has no attribute '%s'" % name)
+        types.ModuleType.__setattr__(self, name, value)
+
+    def __delattr__(self, name):
+        if _caller_is_program():
+            raise AttributeError("'module' object has no attribute '%s'" % name)
+        types.ModuleType.__delattr__(self, name)
+
+
+_BoardModule.__name__ = _BoardModule.__qualname__ = "module"
+_BoardModule.__module__ = "builtins"
+# not sys: Python's import makes each later module, a learner's file too, of sys's own class (importlib's type(sys))
+_BOARD_MODULES = frozenset(("evn time utime math umath errno uerrno random json struct collections heapq binascii io gc "
+                            "micropython os re select array cmath urandom ujson ustruct ucollections uheapq ubinascii uio uos ure "
+                            "uselect uarray").split())
+
+
+_PLAIN = (int, float, str, bytes, tuple, list, dict, type(None))
+
+
+def _keeps_its_names(cls):
+    """A motor or a sensor has the names its firmware type has: `motor.run = 500` for `motor.run(500)` stops with the board's
+    error (py/runtime.c mp_store_attr), and so does a new name, `robot.eye = ColorSensor(1)`. One thing passes that no board
+    takes: a function in the place of the motor's own, which G11.2's flywheel bench does, a program for the simulator that says so.
+    evn.py's own names start with "_" or are set by its own lines. A class of the program's own that is made from one takes new names, as on the board."""
+    def __setattr__(self, name, value):
+        new = isinstance(value, _PLAIN) or name not in self.__dict__ and not hasattr(cls, name)
+        if new and name[:1] != "_" and type(self) is cls and _caller_is_program():
+            raise AttributeError("'%s' object has no attribute '%s'" % (cls.__name__, name))
+        object.__setattr__(self, name, value)
+    cls.__setattr__ = __setattr__
+
+
+def _in_flash(mod, name):
+    """the module a program imports by `name`, as the board has it; a learner's own file of that name stays the learner's"""
+    if name in _BOARD_MODULES and type(mod) is types.ModuleType and not (getattr(mod, "__file__", None) or "").startswith("/flash/"):
+        mod.__class__ = _BoardModule
+        if name == "evn":
+            for cls in list(vars(mod).values()):        # not Color: a loop makes one at each reading
+                if isinstance(cls, type) and cls.__module__ == "evn" and cls.__name__ != "Color" and "__slots__" not in vars(cls):
+                    _keeps_its_names(cls)
+    return mod
+
+
 _real_import = builtins.__import__
-_PROGRAM_MODULES = {"time": _t, "utime": _t, "errno": _err, "uerrno": _err}
+_PROGRAM_MODULES = {"time": _t, "utime": _t, "errno": _err, "uerrno": _err, "math": _m, "umath": _m}
 
 
 def _import(name, globals=None, locals=None, fromlist=(), level=0):
@@ -797,12 +894,13 @@ def _import(name, globals=None, locals=None, fromlist=(), level=0):
     if name == "machine":
         raise ImportError("no module named 'machine': the simulator has the evn module only")
     if level == 0 and name in _PROGRAM_MODULES and _is_program(globals):
-        mod = _PROGRAM_MODULES[name]
+        mod = _in_flash(_PROGRAM_MODULES[name], name)
         for f in fromlist or ():
             if f != "*" and not hasattr(mod, f):
                 raise ImportError("can't import name %s" % f)
         return mod
-    return _real_import(name, globals, locals, fromlist, level)
+    mod = _real_import(name, globals, locals, fromlist, level)
+    return _in_flash(mod, name) if level == 0 and _is_program(globals) else mod
 
 
 builtins.__import__ = _import
@@ -1088,6 +1186,25 @@ def _frame_lines(tb):
     return out
 
 
+from re import error as _re_error            # noqa: E402
+from struct import error as _struct_error   # noqa: E402
+
+# Python's own classes that the board has not (py/objexcept.c), each by the one its MicroPython raises there: a name that an
+# `except` on the board can take
+_BOARD_NAMES = ((OSError, "OSError"), (ImportError, "ImportError"), (RecursionError, "RuntimeError"), (UnboundLocalError, "NameError"),
+                (UnicodeError, "UnicodeError"), (ValueError, "ValueError"), (_struct_error, "ValueError"), (_re_error, "ValueError"))
+# whose classes those are: a program's own `class Lost(OSError)` keeps its name
+_LIBRARY = ("builtins", "evn", "json.decoder", "binascii", "struct", "re", "io")
+
+
+def _board_name(t):
+    if t is _MpOSError or t.__module__ in _LIBRARY:
+        for k, name in _BOARD_NAMES:
+            if issubclass(t, k):
+                return name
+    return t.__name__
+
+
 def format_exception(e):
     """The traceback as MicroPython prints it: the program's frames, no source lines, then the exception."""
     lines = ["Traceback (most recent call last):"] if e.__traceback__ is not None else []
@@ -1097,8 +1214,7 @@ def format_exception(e):
         lines.append("SyntaxError: %s" % (e.msg or "invalid syntax"))
         return "\n".join(lines) + "\n"
     lines += _frame_lines(e.__traceback__)
-    # MicroPython has one OSError (no FileNotFoundError, PermissionError, ...)
-    name = "OSError" if isinstance(e, OSError) else type(e).__name__
+    name = _board_name(type(e))
     msg = str(e)
     if isinstance(e, KeyError) and e.args:
         msg = repr(e.args[0])

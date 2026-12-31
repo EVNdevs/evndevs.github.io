@@ -46,7 +46,7 @@ The same button, now **Switch the board back to USB**, ends it, and so does rest
 
 ### Slower telemetry over the air
 
-Over Bluetooth the *Board* view updates 2 times a second instead of 4. The link is shared with whatever your own program sends through the module. `evn.console.bluetoothRate` takes 1, 2 or 4; the console row shows the rate in force (`2 updates/s · COM11`). A change applies the next time the console connects.
+Over Bluetooth the *Board* view updates 2 times a second. Over USB it starts at 4, then goes from 2 to 10 as the board has time. The Bluetooth link is shared with whatever your own program sends through the module. `evn.console.bluetoothRate` takes 1, 2 or 4; the console row shows the rate in force (`2 updates/s · COM11`). A change applies the next time the console connects.
 
 ### Run waits for the link
 
@@ -59,6 +59,7 @@ If the port still will not open, the terminal says so in red: the program was **
 1. **Pair the module** in your computer's Bluetooth settings. It shows as `HC-05` or `EVN Bluetooth`, PIN `1234`. On Windows, use the outgoing *Standard Serial over Bluetooth link (COMxx)* port (*More Bluetooth settings* → *COM Ports* shows which).
 2. **Switch the REPL onto the module**, once per start-up. Over USB, at the REPL: `import evn; bt = evn.Bluetooth(2); bt.repl(True)`, with the module's serial port number.
    To make it permanent, put those lines in a `boot.py` on the board. From the USB REPL: `open('boot.py','w').write("import evn\nbt = evn.Bluetooth(2)\nbt.repl(True)\n")`, or `mpremote cp boot.py :` from a terminal.
+   A board that starts with the user button held skips `boot.py` (from firmware 0.2.85), usually after a 2 s hold too. It then answers over USB only until you switch it off and on again.
    The name `bt` is how a program reaches the module later (`bt.repl(False)`, `bt.write(...)`).
 3. **Choose the Bluetooth port in VS Code**: click the port in the status bar and pick it (it has a broadcast icon). If the board has been on USB before, the extension keeps that port as its wireless link, and USB is used again as soon as the cable is in.
 

@@ -1575,6 +1575,7 @@
         },
     ]);
 
+    const STORED_ROBOT = 'evn_drivebase_stored_setup';   // DriveBase.stored() (#64)
     /* then= for a drive base: Stop.NONE is refused by DriveBase (use "drive at"). */
     const DB_THEN = [['hold', 'HOLD'], ['coast', 'COAST'], ['brake', 'BRAKE'], ['coast (smart)', 'COAST_SMART']];
 
@@ -1593,6 +1594,12 @@
             ],
             style: 'evn_motor_blocks',
             tooltip: 'The two wheel motors and the geometry of the robot (one per program). A motor mounted mirrored needs a "set up motor" block with counterclockwise as its positive direction. The distance between the wheels is measured between their contact patches: check it with one "turn robot 360 degrees" against a mark on the floor. Speeds in mm/s (deg/s for turning), or in % of the robot\'s full speed (the slower motor\'s): then "drive at" and "start moving" steer like LEGO\'s move steering (0 straight, 50 pivots on one wheel, 100 spins) and "set robot speed" is in % too.',   // + "Without this block: ..." from the workspace's own standard robot (setupTooltip, ROBOT176 R1)
+        },
+        {
+            type: STORED_ROBOT,
+            message0: 'use the stored robot',
+            style: 'evn_motor_blocks',
+            tooltip: 'The robot the board keeps: its two wheel motors, its IMU and its measured sizes, with nothing to type here. Store it once with "Set up drive base" in the Board view (or robot.store() in Python); without one the program stops here and says so. It is used instead of "set up robot". Its speeds are in mm/s and deg/s. Its two motors belong to the robot: use no motor blocks on their ports. Pose blocks need a robot stored with its IMU. Firmware 0.2.85 or newer.',
         },
         {
             type: 'evn_drivebase_gyro',
@@ -2466,6 +2473,7 @@
      * own "set up robot" and "set up motor" blocks set to it, a missing one added at the end of the "set up" stack, and
      * with an IMU the "robot follows its gyro" block first in the program. Only the wizard's fields change: a block's
      * speed unit, and every other block, stay. A clockwise wheel needs no "set up motor" block, so none is added for it.
+     * A robot the board keeps (robot.stored) is the "use the stored robot" block in place of those blocks.
      * One undo takes it all back. Everything is checked before the first change, so a refusal (an Error) changed nothing.
      * Returns what else the user should know. */
     function setRobot(workspace, robot) {
@@ -2488,19 +2496,34 @@
         const group = Blockly.Events.getGroup();
         if (!group) { Blockly.Events.setGroup(true); }
         try {
-            for (const [port, dir] of [[left, robot.leftDir], [right, robot.rightDir]]) {
+            for (const [port, dir] of robot.stored ? [] : [[left, robot.leftDir], [right, robot.rightDir]]) {
                 const want = dir === 'COUNTERCLOCKWISE' ? 'CCW' : 'CW';
                 let motor = live('evn_motor_setup', (b) => b.getFieldValue('PORT') === port);
                 if (!motor && want === 'CW') { continue; }
                 if (!motor) { motor = added('evn_motor_setup'); motor.setFieldValue(port, 'PORT'); append(motor); }
                 motor.setFieldValue(want, 'DIRECTION');
             }
-            let base = live('evn_drivebase_setup');
-            if (!base) { base = added('evn_drivebase_setup'); append(base); }
-            base.setFieldValue(left, 'LEFT');
-            base.setFieldValue(right, 'RIGHT');
-            base.setFieldValue(robot.wheel, 'WHEEL');
-            base.setFieldValue(robot.track, 'TRACK');
+            // the program has one robot: the stored one's block and the typed one's replace each other
+            const gone = (type, test) => workspace.getBlocksByType(type, false).filter((b) => b.isEnabled() && (!test || test(b)))
+                .map((b) => { const percent = b.getFieldValue('UNIT') === 'PERCENT'; b.dispose(true); return percent; });
+            if (robot.stored) {
+                if (!live(STORED_ROBOT)) { append(added(STORED_ROBOT)); }
+                const wheel = (b) => [left, right].indexOf(b.getFieldValue('PORT')) >= 0;
+                if (gone('evn_drivebase_setup').some((percent) => percent)) { notes.push('The stored robot\'s speeds are in mm/s, no longer in %: check its speed blocks.'); }
+                gone('evn_motor_setup', wheel);
+                if (!imu && usesPose(workspace)) { notes.push('The stored robot has no IMU, so it has no pose: the program stops at its pose blocks.'); }
+                if (workspace.getAllBlocks(false).some((b) => /^evn_motor_/.test(b.type) && runs(b) && wheel(b))) {
+                    notes.push('Its motor blocks on port ' + left + ' or ' + right + ' must go: those motors belong to the stored robot.');
+                }
+            } else {
+                gone(STORED_ROBOT);
+                let base = live('evn_drivebase_setup');
+                if (!base) { base = added('evn_drivebase_setup'); append(base); }
+                base.setFieldValue(left, 'LEFT');
+                base.setFieldValue(right, 'RIGHT');
+                base.setFieldValue(robot.wheel, 'WHEEL');
+                base.setFieldValue(robot.track, 'TRACK');
+            }
             let gyro = live('evn_drivebase_gyro', (b) => b.getFieldValue('ON') === 'True');
             if (imu && !gyro) {
                 gyro = added('evn_drivebase_gyro');
@@ -2651,7 +2674,9 @@
         // In this order: the pose names the IMU's and the compass's ports (their objects must exist, so it
         // comes after the devices), the drive base is built from two motor objects and adopts the pose
         // (pose=pose), and the data log is made after the devices it will record.
-        const SETUP_KEYS = ['motors', 'devices', 'pose', 'drive_base', 'data_log', 'stopwatch'].filter((k) => this.definitions_[k]);
+        // (A stored robot has its own: pose = drive_base.pose, after it.)
+        const ownPose = /^pose = drive_base\./.test(this.definitions_.pose || '');
+        const SETUP_KEYS = ['motors', 'devices'].concat(ownPose ? ['drive_base', 'pose'] : ['pose', 'drive_base'], ['data_log', 'stopwatch']).filter((k) => this.definitions_[k]);
         // the button read as an input (buttonAsInput): the program's first statement after the set-up; with it the stop
         // is off for the whole run, and a button wait's own off / on lines go (evn_wait_for_button)
         const START_KEYS = ['stop_button'].filter((k) => this.definitions_[k]);
@@ -2753,6 +2778,13 @@
      * one the robot is the workspace's standard robot (standardRobotOf: SITE-25's for a saved version-3 file without its own). */
     function driveRef(block) {
         const name = 'drive_base';
+        if (!generator.definitions_[name] && storedRobot(block.workspace)) {
+            use('DriveBase');
+            // the gyro block's IMU made first, so that a wrong port says so; the stored robot takes it as it is
+            const imuPort = gyroImuPort(block);
+            if (imuPort) { deviceRef(block, 'IMU', imuPort); }
+            generator.definitions_[name] = name + ' = DriveBase.stored()';
+        }
         if (!generator.definitions_[name]) {
             const g = driveGeometry(block);
             const l = motorRef(block, g.left), r = motorRef(block, g.right);
@@ -2785,6 +2817,7 @@
      * anyway stops at it with TypeError rather than reading the steering as deg/s. */
     function steeringClash(block) {
         if (!block.workspace || block.isInFlyout) { return null; }
+        if (storedRobot(block.workspace)) { return 'The stored robot\'s speeds are in mm/s: use "drive at" with mm/s and deg/s instead of steering in %.'; }
         return driveGeometry(block).percent ? null : 'The robot\'s speeds are in mm/s: steering in % needs "speeds in % of full speed" '
             + 'on the "set up robot" block (add one if the program has none), or use "drive at" with mm/s and deg/s.';
     }
@@ -2793,6 +2826,20 @@
         this.setWarningText(steeringClash(this));
     };
     api.steeringClash = steeringClash;   // for scripts/test_blocks.js
+
+    /** What the program sets up beside its stored robot and does not get, a sentence each, or null. */
+    function storedClash(block) {
+        if (!block.workspace || block.isInFlyout || !block.isEnabled()) { return null; }
+        const out = [];
+        if (block.workspace.getBlocksByType('evn_drivebase_setup', false).some((b) => b.isEnabled())) { out.push('"set up robot" is not used: the stored robot is.'); }
+        if (usesPose(block.workspace) && poseCompassPort(block)) { out.push('The compass of "set up pose" is not used: the stored robot has its own pose, from its wheels and its IMU.'); }
+        return out.length ? out.join('\n') : null;
+    }
+    Blockly.Blocks[STORED_ROBOT].onchange = function () {
+        if (this.isInFlyout || !this.workspace || (this.workspace.isDragging && this.workspace.isDragging())) { return; }
+        this.setWarningText(storedClash(this));
+    };
+    api.storedClash = storedClash;
 
     /** The "set up robot" block's tooltip: what the block is (its JSON tooltip), then the robot a program without it
      * drives - the block's own workspace's standard robot (standardRobotOf), so the tip never names another robot
@@ -2836,6 +2883,9 @@
      * compass of "set up pose". The IMU and Compass objects are made first (the Pose raises OSError without). */
     function poseRef(block) {
         const name = 'pose';
+        if (!generator.definitions_[name] && storedRobot(block.workspace)) {
+            generator.definitions_[name] = name + ' = ' + driveRef(block) + '.pose';   // the stored robot built it: after that line (finish)
+        }
         if (!generator.definitions_[name]) {
             use('Pose');
             const g = driveGeometry(block);
@@ -2862,6 +2912,7 @@
     /** True when the program drives or reads the default robot: a robot or pose block (or a Python block naming
      * drive_base) runs, and no enabled "set up robot" block chooses another one. */
     function usesDefaultRobot(workspace) {
+        if (storedRobot(workspace)) { return false; }
         if (workspace.getBlocksByType('evn_drivebase_setup', false).some((b) => b.isEnabled())) { return false; }
         return workspace.getAllBlocks(false).some((b) => b.isEnabled() && !b.getInheritedDisabled()
             && (b.type.indexOf('evn_drivebase_') === 0 || POSE_TYPES.indexOf(b.type) >= 0
@@ -2877,6 +2928,9 @@
         return robot.mirrored && port === robot.left && usesDefaultRobot(block.workspace);
     }
 
+    /** True when the program's robot is the one the board keeps: an enabled "use the stored robot" block. */
+    function storedRobot(workspace) { return workspace.getBlocksByType(STORED_ROBOT, false).some((b) => b.isEnabled()); }
+
     /** The robot's ports and geometry from the "set up robot" block (or the workspace's standard robot, standardRobotOf). */
     function driveGeometry(block) {
         const setup = block.workspace.getBlocksByType('evn_drivebase_setup', false).find((b) => b.isEnabled());
@@ -2886,7 +2940,7 @@
             right: setup ? setup.getFieldValue('RIGHT') : robot.right,
             wheel: setup ? Number(setup.getFieldValue('WHEEL')) : robot.wheel,
             track: setup ? Number(setup.getFieldValue('TRACK')) : robot.track,
-            percent: !!setup && setup.getFieldValue('UNIT') === 'PERCENT',   // speeds in % of full speed (else mm/s)
+            percent: !!setup && !storedRobot(block.workspace) && setup.getFieldValue('UNIT') === 'PERCENT',   // speeds in % of full speed (else mm/s)
         };
     }
 
@@ -2980,6 +3034,10 @@
     };
     generator.forBlock['evn_drivebase_setup'] = function (block) {
         driveRef(block);            // the definition is all the setup does
+        return '';
+    };
+    generator.forBlock[STORED_ROBOT] = function (block) {
+        driveRef(block);            // the definition is all it does
         return '';
     };
     generator.forBlock['evn_drivebase_gyro'] = function (block) {
@@ -4232,6 +4290,7 @@ def ${generator.FUNCTION_NAME_PLACEHOLDER_}(name):
                         kind: 'block', type: 'evn_drivebase_setup',
                         fields: { LEFT: DEFAULT_ROBOT.left, RIGHT: DEFAULT_ROBOT.right, WHEEL: DEFAULT_ROBOT.wheel, TRACK: DEFAULT_ROBOT.track },
                     }, DEFAULT_ROBOT.mirrored ? { next: { block: { type: 'evn_motor_setup', fields: { PORT: DEFAULT_ROBOT.left, DIRECTION: 'CCW' } } } } : {}),
+                    { kind: 'block', type: STORED_ROBOT },
                     { kind: 'block', type: 'evn_drivebase_gyro' },
                 ],
             },

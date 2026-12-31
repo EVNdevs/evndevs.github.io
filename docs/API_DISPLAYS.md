@@ -8,7 +8,7 @@ The standard peripherals that show, move or talk: the OLED display, the LED matr
 
 ![An EVN OLED module in a white printed housing, its 128 by 64 display facing the camera between two other modules.](images/module-oled.jpg)
 
-Plug the EVN OLED into an I2C port; only SDA and SCL are used. Text sits on a grid of 16 columns × 8 rows of 8×8 characters; drawing uses pixels, x 0..127 from the left and y 0..63 from the top. The `draw_*` calls and `print()` are Pybricks' EV3 screen names.
+Plug the EVN OLED into an I2C port; only SDA and SCL are used. Text sits on a grid of 16 columns × 8 rows of 8×8 characters; drawing uses pixels, x 0..127 from the left and y 0..63 from the top. A character the font does not have (°, é, €, an emoji) takes one cell and shows blank. The `draw_*` calls and `print()` are Pybricks' EV3 screen names.
 
 **Constructor**
 
@@ -109,11 +109,11 @@ d = DistanceSensor(1)     # port 1 now shows the distance, live
 
 **Notes**
 
-Drawing changes a picture held in the firmware and returns at once (50 `write()` calls take about 28 ms). The changed parts are streamed to the panel in the background: a whole new picture in about 60 ms, or at once with `show()`. Drawing and `contrast()`, `flip()`, `invert()`, `on()` / `off()` keep working while the display is unplugged. A replugged display gets its picture and settings back by itself.
+Drawing changes a picture held in the firmware and returns at once (50 `write()` calls take about 28 ms). The changed parts are streamed to the panel in the background: a whole new picture in about 60 ms, or at once with `show()`. Drawing and `contrast()`, `flip()`, `invert()`, `on()` / `off()` keep working while the display is unplugged (in the first 0.3 s a setting can raise `OSError`). A replugged display gets its picture and settings back by itself. So does one that lost its power for a moment, within about 0.3 s, unless it was switched `off()`.
 
 `show()`, `scroll()`, `scroll_stop()`, `fade()`, `zoom()`, `all_on()` and `command()` need the panel: they raise `OSError("display on port N not responding")` while it is unplugged.
 
-The constructor raises `OSError` when nothing answers on the port or two displays are already open. The getters read the firmware's copy and do not raise while the display is unplugged. After `close()` every call except `close()` raises `ValueError("Display is closed")`.
+The constructor raises `OSError` when nothing answers on the port or two displays are already open. The getters read the firmware's copy and do not raise while the display is unplugged. After `close()` every call except `close()` raises `ValueError("Display is closed")`. Two objects on one port share the display, so closing one closes both.
 
 ## MatrixLED — 8×8 LED matrix (HT16K33)
 
@@ -199,7 +199,7 @@ Plug the EVN 4-digit seven-segment display into an I2C port; only SDA and SCL ar
 | :--- | :--- |
 | `seg.number(value)` | a float with the point after the integer part and the remaining positions filled with decimals, cut off rather than rounded (the EVN Arduino layout), cut from the value as written: `12.5` → `12.50`, `3.14159` → `3.141`, `1234.5` → `1234.`, `-1.5` → `-1.50`, `2.3` → `2.300`, `23.4` → `23.40` (a value within one part in four million below a cut shows that cut: `3.584999` → `3.585`). Firmware 0.2.82 and earlier can show such a value one lower in its last digit: `2.3` → `2.299`; a float of 10000 or more shows `9999`, of −1000 or less `-999`. An int goes to the `integer()` layout and raises `ValueError("number must be -999..9999")` outside that range; NaN or infinity raise `ValueError`. Clears the colon |
 | `seg.integer(value)` | −999..9999, right-aligned, a minus before a negative number (`-42` → ` -42`); outside the range `ValueError`. Clears the points and the colon |
-| `seg.text(text)` | up to 4 characters, left-aligned (any after the fourth are ignored); a `'.'` after a character lights that character's point (`"12.5"`). Every position is cleared first (the colon is kept). Lower case is accepted; a character without a glyph (see `char()`) raises `ValueError`, with the characters before it already drawn |
+| `seg.text(text)` | up to 4 characters, left-aligned (any after the fourth are ignored); a `'.'` after a character lights that character's point (`"12.5"`); one before the first character is ignored. Every position is cleared first (the colon is kept). Lower case is accepted; a character without a glyph (see `char()`) raises `ValueError`, with the characters before it already drawn |
 | `seg.digit(position, value)` | `value` 0..9 at `position` 0..3 (else `ValueError`); the position's point is kept |
 | `seg.char(position, letter)` | the first character of `letter`: `0`–`9`, `A B C D E F G H J L N O P R T U Y` (either case), `-`, `_` or a space; anything else, or an empty string, raises `ValueError`. The position's point is kept |
 | `seg.point(position, on=True, /)` | the decimal point after that position; a `False` last argument turns it off |
@@ -274,10 +274,10 @@ Plug the EVN RGB LED module (or any WS2812B strip) into a servo port; the strip 
 
 | Call | Notes |
 | :--- | :--- |
-| `leds.brightness([value])` | global scale 0..255 (default 255, very bright on the EVN module: 40 or so is plenty indoors) applied as the frame is sent; the stored colours keep their full values |
+| `leds.brightness([value])` | global scale 0..255 (default 255, very bright on the EVN module: 40 or so is plenty indoors) applied as the frame is sent, each part of the colour to the nearest of its 256 levels; the stored colours keep their full values |
 | `leds.count([n])` | LEDs on the strip, 1..64. An LED re-exposed by a larger count is off until it is set; LEDs beyond a smaller count are no longer sent, so they keep showing their last colour (clear them before shrinking the count) |
 | `leds.invert([enable])` | `True`: LED 0 is the far end of the strip (a module mounted the other way round) |
-| `leds.show()` | send the frame now and return once the strip has it (0.6 ms on the 8-LED module: 30 µs per LED + 340 µs latch). Not needed: every change goes out by itself within a millisecond. `OSError(ETIMEDOUT)` if the previous frame blocks it for 20 ms |
+| `leds.show()` | send the frame now, when a colour or the brightness changed since the last one, and return once the transfer has started; the strip has it 0.6 ms later on the 8-LED module (30 µs per LED + 340 µs latch). Not needed: every change goes out by itself within a millisecond. `OSError(ETIMEDOUT)` if the previous frame blocks it for 20 ms |
 | `leds.close()` | a black frame goes out (to the `count()` LEDs only) and the servo channel is handed back once it has drained, so the strip is dark and the port free about 1–3 ms later: `Servo(port)` then works without a soft reset, straight away too (its constructor waits up to 10 ms for the hand-back). A second `close()` does nothing, and never touches a strip a newer `RGBLED(port)` has opened |
 
 **Example**
@@ -295,7 +295,7 @@ Any `set()`, `fill()`, `range()`, `clear()`, `on()` or `off()` ends a running `b
 
 The servo port has one owner at a time. `Servo(n)` raises `OSError("servo port n is used by an RGBLED strip")` while the strip is open, and `RGBLED(n)` raises while a `Servo` object holds the port (`Servo.close()` gives it back). A servo port pulses nothing until a `Servo` object is built, so a strip plugged in at power-on stays dark.
 
-Nothing is read back from the strip, so there is no unplug detection: writes to an unplugged strip simply go nowhere. After `close()` every call except `close()` itself raises `ValueError("RGBLED is closed")`, even once a new `RGBLED(port)` has opened the same port: an old object never acts on the new one's strip.
+Nothing is read back from the strip, so there is no unplug detection: writes to an unplugged strip simply go nowhere. A strip that you plug in again stays dark until a colour or the brightness changes: call `leds.off()`, then your colours. After `close()` every call except `close()` itself raises `ValueError("RGBLED is closed")`, even once a new `RGBLED(port)` has opened the same port: an old object never acts on the new one's strip.
 
 ## Servo — hobby servo (Geekservo 270° / continuous-rotation)
 
@@ -318,25 +318,25 @@ The port sends 50 Hz pulses, and a new position is on the wire within one 20 ms 
 
 | Call | Notes |
 | :--- | :--- |
-| `servo = Servo(port, profile=None, reverse=False, *, range=None, min_us=None, max_us=None, start=None, max_dps=None)` | `port` 1..4; `profile` one of the four above (`None`: `"geekservo_270"`). `reverse=True` mirrors the direction (0° at the `max_us` end; a positive duty the other way). The keyword-only overrides replace one field of the profile: `range` 0..3600 degrees (0 = continuous rotation), `min_us` / `max_us` 200..2800 with `min_us < max_us`, `start` degrees within the range, `max_dps` ≥ 1. `range=R` without `start=` starts at R/2. The servo goes to its start position (or its stop pulse) at once. `ValueError` for any value out of range, an unknown profile or a non-finite number; `OSError` while an `RGBLED` strip holds the port or the port is not available |
+| `servo = Servo(port, profile=None, reverse=False, *, range=None, min_us=None, max_us=None, start=None, max_dps=None)` | `port` 1..4; `profile` one of the four above (`None`: `"geekservo_270"`). `reverse=True` mirrors the direction (0° at the `max_us` end; a positive duty the other way). The keyword-only overrides replace one field of the profile: `range` 0..3600 degrees (0 = continuous rotation), `min_us` / `max_us` 200..2800 with `min_us < max_us`, `start` degrees within the range, `max_dps` ≥ 1 (with `"geekservo_cr"`, a `range` needs `max_dps` too). `range=R` without `start=` starts at R/2. The servo goes to its start position (or its stop pulse) at once. `ValueError` for any value out of range, an unknown profile or a non-finite number; `OSError` while an `RGBLED` strip holds the port or the port is not available |
 
 ### Moving
 
 | Call | Notes |
 | :--- | :--- |
-| `servo.angle([deg, reverse=False, /])` | fixed-range profiles: jump to `deg` (0..range, else `ValueError`); `reverse` (positional) mirrors this one write's pulse, but the tracked position stays `deg`, so a later `move()` starts from the unmirrored `deg` and the servo jumps first — use the constructor's `reverse=True` for a mirrored mounting. `servo.angle()` → the tracked position in degrees (float) — what was last commanded, not a measurement. `TypeError` on a continuous profile |
+| `servo.angle([deg, reverse=False, /])` | fixed-range profiles: jump to `deg` (0..range, else `ValueError`); `reverse` (positional) mirrors this one write: the servo goes to `range - deg`, which `angle()` then reports and a later `move()` sweeps from (the constructor's `reverse=True` mirrors every write, for a mirrored mounting). `servo.angle()` → the tracked position in degrees (float) — what was last commanded, not a measurement. `TypeError` on a continuous profile |
 | `servo.move(angle, speed=None, wait=True)` | fixed-range profiles: sweep from the tracked position to `angle` at `speed` deg/s (default and upper limit the profile's `max_dps`; a higher speed is capped to it, a negative one counts as positive). `wait=True` returns at the end of the sweep; `wait=False` returns at once — poll `done()`. `speed=0` raises `ValueError` (use `angle()` to jump); `TypeError` on a continuous profile |
 | `servo.done()` | `True` when no sweep is running |
 | `servo.duty([pct])` | continuous profile: −100..100 % (0 = the stop pulse), pulse = (1 − \|pct\|/100) × half the span from the `min_us` end for a positive duty and from the `max_us` end for a negative one (duty 50 → 1050 µs). `servo.duty()` → the current duty (float). `ValueError` outside −100..100; `TypeError` on a fixed-range profile |
 | `servo.stop()` | continuous: the stop pulse (duty 0); fixed-range: end a sweep where it is and hold that position |
-| `servo.pulse([us])` | the raw pulse width, 200..2800 µs (`ValueError` outside); the tracked position follows it. `servo.pulse()` → the current width (int) |
+| `servo.pulse([us])` | the raw pulse width, 200..2800 µs (`ValueError` outside); the tracked position follows it (on a continuous servo `duty()` keeps its last number). `servo.pulse()` → the current width (int) |
 
 ### Settings
 
 | Call | Notes |
 | :--- | :--- |
 | `servo.profile()` | `(name, range, min_us, max_us, start, max_dps, reverse)` in force, overrides and `set_range()` included |
-| `servo.set_range(min_us, max_us)` | new pulse endpoints for this servo, 200 ≤ `min_us` < `max_us` ≤ 2800 (`ValueError` otherwise); the current position or duty is re-sent under them at once |
+| `servo.set_range(min_us, max_us)` | new pulse endpoints for this servo, 200 ≤ `min_us` < `max_us` ≤ 2800 (`ValueError` otherwise); the current position or duty is re-sent under them at once, and a running `move()` ends there |
 | `servo.enable()` | pulses on again, at the last width |
 | `servo.disable()` | pulses off and the pin low: the servo goes limp. Sticky until `enable()` (a later write does not revive it) or a new `Servo` object on the port |
 | `servo.close()` | give the port back: the pulse stops and the pin goes low, so an `RGBLED` strip or a new `Servo` object can take it without a soft reset |
@@ -388,7 +388,7 @@ Right after the board is switched on (`boot.py`), the module is still starting, 
 **`Bluetooth()` in detail**
 
 - `rxbuf` (2026-11-01, as `UART`'s): `None` or up to 255 uses the port's 255-byte receive buffer (about 11 ms of data at 230400 baud). 256..16384 gives a buffer of that many bytes on the MicroPython heap, freed by `close()` and at the soft reboot (`MemoryError` when the heap has no room, `ValueError` above 16384). A module that carries the REPL may take it too.
-- Applied only in command mode (button held): `baud` 4800..1382400, rounded down to the module's table (4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600, 1382400). 230400 is the highest the module sustains without losing data. `name` 1..32 characters; `mode` `'remote'` (a PC or a host module connects to it) or `'host'` (it connects by itself to the module at `addr`, `'NAP,UAP,LAP'` as `address()` prints it, `:` accepted).
+- Applied only in command mode (button held): `baud` 4800..1382400, rounded down to the module's table (4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600, 1382400). 230400 is the highest the module sustains without losing data. `name` 1..32 characters (an é or a ü counts as two); `mode` `'remote'` (a PC or a host module connects to it) or `'host'` (it connects by itself to the module at `addr`, `'NAP,UAP,LAP'` as `address()` prints it, `:` accepted). `addr` counts only with `mode='host'`.
 - `stay_in_command=True` leaves the module in command mode for `command()`, `address()`, `version()`. `wait=True` returns once the module is ready (`OSError(ETIMEDOUT)` after 3 s, plus what is left of the first 2 s after power-on); `OSError("no Bluetooth module on serial port n")` with nothing on the header. `wait=False` returns at once — poll `ready()`, and stop when `state()` reads `'absent'` (nothing on the header: `ready()` never comes true).
 - `ValueError` for any value out of range; `OSError` while an `evn.UART` object or another live `Bluetooth` object holds the port, `OSError(EIO)` when the port cannot be opened
 
@@ -397,11 +397,11 @@ Right after the board is switched on (`boot.py`), the module is still starting, 
 | Call | Notes |
 | :--- | :--- |
 | `bt.write(data)` | queue `bytes` for the peer; returns `len(data)`. Every byte is queued, never dropped: it waits only while the 1 KiB transmit queue is full. `OSError(EIO)` if the module leaves data mode meanwhile. Bytes written with no peer connected are lost inside the module |
-| `bt.read(n=-1, timeout=0)` | up to `n` bytes (everything buffered when `n` is −1) as `bytes`. `timeout=0` returns at once (`b""` when nothing is waiting), `timeout=None` waits for `n` bytes (at least one when `n` is −1), a value in ms waits at most that long and returns what arrived. `ValueError` for a negative timeout |
+| `bt.read(n=-1, timeout=0)` | up to `n` bytes (everything buffered when `n` is −1) as `bytes`. `timeout=0` returns at once (`b""` when nothing is waiting), `timeout=None` waits for `n` bytes (at least one when `n` is −1), a value in ms waits at most that long and returns what arrived. When it waits, `n` may be larger than the receive buffer (255 bytes, or `rxbuf`): the bytes are taken out as they arrive. Ctrl-C during the wait loses the bytes taken so far. `ValueError` for a negative timeout |
 | `bt.readline(timeout=5000)` | the next line without its `b"\n"` (and a `b"\r"` in front of it), or `None` on timeout or if the module leaves data mode. Only the line leaves the buffer; `timeout=0` never waits; `ValueError` for a negative timeout. A line longer than the receive buffer (255 bytes, or `rxbuf`) never completes and `overflow()` counts the drop |
 | `bt.read_all()` | everything buffered, at once (`b""` when nothing) |
 | `bt.any()`, `bt.waiting()` | bytes buffered (`waiting` is the Pybricks `UARTDevice` name) |
-| `bt.overflow()` | bytes the receive buffer (255 bytes, or `rxbuf`) had to drop since the last call because the program read too slowly; read-and-clear, 0 means nothing was lost |
+| `bt.overflow()` | bytes the receive buffer (255 bytes, or `rxbuf`) had to drop since the last call because the program read too slowly; read-and-clear, 0 means none was dropped for that reason |
 | `bt.clear()` | drop everything buffered |
 | `bt.wait_until(pattern, timeout=None)` | wait for the byte sequence `pattern` (1..32 bytes), discarding everything up to and including it; `True` when it arrived, `False` after `timeout` ms. `OSError(EIO)` if the module leaves data mode |
 | `bt.set_baudrate(baud)` | the board side's speed, 1200..1382400, for a module already set to another baud (the module's own baud only changes through the constructor). Queued bytes leave at the old speed first. Data mode only, `ValueError` otherwise |
@@ -411,16 +411,16 @@ Right after the board is switched on (`boot.py`), the module is still starting, 
 | Call | Notes |
 | :--- | :--- |
 | `bt.repl([enable])` | `bt.repl(True)` puts the board's REPL (prompt, `print()`, tracebacks, Ctrl-C) on the module as well as USB; `bt.repl()` → whether it is on. Data mode only (`ValueError("repl needs data mode")`). Bytes the REPL consumes never reach `read()`. Survives a soft reboot; put it in `boot.py` for every power-up |
-| `bt.state()` | `'probing'`, `'configuring'`, `'resetting'`, `'command'`, `'data'`, `'absent'` (nothing on the header; `wait=False` only) or `'closed'` |
+| `bt.state()` | `'probing'`, `'configuring'`, `'resetting'`, `'command'`, `'data'` or `'absent'` (nothing on the header; `wait=False` only) |
 | `bt.ready()` | `True` in data mode, or in command mode with no command in flight. The module's STATE pin is not on the header, so it does **not** mean a peer is connected |
 | `bt.configured()` | `True` when the module was found in command mode and accepted every setting |
 | `bt.config_errors()` | the configuration commands the module refused (`"AT+UART"`, `"AT+NAME"`, `"AT+ROLE"`, `"AT+CMODE"`, `"AT+BIND"`, `"AT+RESET"`) followed by its last reply (`"ERROR:(n)"`, `"FAIL"`, or `""` for a timeout); `()` when everything was accepted |
 | `bt.in_command_mode()` | `True` while the module is in command mode |
 | `bt.command(cmd)` | command mode only: send one AT command (`"AT+NAME?"`) and return `(ok, payload)` — whether the module answered `OK`, and its last reply line. `OSError("module is not in command mode")` in data mode, `OSError(ETIMEDOUT)` when no reply comes within 300 ms |
-| `bt.address()`, `bt.version()` | command mode only: the module's Bluetooth address (`"98D3:41:F71802"`) and firmware version as strings, `None` when the module did not answer; the same `OSError`s as `command()` |
+| `bt.address()`, `bt.version()` | command mode only: the module's Bluetooth address (`"98D3:41:F71802"`) and firmware version as strings, `None` when the module answers with an error. No answer raises `OSError`, as `command()` does |
 | `bt.exit_command_mode()` | reboot the module into data mode (`AT+RESET`, about 1 s until `ready()`); `True` when it answered `OK` (at once when already in data mode) |
 | `bt.factory_reset()` | command mode only: `AT+ORGL`, the module's factory settings (role remote, the bound address cleared) **including its data baud** (38400 on an HC-05 3.0), so a default `Bluetooth(n)` at 230400 can no longer talk to it; `True` when it answered `OK`. The module is left in command mode while the board's port reports data mode: switch the board off and on and re-program the module with its button held (`Bluetooth(n)` programs the baud again), or open it in data mode with `Bluetooth(n, baud=38400)` |
-| `bt.startup_time()` | ms from the constructor to the module being ready (0 while it is not yet) |
+| `bt.startup_time()` | ms from the constructor to the module being ready (0 while it is looked for or set up; during the 1 s restart after a set-up it already counts that second) |
 | `bt.close()` | release the serial port (the REPL leaves the module if it was on it), so an `evn.UART` or a new `Bluetooth` object can take it. Dropping the object without `close()` closes it too, unless the module carries the REPL |
 
 **Example** — the REPL over the air, in `boot.py`:

@@ -33,9 +33,13 @@ _s_m_angle, _s_m_load = _s.m_angle, _s.m_load
 _s_m_tol, _s_m_track, _s_m_vcap, _s_m_volts, _s_m_wait = _s.m_tol, _s.m_track, _s.m_vcap, _s.m_volts, _s.m_wait
 _s_db_close, _s_db_closed, _s_db_curve, _s_db_done = _s.db_close, _s.db_closed, _s.db_curve, _s.db_done
 _s_db_drive, _s_db_new, _s_db_reset, _s_db_settings = _s.db_drive, _s.db_new, _s.db_reset, _s.db_settings
+_s_db_resize, _s_hardware = _s.db_resize, _s.hardware
 _s_db_stalled, _s_db_state, _s_db_stop, _s_db_straight = _s.db_stalled, _s.db_state, _s.db_stop, _s.db_straight
 _s_db_turn, _s_db_wait, _s_db_wheels = _s.db_turn, _s.db_wait, _s.db_wheels
+_s_db_push, _s_db_pushed, _s_cs_look, _s_ds_look = _s.db_push, _s.db_pushed, _s.cs_look, _s.ds_look
+_s_db_until, _s_db_wheels_at = _s.db_until, _s.db_wheels_at
 _s_cs_age, _s_cs_calibrate, _s_cs_expose, _s_cs_open = _s.cs_age, _s.cs_calibrate, _s.cs_expose, _s.cs_open
+_s_cs_time, _s_ds_age, _s_ds_time = _s.cs_time, _s.ds_age, _s.ds_time
 _s_cs_ranges, _s_cs_wait, _s_cs_bind = _s.cs_ranges, _s.cs_wait, _s.cs_bind
 _s_cs_raw, _s_cs_norm, _s_cs_pct, _s_cs_rgb, _s_cs_hsv = _s.cs_raw, _s.cs_norm, _s.cs_pct, _s.cs_rgb, _s.cs_hsv
 _s_ds_get, _s_ds_open, _s_ds_raw, _s_ds_set = _s.ds_get, _s.ds_open, _s.ds_raw, _s.ds_set
@@ -269,12 +273,12 @@ class Color:
         return Color(self.h - d, self.s, self.v)
 
     def __mul__(self, f):
-        return Color(self.h, self.s, self.v * f)
+        return Color(self.h, self.s, self.v * _num32(f, "scale"))
 
     __rmul__ = __mul__
 
     def __truediv__(self, f):
-        return Color(self.h, self.s, self.v / f)
+        return Color(self.h, self.s, self.v / _num32(f, "divisor"))
 
 
 _COLOR_NAMES = {}   # (h, s, v) -> the first named colour of hal_color.h's table with that value
@@ -452,14 +456,17 @@ class Control:
             self._stall[1] = t
         self._apply()
 
-    def state(self):
-        """(reference_deg, x1_deg, x2_degs, x3_degs2, applied_mv, hold, assist). The simulator has no ESO: the
-        estimates are the measured angle and speed, x3 is 0, hold is done(), assist False."""
+    def state(self, *, measured=False):
+        """(reference_deg, x1_deg, x2_degs, x3_degs2, applied_mv, hold, assist), and measured_deg with measured=True.
+        The simulator has no ESO: the estimates are the measured angle and speed, x3 is 0, hold is done(), assist
+        False."""
         m = self._m
+        m._live()
         th, w = _s_m_state(m.port)
         ang = th * m._sign / m._ratio - m._off
-        return (float(ang), float(ang), float(w * m._sign / m._ratio), 0.0,
-                int(round(_s_m_volts(m.port) * 1000 * m._sign)), bool(_s_m_done(m.port)), False)
+        st = (float(ang), float(ang), float(w * m._sign / m._ratio), 0.0,
+              int(round(_s_m_volts(m.port) * 1000 * m._sign)), bool(_s_m_done(m.port)), False)
+        return st + (float(ang),) if measured else st
 
     def done(self):
         return self._m.done()
@@ -636,6 +643,7 @@ class Motor:
         # the count without the encoder's jitter (docs/design/ARM_NOISE.md: a reset on a noisy reading would bias the run)
         th = _s_m_count(self.port)
         self._off = th * self._sign / self._ratio - a
+        _dl_motor_reframe(self)
 
     def speed(self):
         self._live()
@@ -838,8 +846,8 @@ def _db_owns(m, p):
     return b is not None and p is not None and not b._why and b._owns_pose and b.pose is p
 
 
-def _db_pose_matches(left, right, wd, at, what):
-    """check_pose_matches: the running Pose on the same physics as the base"""
+def _db_pose_matches(left, right, wd, at, split, what):
+    """check_pose_matches: the running Pose on the same physics as the base, each wheel's diameter too"""
     c = _ps_config()
     if c is None:
         raise ValueError("%s: the Pose is not running" % what)
@@ -849,13 +857,68 @@ def _db_pose_matches(left, right, wd, at, what):
         raise ValueError("%s: the Pose's reverse_left / reverse_right must match the motors' positive_direction" % what)
     if not _db_near_rel(c[4], left._ratio) or not _db_near_rel(c[4], right._ratio):
         raise ValueError("%s: the Pose's gear_ratio must equal the motors' gears" % what)
-    if not _db_near_rel(c[5], wd) or not _db_near_rel(c[6], at):
+    if (not _db_near_rel(c[6], at) or not _db_near_rel(c[5] - c[12], wd - split) or
+            not _db_near_rel(c[5] + c[12], wd + split)):
         raise ValueError("%s: the Pose's wheel_diameter and axle_track must equal the base's (rebuild the DriveBase "
                          "with the measured values; it builds its Pose from them)" % what)
 
 
+# --- the sizes a drive base measured and keeps (#390; hal/hal_drivebase_rec.h). The record of a run's start is the robot
+# as the simulator tells it (_evnsim.hardware(): on a level that draws its robot the nominal one, never the draw), as its
+# IMU starts calibrated; what a program stores or clears lasts until evn is loaded anew.
+_db_rec = _UNSET
+
+
+def _db_record():
+    global _db_rec
+    if _db_rec is _UNSET:
+        import json as _json
+        hw = _json.loads(_s_hardware())
+        b = hw.get("driveBase") or {}
+        d, t = b.get("wheelDiameter", 0), b.get("axleTrack", 0)
+        ok = 10 <= d <= 200 and 30 <= t <= 500
+        _db_rec = {"ports": (b["leftPort"], b["rightPort"]), "wheels": (float(d), float(d)), "track": float(t),
+                   "flags": 7, "spreads": (0.0, 0.0), "imu": (hw.get("imu") or {}).get("port", 0),
+                   "dirs": tuple(Direction.COUNTERCLOCKWISE if b.get(k) else Direction.CLOCKWISE
+                                 for k in ("leftMirrored", "rightMirrored"))} if ok else None
+    return _db_rec
+
+
+def _db_stored(lp, rp):
+    """hal_drivebase_rec_sizes: (the record, its wheels, its track) for these two motors - swapped when they are given the
+    other way round - or None"""
+    r = _db_record()
+    if r is not None and r["ports"] == (lp, rp):
+        return r, r["wheels"], r["track"]
+    if r is not None and r["ports"] == (rp, lp):
+        return r, r["wheels"][::-1], r["track"]
+    return None
+
+
+def _imu_bare(o):
+    """hal_mpu6500_bare_heading: a new IMU(port) would report the heading this one does"""
+    return (o._top, o._front, o._settings[2]) == ("z", "x", 360.0)
+
+
+def _db_um(mm):
+    """a length as the record keeps it: whole micrometres"""
+    return _math.floor(mm * 1000.0 + 0.5) / 1000.0
+
+
+def _line_args(level, edge):
+    """level= and edge= of straight(until=) and Pose.correct_line() (evn_colorsensor.c evn_mp_line_level, evn_mp_line_way)"""
+    if level is None or type(level) is str:   # until=(eye, "dark"): the edge where the level goes
+        raise TypeError("level must be a number, 20..80: until=(eye, 50, 'dark') or level=50, edge='dark'")
+    level = _num32(level, "level")
+    if not 20 <= level <= 80:
+        raise ValueError("level must be 20..80")
+    if edge not in ("dark", "light", "any"):
+        raise ValueError("edge must be 'dark', 'light' or 'any'")
+    return level, {"dark": -1, "light": 1, "any": 0}[edge]
+
+
 class DriveBase:
-    def __init__(self, left_motor, right_motor, wheel_diameter, axle_track, *, imu=None, compass=None,
+    def __init__(self, left_motor, right_motor, wheel_diameter=None, axle_track=None, *, imu=None, compass=None,
                  declination=None, pose=None, speed_unit=SpeedUnit.DEG_S):
         # the SpeedUnit first, an int keyword (MP_ARG_INT), before the wheels are looked at (evn_drivebase.c:910-915)
         speed_unit = _int(speed_unit)
@@ -885,9 +948,45 @@ class DriveBase:
             if f != f or f in (float("inf"), float("-inf")):
                 raise ValueError("%s must be a finite number" % what)
             return f
-        wd, at = f32(wheel_diameter, "wheel_diameter"), f32(axle_track, "axle_track")
-        if not (1 < wd < 1000 and 1 < at < 2000):
+        # what is typed is what the base gets, what is not is the stored one (evn_drivebase.c sizes_or_raise, #390)
+        kept, flags = None, 0
+        if wheel_diameter is None or axle_track is None:
+            kept = _db_stored(left_motor.port, right_motor.port)
+            if kept is None:
+                raise OSError("no stored drive base for Motor(%d) and Motor(%d): give wheel_diameter and axle_track, "
+                              "then calibrate() or store() keeps them" % (left_motor.port, right_motor.port))
+        if wheel_diameter is None:
+            wdl, wdr = kept[1]
+            flags = kept[0]["flags"] & 6
+        elif type(wheel_diameter) in (tuple, list):
+            if len(wheel_diameter) != 2:
+                raise ValueError("wheel_diameter: one number, or (left, right)")
+            wdl, wdr = f32(wheel_diameter[0], "wheel_diameter"), f32(wheel_diameter[1], "wheel_diameter")
+        else:
+            wdl = wdr = f32(wheel_diameter, "wheel_diameter")
+        if axle_track is not None:
+            at = f32(axle_track, "axle_track")
+        else:
+            at = kept[2]
+            if kept[0]["flags"] & 1:
+                flags |= 1
+                if wheel_diameter is not None:   # the IMU measured the track over the wheel
+                    at = at * (wdl + wdr) / (kept[1][0] + kept[1][1])
+        if not (1 < wdl < 1000 and 1 < wdr < 1000 and 1 < at < 2000):
             raise ValueError("wheel_diameter 1..1000 mm, axle_track 1..2000 mm")
+        wd = (wdl + wdr) / 2
+        if abs(wdl - wdr) > 0.1 * wd:
+            raise ValueError("wheel_diameter (left, right): the two must be within a tenth of each other")
+        # what the next store() needs of the record: its IMU and the spreads of what was measured
+        self._flags = flags | (kept[0]["flags"] & 32 if kept is not None else 0)
+        self._imu = kept[0]["imu"] if kept is not None else 0
+        self._spreads = kept[0]["spreads"] if kept is not None else (0.0, 0.0)
+        self._unsaved = False
+        # the numbers as typed where they were typed, so a base given its sizes runs as it always did
+        if type(wheel_diameter) in (float, int):
+            wd = wheel_diameter
+        if type(axle_track) in (float, int):
+            at = axle_track
         # the base's Pose (evn_drivebase.c:1016-1088): given (pose=), or built from the base's geometry (imu= /
         # compass=: build_own_pose, through Pose itself) - everything that can raise judged before an old base goes
         want_own = imu is not None or compass is not None
@@ -920,7 +1019,7 @@ class DriveBase:
                 if live is not None and not _db_owns(left_motor, live) and not _db_owns(right_motor, live):
                     raise OSError("a Pose object already exists: pass it as pose=, or close() it")
         if pose is not None:
-            _db_pose_matches(left_motor, right_motor, wd, at, "pose")
+            _db_pose_matches(left_motor, right_motor, wd, at, (wdr - wdl) / 2, "pose")
         # a Pose an old base built and this one is given is handed over, ownership included
         handed = False
         if pose is not None:
@@ -936,15 +1035,16 @@ class DriveBase:
                     olds.append(m._base)
         self.left = left_motor
         self.right = right_motor
-        self._d = wheel_diameter
-        self._t = axle_track
+        self._d = wd
+        self._t = at
+        self._c = (1.0, 1.0) if wdl == wdr else (wd / wdl, wd / wdr)   # each wheel's degrees per mean wheel's
         self._unit = speed_unit
         self._why = None
         self.pose = None
         self._owns_pose = False
         # _chk: a body rig course refuses a drive base (the runtime's ERR, raised here: lane lb4bw review w1 r1 S6)
-        self._id = _chk(_s_db_new(left_motor.port, right_motor.port, left_motor._sign * left_motor._ratio,
-                                  right_motor._sign * right_motor._ratio, wheel_diameter, axle_track))
+        self._id = _chk(_s_db_new(left_motor.port, right_motor.port, left_motor._sign * left_motor._ratio * self._c[0],
+                                  right_motor._sign * right_motor._ratio * self._c[1], wd, at))
         # the older bases of these two Motor objects close, as drivebase_close: a closed Motor's port is left alone, both
         # links go. By the Motor, not the port: a new Motor on a closed wheel's port leaves that base as it is. The same
         # instant as db_new's charge, which is the call's
@@ -958,7 +1058,8 @@ class DriveBase:
             self.pose, self._owns_pose = pose, handed
         elif want_own:
             kw = {"imu": imu} if imu is not None else {}
-            self.pose = Pose(left_motor.port, right_motor.port, wheel_diameter=wd, axle_track=at,
+            self.pose = Pose(left_motor.port, right_motor.port, axle_track=at,
+                             wheel_diameter=wd if wdl == wdr else (wdl, wdr),
                              gear_ratio=left_motor._ratio, reverse_left=left_motor._sign < 0,
                              reverse_right=right_motor._sign < 0, **kw)
             self._owns_pose = True
@@ -1004,11 +1105,61 @@ class DriveBase:
         tl, tr = self.left._stall_timeout, self.right._stall_timeout
         _s_db_wait(self._id, tr if tr != 0 and (tl == 0 or tr < tl) else tl)
 
-    def straight(self, distance, then=Stop.HOLD, wait=True):
+    def straight(self, distance, then=Stop.HOLD, wait=True, *, until=None):
         self._go()
+        if until is not None:
+            return self._straight_until(_num32(distance, "distance"), then, wait, until)
         _chk(_s_db_straight(self._id, _num32(distance, "distance"), self._then(then)))
         if wait:
             self._wait()
+
+    def _straight_until(self, distance, then, wait, until):
+        # evn_drivebase.c until_arg, until_wait (#394 P2b); the leg's new end is world.ts untilEdge
+        if type(until) not in (tuple, list) or len(until) not in (2, 3):
+            raise ValueError("until must be (eye, level) or (eye, level, edge)")
+        eye = until[0]
+        if type(eye) is not ColorSensor:
+            raise TypeError("until needs a ColorSensor")
+        level, want = _line_args(until[1], until[2] if len(until) == 3 else "dark")
+        eye._line_ready()
+        if not wait:
+            raise ValueError("until= watches the sensor while straight() waits: wait must be True")
+        then = self._then(then)
+        eye._line_new, eye._held = 1, None
+        _chk(_s_db_straight(self._id, distance, then))
+        if abs(distance) < 0.0005:
+            return False
+        leg = tuple(_s_db_wheels_at(self._id))[2:]
+        tl, tr = self.left._stall_timeout, self.right._stall_timeout
+        timeout = tr if tr != 0 and (tl == 0 or tr < tl) else tl
+        way = stalled = 0
+        held = ()
+        try:
+            while not _s_db_done(self._id):
+                if not held and leg and tuple(_s_db_wheels_at(self._id))[2:] != leg:
+                    leg, way = None, 0          # a callback's move has the wheels: no line ends it
+                if leg and not way:
+                    w = _s_db_wheels(self._id)
+                    got, at_us, sigma = eye._line_step(level, (abs(w[2]) + abs(w[3])) * 0.5 * _math.pi * self._d / 360.0)
+                    if got and (not want or got == want):
+                        way = got
+                if leg and way and not held:
+                    held = _s_db_until(self._id, at_us)
+                _s_wait(2)
+                self._live()
+                if timeout and _s_db_stalled(self._id):
+                    stalled = stalled or _s_now_ms()
+                    if _s_now_ms() - stalled >= timeout:
+                        _s_db_stop(self._id, Stop.HOLD)
+                        return way != 0
+                else:
+                    stalled = 0
+        except (ValueError, OSError):       # the sensor's own error: both wheels held where they are
+            _s_db_stop(self._id, Stop.HOLD)
+            raise
+        if held:
+            eye._held = (self._id, self.left.port, self.right.port, level, way, _f32(sigma), *held)
+        return way != 0
 
     def turn(self, angle, then=Stop.HOLD, wait=True):
         self._go()
@@ -1168,7 +1319,7 @@ class DriveBase:
             return None
         if _ps_live_obj() is None:
             raise ValueError("use_gyro needs a pose: DriveBase(..., imu=port) builds one, pose= takes yours")
-        _db_pose_matches(self.left, self.right, self._d, self._t, "use_gyro")   # check_pose_matches
+        _db_pose_matches(self.left, self.right, self._d, self._t, self._split(), "use_gyro")   # check_pose_matches
         raise OSError("use_gyro(True): the gyro-held drive is not simulated yet - the simulated base drives on its "
                       "encoders; read its pose (base.pose.heading()) to correct the drive yourself")
 
@@ -1225,6 +1376,282 @@ class DriveBase:
         if unit not in (SpeedUnit.DEG_S, SpeedUnit.PERCENT):
             raise ValueError("speed_unit must be a SpeedUnit value")
         self._unit = unit
+
+    # --- the base measures its own sizes (#390): evn_drivebase.c's calibrate() and motion/drivebase_cal.c, step by step,
+    # by the simulated robot's own moves and gyro
+    def _split(self):
+        """wheel_split: half of (right - left) of the wheels' diameters, 0 for one number"""
+        return (self._d / self._c[1] - self._d / self._c[0]) / 2
+
+    def _resize(self, wl, wr, track):
+        self._d, self._t = (wl + wr) / 2, track
+        self._c = (self._d / wl, self._d / wr)
+        _chk(_s_db_resize(self._id, self.left._sign * self.left._ratio * self._c[0],
+                          self.right._sign * self.right._ratio * self._c[1], self._d, track))
+        p = self.pose
+        if p is not None and p._open():
+            _s_ps_geometry(self._d, track, (wr - wl) / 2)
+
+    def _note_imu(self):
+        """db_note_imu: the running Pose's IMU is the robot's, and whether a bare IMU(port) starts as it runs
+        (hal_mpu6500_bare_heading)"""
+        c = _ps_config() if self.pose is not None and self.pose._open() else None
+        if c is not None and int(c[7]):
+            self._imu = int(c[7])
+            o = _imu_live[self._imu]
+            self._flags = self._flags & ~32 | (0 if _imu_bare(o) else 32)
+
+    def _keep(self):
+        """db_store_sizes: this robot as DriveBase.stored() builds it again"""
+        global _db_rec
+        self._note_imu()
+        geared = self.left._ratio != 1.0 or self.right._ratio != 1.0
+        _db_rec = {"ports": (self.left.port, self.right.port), "wheels": (_db_um(self._d / self._c[0]), _db_um(self._d / self._c[1])),
+                   "track": _db_um(self._t), "flags": self._flags | (8 if geared else 0), "spreads": self._spreads, "imu": self._imu,
+                   "dirs": tuple(Direction.COUNTERCLOCKWISE if m._sign < 0 else Direction.CLOCKWISE for m in (self.left, self.right))}
+        self._unsaved = False
+
+    def _standing(self, what):
+        """db_standing_or_raise"""
+        w = _s_db_wheels(self._id)
+        if not _s_db_done(self._id) or abs(w[2]) > 10 or abs(w[3]) > 10:
+            raise RuntimeError("%s: the robot is still moving or in drive(): stop() it first" % what)
+
+    def store(self):
+        self._live()
+        self._standing("store")
+        if not (all(10 <= self._d / c <= 200 for c in self._c) and 30 <= self._t <= 500):
+            raise ValueError("store: the board keeps wheels of 10..200 mm and an axle track of 30..500 mm")
+        _s_db_stop(self._id, Stop.COAST)
+        self._keep()
+        return self.calibration()
+
+    @staticmethod
+    def stored():
+        r = _db_record()
+        if r is None:
+            raise OSError("no stored drive base: build it with its sizes once, DriveBase(left, right, wheel_diameter, "
+                          "axle_track), then store()")
+        if r["flags"] & 8:
+            raise RuntimeError("stored: this robot has motors with gears= or another kind of IMU: build those yourself, "
+                               "Motor(%d, ...) and Motor(%d, ...) with the direction and gears= they had, then "
+                               "DriveBase(left, right%s) has the stored sizes%s"
+                               % (r["ports"] + (", imu=port" if r["imu"] else "",
+                                                "; set that IMU's axes() or heading_correction first" if r["flags"] & 32 else "")))
+        port = r["imu"]
+        # judged before a Motor is taken over (evn_drivebase.c pose_of_the_program)
+        for collected in (False, True):
+            live = _ps_live_obj()
+            if not port or live is None or any(m is not None and _db_owns(m, live) for m in (_motors[p] for p in r["ports"])):
+                break
+            if collected:
+                raise OSError("stored: the robot has its own Pose, and one of yours is open: close() it first")
+            live = None
+            _ps_collect()
+        if port:
+            if r["flags"] & 32 and (port not in _imu_live or _imu_bare(_imu_live[port])):
+                raise RuntimeError("stored: this robot's IMU has its own axes() or heading_correction: build IMU(%d) and "
+                                   "set them first; if it was calibrated since, store() the robot again" % port)
+            if port not in _imu_live:
+                IMU(port)
+        left, right = [Motor(p, d) for p, d in zip(r["ports"], r["dirs"])]
+        return DriveBase(left, right, imu=port or None)
+
+    @staticmethod
+    def _stored():
+        r = _db_record()
+        return None if r is None else (*r["ports"], *r["dirs"], *r["wheels"], r["track"], r["imu"], r["flags"])
+
+    def calibration(self):
+        self._live()
+        kept = _db_stored(self.left.port, self.right.port)
+        if self._unsaved:   # measured with store=False
+            kept = {"flags": self._flags, "spreads": self._spreads}, (self._d / self._c[0], self._d / self._c[1]), self._t
+        has = kept is not None
+        flags, spreads = (kept[0]["flags"], kept[0]["spreads"]) if has else (0, (0.0, 0.0))
+        return {"calibrated": has, "stored": has and not self._unsaved, "pending": False, "wheel_diameter": tuple(kept[1]) if has else None,
+                "axle_track": kept[2] if has else None, "gyro_calibrated": bool(flags & 2),
+                "distance_calibrated": bool(flags & 4), "track_spread": spreads[0] if flags & 1 else None,
+                "wheel_spread": spreads[1] if flags & 2 else None}
+
+    def clear_calibration(self):
+        global _db_rec
+        self._live()
+        self._unsaved = False
+        if _db_stored(self.left.port, self.right.port) is not None:
+            _db_rec = None
+        return True
+
+    def calibrate(self, distance=None, turns=2, *, store=True):
+        self._live()
+        turns = _int(turns)
+        wl, wr = self._d / self._c[0], self._d / self._c[1]
+        mean, track = self._d, self._t
+        pi = _math.pi
+        least = 1020.0 * pi * max(wl, wr) / 360.0
+        if distance is None:
+            distance = max(800.0, least)
+        else:
+            distance = _num32(distance, "distance")
+            if not distance >= least:
+                raise ValueError("distance must be at least %d mm on these wheels" % int(least + 1.0))
+        if not (10 <= mean <= 200 and 30 <= track <= 500 and 1 <= turns <= 10 and distance <= 3000):   # the wheels as they were
+            raise ValueError("calibrate: distance up to 3000 mm, turns 1..10, wheels of 10..200 mm, a track of 30..500 mm")
+        c = _ps_config() if self.pose is not None and self.pose._open() else None
+        port = int(c[7]) if c is not None else 0
+        if not port:
+            raise ValueError("calibrate needs an IMU: DriveBase(..., imu=port)")
+        _s_db_stop(self._id, Stop.COAST)   # the IMU settles only on a robot at rest
+        t0 = _s_now_ms()
+        while not _imu_live[port].ready():
+            if _s_now_ms() - t0 >= 35000:
+                raise OSError("calibrate: the IMU is not ready - keep the robot still and its motors stopped until IMU.ready()")
+            _s_wait(20)
+
+        def halted():
+            raise RuntimeError("calibrate: a move was not finished - give the robot room and try again")
+
+        def move(mm, cw):
+            if mm:
+                _chk(_s_db_straight(self._id, mm, Stop.HOLD))
+            else:
+                _chk(_s_db_turn(self._id, cw, Stop.HOLD))
+            if not _s_db_wait(self._id, 500):
+                halted()
+
+        def read():
+            _s_wait(500)
+            imu = _imu_live.get(port)
+            if imu is None or imu._closed:
+                raise RuntimeError("calibrate: the IMU stopped answering")
+            w = _s_db_wheels(self._id)
+            return w[0] * self._c[0], w[1] * self._c[1], imu.heading()
+
+        lead = 41.0 * mean / track   # of the wheel: 15 robot degrees on the standard robot
+
+        def half(mm, cw, first=False):
+            # the lead-in takes the gears' play up the way the measured part goes
+            a = read() if first else None
+            move(_math.copysign(30.0, mm) if mm else 0.0, _math.copysign(lead, cw) if cw else 0.0)
+            b = read()
+            follows(not first or b[2] - a[2] >= 0.45 * lead)   # one motor's direction wrong and the turn is a straight
+            a = b
+            move(mm, cw)
+            b = read()
+            l, r, h = b[0] - a[0], b[1] - a[1], a[2] - b[2]   # h: counterclockwise
+            arc = track * pi * cw / 360.0
+            for got, want in ((l, (mm + arc) * 360.0 / (pi * wl)), (r, (mm - arc) * 360.0 / (pi * wr))):
+                if not abs(got - want) <= 0.05 * abs(want):
+                    halted()
+            return l, r, h
+
+        def track_of(dl, dr):
+            # hal_drivebase_track_from_spin: wheel_mm (right - left) / (2 heading), each way
+            t = [(r * dr - l * dl) / (2.0 * h) for l, r, h in spins]
+            m = (t[0] + t[1]) / 2
+            return m, abs(t[0] - t[1]) / m
+
+        def follows(ok):
+            if not ok:
+                raise RuntimeError("calibrate: the IMU's heading does not follow the wheels - check each motor's "
+                                   "Direction, imu.axes(), and that wheel_diameter and axle_track are roughly right")
+
+        user = list(_s_db_settings(self._id, -1, -1, -1, -1, -1, -1))
+        top = list(_s_db_settings(self._id, 1e9, 1e9, 1e9, 1e9, 1e9, 1e9))
+        try:
+            _s_db_settings(self._id, *[min(u, m * f) for u, m, f in zip(user, top, (1 / 3, 0.25, 0.25) * 2)])
+            deg = 360.0 * turns
+            spins = [half(0.0, deg, True)]
+            follows(0.8 < -spins[0][2] / deg < 1.0 / 0.75)   # judged before the straights
+            spins.append(half(0.0, -deg))
+            follows(spins[1][2] > 0)
+            t, ts = track_of(wl, wr)
+            follows(abs(t - track) <= 0.25 * track)
+            if ts > 0.01:
+                raise RuntimeError("calibrate: the two spins disagree by over 1 % (a slipping wheel, a bump): try again")
+            lines = [half(distance, 0.0), half(-distance, 0.0)]
+            dl, dr = wl, wr
+            for i in range(3):   # the ratio needs the track, the track the ratio
+                if i:
+                    t, ts = track_of(dl, dr)
+                k = t / mean
+                rho = [(l + h * k) / (r - h * k) for l, r, h in lines]
+                m = (rho[0] + rho[1]) / 2
+                dl = 2.0 * mean / (1.0 + m)
+                dr = dl * m
+                ps = abs(rho[0] - rho[1]) / m
+            if not (abs(dl - dr) <= 0.1 * mean and 30 <= t <= 500):
+                raise RuntimeError("calibrate: the sizes found are out of range: measure the wheels and the track, build the "
+                                   "DriveBase with them, and try again")
+            if ps > 0.005:
+                raise RuntimeError("calibrate: the two straights disagree by over 0.5 % (a slipping wheel, a bump): try again")
+        finally:   # every way out: both wheels coast, the settings are the program's again
+            if not self._why:
+                _s_db_stop(self._id, Stop.COAST)
+                _s_db_settings(self._id, *user)
+        self._note_imu()
+        self._resize(dl, dr, t)
+        self._flags |= 3
+        self._spreads, self._unsaved = (ts * 100.0, ps * 100.0), True
+        _s_db_reset(self._id, 0, 0)
+        if store:
+            self._keep()
+        return self.calibration()
+
+    def square_up(self, duty=40, *, distance=200):
+        # evn_drivebase.c drivebase_square_up on motion/pose_fixes.c's state machine (#394 P3)
+        self._live()
+        duty = 40.0 if duty is None else _num32(duty, "duty")
+        distance = 200.0 if distance is None else _num32(distance, "distance")
+        if not 1 <= abs(duty) <= 100:
+            raise ValueError("square_up: duty must be 1..100 %, or -1..-100 backwards")
+        if not 10 <= distance <= 2000:
+            raise ValueError("square_up: distance must be 10..2000 mm")
+        if not _s_ps_ok():
+            raise OSError("the simulator's pose module did not load")
+        k = _math.pi * self._d / 360.0      # _s_db_wheels: the mean wheel's degrees
+        stands = False
+        try:
+            w = _s_db_wheels(self._id)
+            _chk(_s_db_push(self._id, duty))
+            _s_ps_square_start(w[0] * k, w[1] * k, distance, _s_now_ms())
+            while True:
+                _s_wait(2)
+                self._live()
+                if not _s_db_pushed(self._id):
+                    raise RuntimeError("square_up: stopped by another command to the robot")
+                w = _s_db_wheels(self._id)
+                step = _s_ps_square(w[0] * k, w[1] * k, _s_now_ms())
+                if step == 1:               # EVN_SQUARE_RAISE
+                    duty = min(duty + 30.0, 100.0) if duty > 0 else max(duty - 30.0, -100.0)
+                    _chk(_s_db_push(self._id, duty))
+                elif step:
+                    stands = step == 2      # EVN_SQUARE_STANDS
+                    return stands
+        finally:                            # every way out: both wheels held on True, else coasting
+            if not self._why:
+                _s_db_stop(self._id, Stop.HOLD if stands else Stop.COAST)
+
+    def calibrate_distance(self, distance, /, *, store=True):
+        self._live()
+        measured = _num32(distance, "distance")
+        self._standing("calibrate_distance")
+        s = self._state()
+        read, turned = s[0], s[2]
+        if abs(turned) > 5:
+            raise ValueError("calibrate_distance: reset(), one straight, then the distance measured (angle() is not 0)")
+        f = measured / read if abs(read) >= 300 else 0.0
+        t = self._t * f if self._flags & 1 else self._t
+        if not (abs(f - 1.0) <= 0.1 and 10 <= self._d * f <= 200 and 30 <= t <= 500):
+            raise ValueError("calibrate_distance: distance() reads %d mm since reset(): drive 300 mm or more and give the "
+                             "distance measured, within a tenth of it" % _math.floor(read + 0.5))
+        _s_db_stop(self._id, Stop.COAST)
+        self._resize(self._d / self._c[0] * f, self._d / self._c[1] * f, t)
+        self._flags |= 4
+        self._unsaved = True
+        if store:
+            self._keep()
+        return self.calibration()
 
     def close(self):
         _s_db_close(self._id, self.left._closed, self.right._closed)
@@ -1372,6 +1799,35 @@ class ColorSensor:
         self._gain = 16
         self._steps = 1
         self._detect = (Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE, Color.WHITE, Color.NONE)
+        self._line_new = 1      # the watch of the line under it starts with the object
+        self._held = None       # the edge the last straight(until=) ended at
+
+    def _line_ready(self):
+        self._live()
+        if self.black_reference() is None or self.white_reference() is None:
+            raise ValueError("the colour sensor on port %d has no black and white: calibrate_black() and calibrate_white() first" % self.port)
+        if self._steps * 2.4 + self._wait_ms > 20.05:
+            raise ValueError("a line needs integration_time() and wait_time() of 20 ms or less together")
+
+    def _line_step(self, level, speed):
+        # evn_mp_colorsensor_line_step: (the edge taken now: -1 dark, 1 light, 0 none, its time, its error)
+        self._live()
+        v, mid = _chk(_s_cs_look(self.port))
+        r = _s_ps_line(self.port, self._line_new, level, v, mid, speed)
+        self._line_new = 0
+        return r
+
+    def _held_once(self, level, want, left, right):
+        # motion/drive_until.h evn_held_edge_gone: (mm forward since the edge, its error), or None
+        h, self._held = self._held, None
+        if h is None or h[3] != level or (want and want != h[4]) or (h[1], h[2]) != (left, right):
+            return None
+        w = _s_db_wheels_at(h[0])
+        if not w or (w[2], w[3]) != (h[8], h[9]) or abs((w[0] - h[6]) - (w[1] - h[7])) > 5:
+            return None
+        turn = 0.2 * ((w[0] - h[6]) - (w[1] - h[7]))
+        gone = 0.5 * (w[0] - h[6] + w[1] - h[7])
+        return gone, _math.sqrt(h[5] * h[5] + 1e-4 * gone * gone + turn * turn)
 
     def _live(self):
         if self._closed:
@@ -1521,11 +1977,24 @@ class ColorSensor:
         return int(self.percent()[0] * 0.05)
 
     def lux(self):
-        r = self.raw()
-        return max(0.0, (-0.32466 * r[1] + 1.57837 * r[2] - 0.73191 * r[3]) / (self._steps * 2.4 * self._gain / 48.0))
+        # hal_tcs34725.c hal_tcs34725_lux: ams DN40 for the TCS3472, inf from its saturation line on (75 % of full
+        # scale below 150 ms of integration, 63 steps)
+        c, r, g, b = self.raw()
+        if c == 0:
+            return 0.0
+        line = min(65535, 1024 * self._steps)
+        if self._steps < 63:
+            line -= line // 4
+        if c >= line:
+            return float("inf")
+        ir = (r + g + b - c) / 2
+        cpl = self._steps * 2.4 * self._gain / 310.0
+        return max(0.0, (0.136 * (r - ir) + (g - ir) - 0.444 * (b - ir)) / cpl)
 
     def color_temperature(self):
         r = self.raw()
+        if max(r[1:]) >= min(65535, 1024 * self._steps):
+            return 0   # a clipped channel, as hal_tcs34725_color_temperature_k
         x = -0.14282 * r[1] + 1.54924 * r[2] - 0.95641 * r[3]
         y = -0.32466 * r[1] + 1.57837 * r[2] - 0.73191 * r[3]
         z = -0.68202 * r[1] + 0.77073 * r[2] + 0.56332 * r[3]
@@ -1543,6 +2012,10 @@ class ColorSensor:
     def age(self):
         self._live()
         return _chk(_s_cs_age(self.port))
+
+    def sample_time(self):
+        self._live()
+        return _chk(_s_cs_time(self.port))
 
     def gain(self, x=None, /):
         self._live()
@@ -1603,6 +2076,7 @@ class DistanceSensor:
         self._inter = 0
         self._signal = 0.25
         self._vcsel = (14, 10)
+        self._wall_used = None  # the sample a Pose.correct_wall() took
 
     def _live(self):
         if self._closed:
@@ -1683,7 +2157,11 @@ class DistanceSensor:
 
     def age(self):
         self._live()
-        return _chk(_s_ds_get(self.port))[2]
+        return _chk(_s_ds_age(self.port))
+
+    def sample_time(self):
+        self._live()
+        return _chk(_s_ds_time(self.port))
 
     def close(self):
         if not self._closed:
@@ -2527,7 +3005,7 @@ _s_dl_ok, _s_dl_alloc, _s_dl_open, _s_dl_add, _s_dl_src = _s.dl_ok, _s.dl_alloc,
 _s_dl_start, _s_dl_secs, _s_dl_stop, _s_dl_free, _s_dl_forget = _s.dl_start, _s.dl_secs, _s.dl_stop, _s.dl_free, _s.dl_forget
 _s_dl_running, _s_dl_row, _s_dl_l, _s_dl_c, _s_dl_rate = _s.dl_running, _s.dl_row, _s.dl_l, _s.dl_c, _s.dl_rate
 _s_dl_recs, _s_dl_table, _s_dl_head, _s_m_driving = _s.dl_recs, _s.dl_table, _s.dl_head, _s.m_driving
-_s_dl_live = _s.dl_live
+_s_dl_live, _s_dl_reframe = _s.dl_live, _s.dl_reframe
 _s_dl_src_sensor, _s_dl_dev_open, _s_dl_dev_hz, _s_dl_adc_input = _s.dl_src_sensor, _s.dl_dev_open, _s.dl_dev_hz, _s.dl_adc_input
 
 # hal_datalog.h evn_datalog_kind_t; tools/simwasm/datalog/exports.c's getter indexes (LF_*, CF_*)
@@ -2560,6 +3038,17 @@ def _dl_imu_sync(port):
     t, f = _AXES[o._top], _AXES[o._front]
     _s.dl_imu(port, 2 if o._dmp else 1, float(o._yaw0), float(o._settings[2]), float(o._ranges[0]), float(o._ranges[1]),
               *(f + _cross(t, f) + t))
+
+
+def _dl_motor_reframe(m):
+    """evn_datalog.c evn_mp_datalog_motor_reframe: the recording's channels of this Motor take its new offset (#492)"""
+    d = _dl_active
+    if d is None or not d._recording():
+        return
+    first = 1 if d._user >= 0 else 0    # the row channel has no source
+    for i, src in enumerate(d._sources):
+        if src is m:
+            _s_dl_reframe(i + first, float(m._off))
 
 
 def _dl_kind_of(o):
@@ -2719,6 +3208,15 @@ class DataLog:
             raise TypeError("source must be a Motor, evn.battery, evn.button or a sensor object")
         return tuple(e[0] for e in _dl_table()[kind][1])
 
+    @staticmethod
+    def _before_settle():
+        """evn_datalog.c before_settle(): it hands nothing back, so start() has no name that keeps the log before, and its room"""
+        global _dl_active
+        before = _dl_active
+        if before is not None:
+            before._autosave_if_due()   # a stopped log still owed its autosave: written now, not lost
+            _dl_active = None
+
     def start(self):
         global _dl_active
         self._open()
@@ -2728,10 +3226,8 @@ class DataLog:
             raise ValueError("nothing to log: add() a channel or give DataLog() headers")
         if _s_dl_running():
             raise RuntimeError("another DataLog is recording (one at a time: stop() it first)")
-        other = _dl_active
-        if other is not None and other is not self:
-            other._autosave_if_due()    # a stopped log still owed its autosave: written now, not lost
-            _dl_active = None
+        if _dl_active is not self:
+            DataLog._before_settle()
         if self._k is None:
             k = _s_dl_alloc(self._size)
             if k < 0:
@@ -2875,7 +3371,7 @@ class DataLog:
                 while k < 1000 and _os.path.exists(target):
                     target = "%s_%d.%s" % (stem, k, self._extension)
                     k += 1
-        header = not self._append or not _os.path.exists(target)
+        header = not self._append or not _os.path.exists(target) or _os.path.getsize(target) == 0
         text = self._csv(header)
         with open(target, "a" if self._append else "w") as f:
             f.write(text)
@@ -2883,7 +3379,7 @@ class DataLog:
         return target
 
     def _csv(self, header):
-        """evn_datalog.c datalog_save's text: the header lines, then one line per record and part"""
+        """evn_datalog.c datalog_save's text: the # lines, the column names in a new file, then one line per record and part"""
         k = self._k
         out = []
         n = len(self._cfgs)
@@ -2894,26 +3390,26 @@ class DataLog:
             kname, qs = _dl_table()[kind]
             chans.append((kind, kname, qs[C(_CF_QUANTITY)], C(_CF_PORT), parts, C(_CF_CFG_PERIOD), C(_CF_HALVINGS),
                           C(_CF_N), C(_CF_TAKEN), i))
-        if header:
-            out.append("# EVN ALPHA data log\n")
-            out.append("# board: EVN ALPHA, firmware %s (the simulator)\n" % version)
-            out.append("# mode: recorded on the board by evn.DataLog (%u kB of RAM; a full channel halves its rate)\n"
-                       % (self._size // 1024))
-            for kind, kname, q, port, parts, period, halv, nrec, taken, i in chans:
-                if kind == _DL_USER:
-                    out.append("# channel: log | %d columns | %u rows\n" % (parts, nrec))
-                    continue
-                s = "# channel: %s" % kname
-                if kind == _DL_MOTOR:
-                    s += " %d" % (port + 1)
-                elif port:
-                    s += " %d" % port
-                s += " | %s | %s | " % (q[0], q[2])
-                s += "every new reading" if period == 0 else "%s Hz" % _dl_g(_f32v(1.0e6 / _f32v(period)), 6)
-                if halv:
-                    s += " (halved %d time%s: %s Hz)" % (halv, "" if halv == 1 else "s", _dl_g(_f32(_s_dl_rate(k, i)), 6))
-                s += " | %u rows of %u samples\n" % (nrec, taken)
-                out.append(s)
+        out.append("# EVN ALPHA data log\n")
+        out.append("# board: EVN ALPHA, firmware %s (the simulator)\n" % version)
+        out.append("# mode: recorded on the board by evn.DataLog (%u kB of RAM; a full channel halves its rate)\n"
+                   % (self._size // 1024))
+        for kind, kname, q, port, parts, period, halv, nrec, taken, i in chans:
+            if kind == _DL_USER:
+                out.append("# channel: log | %d columns | %u rows\n" % (parts, nrec))
+                continue
+            s = "# channel: %s" % kname
+            if kind == _DL_MOTOR:
+                s += " %d" % (port + 1)
+            elif port:
+                s += " %d" % port
+            s += " | %s | %s | " % (q[0], q[2])
+            s += "every new reading" if period == 0 else "%s Hz" % _dl_g(_f32v(1.0e6 / _f32v(period)), 6)
+            if halv:
+                s += " (halved %d time%s: %s Hz)" % (halv, "" if halv == 1 else "s", _dl_g(_f32(_s_dl_rate(k, i)), 6))
+            s += " | %u rows of %u samples\n" % (nrec, taken)
+            out.append(s)
+        if header:                      # the column names once a file; the # lines at every save, so a run shows (#505)
             out.append("time_s,device,port,quantity,value,unit,note\n")
         for kind, kname, q, port, parts, period, halv, nrec, taken, i in chans:
             dev = "log" if kind == _DL_USER else kname
@@ -3353,13 +3849,19 @@ def _lt_args(n, least, most):
         raise TypeError("function expected at most %d arguments, got %d" % (most, n))
 
 
+def _lt_cells(b):
+    """hal_text_cells.h (#523): one display cell a character, so no cell for a UTF-8 continuation byte; the drivers draw what
+    is outside 32..126 blank"""
+    return "".join(chr(c) for c in b if c & 0xC0 != 0x80)
+
+
 def _lt_str(o):
-    """mp_obj_str_get_data: a str's UTF-8 bytes or a bytes object's, one character a byte."""
+    """mp_obj_str_get_data: a str's UTF-8 bytes or a bytes object's"""
     if isinstance(o, str):
         o = o.encode()
     elif not isinstance(o, bytes):
         raise TypeError("can't convert '%s' object to str implicitly" % type(o).__name__)
-    return o.decode("latin-1")
+    return o
 
 
 class Icon:
@@ -3533,9 +4035,9 @@ class MatrixLED:
     def char(self, c, /):
         self._cfg()
         c = _lt_str(c)
-        if len(c) != 1:
+        if len(c) != 1 and (c[:1] < b"\xc0" or len(_lt_cells(c)) != 1):
             raise ValueError("char() takes a single character")
-        self._do("char", c)
+        self._do("char", chr(c[0]))
 
     def number(self, n, /):
         self._cfg()
@@ -3547,7 +4049,7 @@ class MatrixLED:
     def text(self, text, on=500, off=50, *, wait=True):
         self._cfg()
         on, off = _int(on), _int(off)
-        text = _lt_str(text).partition("\0")[0]
+        text = _lt_cells(_lt_str(text).partition(b"\0")[0])
         if on < 1:
             raise ValueError("on must be >= 1 ms")
         if off < 0:
@@ -3759,6 +4261,8 @@ class RGBLED:
 _s_ps_ok, _s_ps_imu_mode, _s_ps_start, _s_ps_stop, _s_ps_end = _s.ps_ok, _s.ps_imu_mode, _s.ps_start, _s.ps_stop, _s.ps_end
 _s_ps_active, _s_ps_state, _s_ps_live, _s_ps_configured = _s.ps_active, _s.ps_state, _s.ps_live, _s.ps_configured
 _s_ps_config, _s_ps_reset, _s_ps_geometry, _s_ps_noise = _s.ps_config, _s.ps_reset, _s.ps_geometry, _s.ps_noise
+_s_ps_correct, _s_ps_line, _s_ps_wall = _s.ps_correct, _s.ps_line, _s.ps_wall
+_s_ps_square_start, _s_ps_square = _s.ps_square_start, _s.ps_square
 _s_ps_noise_check, _s_ps_set_noise = _s.ps_noise_check, _s.ps_set_noise
 _s_ps_stats, _s_ps_bias, _s_ps_slices = _s.ps_stats, _s.ps_bias, _s.ps_slices
 
@@ -3771,7 +4275,12 @@ _ps_next = 0
 _ps_modes = {}          # the IMU modes last handed to the module: port -> 2 DMP, 1 raw
 _PS_NOISE = ("gyro_noise", "compass_noise", "accel_noise", "lateral_noise", "gyro_bias_walk", "accel_bias_walk")
 _PS_SRC = ((1, "wheels"), (2, "imu"), (4, "compass"))
-_PS_EIO = 5             # mp_raise_OSError(MP_EIO): the motor core did not answer
+_PS_EIO = 5             # MP_EIO
+
+
+def _ps_no_answer():
+    """raise_no_answer(): the motor core gave no answer"""
+    return _MpErrno(_PS_EIO, "EIO", "the motor core did not answer: call evn.reset(), or switch the board off and on")
 
 
 def _ps_live_obj():
@@ -3844,7 +4353,22 @@ def _ps_names(bits):
 
 def _ps_config():
     c = _s_ps_config()
-    return None if len(c) < 12 else [_f32(c[i]) for i in range(12)]
+    return None if len(c) < 13 else [_f32(c[i]) for i in range(13)]
+
+
+def _ps_wheels(o):
+    """evn_pose.c wheels_or_raise: (the diameter, or the mean of (left, right); half of right - left)"""
+    if type(o) not in (tuple, list):
+        return _ps_float(o), 0.0
+    if len(o) != 2:
+        raise ValueError("wheel_diameter: one number, or (left, right)")
+    l, r = _ps_float(o[0]), _ps_float(o[1])
+    if not (1.0 < l < 1000.0 and 1.0 < r < 1000.0):
+        raise ValueError("wheel_diameter 1..1000 mm, axle_track 1..2000 mm")
+    mean = _as_f32((l + r) / 2)
+    if abs(l - r) > 0.1 * mean:
+        raise ValueError("wheel_diameter (left, right): the two must be within a tenth of each other")
+    return mean, _as_f32((r - l) / 2)
 
 
 class Pose:
@@ -3861,7 +4385,7 @@ class Pose:
         la = ra = 255
         ls = -1 if reverse_left else 1
         rs = -1 if reverse_right else 1
-        gear, wd, at, ip, cp, decl, ox, oy = 1.0, 56.0, 112.0, 0, 0, 0.0, 0.0, 0.0
+        gear, wd, at, ip, cp, decl, ox, oy, split = 1.0, 56.0, 112.0, 0, 0, 0.0, 0.0, 0.0, 0.0
         have_left, have_right = left is not None, right is not None
         if have_left != have_right:
             raise ValueError("give both left and right motor ports, or neither")
@@ -3874,7 +4398,8 @@ class Pose:
             la, ra = l - 1, r - 1
             if wheel_diameter is None or axle_track is None:
                 raise ValueError("wheel_diameter and axle_track (mm) are needed with motor ports")
-            wd, at = _ps_float(wheel_diameter), _ps_float(axle_track)
+            wd, split = _ps_wheels(wheel_diameter)
+            at = _ps_float(axle_track)
             if not (1.0 < wd < 1000.0 and 1.0 < at < 2000.0):
                 raise ValueError("wheel_diameter 1..1000 mm, axle_track 1..2000 mm")
             if gear_ratio is not None:
@@ -3920,9 +4445,9 @@ class Pose:
         if not _s_ps_ok():
             raise OSError("the simulator's pose module did not load")
         _ps_imu_sync()
-        rc = _s_ps_start(la, ra, ls, rs, gear, wd, at, ip, cp, decl, ox, oy)
+        rc = _s_ps_start(la, ra, ls, rs, gear, wd, at, ip, cp, decl, ox, oy, split)
         if rc == -2:
-            raise OSError(_PS_EIO)
+            raise _ps_no_answer()
         if rc != 0:
             raise ValueError("Pose needs at least one source: motor ports, imu= or compass=")
         self._closed = False
@@ -3944,7 +4469,7 @@ class Pose:
         self._live()
         r = _s_ps_state()
         if not r[0]:
-            raise OSError(_PS_EIO)
+            raise _ps_no_answer()
         return [_f32(r[i]) for i in range(1, 12)] + [r[12], r[13]]
 
     def __repr__(self):
@@ -4017,26 +4542,26 @@ class Pose:
                 mask |= 1 << i
         geometry = wheel_diameter is not None or axle_track is not None
         if not geometry and mask == 0:
-            return (c[5], c[6])
+            return (c[5], c[6])               # the mean of two wheels; parameters() has each one's
         r = _s_ps_noise_check(mask, *vals)
         if r[0] == -2:
-            raise OSError(_PS_EIO)
+            raise _ps_no_answer()
         if r[0] >= 0:
             raise ValueError("%s must be %g..%g" % (_PS_NOISE[r[0]], _f32(r[1]), _f32(r[2])))
         if geometry:
             if c[0] > 3:
                 raise ValueError("settings() needs motor ports")
-            wd = c[5] if wheel_diameter is None else _ps_float(wheel_diameter)
+            wd, split = (c[5], c[12]) if wheel_diameter is None else _ps_wheels(wheel_diameter)
             at = c[6] if axle_track is None else _ps_float(axle_track)
-            rc = _s_ps_geometry(wd, at)
+            rc = _s_ps_geometry(wd, at, split)
             if rc == -2:
-                raise OSError(_PS_EIO)
+                raise _ps_no_answer()
             if rc != 0:
                 raise ValueError("wheel_diameter 1..1000 mm, axle_track 1..2000 mm")
         if mask:
             rc = _s_ps_set_noise(mask, *vals)
             if rc == -2:
-                raise OSError(_PS_EIO)
+                raise _ps_no_answer()
             if rc != 0:
                 raise ValueError("settings(): a noise figure out of range")
         return None
@@ -4045,7 +4570,7 @@ class Pose:
         self._live()
         n = _s_ps_noise()
         if len(n) < 6:
-            raise OSError(_PS_EIO)
+            raise _ps_no_answer()
         return tuple(_f32(n[i]) for i in range(6))
 
     def reset(self, x=None, y=None, heading=None):
@@ -4056,7 +4581,127 @@ class Pose:
         if not (_ps_finite(x) and _ps_finite(y) and _ps_finite(h)):
             raise ValueError("values must be finite")
         if not _s_ps_reset(x, y, h):
-            raise OSError(_PS_EIO)
+            raise _ps_no_answer()
+
+    def correct(self, x=None, y=None, heading=None, *, position_error=None, heading_error=None, at=None, point=None):
+        # evn_pose.c pose_correct (#394): None: not measured; the checks in its order, its texts
+        self._live()
+        fix = []
+        for v in (x, y, heading):
+            f = float("nan") if v is None else _ps_float(v)
+            if v is not None and not _ps_finite(f):
+                raise ValueError("correct: x, y and heading must be finite (None leaves one out)")
+            fix.append(f)
+        pe = self._position_error(position_error, 1.0)
+        he = 0.5 if heading_error is None else _ps_float(heading_error)
+        if not (_as_f32(0.01) <= he <= 180.0):
+            raise ValueError("correct: heading_error must be 0.01..180 degrees")
+        ticks = 0 if at is None else _int(at) & 0xFFFFFFFF
+        pt = self._point(point, "correct")
+        if pt is not None and x is None and y is None:
+            raise ValueError("correct: point= needs x or y")
+        rc = _s_ps_correct(fix[0], fix[1], fix[2], pe, he, 0 if at is None else 1, ticks, 1 << 30, *((1, *pt) if pt else ()))
+        if rc == -2:
+            raise _ps_no_answer()
+        if at is not None and rc in (1, 4) and (_s_now_us() - ticks * 1000) & 0xFFFFFFFF < 4000000:
+            raise ValueError("correct: at= looks like time.ticks_ms(): pass the time.ticks_us() the reading was taken at")
+        if rc == 1:
+            raise ValueError("correct: at= is too long ago for the Pose (it remembers the last 0.07 s or more), or from before a reset() or the compass's start")
+        if rc == 2:
+            raise ValueError("correct: more than 4 corrections since at=: use a newer reading")
+        if rc == 4:
+            raise ValueError("correct: at= is in the future (pass the time.ticks_us() the reading was taken at)")
+        if rc != 0:
+            raise ValueError("Pose is closed")
+
+    # what a line or a wall of known place says (#394 P2b P3): evn_pose.c fix_point .. pose_correct_wall, its checks in its
+    # order, its texts; the arithmetic is motion/pose_fixes.c's (pose.ts ps_line, ps_wall)
+    @staticmethod
+    def _point(o, what):
+        if o is None:
+            return None
+        if type(o) in (tuple, list) and len(o) == 2:
+            p = (_num32(o[0], "point"), _num32(o[1], "point"))
+            if abs(p[0]) <= 1000 and abs(p[1]) <= 1000:
+                return p
+        raise ValueError("%s: point must be (forward, left) in mm, each at most 1000" % what)
+
+    @staticmethod
+    def _position_error(o, otherwise):
+        pe = otherwise if o is None else _as_f32(_num32(o, "position_error"))
+        if not (_as_f32(0.01) <= pe <= 10000.0):
+            raise ValueError("position_error must be 0.01..10000 mm")
+        return pe
+
+    @staticmethod
+    def _axis(x, y):
+        x = None if x is None else _num32(x, "x")
+        y = None if y is None else _num32(y, "y")
+        if (x is None) == (y is None):
+            raise ValueError("give x= or y=, one of them")
+        nan = float("nan")
+        return nan if x is None else x, nan if y is None else y
+
+    @staticmethod
+    def _feature(x, y, sigma, at_us, pt):
+        sigma = min(sigma, 10000.0)
+        rc = _s_ps_correct(x, y, float("nan"), sigma, 1.0, 1, at_us & 0x3FFFFFFF, 1 << 30, 1, *pt)
+        if rc == -2:
+            raise _ps_no_answer()
+        if rc in (1, 2):
+            return None
+        if rc != 0:
+            raise ValueError("Pose is closed")
+        return sigma
+
+    @staticmethod
+    def _speed_at(pt):
+        r = _s_ps_state()
+        return abs(_f32(r[4])) + abs(_f32(r[5])) * 0.0174533 * _math.hypot(*pt) if r[0] else 0.0
+
+    def correct_line(self, eye, /, *, x=None, y=None, point, level=50, edge="dark"):
+        self._live()
+        if type(eye) is not ColorSensor:
+            raise TypeError("correct_line needs a ColorSensor")
+        x, y = self._axis(x, y)
+        pt = self._point(point, "correct_line")
+        if pt is None:
+            raise ValueError("correct_line: point must say where the sensor is")
+        level, want = _line_args(50.0 if level is None else level, edge)
+        eye._line_ready()
+        c = _s_ps_config()
+        held = eye._held_once(level, want, int(_f32(c[0])) + 1, int(_f32(c[1])) + 1)
+        if held:                            # a straight(until=) just ended at it: that far behind the sensor now
+            return self._feature(x, y, _as_f32(held[1]), _s_now_us(), (_as_f32(pt[0] - held[0]), pt[1]))
+        way, at_us, sigma = eye._line_step(level, self._speed_at(pt))
+        if way == 0 or (want and way != want):
+            return None
+        return self._feature(x, y, _f32(sigma), at_us, pt)
+
+    def correct_wall(self, sonic, /, *, x=None, y=None, point, facing=0, position_error=None):
+        self._live()
+        if type(sonic) is not DistanceSensor:
+            raise TypeError("correct_wall needs a DistanceSensor")
+        x, y = self._axis(x, y)
+        mount = self._point(point, "correct_wall")
+        if mount is None:
+            raise ValueError("correct_wall: point must say where the sensor is")
+        facing = 0.0 if facing is None else _num32(facing, "facing")
+        if not abs(facing) <= 360:
+            raise ValueError("facing must be -360..360 degrees")
+        sigma = self._position_error(position_error, 1.0)
+        sonic._live()
+        if sonic._budget > 40:
+            raise ValueError("correct_wall: timing_budget() must be 40 ms or less")
+        mm, n, mid = _chk(_s_ds_look(sonic.port))
+        if mm is None or n == sonic._wall_used:
+            return None
+        sonic._wall_used = n
+        f, l, e = _s_ps_wall(*mount, mm, facing, 0.0)
+        pt = (_f32(f), _f32(l))
+        if position_error is None:
+            sigma = _f32(e)                 # the simulated sample is of one instant: no travel in its width
+        return self._feature(x, y, sigma, mid, pt)
 
     def close(self):
         global _ps_ref, _ps_token
@@ -4446,7 +5091,7 @@ class TouchArray:
             return (bool(cfg[9]), bool(cfg[10]), int(cfg[11]), int(cfg[12]), int(cfg[13]))
         usl, tl, lsl = int(cfg[11]), int(cfg[12]), int(cfg[13])
         if vdd is not None:
-            v = _flt(vdd)
+            v = _num32(vdd, "vdd")
             if v < 1.71 or v > 3.6:
                 raise ValueError("vdd must be 1.71..3.6 V")
             u = min(255.0, (v - 0.7) / v * 256.0)
@@ -4555,7 +5200,7 @@ class ADC:
         cfg = self._cfg()
         if volts is _UNSET:
             return _ADC_FSR_MV[cfg[0]] / 1000.0
-        v = _flt(volts)
+        v = _num32(volts, "range")
         mv = int(v * 1000.0 + 0.5) if v >= 0 else -1
         if mv not in _ADC_FSR_MV:
             raise ValueError("range must be 6.144, 4.096, 2.048, 1.024, 0.512 or 0.256")
@@ -4605,18 +5250,18 @@ _UART_BUF = 256                 # py/stream.c DEFAULT_BUFFER_SIZE: read()'s chun
 
 
 class _MpErrno(OSError):
-    """MicroPython's OSError(n): str `[Errno 110] ETIMEDOUT`, args (n,), named OSError."""
+    """MicroPython's OSError(n): str `[Errno 110] ETIMEDOUT`, args (n,), named OSError; OSError(n, text) adds `: text`."""
 
-    def __init__(self, n, name):
+    def __init__(self, n, name, text=None):
         super().__init__(n, name)
-        self.args = (n,)
-        self._name = name
+        self.args = (n,) if text is None else (n, text)
+        self._name = name if text is None else "%s: %s" % (name, text)
 
     def __str__(self):
         return "[Errno %d] %s" % (self.errno, self._name)
 
     def __repr__(self):
-        return "OSError(%d,)" % self.errno
+        return "OSError(%d,)" % self.errno if len(self.args) == 1 else "OSError%r" % (self.args,)
 
 
 _MpErrno.__name__ = _MpErrno.__qualname__ = "OSError"

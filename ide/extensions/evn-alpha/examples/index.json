@@ -106,7 +106,17 @@
         "evn_drivebase_is",
         "evn_imu_setup"
       ],
-      "skip": {}
+      "skip": {
+        "calibrate": "drives turns and a straight on 1 m of floor and stores the sizes on the board: run it once, on purpose",
+        "calibrate_distance": "stores a distance you measured with a tape",
+        "clear_calibration": "erases the stored sizes of the robot",
+        "square_up": "drives into a wall and pushes against it: Lines and walls in docs/API_ROBOT.md has a program",
+        "store": "keeps the robot's sizes on the board: run it once, on purpose",
+        "stored": "needs a robot kept on the board by store() or calibrate()"
+      },
+      "skipBlocks": {
+        "evn_drivebase_stored_setup": "needs a robot kept on the board: Set up drive base stores one (docs/BLOCKS.md)"
+      }
     },
     {
       "dir": "04_pose",

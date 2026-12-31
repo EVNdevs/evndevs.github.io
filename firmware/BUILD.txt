@@ -1,8 +1,8 @@
 EVN_ALPHA_MicroPython.uf2
-source: worktree-shop84-1223p 968d868680. 0.2.83's sources, the version string alone: 6 bytes of the image differ, in three version texts and three build dates.
-built: 2026-12-25 (MicroPython v1.26.1, pico-sdk 2.3.0; SOURCE_DATE_EPOCH=1798200000 = noon UTC 2026-12-25; made on 2026-12-25)
+source: worktree-usbq-1229p e868397f90. Since 0.2.84: the firmware lanes that docs/session/2026-12-23_s1223p/int530/MERGE.md names, then the mends of docs/session/2026-12-29_s1229p/rel811 (the first mount is tried twice), of docs/session/2026-12-29_s1229p/fix546 (a blocked motor lets go when run_time() ends, #546) and of docs/session/2026-12-29_s1229p/usbq (no packet of a print() is full; print() waits 500 ms for a slow reader, OQ 17322; a program that ends by sys.exit() coasts its motors before its last text); its layout is planned against 0.2.84 (OQ 10812).
+built: 2026-12-30 (MicroPython v1.26.1, pico-sdk 2.3.0; SOURCE_DATE_EPOCH=1798632000 = noon UTC 2026-12-30; made on 2026-12-30)
 flash: single-line 03h boot2, PICO_FLASH_SPI_CLKDIV=4
 toolchain: arm-none-eabi-gcc 15.2.1 (Arm GNU Toolchain 15.2.Rel1), pico-sdk 2.3.0, MicroPython v1.26.1
-md5: ffdf1c4621aae42657190c7eee330e9a
+md5: e36c5abea462d4f1f0f3a7e0ebc1ba82
 reproduce: cmake -G Ninja -DEVN_MICROPYTHON=ON -DEVN_LSM6DSV=OFF -DEVN_LSM6DSV_IMAGE=OFF -DEVN_MPU6500_BZ_DROP_ON_JUMP=ON -DEVN_PWM_STAGGER=ON -DEVN_BENCH_PWM_CTR=OFF -DEVN_LAYOUT_LOCK=<repo>/micropython/layout + ninja with SOURCE_DATE_EPOCH = noon UTC of the built: date (py/makeversionhdr.py embeds MICROPY_BUILD_DATE, GCC __DATE__); release_public.py does this and refuses on an md5 mismatch
-version: 0.2.84
+version: 0.2.85

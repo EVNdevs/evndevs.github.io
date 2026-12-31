@@ -2,7 +2,7 @@
   "name": "evn-alpha-micropython",
   "displayName": "EVN ALPHA MicroPython",
   "description": "Early-access tooling for the EVN ALPHA robotics controller: flash the MicroPython firmware, run programs, open the REPL, autocomplete for the evn motor API, and a Blockly block editor that generates MicroPython.",
-  "version": "0.2.84",
+  "version": "0.2.85",
   "publisher": "evn-alpha",
   "license": "MIT",
   "preview": true,
@@ -72,7 +72,14 @@
     "configurationDefaults": {
       "workbench.editor.autoLockGroups": {
         "mainThreadWebview-evn.simulator": true
-      }
+      },
+      "terminal.integrated.commandsToSkipShell": [
+        "evn.runFile",
+        "evn.runProgram",
+        "evn.runBlocks",
+        "evn.simulator.run",
+        "evn.stopMotors"
+      ]
     },
     "jsonValidation": [
       {
@@ -95,6 +102,11 @@
         "title": "Run current file on the board",
         "category": "EVN",
         "icon": "$(play)"
+      },
+      {
+        "command": "evn.runProgram",
+        "title": "Run the program last in front",
+        "category": "EVN"
       },
       {
         "command": "evn.uploadMain",
@@ -1003,6 +1015,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "evn.runProgram",
+          "when": "false"
+        },
         {
           "command": "evn.junior.openPage",
           "when": "false"
@@ -1938,6 +1954,24 @@
     },
     "keybindings": [
       {
+        "command": "evn.runProgram",
+        "key": "ctrl+f5",
+        "mac": "ctrl+cmd+r",
+        "when": "virtualWorkspace == evn-projects && !evn.juniorActive && !inDebugMode"
+      },
+      {
+        "command": "evn.runProgram",
+        "key": "ctrl+f5",
+        "mac": "ctrl+cmd+r",
+        "when": "activeEditor == gettingStartedPage && evn.boardConnected && !inDebugMode"
+      },
+      {
+        "command": "evn.runProgram",
+        "key": "ctrl+f5",
+        "mac": "ctrl+cmd+r",
+        "when": "evn.pythonInFront && !inDebugMode"
+      },
+      {
         "command": "evn.runFile",
         "key": "ctrl+f5",
         "mac": "ctrl+cmd+r",
@@ -2337,9 +2371,9 @@
           "enumDescriptions": [
             "1 update a second",
             "2 updates a second (default)",
-            "4 updates a second, the same as USB"
+            "4 updates a second"
           ],
-          "description": "Live console: telemetry updates a second over Bluetooth (USB always uses 4). Fewer updates leave more air time for your own program's Bluetooth traffic."
+          "description": "Live console: telemetry updates a second over Bluetooth (over USB the console chooses 2 to 10 by itself). Fewer updates leave more air time for your own program's Bluetooth traffic."
         },
         "evn.battery.warnVolts": {
           "type": "number",

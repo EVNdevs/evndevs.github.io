@@ -140,12 +140,13 @@ Unticked, `wait` adds `wait=False`: the move continues while the program goes on
 
 **drive straight**, **turn robot** and **wait** carry the picture of the same block in Junior mode: the green arrow, the left and right curls, the hourglass. The words are the block's; the picture is only there to be recognised.
 
-![The Robot category: drive straight, turn robot, drive an arc, drive at speed, start moving with steering, stop the robot, robot speed and acceleration, reset, set up robot on the standard robot (left motor 1, right 2, 62.4 mm wheels 178 mm apart) with "set up motor 1 counterclockwise" under it, robot follows its gyro](images/blocks/blocks-robot.png)
+![The Robot category: drive straight, turn robot, drive an arc, drive at speed, start moving with steering, stop the robot, robot speed and acceleration, reset, set up robot on the standard robot (left motor 1, right 2, 62.4 mm wheels 178 mm apart) with "set up motor 1 counterclockwise" under it, use the stored robot, robot follows its gyro](images/blocks/blocks-robot.png)
 
 | Block | Python |
 | :--- | :--- |
 | set up robot: left motor *1* right motor *2* wheel diameter *62.4* mm wheels *178* mm apart speeds in *mm/s* | `drive_base = DriveBase(motor_1, motor_2, wheel_diameter=62.4, axle_track=178)` (after the two motors' lines; a mirrored motor gets its direction from its own **set up motor** block) |
 | ... speeds in *% of full speed* | `drive_base = DriveBase(motor_1, motor_2, wheel_diameter=62.4, axle_track=178, speed_unit=SpeedUnit.PERCENT)`: every robot speed a % of the robot's full speed, the slower motor's (as **set up motor**'s *% of full speed*). **drive at** and **start moving** then steer like LEGO's move steering, **set robot speed** is in % (100 % turn rate = a spin with both wheels at full speed); the accelerations stay mm/s² and deg/s² |
+| use the stored robot | `drive_base = DriveBase.stored()`: the robot the board keeps, in place of **set up robot** ([below](#the-stored-robot)). Firmware 0.2.85 or newer |
 | drive straight *300* mm then *hold* wait ☑ | `drive_base.straight(300)` |
 | turn robot *90* degrees then *hold* wait ☑ | `drive_base.turn(90)` (positive = right, clockwise seen from above) |
 | drive an arc of radius *150* mm through *90* *degrees* then *hold* wait ☑ | `drive_base.arc(150, angle=90)`; with *mm*: `drive_base.arc(150, distance=200)`, the length along the arc (a negative radius curves left, a negative amount drives backwards) |
@@ -174,6 +175,17 @@ Both wheels run on one time base, so a straight is straight and an arc is an arc
 **Robot follows its gyro** makes the robot itself, not just its wheels, drive the path. The wheel encoders and an EVN IMU fixed to the chassis track where the robot really is (`evn.Pose`). Every straight, turn and arc is corrected as it goes, so scrub on a turn, a dragged cable and the gyro's drift do not add up over minutes.
 
 Put it before the first move and keep the robot still while the program starts: it waits, up to 35 s, for the IMU to settle (an `OSError` if the robot was moving). A robot pushed sideways is the one thing the pose cannot see. The `drive_base_gyro` example is the `drive_base` one with this block.
+
+#### The stored robot
+
+**use the stored robot** drives the robot the board keeps: its two motors with their directions, its IMU and its sizes. Nothing is typed in the program, so the same program runs on every robot that is stored on its own board.
+
+- Store the robot once with **Set up drive base** ([Calibration](CALIBRATION.md)). Without a stored robot the program stops before anything moves and says so. So it does when the IMU's axes were set by hand: calibrate the IMU, then store the robot again. A robot stored with a heading correction needs Python.
+- It wins over a **set up robot** block in the same program, and shows a warning when there is one.
+- Its two motors belong to the robot. Use no motor blocks on their ports.
+- Its speeds are in mm/s and deg/s: use **drive at**, not **start moving** with its steering in %.
+- **robot follows its gyro** still switches the gyro on. Choose the port of the robot's own IMU.
+- Pose blocks read the robot's own pose (`pose = drive_base.pose`). They need a robot stored with its IMU, and the compass of **set up pose** is not used.
 
 ### Pose (where the robot is)
 
@@ -302,9 +314,9 @@ One data log per program, `data_log`, created at the top from **set up data log*
 | data log: record *IMU* on port *1* *heading* *50* times a second | `data_log.add(imu_1, 'heading', 50)` (the reading is the sensor's method name: `heading`, `tilt`, `acceleration` ...; *battery* `voltage` / `cells` and *button* `pressed` ignore the port; a rate above the sensor's own gives the sensor's). The sources include the Extended *HiTechnic colour sensor* (`data_log.add(ht_color_8, 'rgb')`: `rgb`, `color`, `color_number`, `hsv`, `reflection` and, on a V2, `color_index`, `normalized_rgb`, taken while the program keeps its light on; `ambient`, `ambient_raw` while it keeps it off) and *HiTechnic compass* (`data_log.add(ht_compass_5, 'heading')`) |
 | *start* / *stop* data log | `data_log.start()` / `data_log.stop()` (put the **record** blocks before *start*) |
 | data log: add row *a* *b* *c* | `data_log.log(a, b)`: one value per column of **set up data log** (an empty slot is `None`, an empty cell; a slot beyond the columns is ignored); starts the log if it was never started; after *stop* it is an error (`RuntimeError`) |
-| save data log | `data_log.save()` (after *stop data log* and with the motors stopped: the board refuses to write its flash while a motor drives, `OSError` 16; a stop just issued is fine). A data log not yet saved (recording or stopped) is saved by itself when main.py ends, the editor's Run finishes, the board soft-reboots or a with block ends, once the motors coast |
+| save data log | `data_log.save()` (after *stop data log* and with the motors stopped: the board refuses to write its flash while a motor drives, `OSError` 16; a stop just issued is fine). A data log not yet saved (recording or stopped) is saved by itself when main.py ends, the editor's Run finishes, the board soft-reboots or a with block ends, once the motors coast. If a motor still drives at the end of a with block, the samples are lost: stop the motors first |
 
-When a reading's share of the memory is full the board keeps every second sample and halves its rate, so the recording never stops by itself. A run of identical readings is kept as two rows, its first and its last (the rows of **add row** are all kept).
+When a reading's share of the memory is full the board keeps every second sample and halves its rate, so the recording goes on. A run of identical readings is kept as two rows, its first and its last, and one more for each 71 minutes (the rows of **add row** are all kept).
 
 `examples/22_data_log/` has a minimal and a complete program; the extension's own data logger (the graph button on the *Board* view) records the same way without a program.
 
@@ -678,7 +690,7 @@ Blockly's list blocks, which write Python lists. They count from **0**, as Pytho
 
 | Block | Python |
 | :--- | :--- |
-| calibrate motor *1* wait ☑ | `motor_1.calibrate()` (about 12 s, shaft free to turn, up to about a turn and a half each way; stored on the board for that port); unticked: `motor_1.calibrate(wait=False)`, which starts it and goes on - a ticked block on the same port later waits for that run, or, once it has finished, gives its result at once. Start each motor unticked, and they are measured one after another in the background; *motor … is calibrated* tells when a port is done. **A block that moves, holds or stops that motor in between** (run, stop, hold, a robot move or stop, stop all motors) drops that result, and the ticked block then calibrates again: another 12 s or so of the shaft turning. A block that only reads the motor (its angle) or changes a setting does not |
+| calibrate motor *1* wait ☑ | `motor_1.calibrate()` (about 12 s, shaft free to turn, up to about a turn and a half each way; stored on the board for that port); unticked: `motor_1.calibrate(wait=False)`, which starts it and goes on - a ticked block on the same port later waits for that run, or, once it has finished, gives its result at once. Start each motor unticked, and they are measured one after another in the background; *motor … is calibrated* tells when a port is done. **A block that moves, holds or stops that motor in between** (run, stop, hold, a robot move or stop, stop all motors) ends the run and drops its result, and the ticked block then calibrates again: another 12 s or so of the shaft turning. A block that only reads the motor (its angle) or changes a setting does not |
 | motor *1* is calibrated | `evn.calibration(1)['calibrated']` |
 | set motor *1* *speed* / *acceleration* / *torque* limit to *500* | `motor_1.control.limits(speed=500)` (one limit, the other two kept; the defaults are the motor's tested maximum). Files from before carry *limit motor … speed … acceleration … torque …*, which still works: `control.limits(...)` with each input that is filled in |
 | set motor *1* duty to *50* % | `motor_1.dc(50)` |

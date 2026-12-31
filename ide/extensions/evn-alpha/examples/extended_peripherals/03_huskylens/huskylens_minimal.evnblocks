@@ -3,7 +3,7 @@
   "version": 3,
   "standardRobot": { "left": "1", "right": "2", "mirrored": true, "wheel": 62.4, "track": 178 },
   "title": "HuskyLens: minimal",
-  "needs": "a DFRobot HuskyLens set to Protocol Type I2C on I2C port 11",
+  "needs": "a DFRobot HuskyLens set to Protocol Type I2C on I2C port 11, and something in front of it that it can see",
   "description": "Prints how many objects the HuskyLens sees, five times a second for ten seconds.",
   "workspace": {
     "blocks": {

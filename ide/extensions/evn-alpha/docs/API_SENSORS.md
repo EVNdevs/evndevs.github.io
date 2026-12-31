@@ -29,6 +29,8 @@ The reads of the `IMU` and the `Compass` come out of the other devices' turns an
 
 All fourteen have been tested on hardware; what is still untested is on [Known limitations and help us test](KNOWN_LIMITATIONS.md#help-us-test).
 
+A setting, a heading or a calibration given as a number must be a finite one: NaN or an infinity raises a `ValueError`, mostly `<argument> must be a finite number`, and changes nothing. A setting that takes a whole number raises a `TypeError` instead. A finite number outside a setting's range raises that setting's own `ValueError`.
+
 A second tier, the [EVN Extended Peripherals](API_EXTENDED.md#evn-extended-peripherals) (HiTechnic NXT sensors, the HuskyLens camera, the VL53L1X distance sensor, the TCS3430 colour sensor), has a page of its own.
 
 Every constructor raises `OSError` when nothing answers on the port or the driver pool is full. While a device is unplugged its readings raise `OSError`; its settings, and a display's drawing, still answer from the firmware's copy. After `close()` its calls raise a `ValueError`. The details are in the notes of each section.
@@ -85,7 +87,7 @@ Plug an MPU-6500 module into an I2C port (0x68, identified by its WHO_AM_I regis
 | `imu.reset_heading(angle=0, /)` | the current direction reads as `angle` degrees (positional); in a program run again from the button, a later `IMU(port)` of the same run then keeps the heading, the run's first one included (see the constructor) |
 | `imu.stationary()` | `True` while angular velocity and acceleration have varied less than the `settings()` thresholds over the last 250 ms of readings (as many as 250 ms holds at the IMU's rate). On a still robot it stays `True` (the noise is 30× under the thresholds); a `False` there is a real knock. A raw-mode `IMU` no `Pose` reads is read in turn with the other devices, so with many open those readings span longer (about 1.2 s with nine devices at 1 kHz) and it turns `True` up to about 2.5 s after a motion stops (about 0.6 s otherwise) |
 | `imu.ready()` | `True` once the gyro bias has settled and the orientation has converged: stationary, the calibrated gyro under the angular-velocity threshold on every axis, and (DMP) the orientation agreeing with the accelerometer within 5° (with `dmp(True, gyro_cal=False)`, whose DMP never learns the bias, also once it has settled where the bias holds it). (details below the table) |
-| `imu.heading_confidence()` | how far `heading()` can be trusted not to creep, read from the IMU's state: **0** not `ready()` yet; **0.5** `ready()`, but the gyro bias the heading builds on has not been measured on this module since it started - the DMP's own gyro calibration, which lands 8..25 s into stillness (about 14 s on the bench), has not come yet; **1** `ready()` and the bias measured: the DMP's calibration has landed (raw mode: as soon as `ready()`, its heading builds on the driver's own average). (details below the table) |
+| `imu.heading_confidence()` | how far `heading()` can be trusted not to creep, read from the IMU's state: **0** not `ready()` yet; **0.5** `ready()`, but the gyro bias the heading builds on has not been measured on this module since it started - the DMP's own gyro calibration, which lands 8..25 s into stillness (about 14 s on the bench), has not come yet; **1** `ready()` and the bias measured: the DMP's calibration has landed (raw mode: once the driver's own average has landed - at `ready()` without a stored calibration; with one, `ready()` comes at 0.5 and 1 follows at the first rest). (details below the table) |
 | `imu.settings(*, angular_velocity_threshold=, acceleration_threshold=, heading_correction=)`, `imu.settings()` | keyword-only; the getter returns all three. `angular_velocity_threshold` deg/s (default 2) and `acceleration_threshold` mm/s² (default 2500) for `stationary()` and `ready()`; `heading_correction` = degrees `heading()` reports per true full turn (default 360), clamped to 1..3600. A value that is not positive raises `ValueError("settings must be positive")` |
 
 **`imu.heading()` in detail**
@@ -95,7 +97,7 @@ Plug an MPU-6500 module into an I2C port (0x68, identified by its WHO_AM_I regis
   - a bias is taken off only once it stands out of the gyro's noise. So while the robot moves, what is left is a bias still too small to tell and how far the bias changes after the last rest. Too small to tell is under ≈ 2.2° a minute right after a short rest, ≈ 1.4° 2 s after the robot stops, ≈ 0.8° from about 2.5 s, ≈ 0.6° after 4 s (estimated from the gyro's noise);
   - a steady turn slower than 0.5°/s that no motor drives (pushed by hand) is taken for bias while it lasts;
   - with `dmp(True, gyro_cal=False)` and no stored calibration the driver's bias corrects `angular_velocity()` but not the orientation, so it drifts at the sensor's raw gyro bias (≈ 1° per 5 s on the bench unit, more on others) — `calibrate()` once removes it;
-  - in raw mode `heading()` keeps its value until the driver's own gyro bias has landed - about 2 s with the robot still and no motor driving (see `ready()`), or a `calibrate_gyro(n)`.
+  - in raw mode without a stored calibration `heading()` keeps its value until the driver's own gyro bias has landed. That takes about 2 s with the robot still and no motor driving (see `ready()`), or a call of `calibrate_gyro(n)`. With a stored calibration `heading()` follows turns from the first reading.
 - It needs `axes()` whose `top` is the face that is up: on a module mounted on its side without it, `heading()` does not follow turns (see `imu.axes()`)
 
 **`imu.ready()` in detail**
@@ -105,7 +107,8 @@ Plug an MPU-6500 module into an I2C port (0x68, identified by its WHO_AM_I regis
 - raw mode, or `dmp(True, gyro_cal=False)`: the driver averages a second of readings by itself after 1 s still with no motor driving. With no `Pose` reading the IMU it averages for 2 s at most: a raw-mode one is then read in turn with the other devices, so with many open it collects fewer. One a `Pose` reads always takes the whole second's.
 - The robot moving (`stationary()` going `False`) or a motor driving drops that average, and `ready()` waits for it to start again. It starts once `stationary()` has held 1 s and no motor drives (a stillness that lasted through a motor's run counts, so it can start as soon as the motor stops).
 - A motor drives while it runs `run()` at any speed (`run(0)` and a `DriveBase.drive(0, 0)` used as a stop included) or `dc()`, and while a command has not been taken up yet. In `track_target()` it drives while its shaft moves 1°/s or more. One holding after a finished move, braked or coasting does not.
-- So `ready()` needs about 2 s with the robot still and no motor driving: about 2.5-3 s after the motors stop, as they spin down first (2.45-3.19 s measured on the bench board). A program whose motor drives from start to end never reaches it in these modes (raw mode's `heading()` meanwhile keeps its value: see `heading()`); `calibrate_gyro(n)` is the explicit way out.
+- So `ready()` needs about 2 s with the robot still and no motor driving: about 2.5-3 s after the motors stop, as they spin down first (2.45-3.19 s measured on the bench board). Without a stored calibration, a program whose motor drives from start to end never reaches it in these modes (raw mode's `heading()` meanwhile keeps its value: see `heading()`); `calibrate_gyro(n)` is the explicit way out.
+- With a stored calibration, `ready()` does not wait for a rest or for the motors: in raw mode it comes at once, with `dmp(True, gyro_cal=False)` once the orientation has settled. The first rest checks the calibration. One that does not fit is dropped, and `ready()` is `False` again until the average is done.
 - Its limit: a turn by hand or on a turntable that reads as still - at a steady rate from before the average to after it, or speeding up very gently - becomes the bias; keep the robot still until `ready()`. A `reset_heading()` once it is `True` holds.
 - A vibrating surface (a running 3D printer on the same table) delays `ready()`: it waits for `stationary()`, 250 ms of readings inside the thresholds
 
@@ -128,7 +131,7 @@ A robot starting well off level, or one turned over just after `IMU()` starts, t
 
 | Call | Notes |
 | :--- | :--- |
-| `imu.tilt()` | `(pitch, roll)` degrees, both in (−180, 180], so an upside-down module is not read as level. Nose up = positive pitch, left side up = positive roll |
+| `imu.tilt()` | `(pitch, roll)` degrees, both from −180 to 180, so an upside-down module is not read as level. Nose up = positive pitch, left side up = positive roll |
 | `imu.euler()` | `(yaw, pitch, roll)` degrees; yaw is `heading()` wrapped into −180..180 |
 | `imu.quaternion()` | `(w, x, y, z)`, unit |
 | `imu.gravity()` | unit vector of gravity in the body frame (≈ `(0, 0, 1)` when level) |
@@ -181,7 +184,7 @@ On an IMU already running, `calibrate()` applies at once. It drops the gyro bias
 **`imu.calibrate()` in detail**
 
 - `axes()` follows: `top` becomes the axis gravity found; gravity cannot tell forward, so `front` is kept when it still fits and otherwise assumed from a pitch of the mounting — check it. Returns `imu.calibration()`.
-- Raises `RuntimeError("IMU calibration failed: …")` when it moved or read a steady turn, or for `pose=2` after a `pose=1` that failed (the wait between the poses ran out, or the turn was lost). The stored calibration is then unchanged. Anything else calibrates what it can (table below) and says what it left out in `warning`.
+- Raises `RuntimeError("IMU calibration failed: …")` when it moved or read a steady turn, or when a two-pose calibration is refused (the list is under "two poses" below). `pose=2` raises it too after a `pose=1` that failed (the wait between the poses ran out, or the turn was lost). The stored calibration is then unchanged. Anything else calibrates what it can (table below) and says what it left out in `warning`.
 - `ValueError` when a calibration is already running, for a `pose` other than 0, 1 or 2, and for `pose=2` with no `pose=1` started. `wait=False` returns at once; `calibration()` reports `busy` and finishes it. `pose=1` / `pose=2`: the two-pose calibration (below); after `pose=1`, `calibration()['waiting']` is True until `pose=2`. The date is only known when the board's clock is set (the extension does that)
 
 **`imu.calibration()` in detail**
@@ -242,7 +245,7 @@ Only the chip's error and the mount are stored (8° bound on those), a slope of 
 
 Without a calibration, **keep the robot still until `ready()`** after `IMU(port)`. The DMP calibrates its gyro 8..25 s into stillness, and a module moved early may not calibrate for a long time.
 
-In raw mode or with `dmp(True, gyro_cal=False)`, with or without a calibration, keep it still, with no motor driving, until `ready()` too. The driver's own gyro average is dropped whenever the robot moves or a motor drives (see `ready()`). Only a steady turn through the whole of it would be taken as the bias.
+In raw mode or with `dmp(True, gyro_cal=False)`, and no stored calibration, keep it still, with no motor driving, until `ready()` too. The driver's own gyro average is dropped whenever the robot moves or a motor drives (see `ready()`). Only a steady turn through the whole of it would be taken as the bias.
 
 The calibration belongs to the port, not the module: calibrate again after moving the module to another port or plugging another one in.
 
@@ -278,6 +281,8 @@ A scan of this port with `evn.I2C` pops one byte of the chip's FIFO (the driver 
 When the board is busy for a while (a file write, a display frame, a long `print`, a big calculation), the packets that waited are read afterwards. Up to 140 ms of them are kept and none is lost, so `heading()` and the orientation carry on through it. After a longer pause the waiting packets are dropped, and a turn made during that pause may be missing from `heading()`.
 
 The constructor raises `OSError` when nothing answers. While the module is unplugged, every getter — `heading()`, `stationary()` and `ready()` included — raises `OSError("IMU on port … not responding")`. A replug into the same socket keeps the settings and carries the heading on.
+
+A loose cable or a dip of its supply can restart the module without unplugging it. The firmware notices and sets the module up again with your settings; until the first new reading, the getters raise the same `OSError`. With `dmp(False)` up to 50 ms of readings are wrong before it notices.
 
 After `close()` every call except `close()` itself raises `ValueError("IMU is closed")`. On an object that a newer `IMU(port)` took over, every call except `close()` raises `ValueError("IMU(n) was replaced by a newer IMU(n)")` while the port's IMU runs. Once that IMU is closed (the newer object's `close()`, or an `IMU(port, calibrate=True)` whose calibration failed), the older object's calls raise `ValueError("IMU is closed")` too.
 
@@ -326,7 +331,7 @@ Mount it away from the motors: their magnets bend the field as the robot moves, 
 | `c.self_test(*, negative=False, raw=False)` | HMC5883L only (`ValueError` on a QMC): the datasheet's strap test, run at the gain the datasheet prescribes, with the settings put back afterwards. Returns `(ok_x, ok_y, ok_z)` booleans, or the raw strap counts with `raw=True`; `negative=True` uses the negative strap |
 | `c.close()` | detach the driver and free the port; the `north()` reference is dropped (the stored calibration stays in flash). A second `close()` does nothing |
 
-HMC5883L setters (`data_rate()`, `range()`, `oversampling()`, `bias()`) return only once the first reading **under the new setting** is in. The chip's first measurement after a configuration write is still under the old one, so a setter holds two periods: 27–31 ms at 75 Hz, 138 ms at 15 Hz, 2.7 s at 0.75 Hz. The previous reading stays readable meanwhile.
+HMC5883L setters (`data_rate()`, `range()`, `oversampling()`, `bias()`) return only once the first reading **under the new setting** is in. The chip's first measurement after a configuration write is still under the old one, so a setter holds two periods: 27–31 ms at 75 Hz, 138 ms at 15 Hz, 2.7 s at 0.75 Hz. Until then there is no reading: a timer that asks for one meanwhile gets the `OSError`.
 
 ### Compass calibration
 
@@ -334,7 +339,7 @@ A compass on a robot reads the robot's own iron (motors, battery, screws) as wel
 
 | Call | Notes |
 | :--- | :--- |
-| `c.calibrate(planar=False)` | start collecting samples for the hard- and soft-iron fit, then tumble the sensor through every orientation; `planar=True` fits the horizontal ellipse for a floor robot that only turns in place |
+| `c.calibrate(planar=False)` | start collecting samples for the hard- and soft-iron fit, then tumble the sensor through every orientation; `planar=True` fits the horizontal ellipse for a floor robot that only turns in place. Only one compass collects at a time: `calibrate()` on a second one ends the first. Set `range()` before it: a new range while it collects raises `OSError` |
 | `c.calibrate_progress()` | `(samples, coverage)`: samples collected and the share of directions seen, 0..1 |
 | `c.calibrate_directions()` | `(mask, current, planar)`: which directions have been seen, as a bit mask (bit n = `cx + 3*cy + 9*cz`, each 0 / 1 / 2 for below / inside / above the dead band of that axis of the field around its centre, body frame; 26 bits, the 8 with `cz` = 1 in planar mode), the direction of the latest reading (−1: none yet, or too near the centre) and the mode — for drawing the coverage live. `ValueError` when no collection is running |
 | `c.calibrate_stop()` | fit and install the calibration, and **store it in the board's flash for this port** with the date (every later `Compass(port)` starts with it); returns `(residual, coverage, samples)`. `ValueError` when `calibrate()` was not started; `ValueError("calibration refused: …")` when there are not enough samples or directions (a still sensor covers 0, a flat ring is refused by the 3-D fit) — the collection **keeps running**, so turn some more and call it again, or `calibrate_cancel()` |
@@ -343,7 +348,7 @@ A compass on a robot reads the robot's own iron (motors, battery, screws) as wel
 | `c.clear_calibration()` | forget this port's stored calibration and then the one in force. Returns `True` when nothing of this port's compass calibration is left in flash (also for a port with nothing stored, or a record that never reached flash - nothing is written then), `False` while a motor drives and the old record is still in flash, its clear waiting (the next `stored_calibration()` writes it once the motors are stopped; another port's waiting write does not make it `False`); `RuntimeError` when another calibration waits for the flash (a motor is driving): nothing changes, a collection in progress goes on; `OSError` when the flash write fails: the calibration is cleared all the same (stored and in force) and the next `stored_calibration()` retries the write |
 | `c.calibration()`, `c.calibration(offset, matrix=None, /)`, `c.calibration(None)` | the installed calibration as `((ox, oy, oz), ((…), (…), (…)))`, or `None`; give a stored `offset` and 3×3 `matrix` back to install it (an offset alone installs the identity matrix, a hard-iron-only calibration), `None` clears it. Wrong shapes raise `ValueError`. A calibration installed this way is **not stored** (`calibrate_stop()`'s is) |
 
-**Calibrate from the Board view:** the pulse button on a compass row offers two kinds:
+**Calibrate from the Board view:** the pulse button on a compass row does the *planar* one. For *Full*, right-click the row and choose **Calibrate this compass (advanced: full or planar)**.
 
 - *Full*: turn the robot slowly through every orientation — onto each side, nose up and down, upside down; about a minute.
 - *Planar*: spin it on a flat floor, a couple of full turns, about 20 s. It is for a robot that only drives on the floor, and the heading is right only while it stays flat.
@@ -377,6 +382,8 @@ With the IMU and the wheels as well (a drive base's set), a disagreeing reading 
 
 The constructor raises `OSError` when nothing answers. While the module is unplugged every reading raises `OSError("compass on port … not responding")`; `data_rate()`, `range()`, `oversampling()`, `bias()`, `axes()`, `chip()` and `calibration()` still answer. After `close()` every call except `close()` itself raises `ValueError("Compass is closed")`.
 
+A loose cable or a dip of its supply can restart the module without unplugging it. The firmware notices within a few measurements and sets the module up again with your settings. Until then the readings keep the last value; then they raise the same `OSError` for about 0.3 s. Firmware before 0.2.85 kept the last heading from then on.
+
 ## ColorSensor — colour sensor (TCS34725)
 
 ![Three EVN colour-sensor modules in black printed housings, one showing its TCS34725 board with two white LEDs.](images/module-colour.jpg)
@@ -396,15 +403,17 @@ Plug an Adafruit TCS34725 breakout (or any TCS34725 board) into an I2C port; onl
 | `cs.color()` | the nearest of `cs.detectable_colors()` as a `Color`, or `None` when that set is empty — `if cs.color() == Color.RED:`. Pybricks' matcher on the calibrated (white-adapted) reading: call `cs.calibrate_black()` and `cs.calibrate_white()` once (stored for the port, below). Uncalibrated, hue still decides for coloured surfaces, but a white sheet takes the light's colour and white vs none depends on gain and distance |
 | `cs.color_match()` | `(color, confidence)` from one reading: the colour `cs.color()` would give and how sure the match is — 1.0 dead on the colour, 0.0 halfway between two detectable colours; `(None, 0.0)` for an empty set. `c, p = cs.color_match(); if c == Color.RED and p > 0.6:` |
 | `cs.detectable_colors([colors])` | default `(Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE, Color.WHITE, Color.NONE)`; give your own tuple of `Color`s, e.g. `(Color.GREEN, Color.MAGENTA, Color(h=348, s=96, v=40), Color.NONE)` |
-| `Color` | `Color.RED`, `ORANGE`, `YELLOW`, `GREEN`, `CYAN`, `BLUE`, `VIOLET`, `MAGENTA`, `BROWN`, `WHITE`, `GRAY`, `BLACK`, `NONE`, or `Color(h, s=100, v=100)`; `.h .s .v`; `c >> 30` / `c << 30` shift the hue, `c * 0.5` / `c / 2` scale the value |
+| `Color` | `Color.RED`, `ORANGE`, `YELLOW`, `GREEN`, `CYAN`, `BLUE`, `VIOLET`, `MAGENTA`, `BROWN`, `WHITE`, `GRAY`, `BLACK`, `NONE`, or `Color(h, s=100, v=100)`; `.h .s .v`; `c >> 30` / `c << 30` shift the hue, `c * 0.5` / `c / 2` scale the value (clamped to -100..100; a NaN or infinite factor raises `ValueError`, `c / 0` raises `ZeroDivisionError`) |
 | `cs.raw()` | `(clear, red, green, blue)` counts of the latest reading (cached, never blocks) |
 | `cs.read()` | waits for the **next** reading (≤ 4.8 ms at the defaults; longer right after changing gain or integration time) and returns `(clear, red, green, blue)` — use this in a loop that should see a new sample each time |
 | `cs.percent()` | `(clear, red, green, blue)` as % of full scale |
 | `cs.rgb()` | `(r, g, b)` 0..255, relative to the clear channel |
 | `cs.hsv(normalized=True)` | the reading as a `Color` (`.h` 0..359, `.s` %, `.v` %), through the black / white calibration in force on this sensor when it has one — the port's stored record, or a `ranges()` the program set — so a calibrated white reads `s` 0, `v` 100 (the reading `color()` classifies); with none, each channel as its % of full scale. `normalized=False` is the raw full-scale reading regardless (value = strongest channel's % of full scale) |
 | `cs.ambient()` | clear channel as % of full scale |
-| `cs.lux()`, `cs.color_temperature()` | estimates (uncalibrated) in lux and kelvin |
+| `cs.lux()` | how bright the light on the sensor is, in lux: an estimate (uncalibrated), the same at every gain and integration time. `inf` when the light is too bright for the setting in force: use a lower `gain()` and an `integration_time()` of 150 ms or less. At the defaults that is from 75 % of full scale (`ambient()` 75) |
+| `cs.color_temperature()` | estimate (uncalibrated) in kelvin; 0 when it cannot be told: no light, a light far from white, or red, green or blue at full scale |
 | `cs.age()` | ms since the reading was taken (the firmware refreshes it every 4.8 ms at the defaults) |
+| `cs.sample_time()` | the `time.ticks_us()` in the middle of the measurement behind the reading this object gave you last, right within half a sensor cycle (2.4 ms at the defaults). Pass it as `at=` to [`pose.correct()`](API_ROBOT.md): a robot at 300 mm/s moves 3 mm in 10 ms. `ValueError` before the first reading; `age()` is not a reading |
 
 ### Settings and calibration
 
@@ -424,7 +433,7 @@ Plug an Adafruit TCS34725 breakout (or any TCS34725 board) into an I2C port; onl
 | `cs.gain([x])` | 1, 4, 16 (default) or 60. For this program only: `ColorSensor(port)` starts at the port's stored exposure (`calibrate_white(auto=...)`, `store_exposure()`), else at 16 |
 | `cs.integration_time([ms])` | 2.4 (default) .. 614.4 in 2.4 ms steps (`ValueError` outside); longer = more resolution, slower. The setter returns the time actually set (rounded to the step). For this program only, as `gain()` |
 | `cs.wait_time([ms])` | pause between readings, 0 (default) .. 7372.8 (2.4 ms steps up to 614.4, 28.8 ms steps above). The getter returns the int `0` when there is no pause; the setter returns the pause actually set |
-| `cs.thresholds([low, high[, persistence]])`, `cs.interrupt()`, `cs.clear_interrupt()` | the chip's clear-channel window flag: a clear count below `low` or above `high` (0..65535) for `persistence` consecutive readings (0 = every reading, 1, 2, 3, 5, 10, 15 .. 60; `thresholds(low, high)` sets 1; all three are positional) latches `interrupt()` until `clear_interrupt()`. `thresholds()` → `(low, high, persistence)`, `(0, 0, 0)` on a fresh sensor; `thresholds(low)` alone raises `TypeError` |
+| `cs.thresholds([low, high[, persistence]])`, `cs.interrupt()`, `cs.clear_interrupt()` | the chip's clear-channel window flag: a clear count below `low` or above `high` (0..65535) for `persistence` consecutive readings (0 = every reading, 1, 2, 3, 5, 10, 15 .. 60; `thresholds(low, high)` sets 1; all three are positional) latches `interrupt()` until `clear_interrupt()`. `thresholds()` → `(low, high, persistence)`, `(0, 0, 0)` on a fresh sensor. Call `clear_interrupt()` once after setting them: the flag is already set before. `thresholds(low)` alone raises `TypeError` |
 | `cs.id()`, `cs.close()` | part ID (0x44 for a TCS34725/34721, 0x4D for a TCS34727/34723); sleep the sensor and free the port |
 
 **`cs.calibrate_white()` in detail**
@@ -467,7 +476,9 @@ The calibration is one record per I2C port in the board's flash (0x10FFC000, `ev
 
 Every setter (`gain()`, `integration_time()`, `wait_time()`, `thresholds()`) returns only once a sample measured **under the new setting** exists. With a persistence of 0 ("every reading") `interrupt()` reads `True` as soon as `thresholds()` has been called, whatever the count: pass 1 or more (the setter's default) for a flag that means "the clear count left the window".
 
-While the sensor is unplugged every reading raises `OSError("colour sensor on port N not responding")`; `gain()`, `integration_time()`, `wait_time()`, `thresholds()`, `ranges()`, `detectable_colors()` and `id()` still answer, and a replugged sensor comes back with its settings. After `close()` every call raises `ValueError("colour sensor is closed")`, except `close()` itself, which does nothing.
+While the sensor is unplugged every reading raises `OSError("colour sensor on port N not responding")`; `gain()`, `integration_time()`, `wait_time()`, `thresholds()`, `ranges()`, `detectable_colors()` and `id()` still answer, and a replugged sensor comes back with its settings (`id()` gives 0 while it is unplugged). After `close()` every call raises `ValueError("colour sensor is closed")`, except `close()` itself, which does nothing.
+
+A loose cable or a dip of its supply can restart the sensor without unplugging it. The firmware notices at the next reading and sets the sensor up again with your settings; until the first new reading, the getters raise the same `OSError`. Firmware before 0.2.85 kept the last colour from then on.
 
 ## DistanceSensor — time-of-flight distance sensor (VL53L0X)
 
@@ -495,6 +506,7 @@ Plug a VL53L0X time-of-flight board (address 0x29) into an I2C port; only SDA an
 | `ds.inter_measurement([ms])` | 0 = back to back (default); `ds.inter_measurement(100)` starts a measurement every 100 ms (start to start; 0..60000 ms, else `ValueError`) to save power and bus time |
 | `ds.profile(name)` | sets ST's profiles in one call (setter only): `'default'` (33 ms, 0.25 MCPS, 14 / 10), `'high_speed'` (20 ms), `'high_accuracy'` (200 ms), `'long_range'` (33 ms, 0.1 MCPS, 18 / 14, for dark surroundings); anything else `ValueError`. It sets the budget, limit and periods, which their getters then report |
 | `ds.age()` | ms since the latest measurement was taken (≤ 30 ms at the 33 ms budget with three sensors attached) |
+| `ds.sample_time()` | the `time.ticks_us()` in the middle of the measurement behind the reading this object gave you last (about 10 ms before the measurement ends at the 33 ms budget, about 90 ms at 200 ms), right within a few ms. Pass it as `at=` to [`pose.correct()`](API_ROBOT.md). `ValueError` before the first reading; `age()` is not a reading |
 | `ds.close()` | stops ranging and frees the port and its slot; a new `DistanceSensor(port)` starts from the defaults again |
 
 **Example**
@@ -526,9 +538,9 @@ Plug the EVN gesture module (or any APDS-9960 breakout at 0x39) into an I2C port
 
 | Call | Notes |
 | :--- | :--- |
-| `gs.gesture()` | `'up'`, `'down'`, `'left'`, `'right'` or `None`: the newest gesture not yet returned, each one once (two gestures between calls return only the second). Names are the direction the hand moved with the module's label upright (`'up'` = from the bottom edge toward the top edge). A hand that only hovers and lifts is no gesture. Returns `None` while the gesture engine is off |
-| `gs.read_gesture(timeout=5000)` | waits up to `timeout` ms (positional or keyword; `None` keeps 5000) for the next gesture and returns its name, or `None` on timeout. A negative timeout raises `ValueError`; with the gesture engine off it raises `ValueError("gesture engine is off: engines(gesture=True)")` |
-| `gs.gesture_detail()` | `(gesture, up_down, left_right, ud_delta, lr_delta, datasets, overflow)` of the last gesture: the name, each axis's name (or `None`), the two axis deltas (the larger picks the axis), the number of FIFO datasets it was decoded from, and `True` if the chip's FIFO overflowed during it |
+| `gs.gesture()` | `'up'`, `'down'`, `'left'`, `'right'` or `None`: the newest gesture not yet returned, each one once (two gestures between calls return only the second). Names are the direction the hand moved with the module's label upright (`'up'` = from the bottom edge toward the top edge). A hand that only hovers and lifts is no gesture. While the gesture engine is off no new gesture comes |
+| `gs.read_gesture(timeout=5000)` | returns the name of the newest gesture that no call has returned yet, and waits up to `timeout` ms (positional or keyword; `None` keeps 5000) for one, or `None` on timeout. A negative timeout raises `ValueError`; with the gesture engine off it raises `ValueError("gesture engine is off: engines(gesture=True)")` |
+| `gs.gesture_detail()` | `(gesture, up_down, left_right, ud_delta, lr_delta, datasets, overflow)`: the last named gesture's name and each axis's name (or `None`), then of the last event, which may be one with no direction (a hover), the two axis deltas (the larger picks the axis), the number of FIFO datasets it was decoded from, and `True` if the chip's FIFO overflowed during it |
 | `gs.proximity()` | 0..255, higher = closer (≈ 2–5 with nothing in front, ≈ 37 with a hand at 3 cm). Needs the proximity or the gesture engine; with both off it raises `OSError` |
 | `gs.status()` | `(als_int, prox_int, als_saturated, prox_saturated, in_gesture)`: the colour and proximity threshold flags (see `thresholds()`), the two saturation flags, and whether the chip is in gesture mode right now (its `GCONF4.GMODE` bit) |
 | `gs.age()` | ms since the latest proximity reading (the colour reading when proximity has none). With no reading and both the colour and proximity engines off it raises `ValueError("colour and proximity engines are off: engines(colour=True) or engines(proximity=True)")` |
@@ -602,7 +614,7 @@ One that still answers but gives no reading raises `OSError("gesture sensor on p
 
 </details>
 
-The constructor raises `OSError` when nothing answers on the port. While the module is unplugged, every reading raises `OSError("gesture sensor on port N not responding")`; the settings getters and `id()` read the stored configuration and do not raise. The module re-attaches with the settings kept. After `close()` every call raises `ValueError("gesture sensor is closed")`, except `close()` itself, which does nothing.
+The constructor raises `OSError` when nothing answers on the port. While the module is unplugged, every reading raises `OSError("gesture sensor on port N not responding")`; the settings getters read the stored configuration and do not raise, and `id()` gives 0. The module re-attaches with the settings kept. After `close()` every call raises `ValueError("gesture sensor is closed")`, except `close()` itself, which does nothing.
 
 ## TouchArray — capacitive touch array (MPR121)
 
@@ -623,7 +635,7 @@ Plug the EVN touch module (or any MPR121 breakout at 0x5A) into an I2C port; onl
 | `ta.pressed()` | `True` while any electrode 0..11 is touched (the proximity channel is not counted) |
 | `ta.proximity()` | `True` while the proximity channel 12 detects something; it stays `False` until `ta.electrodes(..., proximity=1\|2\|3)` turns the channel on |
 | `ta.events()` | `(pressed_mask, released_mask)`: every channel pressed and released since the previous call (read and clear), so no short tap is missed between two reads |
-| `ta.data(channel)` | `(filtered, baseline)` 10-bit counts of one channel 0..12, refreshed every 50 ms. A touch pulls `filtered` below `baseline`: a bare finger by ≈ 480–560 counts, a hand 1 cm above by at most 6 |
+| `ta.data(channel)` | `(filtered, baseline)` 10-bit counts of one channel 0..12, refreshed about every 50 ms, slower with a slow `sampling()`. A touch pulls `filtered` below `baseline`: a bare finger by ≈ 480–560 counts, a hand 1 cm above by at most 6 |
 | `ta.age()` | ms since the latest touch status was read (≤ 5 ms at the defaults) |
 
 ### Settings
@@ -653,9 +665,11 @@ while not ta.proximity():
 
 **Notes**
 
-Every setter (`thresholds()`, `debounce()`, `electrodes()`, `sampling()`, `charge()`, `autoconfig()`) stops the chip, rewrites its configuration and restarts it. It returns only once a sample under the new setting exists: ≈ 52 ms at the 4 ms status period, longer at a slower `sampling()` (≈ 171 ms at 64 ms). A changed setting also clears the per-electrode charge values auto-configuration wrote, so the next start searches afresh. `data()` raises `OSError` until the first 50 ms data read after the constructor or a setter.
+Every setter (`thresholds()`, `debounce()`, `electrodes()`, `sampling()`, `charge()`, `autoconfig()`) stops the chip, rewrites its configuration and restarts it. It returns only once a sample under the new setting exists: ≈ 52 ms at the 4 ms status period, longer at a slower `sampling()` (≈ 171 ms at 64 ms). A changed setting also clears the per-electrode charge values auto-configuration wrote, so the next start searches afresh. `data()` then answers at once; its numbers are new about every 50 ms, slower with a slow `sampling()`.
 
 The constructor raises `OSError` when nothing answers on the port. While the module is unplugged, every getter raises `OSError("touch array on port N not responding")`; the module re-attaches by itself with the settings kept. After `close()` every call raises `ValueError("touch array is closed")`, except `close()` itself, which does nothing.
+
+A loose cable or a dip of its supply can restart the module without unplugging it. The firmware notices within about 50 ms (one status period, if `sampling()` made that longer) and sets it up again with your settings. Until it notices, no pad reads touched; then the getters raise the same `OSError` for as long as the constructor takes. Let go of a pad that was held meanwhile, then touch it again. Firmware before 0.2.85 read "no touch" from then on.
 
 ## EnvSensor — temperature, pressure and humidity (BME280)
 
@@ -705,6 +719,8 @@ Every setter (`oversampling()`, `filter()`, `standby()`, `forced()`) returns onl
 
 While the module is unplugged `temperature()`, `pressure()`, `humidity()`, `all()`, `read()`, `raw()` and `age()` raise `OSError("environment sensor on port N not responding")`; the settings getters still answer, and a replugged module comes back by itself (the driver re-probes every 250 ms) with the settings kept. After `close()` every call except `close()` itself raises `ValueError("environment sensor is closed")`.
 
+A loose cable or a dip of its supply can restart the module without unplugging it. The firmware notices at the next reading and sets the module up again with your settings; until the first new reading, the getters raise the same `OSError`. Firmware before 0.2.85 gave `None` from then on, or in `forced()` mode lost the humidity and the filter.
+
 ## ADC — analogue-to-digital converter (ADS1115)
 
 Plug the EVN ADC module (or any ADS1115 board at 0x48) into an I2C port; only SDA and SCL are used. Wire the signals to A0..A3 and **never put more than 3.6 V on a pin** (the module runs at 3.3 V; its inputs are limited to VDD + 0.3 V whatever the range).
@@ -733,7 +749,7 @@ Inputs are numbered as in the EVN Arduino `EVNADC`: 0..3 = A0..A3 against GND (s
 | `adc.inputs([seq])` | the inputs converted in turn, as a tuple in ascending order, default `(0,)`. Set with one int or a sequence, e.g. `adc.inputs((0, 1, 2, 3))` or `adc.inputs(4)`; the order given does not matter. Each scanned input costs one conversion per round, so N inputs are each refreshed N times slower. An empty sequence raises `ValueError("at least one input")` |
 | `adc.range([volts])` | full scale ± volts: 6.144, 4.096 (default), 2.048, 1.024, 0.512 or 0.256; anything else raises `ValueError`. A smaller range gives finer steps but clips any input beyond it (and a signal whose peaks exceed the range is not averaged: it clips during the peaks) |
 | `adc.data_rate([sps])` | samples per second: 8, 16, 32, 64, 128, 250, 475 or 860 (default); anything else raises `ValueError`. Slower rates are quieter (a steady 3.3 V: 0.18 mV standard deviation at 860, 0.00 mV at 8). The chip converts about 20 % slower than its nominal rate; the driver learns the margin per rate |
-| `adc.continuous([input])` | the input being converted back to back, or `None` (default: scanning `inputs()`). `adc.continuous(0)` converts input 0 continuously at the data rate — the fastest single-input path (2.7 ms per `read()` at 860 SPS) — and makes it the only readable input; `adc.continuous(None)` returns to scanning `inputs()`. The chip has no data-ready flag in this mode, so a read can repeat or skip a conversion |
+| `adc.continuous([input])` | the input being converted back to back, or `None` (default: scanning `inputs()`). `adc.continuous(0)` converts input 0 continuously at the data rate — the fastest single-input path (2.7 ms per `read()` at 860 SPS) — and makes it the only readable input; `adc.continuous(None)` returns to scanning `inputs()`. Every `read()` returns a new conversion: the driver times the chip when the mode starts, and again every 1024 readings (that one reading takes 2-3 times as long), and reads at that pace. A conversion can be skipped; one can come twice only if the chip slows down between two timings |
 | `adc.close()` | powers the chip down and frees the port and its slot; a new `ADC(port)` starts from the defaults again |
 
 **Example**
@@ -750,3 +766,5 @@ print(adc.voltage(0), adc.voltage(1))
 Every setter (`inputs()`, `range()`, `data_rate()`, `continuous()`) returns only once every converted input has a conversion under the **new** setting, so a getter straight after it always answers. The first sample after a setter costs one extra conversion (the one in flight is discarded). The driver scans in the background, one conversion per input per cycle, and `print(adc)` shows the settings, e.g. `ADC(3, inputs=0x01, range=4096 mV, data_rate=860)`.
 
 While the module is unplugged `voltage()`, `raw()`, `read()` and `age()` raise `OSError("ADC on port N not responding")`; `inputs()`, `range()`, `data_rate()` and `continuous()` still return the settings, and a replugged module comes back by itself (the driver re-probes every 250 ms) with the settings kept. After `close()` every call except `close()` itself raises `ValueError("ADC is closed")`.
+
+A loose cable or a dip of its supply can restart the module without unplugging it. The firmware notices at the next reading and sets the module up again with your settings; until the first new reading, the getters raise the same `OSError`. Firmware before 0.2.85 could read 0 V once, and with `continuous()` from then on.

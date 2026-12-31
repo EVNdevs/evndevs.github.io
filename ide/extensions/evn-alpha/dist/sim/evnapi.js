@@ -1,16 +1,33 @@
-"use strict";var r=Object.defineProperty;var l=Object.getOwnPropertyDescriptor;var h=Object.getOwnPropertyNames;var d=Object.prototype.hasOwnProperty;var a=(t,e)=>r(t,"name",{value:e,configurable:!0});var c=(t,e)=>{for(var n in e)r(t,n,{get:e[n],enumerable:!0})},m=(t,e,n,s)=>{if(e&&typeof e=="object"||typeof e=="function")for(let o of h(e))!d.call(t,o)&&o!==n&&r(t,o,{get:()=>e[o],enumerable:!(s=l(e,o))||s.enumerable});return t};var u=t=>m(r({},"__esModule",{value:!0}),t);var f={};c(f,{evnApi:()=>g,evnApiReady:()=>p});module.exports=u(f);var i={module:"The parts of your robot, for your program: motors, sensors, the battery, the light and the button. The program's first line brings in the names that you use.",ex:`from evn import Motor, wait
+"use strict";var r=Object.defineProperty;var h=Object.getOwnPropertyDescriptor;var l=Object.getOwnPropertyNames;var m=Object.prototype.hasOwnProperty;var s=(t,e)=>r(t,"name",{value:e,configurable:!0});var d=(t,e)=>{for(var n in e)r(t,n,{get:e[n],enumerable:!0})},c=(t,e,n,i)=>{if(e&&typeof e=="object"||typeof e=="function")for(let o of l(e))!m.call(t,o)&&o!==n&&r(t,o,{get:()=>e[o],enumerable:!(i=h(e,o))||i.enumerable});return t};var p=t=>c(r({},"__esModule",{value:!0}),t);var g={};d(g,{evnApi:()=>f,evnApiReady:()=>u});module.exports=p(g);var a={module:"The parts of your robot, for your program: motors, sensors, the battery, the light and the button. The program's first line brings in the names that you use.",ex:`from evn import Motor, wait
 
 arm = Motor(3)
 arm.run_angle(200, 90)  # a quarter turn
 wait(500)               # half a second`,entries:{version:{k:"attribute",t:"str",doc:"The version of the board's EVN program, as text.",ex:`import evn
 
-print(evn.version)`},Port:{k:"class",doc:"Port names as integers: A..D are the EVN port numbers 1..4 (M1..M4)."},"Port.A":{k:"constant",t:"int",doc:"= 1 motor port 1 (M1)"},"Port.B":{k:"constant",t:"int",doc:"= 2 motor port 2 (M2)"},"Port.C":{k:"constant",t:"int",doc:"= 3 motor port 3 (M3)"},"Port.D":{k:"constant",t:"int",doc:"= 4 motor port 4 (M4)"},Direction:{k:"class",doc:"Which way a motor counts up. On most robots the left wheel's motor is built in the other way round: give that one `Direction.COUNTERCLOCKWISE`, and both wheels drive forward. If the robot drives backwards, give it to the other motor instead.",ex:`from evn import Motor, Direction
+print(evn.version)`},Port:{k:"class",doc:"The motor ports by letter: `Port.A` is motor port 1, `Port.B` 2, `Port.C` 3 and `Port.D` 4. The numbers do the same: `Motor(Port.C)` is `Motor(3)`.",ex:`from evn import Motor, Port
+
+arm = Motor(Port.C)
+arm.run_angle(200, 90)
+print(arm.angle())  # about 90`},"Port.A":{k:"constant",t:"int",doc:"= 1 motor port 1 (M1)"},"Port.B":{k:"constant",t:"int",doc:"= 2 motor port 2 (M2)"},"Port.C":{k:"constant",t:"int",doc:"= 3 motor port 3 (M3)"},"Port.D":{k:"constant",t:"int",doc:"= 4 motor port 4 (M4)"},Direction:{k:"class",doc:"Which way a motor counts up. On most robots the left wheel's motor is built in the other way round: give that one `Direction.COUNTERCLOCKWISE`, and both wheels drive forward. If the robot drives backwards, give it to the other motor instead.",ex:`from evn import Motor, Direction
 
 left = Motor(1, Direction.COUNTERCLOCKWISE)
 right = Motor(2)`},"Direction.CLOCKWISE":{k:"constant",t:"int",doc:"= 0 clockwise counts up, seen from the shaft's end (what a motor does by itself)"},"Direction.COUNTERCLOCKWISE":{k:"constant",t:"int",doc:"= 1 the other way counts up: for the motor that is built in the other way round. It flips angle, speed, load, duty and targets"},Stop:{k:"class",doc:"What a motor does when its move ends. Give it as `then=`: `Stop.HOLD` keeps it there, `Stop.BRAKE` brakes it, `Stop.COAST` lets it go.",ex:`from evn import Motor, Stop
 
 arm = Motor(3)
-arm.run_angle(200, 90, then=Stop.COAST)`},"Stop.COAST":{k:"constant",t:"int",doc:"= 0 let go: release the motor, and it rolls to a stop"},"Stop.BRAKE":{k:"constant",t:"int",doc:"= 1 brake: it stops sooner and is hard to turn, but does not go back to its place"},"Stop.HOLD":{k:"constant",t:"int",doc:"= 2 stay at the target and push back (what a move does when you say nothing)"},"Stop.NONE":{k:"constant",t:"int",doc:"= 3 no deceleration: reach the target at speed and keep running"},"Stop.COAST_SMART":{k:"constant",t:"int",doc:"= 4 coast, and start the next relative move from the remembered target - only while the shaft still stands within twice the position tolerance of it (Pybricks), else from where it is; a DriveBase with use_gyro(True) starts from where it is (its pose loop keeps the path)"},SpeedUnit:{k:"class",doc:"Unit of every speed value a Motor or a DriveBase takes or reports (`Motor(..., speed_unit=)` / `motor.speed_unit()`, `DriveBase(..., speed_unit=)` / `robot.speed_unit()`)."},"SpeedUnit.DEG_S":{k:"constant",t:"int",doc:"= 0 degrees per second (default; a DriveBase: mm/s and deg/s)"},"SpeedUnit.PERCENT":{k:"constant",t:"int",doc:"= 1 percent of `full_speed()`, the no-load speed at the present battery voltage (a DriveBase: of its slower wheel's)"},Control:{k:"class",doc:"Per-motor controller settings (`motor.control`)."},"Control.scale":{k:"attribute",t:"float",doc:"Motor degrees per output degree (from `gears`). Read-only."},"Control.limits":{k:"method",sig:["limits() -> Tuple[int, Union[int, Tuple[int, int]], int]","limits(speed: Optional[float] = None, acceleration: Union[float, Tuple[float, float], None] = None, torque: Optional[float] = None) -> None"],doc:"With no numbers it gives (speed, acceleration, torque). With names it sets them: the top `speed` in degrees a second, how much the speed may change in each second (`acceleration`), and `torque`, the turning force, in mNm.",u:{speed:"deg/s|%",acceleration:"deg/s^2",torque:"mNm: the turning force"},ex:`from evn import Motor
+arm.run_angle(200, 90, then=Stop.COAST)`},"Stop.COAST":{k:"constant",t:"int",doc:"= 0 let go: release the motor, and it rolls to a stop"},"Stop.BRAKE":{k:"constant",t:"int",doc:"= 1 brake: it stops sooner and is hard to turn, but does not go back to its place"},"Stop.HOLD":{k:"constant",t:"int",doc:"= 2 stay at the target and push back (what a move does when you say nothing)"},"Stop.NONE":{k:"constant",t:"int",doc:"= 3 no deceleration: reach the target at speed and keep running"},"Stop.COAST_SMART":{k:"constant",t:"int",doc:"= 4 let go, as COAST; the next move by an angle or a distance counts from this move's target while the shaft is still near it, else from where it is"},SpeedUnit:{k:"class",doc:"What a motor or a robot counts its speeds in: `SpeedUnit.DEG_S`, degrees a second (what it does by itself; a robot also mm a second), or `SpeedUnit.PERCENT`, % of its full speed.",ex:`from evn import Motor, SpeedUnit, wait
+
+arm = Motor(3, speed_unit=SpeedUnit.PERCENT)
+arm.run(50)  # half of its full speed
+wait(1000)
+arm.stop()`},"SpeedUnit.DEG_S":{k:"constant",t:"int",doc:"= 0 degrees a second: what a motor counts in when you say nothing (a robot: mm and degrees a second)"},"SpeedUnit.PERCENT":{k:"constant",t:"int",doc:"= 1 percent of `full_speed()`, the no-load speed at the present battery voltage (a DriveBase: of its slower wheel's)"},Control:{k:"class",doc:"The motor's limits and its state, reached as `arm.control`: how fast it may turn, how close to its target counts as done, and when it counts as stalled.",ex:`from evn import Motor
+
+arm = Motor(3)
+arm.control.limits(speed=300)  # at most 300 degrees a second
+arm.run_angle(500, 360)        # it turns at 300
+print("Control limits:", arm.control.limits())`},"Control.scale":{k:"attribute",t:"float",doc:"How many degrees the motor turns for one degree of the arm, from the `gears` that you gave. It is 1 without gears.",ex:`from evn import Motor
+
+arm = Motor(3, gears=[12, 36])
+print(arm.control.scale)  # 3.0`},"Control.limits":{k:"method",sig:["limits() -> Tuple[int, Union[int, Tuple[int, int]], int]","limits(speed: Optional[float] = None, acceleration: Union[float, Tuple[float, float], None] = None, torque: Optional[float] = None) -> None"],doc:"With no numbers it gives (speed, acceleration, torque). With names it sets them: the top `speed` in degrees a second, how much the speed may change in each second (`acceleration`), and `torque`, the turning force, in mNm.",u:{speed:"deg/s|%",acceleration:"deg/s^2",torque:"mNm: the turning force"},ex:`from evn import Motor
 
 arm = Motor(3)
 arm.control.limits(speed=300, acceleration=600)
@@ -18,18 +35,63 @@ print(arm.control.limits())`},"Control.target_tolerances":{k:"method",sig:["targ
 
 arm = Motor(3)
 arm.control.target_tolerances(position=3)
-print(arm.control.target_tolerances())`},"Control.stall_tolerances":{k:"method",sig:["stall_tolerances() -> Tuple[float, int]","stall_tolerances(speed: Optional[float] = None, time: Optional[int] = None) -> None"],doc:"Stall detection: below `speed` deg/s for `time` ms, 0..10000 (defaults 50, 50; a soft reset restores them, a new `Motor(port)` within a boot keeps the port's values). The speed reads back as the float it was set to, the time as int ms.",u:{speed:"deg/s|%",time:"ms"}},"Control.done":{k:"method",sig:["done() -> bool"],doc:"Same as `Motor.done()`: the last profiled move is complete and the shaft is within `target_tolerances()`."},"Control.stalled":{k:"method",sig:["stalled() -> bool"],doc:"Same as `Motor.stalled()`: at the allowed limit and not turning, for `stall_tolerances()`."},"Control.thermal":{k:"method",sig:["thermal() -> Tuple[bool, bool, int, int, int, int]","thermal(on: bool, /) -> None"],doc:"An opt-in, best-effort electrothermal limit (EVN's own), off by default: `thermal(True)` turns it on for this motor, `thermal()` reads `(on, derated, heat_ms, limit_ms, hold_mv, cool_ratio)`. Every `Motor(port)` starts with it off; only the CM22-2230 and the Pololu 25D have figures for it (`ValueError` on any other motor). An estimate, not a measurement: no thermal data exists for these motors, the board measures no motor current or temperature, and the figures are a seller's table (CM22) or a proxy (Pololu gives no rated current). On, a stall at the cap in force for 2 s derates the drive to `hold_mv` (1584 / 2100 mV) while the shaft stays stalled; the whole drive is back `heat_ms * cool_ratio` ms after it is freed - 56 s (CM22) / 30 s (25D) after a full 2 s, so squaring on a wall at full drive for over 2 s costs that wheel 56 s / 30 s. `settings()` keeps reading the program's cap; `calibrate()` is refused while derated. Turned back on before the count has cooled, a derate resumes; a stall while off is not counted. Never counted: `dc()` under 100 %, a hold or move below the cap, creeping just above the stall speed at the cap, the PID law."},"Control.load":{k:"method",sig:["load(*, output: bool = False) -> int"],doc:"Same as `Motor.load()`: the torque the calibrated motor does not account for, in mNm at the motor (positive = opposing a positive turn); `output=True` gives it at the output of the gears."},"Control.state":{k:"method",sig:["state() -> Tuple[float, float, float, float, int, bool, bool]"],doc:"What the motor's controller works with now. First the angle it wants, then the angle and the speed it believes in (degrees, degrees a second), the push it works against (as a change of speed, in degrees a second each second) and the voltage it gives (mV). Then two for experts: is it holding, and is it helping a start.",ex:`from evn import Motor
+print(arm.control.target_tolerances())`},"Control.stall_tolerances":{k:"method",sig:["stall_tolerances() -> Tuple[float, int]","stall_tolerances(speed: Optional[float] = None, time: Optional[int] = None) -> None"],doc:"When the motor counts as stalled: it pushes as hard as it may, but turns slower than `speed` degrees a second for `time` milliseconds (0 to 10000). Both are 50 at the start. With no numbers it gives the two.",u:{speed:"deg/s|%",time:"ms"},ex:`from evn import Motor
+
+arm = Motor(4)
+arm.control.stall_tolerances(speed=20, time=200)
+arm.run_until_stalled(100, duty_limit=30)
+print(arm.angle())`},"Control.done":{k:"method",sig:["done() -> bool"],doc:"`True` when the last move has ended and the shaft is at its target. It is the same as the motor's own `done()`.",ex:`from evn import Motor, wait
+
+arm = Motor(3)
+arm.run_angle(200, 90, wait=False)
+while not arm.control.done():
+    wait(10)
+print(arm.angle())  # about 90`},"Control.stalled":{k:"method",sig:["stalled() -> bool"],doc:"`True` while the motor pushes as hard as it may and the shaft still does not turn: something holds it. It is the same as the motor's own `stalled()`.",ex:`from evn import Motor, wait
+
+arm = Motor(4)
+arm.run(100)
+while not arm.control.stalled():
+    wait(10)
+arm.stop()`},"Control.thermal":{k:"method",sig:["thermal() -> Tuple[bool, bool, int, int, int, int]","thermal(on: bool, /) -> None"],doc:"You seldom need this: `thermal(True)` protects a motor that is stuck from getting too hot. After about 2 seconds at full push the board pushes less, until it has cooled. Only the CM22-2230 and the Pololu 25D motor have it. With no value it gives six numbers. The first two say: is it on, and does it push less now?",ex:`from evn import Motor
+
+arm = Motor(3)
+state = arm.control.thermal()
+print("on:", state[0], "pushes less:", state[1])`},"Control.load":{k:"method",sig:["load(*, output: bool = False) -> int"],doc:"How hard something works against the motor now, in mNm (a thousandth of a newton metre). Above 0 it works against a turn that counts up. With `output=True` it is the load on the arm, behind the `gears`. Otherwise it is the same as the motor's own `load()`.",ex:`from evn import Motor, wait
+
+arm = Motor(3)
+arm.run(200)
+wait(500)
+print(arm.control.load())
+arm.stop()`},"Control.state":{k:"method",sig:["state(*, measured: Literal[False] = False) -> Tuple[float, float, float, float, int, bool, bool]","state(*, measured: Literal[True]) -> Tuple[float, float, float, float, int, bool, bool, float]"],doc:"What the motor's controller works with now. First the angle it wants, then the angle and the speed it believes in (degrees, degrees a second), the push it works against (as a change of speed, in degrees a second each second) and the voltage it gives (mV). Then two for experts: is it holding, and is it helping a start.",ex:`from evn import Motor
 
 arm = Motor(3)
 wanted, angle, speed, push, mv, hold, start = arm.control.state()
-print(wanted, angle)`},Model:{k:"class",doc:"Observer (motor model) estimates (`motor.model`). `RuntimeError` after `close()`."},"Model.state":{k:"method",sig:["state() -> Tuple[float, float, float, bool]"],doc:"`(angle deg, speed deg/s, current mA, stalled)` as estimated by the observer. The angle is the estimate for the observer's next 5 ms step: while the shaft turns it runs on average speed x 3 ms ahead of `angle()`."},"Model.settings":{k:"method",sig:["settings() -> Tuple[int, int, int, int, int, int, int, int]","settings(values: Sequence[int], /) -> None"],doc:"Observer settings in firmware units; only the first four can be written (the four gain constants must be passed back unchanged or `ValueError` is raised). Debug use."},Motor:{k:"class",sig:["Motor(port: int, positive_direction: int = Direction.CLOCKWISE, gears: _Gears = None, reset_angle: bool = True, profile: Optional[float] = None, speed_unit: int = SpeedUnit.DEG_S, *, model: Optional[str] = None)"],doc:"An EV3/NXT motor, or another that EVN knows, on motor port 1 to 4. Angles are in degrees (360 is one turn), speeds in degrees a second.",ex:`from evn import Motor
+print(wanted, angle)`},Model:{k:"class",doc:"What the board works out about a motor from its voltage and its angle, reached as `arm.model`. You seldom need it: it is for testing how the motor is controlled.",ex:`from evn import Motor
+
+arm = Motor(3)
+angle, speed, current, stalled = arm.model.state()
+print("Model angle and speed:", angle, speed)`},"Model.state":{k:"method",sig:["state() -> Tuple[float, float, float, bool]"],doc:"What the board works out about the motor now, as four values: the angle in degrees, the speed in degrees a second, the current in mA (a thousandth of an ampere), and `True` when it is stalled. No part measures the current: it is an estimate.",ex:`from evn import Motor, wait
+
+arm = Motor(3)
+arm.run(200)
+wait(500)
+angle, speed, current, stalled = arm.model.state()
+print(speed, current)
+arm.stop()`},"Model.settings":{k:"method",sig:["settings() -> Tuple[int, int, int, int, int, int, int, int]","settings(values: Sequence[int], /) -> None"],doc:"You seldom need this: the eight whole numbers behind `model.state()`, for testing. Only the first four can be changed. To say when a motor counts as stalled, use `control.stall_tolerances()`.",ex:`from evn import Motor
+
+arm = Motor(3)
+print(arm.model.settings())`},Motor:{k:"class",sig:["Motor(port: int, positive_direction: int = Direction.CLOCKWISE, gears: _Gears = None, reset_angle: bool = True, profile: Optional[float] = None, speed_unit: int = SpeedUnit.DEG_S, *, model: Optional[str] = None)"],doc:"An EV3/NXT motor, or another that EVN knows, on motor port 1 to 4. Angles are in degrees (360 is one turn), speeds in degrees a second.",ex:`from evn import Motor
 
 arm = Motor(3)
 arm.run_angle(200, 90)  # a quarter turn
 print(arm.angle())`,init:"`positive_direction`: which way counts up. `gears=[12, 36]`: the teeth from the motor to the arm, and every angle and speed is then the arm's. `reset_angle=False` goes on from the old count; without it the angle starts at 0. `model`: the motor's name, when it is not the one the board was set to.",u:{profile:"deg: how close to its target counts as done"}},"Motor.control":{k:"attribute",t:"Control",doc:"The motor's limits: its top speed, how fast it speeds up, and how close to its target counts as done.",ex:`from evn import Motor
 
 arm = Motor(3)
-arm.control.limits(speed=300)  # never faster than 300 degrees a second`},"Motor.model":{k:"attribute",t:"Model",doc:"The observer (motor model) estimates of this motor (see `Model`)."},"Motor.angle":{k:"method",sig:["angle() -> int"],doc:"How far the shaft has turned, in whole degrees. 360 is one turn, and it goes on counting after that. It is 0 where the program made the motor, or where you called `reset_angle()`.",ex:`from evn import Motor
+arm.control.limits(speed=300)  # never faster than 300 degrees a second`},"Motor.model":{k:"attribute",t:"Model",doc:"What the board works out about this motor from its voltage and its angle. You seldom need it: `angle()`, `speed()` and `load()` tell you more.",ex:`from evn import Motor
+
+arm = Motor(3)
+arm.run_angle(200, 90)
+print(arm.model.state())`},"Motor.angle":{k:"method",sig:["angle() -> int"],doc:"How far the shaft has turned, in whole degrees. 360 is one turn, and it goes on counting after that. It is 0 where the program made the motor, or where you called `reset_angle()`.",ex:`from evn import Motor
 
 arm = Motor(3)
 arm.run_angle(200, 90)
@@ -109,7 +171,13 @@ print(closed)`},"Motor.track_target":{k:"method",sig:["track_target(target_angle
 arm = Motor(3)
 for angle in range(0, 90, 2):
     arm.track_target(angle)
-    wait(10)`},"Motor.speed_unit":{k:"method",sig:["speed_unit() -> int","speed_unit(unit: int, /) -> None"],doc:"`SpeedUnit.DEG_S` or `SpeedUnit.PERCENT` for every speed argument and result of this motor (run*, speed(), control.limits speed, target/stall speed tolerances). Accelerations stay deg/s^2, dc() stays % duty. Any other value raises `ValueError`."},"Motor.full_speed":{k:"method",sig:["full_speed() -> int","full_speed(deg_s: float, /) -> None"],doc:"The fastest the motor can turn with nothing on it, in degrees a second, with the battery as it is now.",u:{deg_s:"deg/s"},ex:`from evn import Motor
+    wait(10)`},"Motor.speed_unit":{k:"method",sig:["speed_unit() -> int","speed_unit(unit: int, /) -> None"],doc:"Choose how you give and read this motor's speeds: `SpeedUnit.DEG_S` is degrees a second, `SpeedUnit.PERCENT` is % of its full speed. With no value it gives the choice now, as a number: 0 for degrees a second, 1 for %.",ex:`from evn import Motor, SpeedUnit, wait
+
+arm = Motor(3)
+arm.speed_unit(SpeedUnit.PERCENT)
+arm.run(30)  # 30 % of its full speed
+wait(1000)
+arm.stop()`},"Motor.full_speed":{k:"method",sig:["full_speed() -> int","full_speed(deg_s: float, /) -> None"],doc:"The fastest the motor can turn with nothing on it, in degrees a second, with the battery as it is now.",u:{deg_s:"deg/s"},ex:`from evn import Motor
 
 arm = Motor(3)
 print(arm.full_speed())`},"Motor.calibrate":{k:"method",sig:["calibrate() -> Tuple[int, int, int, int]","calibrate(wait: bool = True) -> Optional[Tuple[int, int, int, int]]"],doc:"Let the board measure this motor. It takes about 13 seconds, and the shaft turns up to a turn and a half each way, so it must be free to turn. The board keeps the result for this motor port: do it once for each port, and again when you put another motor on it.",ex:`from evn import Motor
@@ -119,7 +187,11 @@ arm.calibrate()`},"Motor.settings":{k:"method",sig:["settings() -> Tuple[int, in
 
 arm = Motor(3)
 arm.settings(max_voltage=5000)  # a gentler motor
-print(arm.settings())`},"Motor.close":{k:"method",sig:["close() -> None"],doc:"Coast, free the port, and return once the coast has landed (a file write next is not refused). Every later call raises `RuntimeError`. On an object a newer `Motor(port)` took the port over from, nothing (the port is the newer one's)."},DriveBase:{k:"class",sig:['DriveBase(left_motor: Motor, right_motor: Motor, wheel_diameter: Union[float, Tuple[float, float]], axle_track: float, *, imu: Optional[int] = None, compass: Optional[int] = None, declination: Optional[float] = None, pose: Optional["Pose"] = None, speed_unit: int = SpeedUnit.DEG_S)'],doc:"Two motors that drive the robot together. `wheel_diameter` is how wide a wheel is, `axle_track` the distance between the two wheels, both in mm. Then it drives in mm and turns in degrees.",ex:`from evn import Motor, DriveBase, Direction
+print(arm.settings())`},"Motor.close":{k:"method",sig:["close() -> None"],doc:"Let go of the motor and free its port, so that another `Motor` can use the port. After that this one takes no more commands.",ex:`from evn import Motor
+
+arm = Motor(3)
+arm.run_angle(200, 90)
+arm.close()`},DriveBase:{k:"class",sig:['DriveBase(left_motor: Motor, right_motor: Motor, wheel_diameter: Union[None, float, Tuple[float, float]] = None, axle_track: Optional[float] = None, *, imu: Optional[int] = None, compass: Optional[int] = None, declination: Optional[float] = None, pose: Optional["Pose"] = None, speed_unit: int = SpeedUnit.DEG_S)'],doc:"Two motors that drive the robot together. `wheel_diameter` is how wide a wheel is, `axle_track` the distance between the two wheels, both in mm. Then it drives in mm and turns in degrees.",ex:`from evn import Motor, DriveBase, Direction
 
 left = Motor(1, Direction.COUNTERCLOCKWISE)
 right = Motor(2)
@@ -130,7 +202,7 @@ robot.turn(90)`,u:{wheel_diameter:"mm: across one wheel",axle_track:"mm: between
 left = Motor(1, Direction.COUNTERCLOCKWISE)
 right = Motor(2)
 robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
-print(robot.pose)  # None: this one has no IMU`},"DriveBase.straight":{k:"method",sig:["straight(distance: float, then: int = Stop.HOLD, wait: bool = True) -> None"],doc:"Drive straight for `distance` mm, then stop and hold: 100 mm is 10 cm. A distance below 0 drives backwards. With `wait=False` the program goes on at once.",u:{distance:"mm: below 0: backwards"},ex:`from evn import Motor, DriveBase, Direction
+print(robot.pose)  # None: this one has no IMU`},"DriveBase.straight":{k:"method",sig:["straight(distance: float, then: int = Stop.HOLD, wait: bool = True, *, until: Optional[Tuple[Any, ...]] = None) -> Optional[bool]"],doc:"Drive straight for `distance` mm, then stop and hold: 100 mm is 10 cm. A distance below 0 drives backwards. With `wait=False` the program goes on at once.",u:{distance:"mm: below 0: backwards, with until at most this far"},ex:`from evn import Motor, DriveBase, Direction
 
 left = Motor(1, Direction.COUNTERCLOCKWISE)
 right = Motor(2)
@@ -223,13 +295,99 @@ robot.drive(100, 0)
 wait(1000)
 if robot.stalled():
     print("against a wall")
-robot.stop()`},"DriveBase.use_gyro":{k:"method",sig:["use_gyro() -> bool","use_gyro(use_gyro: bool, *, wait: bool = True, timeout: int = 35000) -> None"],doc:"Close the chassis loop over the base's `Pose` (see the class docstring). With a pose on the base (`imu=` / `compass=` / `pose=`) it re-checks that the geometry still agrees (a `Pose.settings()` since the bind raises `ValueError` \"use_gyro: the Pose's wheel_diameter and axle_track must equal the base's (rebuild the DriveBase with the measured values; it builds its Pose from them)\"; one made while `use_gyro` is on makes the next maneuver raise `OSError` \"use_gyro: the Pose's geometry no longer matches the base's ...\" and turns `use_gyro` off). With no pose on the base but a `Pose` the program built running, it adopts that one after the full check (ports, directions, gears, wheel diameter and axle track: a `ValueError` names what differs) and holds it from then on, so `robot.pose` returns it. With no pose anywhere: `ValueError` (\"DriveBase(..., imu=port) builds one, pose= takes yours\"). With an IMU on the Pose (its `axes()` naming the face that is up, see `IMU`) it first waits (up to `timeout` ms, 35000 by default; 0 looks once) for `IMU.ready()` - about a second of stillness with a stored IMU calibration, 8..25 s while the DMP learns its gyro bias without one and the orientation settles a second or two after - and a loop armed before that would correct toward a drifting heading (Pybricks calibrates the hub IMU before any program runs, so its users never see this); `OSError` if it never comes (the robot was moving, or stands on a vibrating surface). `wait=False` (EVN's own) returns at once instead: until `IMU.ready()` the robot drives on its wheels alone, exactly as with `use_gyro(False)`, and the loop turns on at the first maneuver, `drive()` or `hold()` (of a robot not already holding) started after it (`use_gyro()` reads `True` from then; a maneuver already running is not corrected until the next one); `use_gyro(False)` withdraws it, and so does a later `use_gyro(True)` that raises (no pose, a geometry mismatch, the IMU not ready within `timeout`, no estimate yet, a Ctrl-C in the wait): the robot stays on its wheels and no later maneuver turns the loop on. Turning on while moving (here, or `use_gyro(True)` mid-move) starts the loop on the path the wheels are commanded at its first step: the robot ends short only by the pose's age at that step (the estimate is read a little after it is made), not by a whole pose period. By default `IMU.ready()` needs rest, so a program that never rests may never turn it on: `use_gyro()` staying `False` is the only sign. `wait` and `timeout` go with `use_gyro=True` only, `timeout` with `wait=True` only (`TypeError` otherwise). `OSError` also when the pose has no estimate yet, and from the next maneuver if the base's `Pose` was closed or replaced meanwhile (`use_gyro` is then off; the loop never trims on a stranger's estimate). Called again while it is on, on the same `Pose`, it re-checks the geometry and changes nothing else, at once, without waiting for `IMU.ready()`: the correction in force is kept (a robot holding after a maneuver does not move). The loop belongs to this robot: another `DriveBase`'s `stop()` / `brake()` leaves it alone. `use_gyro(False)` drops the trims (the wheels move back to their untrimmed references, up to the trim limit at the trim slew) and returns to wheel-only maneuvers. With it on, each maneuver counts from the aim the wheel holds INCLUDING its trim, so a correction is kept, not undone; a maneuver ended with `Stop.COAST` / `BRAKE` keeps the reference path too (the next one corrects any roll).",u:{timeout:"ms"}},"DriveBase.follower":{k:"method",sig:["follower() -> Tuple[float, float, float, int, int, int, int, float, float, int]","follower(*, b: Optional[float] = None, zeta: Optional[float] = None, k_min: Optional[float] = None, correction_speed: Optional[float] = None, correction_rate: Optional[float] = None, trim_limit: Optional[float] = None, trim_slew: Optional[float] = None, position_tolerance: Optional[float] = None, heading_tolerance: Optional[float] = None, settle_time: Optional[float] = None) -> None"],doc:"The pose loop's knobs: `b` (1/m^2, convergence; 400 - the RAMSETE gain scales with 1/length^2, so WPILib's 2.0 for a field-sized robot is far too soft here), `zeta` (damping, 0.7), `k_min` (1/s, the pull-in gain once the profile has stopped, 4), `correction_speed` (mm/s the loop may add along the path, 150), `correction_rate` (deg/s it may add to the heading, 90), `trim_limit` (wheel degrees of correction per wheel, 180), `trim_slew` (the most a wheel's reference moves toward its trim, wheel deg/s, 600), `position_tolerance` (mm, 1) and `heading_tolerance` (deg, 0.3) that `done()` waits for, held for `settle_time` (ms, 100). Every value > 0, `zeta` in (0, 1). Gains only: a change mid-maneuver keeps the correction in force; the robot's geometry comes from the base that has `use_gyro` on. In `SpeedUnit.PERCENT` `correction_speed`, `correction_rate` and `trim_slew` are % of the robot's full speed (the class docstring), kept in mm/s / deg/s from the call and read back as whole % (a 1 % step: `follower(*follower())` round-trips to within 0.5 %).",u:{correction_speed:"mm/s|%",correction_rate:"deg/s|%",trim_limit:"deg",trim_slew:"deg/s|%",position_tolerance:"mm",heading_tolerance:"deg",settle_time:"ms"}},"DriveBase.pose_error":{k:"method",sig:["pose_error() -> Tuple[float, float, float, bool, float, float]"],doc:"`(forward mm, left mm, heading deg, settled, trim_left deg, trim_right deg)`: where the ideal robot is, seen from the estimate, and the wheel trims asked of the engine (it slews toward them). `ValueError` without `use_gyro(True)`."},"DriveBase.settings":{k:"method",sig:["settings() -> Tuple[int, Union[int, Tuple[int, int]], int, Union[int, Tuple[int, int]]]","settings(straight_speed: Optional[float] = None, straight_acceleration: Union[None, float, Tuple[float, float]] = None, turn_rate: Optional[float] = None, turn_acceleration: Union[None, float, Tuple[float, float]] = None) -> None"],doc:"How fast its moves are. With no numbers it gives the four settings, with names it sets them: `straight_speed` in mm a second, `turn_rate` in degrees a second, and for each how much it may change in a second (`straight_acceleration`, `turn_acceleration`).",u:{straight_speed:"mm/s|%",straight_acceleration:"mm/s^2",turn_rate:"deg/s|%",turn_acceleration:"deg/s^2"},ex:`from evn import Motor, DriveBase, Direction
+robot.stop()`},"DriveBase.use_gyro":{k:"method",sig:["use_gyro() -> bool","use_gyro(use_gyro: bool, *, wait: bool = True, timeout: int = 35000) -> None"],doc:"With `True` the motion sensor helps to steer: the robot corrects its way when a wheel slips. The robot needs `imu=`, the sensor's port, and must stand still until the sensor is ready: the program waits for that. With `False` only the wheels count. With no value it says which of the two it is.",u:{timeout:"ms"},ex:`from evn import Motor, DriveBase, Direction, IMU
+
+imu = IMU(8)
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178,
+                  imu=8)
+robot.use_gyro(True)
+robot.straight(500)`},"DriveBase.follower":{k:"method",sig:["follower() -> Tuple[float, float, float, int, int, int, int, float, float, int]","follower(*, b: Optional[float] = None, zeta: Optional[float] = None, k_min: Optional[float] = None, correction_speed: Optional[float] = None, correction_rate: Optional[float] = None, trim_limit: Optional[float] = None, trim_slew: Optional[float] = None, position_tolerance: Optional[float] = None, heading_tolerance: Optional[float] = None, settle_time: Optional[float] = None) -> None"],doc:"You seldom need this: how `use_gyro(True)` corrects the robot's way. With no numbers it gives all ten settings, with names it sets them. `correction_speed` (mm a second) and `correction_rate` (degrees a second) are the most it may add; `position_tolerance` (mm) and `heading_tolerance` (degrees) say how close is close enough.",u:{correction_speed:"mm/s|%",correction_rate:"deg/s|%",trim_limit:"deg",trim_slew:"deg/s|%",position_tolerance:"mm",heading_tolerance:"deg",settle_time:"ms"},ex:`from evn import Motor, DriveBase, Direction, IMU
+
+imu = IMU(8)
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178,
+                  imu=8)
+robot.use_gyro(True)
+robot.follower(correction_speed=100, position_tolerance=2)
+robot.straight(500)
+print(robot.follower())`},"DriveBase.pose_error":{k:"method",sig:["pose_error() -> Tuple[float, float, float, bool, float, float]"],doc:"How far the robot is from where it should be, while `use_gyro(True)` steers it: how far that place is ahead (mm) and to the left (mm), and how far to turn to the right (degrees). Then `True` when that is near enough, and by how much it corrects each wheel (degrees).",ex:`from evn import Motor, DriveBase, Direction, IMU
+
+imu = IMU(8)
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178,
+                  imu=8)
+robot.use_gyro(True)
+robot.straight(500)
+print(robot.pose_error())`},"DriveBase.settings":{k:"method",sig:["settings() -> Tuple[int, Union[int, Tuple[int, int]], int, Union[int, Tuple[int, int]]]","settings(straight_speed: Optional[float] = None, straight_acceleration: Union[None, float, Tuple[float, float]] = None, turn_rate: Optional[float] = None, turn_acceleration: Union[None, float, Tuple[float, float]] = None) -> None"],doc:"How fast its moves are. With no numbers it gives the four settings, with names it sets them: `straight_speed` in mm a second, `turn_rate` in degrees a second, and for each how much it may change in a second (`straight_acceleration`, `turn_acceleration`).",u:{straight_speed:"mm/s|%",straight_acceleration:"mm/s^2",turn_rate:"deg/s|%",turn_acceleration:"deg/s^2"},ex:`from evn import Motor, DriveBase, Direction
 
 left = Motor(1, Direction.COUNTERCLOCKWISE)
 right = Motor(2)
 robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
 robot.settings(straight_speed=150, turn_rate=90)
-robot.straight(200)`},"DriveBase.speed_unit":{k:"method",sig:["speed_unit() -> int","speed_unit(unit: int, /) -> None"],doc:"`SpeedUnit.DEG_S` (mm/s and deg/s) or `SpeedUnit.PERCENT` (% of the robot's full speed, the class docstring) for every speed argument and result of this base (`drive()`, `settings()`, `state()`, `follower()`), as `Motor.speed_unit()`. Switching converts nothing: the speeds `settings()` and `follower()` hold stay what they were. Any other value raises `ValueError`."},"DriveBase.close":{k:"method",sig:["close() -> None"],doc:"Coast both wheels and release them (the `Motor` objects stay open; a new DriveBase can use them). Closes a `Pose` the base built (`imu=` / `compass=`), and one an old base built and handed over (`pose=old.pose`: the ownership comes with it); a Pose the program built and gave it (`pose=`) or left for `use_gyro` to adopt stays the program's. Returns once the coasts have landed."},PID:{k:"class",sig:["PID(kp: float, ki: float = 0, kd: float = 0, *, filter: float = 20, limits: Union[None, bool, float, Tuple[float, float]] = None, integral_limit: Union[None, bool, float] = None, dt_max: float = 200)"],doc:"Works out how hard to steer, from how far off you are. `kp` answers the error now, `ki` one that stays, `kd` how fast it changes. It moves nothing itself: you give its answer to a motor or to `drive()`.",ex:`from evn import PID
+robot.straight(200)`},"DriveBase.speed_unit":{k:"method",sig:["speed_unit() -> int","speed_unit(unit: int, /) -> None"],doc:"Choose how you give and read this robot's speeds: `SpeedUnit.DEG_S` is mm a second and degrees a second, `SpeedUnit.PERCENT` is % of its full speed. With no value it gives the choice now, as a number: 0 or, for %, 1.",ex:`from evn import Motor, DriveBase, Direction, SpeedUnit, wait
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+robot.speed_unit(SpeedUnit.PERCENT)
+robot.drive(30, 0)  # 30 % of its full speed, straight on
+wait(1000)
+robot.stop()`},"DriveBase.calibrate":{k:"method",sig:["calibrate(distance: Optional[float] = None, turns: int = 2, *, store: bool = True) -> Dict[str, Any]"],doc:"Let the robot measure its own `axle_track` and the difference between its wheels, and keep them on the board. It needs `imu=` and room to turn, and ahead a little more than `distance` (800 mm if you say nothing, up to 3000). It makes `turns` full turns each way (1 to 10), then drives that far out and back.",u:{distance:"mm: one way: it drives out and back"},ex:`from evn import Motor, DriveBase, Direction, IMU
+
+imu = IMU(8)
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178,
+                  imu=8)
+found = robot.calibrate()
+print(found["axle_track"])`},"DriveBase.calibrate_distance":{k:"method",sig:["calibrate_distance(distance: float, /, *, store: bool = True) -> Dict[str, Any]"],doc:"Tell the robot how far it really drove since `reset()`: `distance` is in mm, as you measured it on the floor, at least 300. It corrects its wheel diameter by that. The board keeps it, but not with `store=False`. Drive one straight, let it stop, then measure.",u:{distance:"mm: measured on the floor"},ex:`from evn import Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+robot.reset()
+robot.straight(500)
+found = robot.calibrate_distance(495, store=False)  # your tape's mm
+print(found["wheel_diameter"])`},"DriveBase.square_up":{k:"method",sig:["square_up(duty: float = 40, *, distance: float = 200) -> bool"],doc:"Drive into a wall until both wheels stand against it: the robot is then square to the wall. `duty` is how hard it pushes, 1 to 100 % (below 0: backwards), `distance` how far it looks for the wall, 10 to 2000 mm. It gives `True` when both wheels stand there, else `False`.",u:{duty:"%: of full power",distance:"mm: at most this far"},ex:`from evn import Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+if robot.square_up(30, distance=300):
+    print("square to the wall")
+else:
+    print("no wall")`},"DriveBase.store":{k:"method",sig:["store() -> Dict[str, Any]"],doc:"Keep this robot on the board, also when the power is off: its two motors, its motion sensor's port and its sizes. Later programs get it back with `DriveBase.stored()`. The board keeps one robot, the last one. Nothing moves, but both wheels are let go.",ex:`from evn import Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+robot.store()`},"DriveBase.stored":{k:"method",sig:["stored() -> DriveBase"],doc:"The robot that the board keeps, ready to drive: you type no ports and no sizes. `store()` or `calibrate()` put it there. With nothing stored the program stops with an error.",ex:`from evn import DriveBase
+
+robot = DriveBase.stored()
+robot.straight(200)
+robot.turn(90)`},"DriveBase.calibration":{k:"method",sig:["calibration() -> Dict[str, Any]"],doc:'What the board keeps about the sizes of this robot, each with its name: `"wheel_diameter"` (left and right) and `"axle_track"` in mm, and whether they are `"stored"`. The sizes are `None` when it keeps none for these two motors.',ex:`from evn import Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+kept = robot.calibration()
+print(kept["wheel_diameter"], kept["axle_track"])`},"DriveBase.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Make the board forget the sizes that it keeps for these two motors. This robot goes on with the ones it has. It gives `True` when they are gone, and `False` while a motor still drives: stop it, then call `calibration()`.",ex:`from evn import Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+print(robot.clear_calibration())`},"DriveBase.close":{k:"method",sig:["close() -> None"],doc:"Let both wheels go and free their two motors, so that a new `DriveBase` can use them. The motors themselves stay open. A `Pose` that the robot made for itself is closed too.",ex:`from evn import Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+robot.straight(200)
+robot.close()
+left.run_angle(200, 90)  # the motors still work`},PID:{k:"class",sig:["PID(kp: float, ki: float = 0, kd: float = 0, *, filter: float = 20, limits: Union[None, bool, float, Tuple[float, float]] = None, integral_limit: Union[None, bool, float] = None, dt_max: float = 200)"],doc:"Works out how hard to steer, from how far off you are. `kp` answers the error now, `ki` one that stays, `kd` how fast it changes. It moves nothing itself: you give its answer to a motor or to `drive()`.",ex:`from evn import PID
 
 pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
 answer = pid.update(50, 30, dt=10)  # want 50, have 30
@@ -251,11 +409,21 @@ print(pid.d)  # below 0: it holds back`},"PID.output":{k:"attribute",t:"float",d
 
 pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
 pid.update(50, 30, dt=10)
-print(pid.output)`},"PID.error":{k:"attribute",t:"float",doc:"`setpoint - measurement` of the last update. Read-only."},"PID.saturated":{k:"attribute",t:"bool",doc:"`True` when the last answer was cut off at a limit: the error asked for more.",ex:`from evn import PID
+print(pid.output)`},"PID.error":{k:"attribute",t:"float",doc:"How far off the last step was: what you wanted, less what you measured. It is in the unit of your measurement.",ex:`from evn import PID
+
+pid = PID(kp=2)
+pid.update(50, 30, dt=10)  # want 50, have 30
+print(pid.error)  # 20.0`},"PID.saturated":{k:"attribute",t:"bool",doc:"`True` when the last answer was cut off at a limit: the error asked for more.",ex:`from evn import PID
 
 pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
 pid.update(500, 0, dt=10)
-print(pid.saturated)  # True`},"PID.restarted":{k:"attribute",t:"bool",doc:"The last update was a restart after a measured pause longer than `dt_max`. Read-only."},"PID.update":{k:"method",sig:["update(setpoint: float, measurement: float, dt: Optional[float] = None) -> float"],doc:"One step: give what you want (`setpoint`) and what you measured. It gives back how much to steer, kept inside `limits` when you gave them. `dt` is the time since the last step in ms; without it the board measures that.",u:{dt:"ms"},ex:`from evn import PID
+print(pid.saturated)  # True`},"PID.restarted":{k:"attribute",t:"bool",doc:"`True` when the last step came too late, more than `dt_max` after the one before it (200 ms unless you set it). The `PID` then began afresh: the `kd` part is 0 for that step, and the `ki` part stays.",ex:`from evn import PID, wait
+
+pid = PID(kp=2, ki=0.5, kd=0.1)
+pid.update(50, 30)
+wait(300)  # longer than 200 ms
+pid.update(50, 30)
+print(pid.restarted)  # True`},"PID.update":{k:"method",sig:["update(setpoint: float, measurement: float, dt: Optional[float] = None) -> float"],doc:"One step: give what you want (`setpoint`) and what you measured. It gives back how much to steer, kept inside `limits` when you gave them. `dt` is the time since the last step in ms; without it the board measures that.",u:{dt:"ms"},ex:`from evn import PID
 
 pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
 answer = pid.update(50, 30, dt=10)  # want 50, have 30
@@ -264,7 +432,11 @@ print(answer)`},"PID.reset":{k:"method",sig:["reset() -> None"],doc:"Forget the 
 pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
 pid.update(50, 30, dt=10)
 pid.reset()
-print(pid.i)`},"PID.settings":{k:"method",sig:["settings() -> Tuple[float, float, float, float, Optional[Tuple[float, float]], Optional[float], float]","settings(kp: Optional[float] = None, ki: Optional[float] = None, kd: Optional[float] = None, *, filter: Optional[float] = None, limits: Union[None, bool, float, Tuple[float, float]] = None, integral_limit: Union[None, bool, float] = None, dt_max: Optional[float] = None) -> None"],doc:"`settings()` -> `(kp, ki, kd, filter, limits, integral_limit, dt_max)` (`limits` as `(low, high)` or `None`). With arguments: changes only what is given (`None` keeps a value; `limits=False` / `integral_limit=False` remove them), applied in that order and stopping at the first invalid one; the state is kept (a gain changed mid-run acts from the next update).",u:{filter:"ms",dt_max:"ms"}},ADRC:{k:"class",sig:["ADRC(b0: float, wc: float, *, order: int = 1, wo: Optional[float] = None, limits: Union[None, bool, float, Tuple[float, float]] = None, dt_max: float = 200)"],doc:"Works out how hard to steer, as `PID` does, but it also estimates what pushes the robot off (friction, a slope, a hand) and works against it. It moves nothing itself: you give its answer to a motor or to `drive()`.",ex:`from evn import ADRC
+print(pid.i)`},"PID.settings":{k:"method",sig:["settings() -> Tuple[float, float, float, float, Optional[Tuple[float, float]], Optional[float], float]","settings(kp: Optional[float] = None, ki: Optional[float] = None, kd: Optional[float] = None, *, filter: Optional[float] = None, limits: Union[None, bool, float, Tuple[float, float]] = None, integral_limit: Union[None, bool, float] = None, dt_max: Optional[float] = None) -> None"],doc:"With no numbers it gives what the `PID` works with: `kp`, `ki`, `kd`, `filter` (ms), `limits`, `integral_limit` and `dt_max` (ms). With names it changes those, also while the robot drives. `limits=False` takes the limits away.",u:{filter:"ms",dt_max:"ms"},ex:`from evn import PID
+
+pid = PID(kp=2, ki=0.5, kd=0.1, limits=100)
+pid.settings(kp=3)
+print(pid.settings())`},ADRC:{k:"class",sig:["ADRC(b0: float, wc: float, *, order: int = 1, wo: Optional[float] = None, limits: Union[None, bool, float, Tuple[float, float]] = None, dt_max: float = 200)"],doc:"Works out how hard to steer, as `PID` does, but it also estimates what pushes the robot off (friction, a slope, a hand) and works against it. It moves nothing itself: you give its answer to a motor or to `drive()`.",ex:`from evn import ADRC
 
 hold = ADRC(b0=1, wc=6, limits=100)
 answer = hold.update(0, 5, dt=10)  # want 0, have 5
@@ -272,18 +444,59 @@ print(answer)`,u:{wc:"rad/s",wo:"rad/s",dt_max:"ms"}},"ADRC.estimate":{k:"attrib
 
 hold = ADRC(b0=1, wc=6, limits=100)
 hold.update(0, 5, dt=10)
-print(hold.estimate)`},"ADRC.rate":{k:"attribute",t:"float",doc:"Order 2: the estimated rate of the measurement (per s); order 1: 0.0. Read-only."},"ADRC.disturbance":{k:"attribute",t:"float",doc:"What it estimates as pushing against it: 0 when nothing does.",ex:`from evn import ADRC
+print(hold.estimate)`},"ADRC.rate":{k:"attribute",t:"float",doc:"How fast it takes the measurement to change, in your measurement's unit for each second. Only an `ADRC` made with `order=2` estimates this; with `order=1` it is 0.",ex:`from evn import ADRC
+
+hold = ADRC(b0=1, wc=6, order=2, limits=100)
+hold.update(0, 5, dt=10)
+hold.update(0, 6, dt=10)
+print(hold.rate)`},"ADRC.disturbance":{k:"attribute",t:"float",doc:"What it estimates as pushing against it: 0 when nothing does.",ex:`from evn import ADRC
 
 hold = ADRC(b0=1, wc=6, limits=100)
 hold.update(0, 5, dt=10)
-print(hold.disturbance)`},"ADRC.output":{k:"attribute",t:"float",doc:"The last output, after the limits (what the observer is fed). Read-only."},"ADRC.error":{k:"attribute",t:"float",doc:"`setpoint - measurement` of the last update. Read-only."},"ADRC.saturated":{k:"attribute",t:"bool",doc:"The last output sat on a limit. Read-only."},"ADRC.restarted":{k:"attribute",t:"bool",doc:"The last update was a restart after a measured pause longer than `dt_max`. Read-only."},"ADRC.update":{k:"method",sig:["update(setpoint: float, measurement: float, dt: Optional[float] = None) -> float"],doc:"One step: give what you want (`setpoint`) and what you measured. It gives back how much to steer, kept inside `limits` when you gave them. `dt` is the time since the last step in ms; without it the board measures that.",u:{dt:"ms"},ex:`from evn import ADRC
+print(hold.disturbance)`},"ADRC.output":{k:"attribute",t:"float",doc:"The last answer of `update()`, kept inside the limits.",ex:`from evn import ADRC
 
 hold = ADRC(b0=1, wc=6, limits=100)
-print(hold.update(0, 5, dt=10))`},"ADRC.reset":{k:"method",sig:["reset() -> None"],doc:"Clear the estimates (the disturbance too); the next `update()` seeds at the measurement."},"ADRC.settings":{k:"method",sig:["settings() -> Tuple[float, float, float, int, Optional[Tuple[float, float]], float]","settings(b0: Optional[float] = None, wc: Optional[float] = None, wo: Optional[float] = None, *, limits: Union[None, bool, float, Tuple[float, float]] = None, dt_max: Optional[float] = None) -> None"],doc:"`settings()` -> `(b0, wc, wo, order, limits, dt_max)`. With arguments: changes only what is given (`limits=False` removes them), in that order, stopping at the first invalid one; the state is kept (a new `b0` changes what the disturbance estimate means from then on).",u:{wc:"rad/s",wo:"rad/s",dt_max:"ms"}},battery:{k:"class",doc:"The battery: its voltage, and whether it is nearly empty.",ex:`import evn
+hold.update(0, 5, dt=10)
+print(hold.output)`},"ADRC.error":{k:"attribute",t:"float",doc:"How far off the last step was: what you wanted, less what you measured. It is in the unit of your measurement.",ex:`from evn import ADRC
 
-print(evn.battery.voltage())`},"battery.voltage":{k:"method",sig:["voltage() -> int"],doc:"The battery's voltage in mV: 7400 is 7.4 V. It is 0 with no battery in.",ex:`import evn
+hold = ADRC(b0=1, wc=6, limits=100)
+hold.update(0, 5, dt=10)  # want 0, have 5
+print(hold.error)  # -5.0`},"ADRC.saturated":{k:"attribute",t:"bool",doc:"`True` when the last answer was cut off at a limit: it would have steered harder.",ex:`from evn import ADRC
 
-print(evn.battery.voltage() / 1000, "V")`},"battery.cells":{k:"method",sig:["cells() -> Optional[Tuple[int, int]]"],doc:"Cell voltages in mV `(top, bottom)`, or `None` when no pack is present; a cell reading 0 has no reading."},"battery.age":{k:"method",sig:["age() -> Optional[int]"],doc:"Age of the reading in ms, or `None` when no pack is present."},"battery.present":{k:"method",sig:["present() -> bool"],doc:"True when a battery pack is connected and read (`voltage()` is 0 and `cells()` / `age()` are `None` otherwise)."},"battery.low":{k:"method",sig:["low(threshold: float = 6600) -> bool"],doc:"`True` when the battery is nearly empty: charge it. That is below 6600 mV, or below the `threshold` you give.",u:{threshold:"mV: 1000 mV is 1 volt"},ex:`import evn
+hold = ADRC(b0=1, wc=6, limits=100)
+hold.update(0, 500, dt=10)
+print(hold.saturated)  # True`},"ADRC.restarted":{k:"attribute",t:"bool",doc:"`True` when the last step came too late, more than `dt_max` after the one before it (200 ms unless you set it). The `ADRC` then began afresh from the new measurement, but kept what it estimated as pushing against it.",ex:`from evn import ADRC, wait
+
+hold = ADRC(b0=1, wc=6, limits=100)
+hold.update(0, 5)
+wait(300)  # longer than 200 ms
+hold.update(0, 5)
+print(hold.restarted)  # True`},"ADRC.update":{k:"method",sig:["update(setpoint: float, measurement: float, dt: Optional[float] = None) -> float"],doc:"One step: give what you want (`setpoint`) and what you measured. It gives back how much to steer, kept inside `limits` when you gave them. `dt` is the time since the last step in ms; without it the board measures that.",u:{dt:"ms"},ex:`from evn import ADRC
+
+hold = ADRC(b0=1, wc=6, limits=100)
+print(hold.update(0, 5, dt=10))`},"ADRC.reset":{k:"method",sig:["reset() -> None"],doc:"Forget the earlier steps, before a new try. What it estimated as pushing against it goes back to 0; `b0`, `wc` and the limits stay.",ex:`from evn import ADRC
+
+hold = ADRC(b0=1, wc=6, limits=100)
+hold.update(0, 5, dt=10)
+hold.reset()
+print(hold.disturbance)  # 0.0`},"ADRC.settings":{k:"method",sig:["settings() -> Tuple[float, float, float, int, Optional[Tuple[float, float]], float]","settings(b0: Optional[float] = None, wc: Optional[float] = None, wo: Optional[float] = None, *, limits: Union[None, bool, float, Tuple[float, float]] = None, dt_max: Optional[float] = None) -> None"],doc:"With no numbers it gives what the `ADRC` works with: `b0`, `wc`, `wo`, `order`, `limits` and `dt_max` (ms). `wc` and `wo` say how fast it answers and how fast it estimates, in radians a second. With names it changes those, all but `order`. `limits=False` takes the limits away.",u:{wc:"rad/s",wo:"rad/s",dt_max:"ms"},ex:`from evn import ADRC
+
+hold = ADRC(b0=1, wc=6, limits=100)
+hold.settings(wc=8)
+print(hold.settings())`},battery:{k:"class",doc:"The battery: its voltage, and whether it is nearly empty.",ex:`import evn
+
+print(evn.battery.voltage())`},"battery.voltage":{k:"method",sig:["voltage() -> int"],doc:"The battery's voltage in mV: 7400 is 7.4 V. It is 0 when the board cannot measure it. With no battery in, the number means nothing.",ex:`import evn
+
+print(evn.battery.voltage() / 1000, "V")`},"battery.cells":{k:"method",sig:["cells() -> Optional[Tuple[int, int]]"],doc:"The voltages of the battery's two cells, in mV, or `None` when the board cannot measure them. They should be nearly the same.",ex:`import evn
+
+cells = evn.battery.cells()
+if cells is not None:
+    print("difference:", abs(cells[0] - cells[1]), "mV")`},"battery.age":{k:"method",sig:["age() -> Optional[int]"],doc:"How old the last measurement of the battery is, in milliseconds, or `None` when the board cannot measure it.",ex:`import evn
+
+print(evn.battery.age())`},"battery.present":{k:"method",sig:["present() -> bool"],doc:"`True` when the board can measure the battery. It does not promise that a battery is in: on the USB cable alone it can be `True` too. `voltage()` tells you more.",ex:`import evn
+
+if evn.battery.present():
+    print(evn.battery.voltage(), "mV")`},"battery.low":{k:"method",sig:["low(threshold: float = 6600) -> bool"],doc:"`True` when the battery is nearly empty: charge it. That is below 6600 mV, or below the `threshold` you give. Below 6600 mV the board warns too: its light flashes three times every 2 seconds, unless a program has used `evn.led` since the board started.",u:{threshold:"mV: 1000 mV is 1 volt"},ex:`import evn
 
 if evn.battery.low():
     print("charge the battery")`},button:{k:"class",doc:"The button on the board. A press stops the program; `set_stop_button(None)` gives it to your program instead.",ex:`import evn
@@ -303,7 +516,12 @@ evn.wait(1000)`},"led.off":{k:"method",sig:["off() -> None"],doc:"Switch the boa
 
 evn.led.on()
 evn.wait(1000)
-evn.led.off()`},"led.toggle":{k:"method",sig:["toggle() -> None"],doc:"Switch the board LED to the other state."},"led.set":{k:"method",sig:["set(value: object, /) -> None"],doc:"Switch the board's light on with `True` and off with `False`.",ex:`import evn
+evn.led.off()`},"led.toggle":{k:"method",sig:["toggle() -> None"],doc:"Switch the board's light on when it is off, and off when it is on.",ex:`import evn
+from evn import wait
+
+for i in range(10):
+    evn.led.toggle()
+    wait(200)`},"led.set":{k:"method",sig:["set(value: object, /) -> None"],doc:"Switch the board's light on with `True` and off with `False`.",ex:`import evn
 
 evn.led.set(evn.battery.low())  # on when the battery is nearly empty`},Servo:{k:"class",sig:["Servo(port: int, profile: Optional[str] = None, reverse: bool = False, *, range: Optional[int] = None, min_us: Optional[int] = None, max_us: Optional[int] = None, start: Optional[float] = None, max_dps: Optional[float] = None)"],doc:"A servo on servo port 1 to 4: it turns to the angle you name, in degrees, and stays there. The kit's servo takes 0 to 270, and goes to its middle, 135, as soon as the program makes it.",ex:`from evn import Servo
 
@@ -320,20 +538,112 @@ wait(500)  # time to get there
 print(claw.angle())`,u:{degrees:"deg"}},"Servo.move":{k:"method",sig:["move(angle: float, speed: Optional[float] = None, wait: bool = True) -> None"],doc:"Turn to `angle` degrees at `speed` degrees a second. The program waits until it is there; with `wait=False` it goes on at once.",u:{angle:"deg",speed:"deg/s"},ex:`from evn import Servo
 
 claw = Servo(1)
-claw.move(90, 60)  # slowly`},"Servo.done":{k:"method",sig:["done() -> bool"],doc:"True when no sweep is in progress."},"Servo.duty":{k:"method",sig:["duty() -> float","duty(percent: float, /) -> None"],doc:"Continuous-rotation profile: -100..100 %, 0 stops.",u:{percent:"%"}},"Servo.stop":{k:"method",sig:["stop() -> None"],doc:"Continuous: stop pulse; fixed-range: cancel the sweep."},"Servo.profile":{k:"method",sig:["profile() -> Tuple[str, int, int, int, float, float, bool]"],doc:"`(name, range, min_us, max_us, start, max_dps, reverse)`."},"Servo.set_range":{k:"method",sig:["set_range(min_us: int, max_us: int, /) -> None"],doc:"The shortest and the longest signal this servo takes, in microseconds (\xB5s): they are the two ends of its turn.",u:{min_us:"us",max_us:"us"},ex:`from evn import Servo
+claw.move(90, 60)  # slowly`},"Servo.done":{k:"method",sig:["done() -> bool"],doc:"`True` when the last `move()` has ended. Ask it after a move with `wait=False`. The servo itself measures nothing: when something blocks it, `done()` still becomes `True`.",ex:`from evn import Servo, wait
+
+claw = Servo(1)
+claw.move(90, 60, wait=False)
+while not claw.done():
+    wait(10)
+print(claw.angle())  # 90.0`},"Servo.duty":{k:"method",sig:["duty() -> float","duty(percent: float, /) -> None"],doc:'How fast a servo that turns round and round goes, from -100 to 100 %: 0 stops it, and below 0 it turns the other way. It is for a `Servo` made with `"geekservo_cr"`; the kit\'s servo goes to an angle instead. With no number it gives the one in use.',u:{percent:"%"},ex:`from evn import Servo, wait
+
+spinner = Servo(1, "geekservo_cr")
+spinner.duty(50)
+wait(1000)
+spinner.duty(0)`},"Servo.stop":{k:"method",sig:["stop() -> None"],doc:"Stop a `move()` on its way: the servo stays where it is and holds. A servo that turns round and round stops turning.",ex:`from evn import Servo, wait
+
+claw = Servo(1)
+claw.move(270, 60, wait=False)
+wait(1000)
+claw.stop()
+print(claw.angle())`},"Servo.profile":{k:"method",sig:["profile() -> Tuple[str, int, int, int, float, float, bool]"],doc:"What the board knows about this servo, as seven values: its name, how far it turns (degrees), its shortest and longest signal (microseconds), the angle it starts at (degrees), its top speed (degrees a second), and `True` when it is reversed.",ex:`from evn import Servo
+
+claw = Servo(1)
+print(claw.profile())`},"Servo.set_range":{k:"method",sig:["set_range(min_us: int, max_us: int, /) -> None"],doc:"The shortest and the longest signal this servo takes, in microseconds (\xB5s): they are the two ends of its turn.",u:{min_us:"us",max_us:"us"},ex:`from evn import Servo
 
 claw = Servo(1)
 claw.set_range(600, 2400)
-claw.angle(90)`},"Servo.enable":{k:"method",sig:["enable() -> None"],doc:"Start the pulses again after `disable()`."},"Servo.disable":{k:"method",sig:["disable() -> None"],doc:"Stop the pulses and drive the pin low (sticky until `enable()` or a new `Servo` object)."},"Servo.close":{k:"method",sig:["close() -> None"],doc:'Give the channel back (the pulse stops, the pin goes low) so an `RGBLED` strip or a new `Servo` object can take the port without a soft reset. Idempotent; every other method then raises `ValueError("Servo is closed")`, `done()` and `profile()` included. On an object a newer `Servo(n)` took the port over from, nothing.'},I2C:{k:"class",sig:["I2C(port: int, /, *, freq: Optional[int] = None, timeout: int = 50000)"],doc:"Raw I2C on port 1..16, through the board's two TCA9548A multiplexers.",init:"`freq` sets this port's I2C clock, 10000..400000 Hz (`ValueError` outside); `None` keeps the rate the port runs at. The transaction deadline's per-byte allowance scales with the rate. `timeout` (us, 1..2000000, default 50000 as `machine.I2C`) is how long one call on this object may take - for a chip that stretches the clock while it measures (an Si7021 / HTU21D hold-master read, an SHT3x clock-stretched single shot: 10-50 ms); never shorter than the wire time. Past it: `OSError(ETIMEDOUT)` and the bus is reset. A call holds the board's sensor service (the IMU, the compass, `evn.Pose`, a `DriveBase`'s `use_gyro(True)` correction) for its whole length - a clock-stretched read up to `timeout`, a 4096-byte transfer about 0.1 s at 400 kHz; the motors' own control carries on. On a robot driving with `use_gyro(True)` keep transfers short: start a measurement and read it on a later pass (a chip's no-hold mode), or pass a smaller `timeout`.",u:{freq:"Hz",timeout:"us"}},"I2C.freq":{k:"method",sig:["freq() -> int"],doc:"The clock this port runs at, in Hz (400000 unless slowed by `I2C(port, freq=...)` or by an extended peripheral on the port)."},"I2C.scan":{k:"method",sig:["scan() -> List[int]"],doc:"Every address 0x01..0x77 that ACKs on this port, except 0x70 (the multiplexer). A probe that times out resets the bus and drops the multiplexer channel, so the scan of that port is abandoned there rather than carried on against the bare bus."},"I2C.probe":{k:"method",sig:["probe(addr: int, /) -> bool"],doc:"True when a device ACKs `addr` on this port (a 1-byte read, 1 ms deadline)."},"I2C.readfrom":{k:"method",sig:["readfrom(addr: int, nbytes: int, stop: bool = True, /) -> bytes"],doc:"Read `nbytes` (1..4096) from `addr`. `stop=False` raises `ValueError` (a read always ends with a STOP)."},"I2C.readfrom_into":{k:"method",sig:["readfrom_into(addr: int, buf: Union[bytearray, memoryview], stop: bool = True, /) -> None"],doc:"Read `len(buf)` bytes (1..4096) from `addr` into `buf`. `stop=False` raises `ValueError` (a read always ends with a STOP)."},"I2C.writeto":{k:"method",sig:["writeto(addr: int, buf: Union[bytes, bytearray, memoryview], stop: bool = True, /) -> int"],doc:"Write `buf` (1..4096 bytes) to `addr`; returns the ACKs received, `len(buf)`. `stop=False` (positional: `writeto(addr, buf, False)`) holds the write for this object's next transfer, sent at its head without a STOP (the register-pointer write of a repeated-start read); an error in it is raised by that next call."},"I2C.writevto":{k:"method",sig:["writevto(addr: int, vector: Union[Tuple[Union[bytes, bytearray, memoryview], ...], List[Union[bytes, bytearray, memoryview]]], stop: bool = True, /) -> int"],doc:"Write the buffers of `vector` as ONE write (the address once), 1..4096 bytes in all; empty ones add nothing. Returns the ACKs received. `stop=False` as `writeto()`."},"I2C.readfrom_mem":{k:"method",sig:["readfrom_mem(addr: int, memaddr: int, nbytes: int, *, addrsize: int = 8) -> bytes"],doc:"Read `nbytes` (1..4096) from `addr` starting at `memaddr`: the address written, then a repeated-start read. `addrsize` 8, 16, 24 or 32 bits (the address most significant byte first); `memaddr` must fit in it."},"I2C.readfrom_mem_into":{k:"method",sig:["readfrom_mem_into(addr: int, memaddr: int, buf: Union[bytearray, memoryview], *, addrsize: int = 8) -> None"],doc:"As `readfrom_mem()`, into `buf` (1..4096 bytes)."},"I2C.writeto_mem":{k:"method",sig:["writeto_mem(addr: int, memaddr: int, buf: Union[bytes, bytearray, memoryview], *, addrsize: int = 8) -> None"],doc:"Write `buf` (0..4096 bytes, e.g. an EEPROM page) to `addr` starting at `memaddr`: the address and the data in one write. `addrsize` as `readfrom_mem()`."},"I2C.stats":{k:"method",sig:["stats() -> Tuple[Tuple[int, int, bool], Tuple[int, int, bool]]"],doc:"How often the two lines that the sensor ports share failed since the board was switched on: for ports 1 to 8, then for 9 to 16, each as (failed messages, restarts, still stuck).",ex:`from evn import I2C
+claw.angle(90)`},"Servo.enable":{k:"method",sig:["enable() -> None"],doc:"Switch the servo's signal on again after `disable()`. The servo goes at once, at full speed, to the angle that you last sent, and holds it.",ex:`from evn import Servo, wait
+
+claw = Servo(1)
+claw.move(90)
+claw.disable()  # now you can turn it by hand
+wait(2000)
+claw.enable()`},"Servo.disable":{k:"method",sig:["disable() -> None"],doc:"Switch the servo's signal off: it holds nothing, and you can turn it by hand. It stays off, whatever angle you send, until `enable()`.",ex:`from evn import Servo, wait
+
+claw = Servo(1)
+claw.move(90)
+claw.disable()  # now you can turn it by hand
+wait(2000)
+claw.enable()`},"Servo.close":{k:"method",sig:["close() -> None"],doc:"Let go of the servo and free its port, so that another `Servo` or an `RGBLED` can use the port. The servo gets no more signal, and you can turn it by hand.",ex:`from evn import Servo
+
+claw = Servo(1)
+claw.move(90)
+claw.close()`},I2C:{k:"class",sig:["I2C(port: int, /, *, freq: Optional[int] = None, timeout: int = 50000)"],doc:"Talks to a part that `evn` has no class for, on I2C port 1 to 16. You need the part's data sheet: it says at which address the part answers, and what its numbers mean.",ex:`from evn import I2C
+
+bus = I2C(1)
+print(bus.scan())`,init:"`freq` is how many bits go in a second, 10000 to 400000: give a lower one only for a part that needs it. Port 16 takes only 400000. `timeout` is how long one call may take, in microseconds (\xB5s, a millionth of a second).",u:{freq:"Hz",timeout:"us"}},"I2C.freq":{k:"method",sig:["freq() -> int"],doc:"How fast this port sends, in bits a second: 400000, unless you or a part's class made it slower.",ex:`from evn import I2C
+
+bus = I2C(1, freq=100000)
+print(bus.freq())`},"I2C.scan":{k:"method",sig:["scan() -> List[int]"],doc:"The addresses of all the parts that answer on this port, as a list of numbers. An empty list says that nothing answers: look at the cable. Data sheets write addresses with `0x`, as `hex()` shows them.",ex:`from evn import I2C
+
+bus = I2C(1)
+for address in bus.scan():
+    print(hex(address))`},"I2C.probe":{k:"method",sig:["probe(addr: int, /) -> bool"],doc:"`True` when a part answers at the address `addr` on this port. It does not say which part: several kinds can have the same address.",ex:`from evn import I2C
+
+bus = I2C(1)
+if bus.probe(0x29):  # a colour or a distance sensor
+    print("a part answers at 0x29")`},"I2C.readfrom":{k:"method",sig:["readfrom(addr: int, nbytes: int, stop: bool = True, /) -> bytes"],doc:"Read `nbytes` bytes from the part at address `addr`. Most parts first want to know what to read: tell them with `writeto()`, or use `readfrom_mem()`, which does both.",ex:`from evn import I2C
+
+bus = I2C(1)
+bus.writeto(0x29, b"\\x92")  # which place to read
+print(bus.readfrom(0x29, 1))`},"I2C.readfrom_into":{k:"method",sig:["readfrom_into(addr: int, buf: Union[bytearray, memoryview], stop: bool = True, /) -> None"],doc:"Read bytes from the part at address `addr` into `buf`, a `bytearray` that you made before: as many as fit in it. `readfrom()` is easier; this one needs no new memory each time.",ex:`from evn import I2C
+
+bus = I2C(1)
+buf = bytearray(1)
+bus.writeto(0x29, b"\\x92")  # which place to read
+bus.readfrom_into(0x29, buf)
+print(buf[0])`},"I2C.writeto":{k:"method",sig:["writeto(addr: int, buf: Union[bytes, bytearray, memoryview], stop: bool = True, /) -> int"],doc:"Send the bytes `buf` to the part at address `addr`. It gives how many bytes the part took.",ex:`from evn import I2C
+
+bus = I2C(1)
+bus.writeto(0x29, b"\\x92")  # which place to read
+print(bus.readfrom(0x29, 1))`},"I2C.writevto":{k:"method",sig:["writevto(addr: int, vector: Union[Tuple[Union[bytes, bytearray, memoryview], ...], List[Union[bytes, bytearray, memoryview]]], stop: bool = True, /) -> int"],doc:"Send several pieces of data to the part at address `addr` as one message. `vector` is a list of them. It gives how many bytes the part took.",ex:`from evn import I2C
+
+bus = I2C(1)  # with the colour sensor on port 1
+place = b"\\x80"
+value = b"\\x03"  # switches the colour sensor on
+print(bus.writevto(0x29, [place, value]))`},"I2C.readfrom_mem":{k:"method",sig:["readfrom_mem(addr: int, memaddr: int, nbytes: int, *, addrsize: int = 8) -> bytes"],doc:"Read `nbytes` bytes from the part at address `addr`, starting at place `memaddr` in its memory. The part's data sheet lists those places and what is in them.",ex:`from evn import I2C
+
+bus = I2C(1)
+data = bus.readfrom_mem(0x29, 0x92, 1)  # the colour sensor's number
+print(hex(data[0]))`},"I2C.readfrom_mem_into":{k:"method",sig:["readfrom_mem_into(addr: int, memaddr: int, buf: Union[bytearray, memoryview], *, addrsize: int = 8) -> None"],doc:"Read bytes from the part at address `addr`, starting at place `memaddr` in its memory, into `buf`, a `bytearray` that you made before: as many as fit in it. `readfrom_mem()` is easier; this one needs no new memory each time.",ex:`from evn import I2C
+
+bus = I2C(1)
+buf = bytearray(1)
+bus.readfrom_mem_into(0x29, 0x92, buf)
+print(buf[0])`},"I2C.writeto_mem":{k:"method",sig:["writeto_mem(addr: int, memaddr: int, buf: Union[bytes, bytearray, memoryview], *, addrsize: int = 8) -> None"],doc:"Write the bytes `buf` into the memory of the part at address `addr`, starting at place `memaddr`. The part's data sheet lists those places and what each one does.",ex:`from evn import I2C
+
+bus = I2C(1)  # with the colour sensor on port 1
+bus.writeto_mem(0x29, 0x80, b"\\x03")  # switches the colour sensor on`},"I2C.stats":{k:"method",sig:["stats() -> Tuple[Tuple[int, int, bool], Tuple[int, int, bool]]"],doc:"How often the two lines that the sensor ports share failed since the board was switched on: for ports 1 to 8, then for 9 to 16, each as (failed messages, restarts, still stuck).",ex:`from evn import I2C
 
 port = I2C(1)
 first, second = port.stats()
-print(first)`},Side:{k:"class",doc:"A side of a device (the Pybricks `Side` values): `IMU.up()`, `MatrixLED.orientation()`."},"Side.TOP":{k:"constant",t:"int"},"Side.BOTTOM":{k:"constant",t:"int"},"Side.FRONT":{k:"constant",t:"int"},"Side.BACK":{k:"constant",t:"int"},"Side.LEFT":{k:"constant",t:"int"},"Side.RIGHT":{k:"constant",t:"int"},Icon:{k:"class",doc:"The Pybricks icon set redrawn at 8x8 for `MatrixLED.icon()` / `animate()`."},"Icon.UP":{k:"constant",t:"bytes"},"Icon.DOWN":{k:"constant",t:"bytes"},"Icon.LEFT":{k:"constant",t:"bytes"},"Icon.RIGHT":{k:"constant",t:"bytes"},"Icon.ARROW_RIGHT_UP":{k:"constant",t:"bytes"},"Icon.ARROW_RIGHT_DOWN":{k:"constant",t:"bytes"},"Icon.ARROW_LEFT_UP":{k:"constant",t:"bytes"},"Icon.ARROW_LEFT_DOWN":{k:"constant",t:"bytes"},"Icon.ARROW_UP":{k:"constant",t:"bytes"},"Icon.ARROW_DOWN":{k:"constant",t:"bytes"},"Icon.ARROW_LEFT":{k:"constant",t:"bytes"},"Icon.ARROW_RIGHT":{k:"constant",t:"bytes"},"Icon.HAPPY":{k:"constant",t:"bytes"},"Icon.SAD":{k:"constant",t:"bytes"},"Icon.EYE_LEFT":{k:"constant",t:"bytes"},"Icon.EYE_RIGHT":{k:"constant",t:"bytes"},"Icon.EYE_LEFT_BLINK":{k:"constant",t:"bytes"},"Icon.EYE_RIGHT_BLINK":{k:"constant",t:"bytes"},"Icon.EYE_LEFT_BROW":{k:"constant",t:"bytes"},"Icon.EYE_RIGHT_BROW":{k:"constant",t:"bytes"},"Icon.EYE_LEFT_BROW_UP":{k:"constant",t:"bytes"},"Icon.EYE_RIGHT_BROW_UP":{k:"constant",t:"bytes"},"Icon.HEART":{k:"constant",t:"bytes"},"Icon.PAUSE":{k:"constant",t:"bytes"},"Icon.EMPTY":{k:"constant",t:"bytes"},"Icon.FULL":{k:"constant",t:"bytes"},"Icon.SQUARE":{k:"constant",t:"bytes"},"Icon.TRIANGLE_RIGHT":{k:"constant",t:"bytes"},"Icon.TRIANGLE_LEFT":{k:"constant",t:"bytes"},"Icon.TRIANGLE_UP":{k:"constant",t:"bytes"},"Icon.TRIANGLE_DOWN":{k:"constant",t:"bytes"},"Icon.CIRCLE":{k:"constant",t:"bytes"},"Icon.CLOCKWISE":{k:"constant",t:"bytes"},"Icon.COUNTERCLOCKWISE":{k:"constant",t:"bytes"},"Icon.TRUE":{k:"constant",t:"bytes"},"Icon.FALSE":{k:"constant",t:"bytes"},Color:{k:"class",sig:["Color(h: int, s: int = 100, v: int = 100)"],doc:"A colour in three numbers: `h`, the hue, is which colour, in degrees round a circle of colours (0 red, 120 green, 240 blue), `s` how strong it is (0 to 100) and `v` how bright (0 to 100). The common ones have names: `Color.RED`.",ex:`from evn import Color
+print(first)`},Side:{k:"class",doc:"Names for the sides of a part, such as `Side.TOP`. `MatrixLED.orientation()` takes the edge that is up on your robot, and `IMU.up()` gives the side of the sensor that points up.",ex:`from evn import MatrixLED, Icon, Side
+
+matrix = MatrixLED(9)
+matrix.orientation(Side.LEFT)
+matrix.icon(Icon.HAPPY)`},"Side.TOP":{k:"constant",t:"int",doc:"the top: the upper edge of a matrix, the upper face of an IMU"},"Side.BOTTOM":{k:"constant",t:"int",doc:"the bottom: the lower edge of a matrix, the underside of an IMU"},"Side.FRONT":{k:"constant",t:"int",doc:"the front of an IMU; a matrix does not take it"},"Side.BACK":{k:"constant",t:"int",doc:"the back of an IMU; a matrix does not take it"},"Side.LEFT":{k:"constant",t:"int",doc:"the left edge of a matrix, the left side of an IMU"},"Side.RIGHT":{k:"constant",t:"int",doc:"the right edge of a matrix, the right side of an IMU"},Icon:{k:"class",doc:"Ready-made pictures for the 8 by 8 lights of a `MatrixLED`: faces, arrows, eyes and shapes. `icon()` shows one, and `animate()` shows several in turn.",ex:`from evn import MatrixLED, Icon
+
+matrix = MatrixLED(9)
+matrix.icon(Icon.HEART)`},"Icon.UP":{k:"constant",t:"bytes",doc:"an arrowhead without a shaft, pointing up"},"Icon.DOWN":{k:"constant",t:"bytes",doc:"an arrowhead without a shaft, pointing down"},"Icon.LEFT":{k:"constant",t:"bytes",doc:"an arrowhead without a shaft, pointing left"},"Icon.RIGHT":{k:"constant",t:"bytes",doc:"an arrowhead without a shaft, pointing right"},"Icon.ARROW_RIGHT_UP":{k:"constant",t:"bytes",doc:"a slanting arrow, pointing to the top right corner"},"Icon.ARROW_RIGHT_DOWN":{k:"constant",t:"bytes",doc:"a slanting arrow, pointing to the bottom right corner"},"Icon.ARROW_LEFT_UP":{k:"constant",t:"bytes",doc:"a slanting arrow, pointing to the top left corner"},"Icon.ARROW_LEFT_DOWN":{k:"constant",t:"bytes",doc:"a slanting arrow, pointing to the bottom left corner"},"Icon.ARROW_UP":{k:"constant",t:"bytes",doc:"an arrow with a shaft, pointing up"},"Icon.ARROW_DOWN":{k:"constant",t:"bytes",doc:"an arrow with a shaft, pointing down"},"Icon.ARROW_LEFT":{k:"constant",t:"bytes",doc:"a thick arrow with a shaft, pointing left"},"Icon.ARROW_RIGHT":{k:"constant",t:"bytes",doc:"a thick arrow with a shaft, pointing right"},"Icon.HAPPY":{k:"constant",t:"bytes",doc:"a smiling face: two eyes and a mouth that curves up"},"Icon.SAD":{k:"constant",t:"bytes",doc:"a sad face: two eyes and a mouth that curves down"},"Icon.EYE_LEFT":{k:"constant",t:"bytes",doc:"the left eye, open: a small round spot left of the middle"},"Icon.EYE_RIGHT":{k:"constant",t:"bytes",doc:"the right eye, open: a small round spot right of the middle"},"Icon.EYE_LEFT_BLINK":{k:"constant",t:"bytes",doc:"the left eye, closed: a short flat line"},"Icon.EYE_RIGHT_BLINK":{k:"constant",t:"bytes",doc:"the right eye, closed: a short flat line"},"Icon.EYE_LEFT_BROW":{k:"constant",t:"bytes",doc:"the left eye, open, with a flat eyebrow over it"},"Icon.EYE_RIGHT_BROW":{k:"constant",t:"bytes",doc:"the right eye, open, with a flat eyebrow over it"},"Icon.EYE_LEFT_BROW_UP":{k:"constant",t:"bytes",doc:"the left eye, open, its eyebrow slanting up to the right"},"Icon.EYE_RIGHT_BROW_UP":{k:"constant",t:"bytes",doc:"the right eye, open, its eyebrow slanting up to the left"},"Icon.HEART":{k:"constant",t:"bytes",doc:"a filled heart"},"Icon.PAUSE":{k:"constant",t:"bytes",doc:"two upright bars, the sign for a pause"},"Icon.EMPTY":{k:"constant",t:"bytes",doc:"no light at all"},"Icon.FULL":{k:"constant",t:"bytes",doc:"every light on"},"Icon.SQUARE":{k:"constant",t:"bytes",doc:"an empty square: the lights along the four edges"},"Icon.TRIANGLE_RIGHT":{k:"constant",t:"bytes",doc:"a filled triangle, pointing right"},"Icon.TRIANGLE_LEFT":{k:"constant",t:"bytes",doc:"a filled triangle, pointing left"},"Icon.TRIANGLE_UP":{k:"constant",t:"bytes",doc:"a filled triangle, pointing up"},"Icon.TRIANGLE_DOWN":{k:"constant",t:"bytes",doc:"a filled triangle, pointing down"},"Icon.CIRCLE":{k:"constant",t:"bytes",doc:"a filled circle"},"Icon.CLOCKWISE":{k:"constant",t:"bytes",doc:"a round arrow that turns clockwise, its head at the bottom right"},"Icon.COUNTERCLOCKWISE":{k:"constant",t:"bytes",doc:"a round arrow that turns the other way, its head at the bottom left"},"Icon.TRUE":{k:"constant",t:"bytes",doc:"a tick, for right or yes"},"Icon.FALSE":{k:"constant",t:"bytes",doc:"a cross from corner to corner, for wrong or no"},Color:{k:"class",sig:["Color(h: int, s: int = 100, v: int = 100)"],doc:"A colour in three numbers: `h`, the hue, is which colour, in degrees round a circle of colours (0 red, 120 green, 240 blue), `s` how strong it is (0 to 100) and `v` how bright (0 to 100). The common ones have names: `Color.RED`.",ex:`from evn import Color
 
 orange = Color(30, 100, 100)
-print(orange == Color.ORANGE)  # True`,u:{h:"deg: the hue: 0 red, 120 green, 240 blue",s:"%: how strong the colour is",v:"%: how bright it is"}},"Color.h":{k:"attribute",t:"int",doc:"Hue, 0..359 degrees."},"Color.s":{k:"attribute",t:"int",doc:"How strong the colour is, 0 to 100 %: 0 is a grey.",ex:`from evn import Color
+print(orange == Color.ORANGE)  # True`,u:{h:"deg: the hue: 0 red, 120 green, 240 blue",s:"%: how strong the colour is",v:"%: how bright it is"}},"Color.h":{k:"attribute",t:"int",doc:"Which colour it is, in degrees round a circle of colours, 0 to 359: 0 is red, 60 yellow, 120 green, 240 blue, and then back to red.",ex:`from evn import Color
 
-print(Color.RED.s)  # 100`},"Color.v":{k:"attribute",t:"int",doc:"Value (brightness), -100..100 %."},"Color.NONE":{k:"constant",t:"Color",doc:"nothing there, or all dark: hue 0, saturation 0, value 0"},"Color.BLACK":{k:"constant",t:"Color",doc:"black: hue 0, saturation 0, value 10"},"Color.GRAY":{k:"constant",t:"Color",doc:"grey: hue 0, saturation 0, value 50"},"Color.WHITE":{k:"constant",t:"Color",doc:"white: hue 0, saturation 0, value 100"},"Color.RED":{k:"constant",t:"Color",doc:"red: hue 0, saturation 100, value 100"},"Color.BROWN":{k:"constant",t:"Color",doc:"brown: hue 30, saturation 100, value 50"},"Color.ORANGE":{k:"constant",t:"Color",doc:"orange: hue 30, saturation 100, value 100"},"Color.YELLOW":{k:"constant",t:"Color",doc:"yellow: hue 60, saturation 100, value 100"},"Color.GREEN":{k:"constant",t:"Color",doc:"green: hue 120, saturation 100, value 100"},"Color.CYAN":{k:"constant",t:"Color",doc:"cyan (blue-green): hue 180, saturation 100, value 100"},"Color.BLUE":{k:"constant",t:"Color",doc:"blue: hue 240, saturation 100, value 100"},"Color.VIOLET":{k:"constant",t:"Color",doc:"violet: hue 270, saturation 100, value 100"},"Color.MAGENTA":{k:"constant",t:"Color",doc:"magenta (pink-purple): hue 300, saturation 100, value 100"},ColorSensor:{k:"class",sig:["ColorSensor(port: int, /)"],doc:"A colour sensor on I2C port 1 to 16. It measures how much light comes back from the floor under it: all the light, and the red, the green and the blue in it.",ex:`from evn import ColorSensor
+print(Color.GREEN.h)  # 120`},"Color.s":{k:"attribute",t:"int",doc:"How strong the colour is, 0 to 100 %: 0 is a grey.",ex:`from evn import Color
+
+print(Color.RED.s)  # 100`},"Color.v":{k:"attribute",t:"int",doc:"How bright the colour is, 0 to 100 %: 0 is as dark as can be.",ex:`from evn import Color
+
+print(Color.BROWN.v)  # 50`},"Color.NONE":{k:"constant",t:"Color",doc:"nothing there, or all dark: hue 0, saturation 0, value 0"},"Color.BLACK":{k:"constant",t:"Color",doc:"black: hue 0, saturation 0, value 10"},"Color.GRAY":{k:"constant",t:"Color",doc:"grey: hue 0, saturation 0, value 50"},"Color.WHITE":{k:"constant",t:"Color",doc:"white: hue 0, saturation 0, value 100"},"Color.RED":{k:"constant",t:"Color",doc:"red: hue 0, saturation 100, value 100"},"Color.BROWN":{k:"constant",t:"Color",doc:"brown: hue 30, saturation 100, value 50"},"Color.ORANGE":{k:"constant",t:"Color",doc:"orange: hue 30, saturation 100, value 100"},"Color.YELLOW":{k:"constant",t:"Color",doc:"yellow: hue 60, saturation 100, value 100"},"Color.GREEN":{k:"constant",t:"Color",doc:"green: hue 120, saturation 100, value 100"},"Color.CYAN":{k:"constant",t:"Color",doc:"cyan (blue-green): hue 180, saturation 100, value 100"},"Color.BLUE":{k:"constant",t:"Color",doc:"blue: hue 240, saturation 100, value 100"},"Color.VIOLET":{k:"constant",t:"Color",doc:"violet: hue 270, saturation 100, value 100"},"Color.MAGENTA":{k:"constant",t:"Color",doc:"magenta (pink-purple): hue 300, saturation 100, value 100"},ColorSensor:{k:"class",sig:["ColorSensor(port: int, /)"],doc:"A colour sensor on I2C port 1 to 16. It measures how much light comes back from the floor under it: all the light, and the red, the green and the blue in it.",ex:`from evn import ColorSensor
 
 sensor = ColorSensor(1)
 print(sensor.percent())
@@ -349,7 +659,12 @@ print(clear)`},"ColorSensor.percent":{k:"method",sig:["percent() -> Tuple[float,
 
 sensor = ColorSensor(1)
 clear, red, green, blue = sensor.percent()
-print(clear)`},"ColorSensor.rgb":{k:"method",sig:["rgb() -> Tuple[int, int, int]"],doc:"`(r, g, b)` 0..255, each channel relative to the clear channel."},"ColorSensor.color":{k:"method",sig:["color() -> Optional[Color]"],doc:"The colour that comes nearest to what the sensor sees, one of `detectable_colors()`. Compare it with `==`.",ex:`from evn import ColorSensor, Color
+print(clear)`},"ColorSensor.rgb":{k:"method",sig:["rgb() -> Tuple[int, int, int]"],doc:"The red, the green and the blue, each from 0 to 255: how big a part it is of all the light. So they say which colour it is, and not how bright.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+red, green, blue = sensor.rgb()
+if red > green and red > blue:
+    print("mostly red")`},"ColorSensor.color":{k:"method",sig:["color() -> Optional[Color]"],doc:"The colour that comes nearest to what the sensor sees, one of `detectable_colors()`. Compare it with `==`.",ex:`from evn import ColorSensor, Color
 
 sensor = ColorSensor(1)
 if sensor.color() == Color.RED:
@@ -375,11 +690,297 @@ print(sensor.normalized())`},"ColorSensor.normalized":{k:"method",sig:["normaliz
 sensor = ColorSensor(1)
 clear, red, green, blue = sensor.normalized()
 if clear < 50:
-    print("dark")`},"ColorSensor.calibrate_black":{k:"method",sig:["calibrate_black() -> None"],doc:'Take the current reading as the black on all four channels: nothing in front of the sensor (or a black target) where the colours will be read. It is subtracted from every reading (`normalized()`, `hsv()`, `color()`, `color_match()`) and sets the lows of `ranges()`. **Stored for the port** (flash, survives a reboot and a re-plug; every later `ColorSensor(port)` starts with it; the whole calibration in force is stored, a hand-set `ranges()` included) and valid across `gain()` / `integration_time()` changes. One colour calibration per port: calibrating a `GestureSensor` on a port replaces a `ColorSensor`\'s record there and the reverse; a record of the other chip is not installed but `stored_calibration()[\'chip\']` shows it. `ValueError("the black reading is too bright: nothing (or a black target) in front")` when a channel is within 10 % of full scale; `ValueError("this black is as bright as the white reference: the white was cleared, calibrate_white() again")` when it leaves the white no room (the black is taken, the white cleared).'},"ColorSensor.calibrate_white":{k:"method",sig:["calibrate_white(auto: Union[None, bool, str] = None, *, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> Optional[dict]"],doc:'Take the current reading of a white target as the white on all four channels, so the white reads `s` 0, `v` 100 (white-adapted) and sets the highs of `ranges()`. Stored for the port like `calibrate_black()`. `ValueError("the white reading is saturated: lower gain() first")`; `ValueError("the white target is too dark or not brighter than the black reference: hold a white sheet in front")` when the clear channel is under 5 % of full scale or a channel is not 10 % above its black.',u:{target:"%",min_rate:"samples/s",flicker:"Hz"}},"ColorSensor.exposure":{k:"method",sig:["exposure(mode: Optional[str] = None, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> dict"],doc:'The setting in force and the latest reading against it, without a wait or I2C of its own (cheap enough to call in a loop): `{"gain"` (1, 4, 16 or 60), `"gains"` (the chip\'s gains), `"integration_time"` (ms), `"rate"` (samples/s), `"full_scale"` (counts at this integration), `"levels"` (C, R, G, B in % of full scale), `"saturated"`, `"default"` (the stored exposure the sensor starts at: `{"gain", "integration_time", "mode"}`, or `None` for the chip default), `"gain_steps"` (the measured multipliers, or `None`), `"black_levels"` / `"white_levels"` (the stored black and white in force as % of full scale at this setting, in the order of `"levels"`, so they compare with it directly; `None` when that end is absent)`}`. With a `mode` it adds `"auto"`: what `auto_exposure(mode, target, min_rate, flicker)` would pick from this reading (`{"gain", "integration_time", "level", "rate"}`, `level` `None` when the reading clips and the pick is the next step down; `rate` the readings a second it would give - Program can miss its `min_rate`; or `{"error": "..."}`), before anything is applied.',u:{target:"%",min_rate:"samples/s",flicker:"Hz"}},"ColorSensor.auto_exposure":{k:"method",sig:['auto_exposure(mode: str = "shutter", target: Optional[float] = None, min_rate: float = 100, flicker: int = 0, samples: int = 16) -> dict'],doc:'Meter the target in front (meant to be the white sheet) and apply the setting for this program (not stored). `mode`: `"shutter"` (shutter priority, the default: the integration time in force is held, the highest gain at which the brightest channel sits at or under `target` % of full scale is picked), `"gain"` (the gain in force is held: a white at 25 % of full scale or more keeps the integration in force - below 64 cycles a longer one adds counts, not level - and only a dimmer one gets an integration past 64 cycles, up to the target), `"program"` (the longest integration `min_rate` samples/s allows, then the gain), `"manual"` (nothing changes; `target`, `min_rate` and `flicker` do nothing there). `target` 40..90, the white\'s highest allowed share of full scale (`None`: 85 in Shutter priority and Program, 70 in Gain priority), `min_rate` 1..400, `flicker` 0 / 50 / 60 Hz (whole mains half-periods, Gain priority and Program), `samples` 1..64. Returns `{"gain", "integration_time", "level"` (% of full scale), `"noise"` (the samples\' spread, % of the level), `"steps"` (setting changes made), `"rate"` (readings a second at the setting)`}`. A refusal leaves the setting it found. `ValueError` when no setting fits: `"too bright at the lowest gain: raise the sensor or angle it"`, `"too dark at the highest gain: a longer integration (Program or Gain priority)"`, `"too bright at this gain: lower the gain (below 64 cycles the integration time does not change the level)"`, `"too dark at the longest integration: raise the gain"`.',u:{target:"%",min_rate:"samples/s",flicker:"Hz"}},"ColorSensor.store_exposure":{k:"method",sig:["store_exposure() -> None","store_exposure(forget: None, /) -> None"],doc:"Store the gain and integration time in force as the port's default (mode `\"manual\"`): every later `ColorSensor(port)` starts there. `store_exposure(None)` forgets it (the chip default again). A program's own `gain()` / `integration_time()` are RAM only until this."},"ColorSensor.calibrate_gains":{k:"method",sig:["calibrate_gains(samples: int = 8) -> Tuple[float, ...]"],doc:'Measure the module\'s own gain multipliers, one per entry of `exposure()["gains"]` (the first 1.0), and store them for the port, so a later gain change keeps a calibrated white white: a DARK target in front (a black card at the sensor\'s height), held still. `ValueError` "too bright for the gain steps: a darker target ..." / "too dark for the gain steps: a lighter target (a grey card) ..." / "a gain step is more than 8 % off its nominal value: hold the target still and try again".'},"ColorSensor.black_reference":{k:"method",sig:["black_reference() -> Optional[Tuple[float, float, float, float]]","black_reference(value: None, /) -> None"],doc:"The black as `(clear, red, green, blue)` counts per 2.4 ms cycle at 1x gain, or `None` unless every channel has one; `black_reference(None)` clears it (and the stored one). Any other argument raises `ValueError` (use `calibrate_black()`)."},"ColorSensor.white_reference":{k:"method",sig:["white_reference() -> Optional[Tuple[float, float, float, float]]","white_reference(value: None, /) -> None"],doc:"The white as `(clear, red, green, blue)` counts per 2.4 ms cycle at 1x gain, or `None` unless every channel has one; `white_reference(None)` clears it (and the stored one). Any other argument raises `ValueError` (use `calibrate_white()`)."},"ColorSensor.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:`This port's stored colour calibration, as \`evn.color_calibration(port)\`: \`{"port", "calibrated", "chip" ('TCS34725' / 'APDS9960' / 'TCS3430' / 'HiTechnic Color V2' / 'HiTechnic Color V1' / None: whose record the port holds, one per port), "stored" (this port's record is in flash), "pending" (a running motor kept this port's flash write back), "stamp" (seconds since 1970 UTC; 0 = the clock was not set), "black", "white" (\`(C, R, G, B)\` per cycle at 1x gain, the TCS3430's \`(X, Y, Z)\`, a HiTechnic record's \`(R, G, B)\` counts, or None), "error" (why the last change was not stored, or None; a failed flash write's note goes once the retry at a later read writes it), "exposure" (the stored \`{"gain", "integration_time", "mode"}\` every constructor starts at, or None), "gain_steps" (the measured multipliers, or None)}\`; "calibrated" means a black or a white (a record may hold an exposure alone).`},"ColorSensor.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the port's stored calibration (the stored exposure and gain steps too), then the one in force (every range); `False` while a running motor keeps the clear back and this sensor's old record is still in flash (the next `stored_calibration()` writes it once the motors stop); `True` when nothing of this sensor's is left in flash - also for a port with nothing stored, whatever another port waits for. `RuntimeError` when another calibration waits for the flash (a motor is driving): nothing changes. `OSError` when the flash write fails: cleared all the same (stored and in force), and the next `stored_calibration()` retries the write."},"ColorSensor.ambient":{k:"method",sig:["ambient() -> int"],doc:"Clear channel as a percentage of full scale at the current integration time."},"ColorSensor.lux":{k:"method",sig:["lux() -> float"],doc:"Illuminance estimate (Adafruit linear fit; uncalibrated, depends on gain and integration time)."},"ColorSensor.color_temperature":{k:"method",sig:["color_temperature() -> int"],doc:"Correlated colour temperature estimate in kelvin (McCamy; uncalibrated)."},"ColorSensor.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the cached reading was taken."},"ColorSensor.gain":{k:"method",sig:["gain() -> int","gain(x: int, /) -> None"],doc:"How many times the sensor strengthens the light it measures: 1, 4, 16 or 60. With no number it gives the gain now. More helps in the dark; too much, and bright things all read 100 %.",ex:`from evn import ColorSensor
+    print("dark")`},"ColorSensor.calibrate_black":{k:"method",sig:["calibrate_black() -> None"],doc:"Take what the sensor sees now as black: have nothing in front of it, or something black, where it will read colours. `normalized()`, `hsv()` and `color()` then count from there. The board keeps it for this port, after power-off too, so stop the motors first. Do `calibrate_white()` as well.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+sensor.calibrate_black()
+print(sensor.black_reference())`},"ColorSensor.calibrate_white":{k:"method",sig:["calibrate_white(auto: Union[None, bool, str] = None, *, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> Optional[dict]"],doc:"Take what the sensor sees now as white: put white paper in front, where it will read colours. `normalized()`, `hsv()` and `color()` then use it. The board keeps it for this port, after power-off too, so stop the motors first. With `auto=True` it finds the best gain first and keeps that too.",u:{target:"%",min_rate:"samples/s",flicker:"Hz"},ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+sensor.calibrate_white()
+print(sensor.white_reference())`},"ColorSensor.exposure":{k:"method",sig:["exposure(mode: Optional[str] = None, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> dict"],doc:'Does the light suit the sensor? It gives the answer in named parts: `"gain"`, `"integration_time"` in ms, `"levels"` (clear, red, green, blue, in % of the most that it can measure) and `"saturated"`, which is `True` when the light is too bright. It changes nothing.',u:{target:"%",min_rate:"samples/s",flicker:"Hz"},ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.exposure())`},"ColorSensor.auto_exposure":{k:"method",sig:['auto_exposure(mode: str = "shutter", target: Optional[float] = None, min_rate: float = 100, flicker: int = 0, samples: int = 16) -> dict'],doc:"Find the best gain for the light that there is. Hold something white in front: it takes the highest gain at which white is not too bright. This ends with the program: `store_exposure()` keeps it.",u:{target:"%",min_rate:"samples/s",flicker:"Hz"},ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+sensor.auto_exposure()
+print(sensor.gain())`},"ColorSensor.store_exposure":{k:"method",sig:["store_exposure() -> None","store_exposure(forget: None, /) -> None"],doc:"Keep the gain and the `integration_time()` that are set now: every later program starts with them on this port, after power-off too. Stop the motors first. `store_exposure(None)` forgets them.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+sensor.gain(4)
+sensor.store_exposure()`},"ColorSensor.calibrate_gains":{k:"method",sig:["calibrate_gains(samples: int = 8) -> Tuple[float, ...]"],doc:"Measure how many times each gain really strengthens the light, and keep that for this port. Hold something black still in front of the sensor. You seldom need this: with it, white still reads as white after your program changes the gain.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.calibrate_gains())`},"ColorSensor.black_reference":{k:"method",sig:["black_reference() -> Optional[Tuple[float, float, float, float]]","black_reference(value: None, /) -> None"],doc:"The black that `calibrate_black()` took: (clear, red, green, blue), as at gain 1, so smaller than in `raw()`. `None` when there is none. `black_reference(None)` forgets it, on the board too.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+if sensor.black_reference() is None:
+    print("calibrate the black first")`},"ColorSensor.white_reference":{k:"method",sig:["white_reference() -> Optional[Tuple[float, float, float, float]]","white_reference(value: None, /) -> None"],doc:"The white that `calibrate_white()` took: (clear, red, green, blue), as at gain 1, so smaller than in `raw()`. `None` when there is none. `white_reference(None)` forgets it, on the board too.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+if sensor.white_reference() is None:
+    print("calibrate the white first")`},"ColorSensor.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:'What the board has kept for this port, each with its name. `"calibrated"` is `True` when there is a black or a white, `"black"` and `"white"` are the two, and `"chip"` is the kind of sensor that took them: a port keeps them for one sensor only. `"error"` says why the last one was not kept.',ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.stored_calibration()["calibrated"])`},"ColorSensor.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the black and the white of this port, and the gain settings kept with them. Stop the motors first. It gives `True` when the board has nothing of them left, and `False` when a motor still drives: then call `stored_calibration()` after it has stopped.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.clear_calibration())`},"ColorSensor.ambient":{k:"method",sig:["ambient() -> int"],doc:"How much light reaches the sensor, from 0 to 100 %: 100 is the most that it can measure. The light that comes back from its own lamp counts too.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.ambient())`},"ColorSensor.lux":{k:"method",sig:["lux() -> float"],doc:"How bright the light on the sensor is, in lux. It is an estimate: good for comparing two places. `inf` says that the light is too bright to tell: use a lower `gain()`.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+sensor.gain(1)
+print(sensor.lux())`},"ColorSensor.color_temperature":{k:"method",sig:["color_temperature() -> int"],doc:"How warm or cool the light on the sensor looks, in kelvin: about 2700 is a yellowish lamp, about 6500 is daylight. It is an estimate. 0 says that it cannot tell: too dark, too bright, or a light far from white.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.color_temperature())`},"ColorSensor.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.age())`},"ColorSensor.sample_time":{k:"method",sig:["sample_time() -> int"],doc:"When the measurement that you read last was taken, in microseconds on the clock of `time.ticks_us()`. Read the sensor first. You seldom need this: `correct()` of a `Pose` takes it as `at`, for a robot that is moving.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+clear = sensor.percent()[0]
+print(clear, sensor.sample_time())`},"ColorSensor.gain":{k:"method",sig:["gain() -> int","gain(x: int, /) -> None"],doc:"How many times the sensor strengthens the light it measures: 1, 4, 16 or 60. With no number it gives the gain now. More helps in the dark; too much, and bright things all read 100 %.",ex:`from evn import ColorSensor
 
 sensor = ColorSensor(1)
 sensor.gain(4)  # for a bright floor
-print(sensor.percent())`},"ColorSensor.integration_time":{k:"method",sig:["integration_time() -> float","integration_time(ms: float, /) -> float"],doc:"Integration time 2.4..614.4 ms in 2.4 ms steps (default 2.4); longer = more counts, slower. Returns the value actually set. For this program only, as `gain()`.",u:{ms:"ms"}},"ColorSensor.wait_time":{k:"method",sig:["wait_time() -> float","wait_time(ms: float, /) -> float"],doc:"Pause between integrations, 0 (off, default)..7372.8 ms; returns the value actually set (the int `0` when off).",u:{ms:"ms"}},"ColorSensor.thresholds":{k:"method",sig:["thresholds() -> Tuple[int, int, int]","thresholds(low: int, high: int, persistence: int = 1, /) -> None"],doc:"Clear-channel window: below `low` or above `high` for `persistence` cycles (0 = every cycle, 1, 2, 3, 5, 10 .. 60) latches `interrupt()` until `clear_interrupt()`. `thresholds(low)` alone raises `TypeError`; values outside 0..65535 raise `ValueError`."},"ColorSensor.interrupt":{k:"method",sig:["interrupt() -> bool"],doc:"The sensor's latched out-of-window flag (`STATUS.AINT`, read from the chip)."},"ColorSensor.clear_interrupt":{k:"method",sig:["clear_interrupt() -> None"],doc:"Clear the latched `interrupt()` flag on the chip. `OSError` while the sensor is unplugged."},"ColorSensor.id":{k:"method",sig:["id() -> int"],doc:"0x44 (TCS34725 / 34721) or 0x4D (TCS34727 / 34723)."},"ColorSensor.close":{k:"method",sig:["close() -> None"],doc:"Put the sensor to sleep and release the port."},ADC:{k:"class",sig:["ADC(port: int, /)"],doc:"ADS1115 16-bit ADC (an EVN Standard Peripheral) on I2C port 1..16."},"ADC.raw":{k:"method",sig:["raw(input: Optional[int] = None, /) -> int"],doc:"Latest 16-bit code of `input` (`None` = the first enabled one, or the continuous one)."},"ADC.voltage":{k:"method",sig:["voltage(input: Optional[int] = None, /) -> float"],doc:"Latest conversion of `input` in volts (cached)."},"ADC.read":{k:"method",sig:["read(input: Optional[int] = None, /) -> float"],doc:"Wait for the next conversion of `input` and return it in volts."},"ADC.inputs":{k:"method",sig:["inputs() -> Tuple[int, ...]","inputs(seq: Union[int, Sequence[int]], /) -> None"],doc:'The inputs scanned in turn (a single int or a sequence; each takes about 1.2/data_rate + 0.7 ms, ~3 ms at 860 samples per second). An empty set raises `ValueError("at least one input")`.'},"ADC.range":{k:"method",sig:["range() -> float","range(volts: float, /) -> None"],doc:"Full scale: 6.144, 4.096 (default), 2.048, 1.024, 0.512 or 0.256 V. Never exceed VDD + 0.3 V on a pin.",u:{volts:"V"}},"ADC.data_rate":{k:"method",sig:["data_rate() -> int","data_rate(sps: int, /) -> None"],doc:"8, 16, 32, 64, 128, 250, 475 or 860 (default) samples per second.",u:{sps:"samples/s"}},"ADC.continuous":{k:"method",sig:["continuous() -> Optional[int]","continuous(input: Optional[int], /) -> None"],doc:"Convert one input back to back at the data rate (`None` returns to scanning). The chip has no data-ready flag in this mode, so a read can repeat or skip a conversion."},"ADC.age":{k:"method",sig:["age(input: Optional[int] = None, /) -> int"],doc:"ms since the cached conversion of `input`."},"ADC.close":{k:"method",sig:["close() -> None"],doc:'Put the ADS1115 in power-down and release the port. Idempotent; every other call then raises `ValueError("ADC is closed")`.'},EnvSensor:{k:"class",sig:["EnvSensor(port: int, /)"],doc:"BME280 temperature / pressure / humidity sensor (an EVN Standard Peripheral) on I2C port 1..16."},"EnvSensor.temperature":{k:"method",sig:["temperature() -> Optional[float]"],doc:"Degrees Celsius (`None` while the channel is skipped)."},"EnvSensor.pressure":{k:"method",sig:["pressure() -> Optional[float]"],doc:"Pascals."},"EnvSensor.humidity":{k:"method",sig:["humidity() -> Optional[float]"],doc:"Percent relative humidity."},"EnvSensor.all":{k:"method",sig:["all() -> Tuple[Optional[float], Optional[float], Optional[float]]"],doc:"`(temperature, pressure, humidity)` from the same measurement."},"EnvSensor.read":{k:"method",sig:["read() -> Tuple[Optional[float], Optional[float], Optional[float]]"],doc:"Wait for the next measurement and return `(temperature, pressure, humidity)`."},"EnvSensor.raw":{k:"method",sig:["raw() -> Tuple[int, int, int]"],doc:"`(adc_t, adc_p, adc_h)` uncompensated codes."},"EnvSensor.oversampling":{k:"method",sig:["oversampling() -> Tuple[int, int, int]","oversampling(*, temperature: Optional[int] = None, pressure: Optional[int] = None, humidity: Optional[int] = None) -> None"],doc:"0 (skip), 1, 2, 4, 8 or 16 per channel. `None` keeps the current value; anything else raises `ValueError`."},"EnvSensor.filter":{k:"method",sig:["filter() -> int","filter(coefficient: int, /) -> None"],doc:"IIR filter 0 (off), 2, 4, 8 or 16."},"EnvSensor.standby":{k:"method",sig:["standby() -> float","standby(ms: float, /) -> None"],doc:"Normal-mode pause between measurements: 0.5, 10, 20, 62.5, 125, 250, 500 or 1000 ms.",u:{ms:"ms"}},"EnvSensor.forced":{k:"method",sig:["forced() -> int","forced(interval_ms: int, /) -> None"],doc:'One host-triggered measurement every `interval_ms`, 0..2000000 (0 = back to normal mode); above that raises `ValueError("interval must be 0..2000000 ms")`.',u:{interval_ms:"ms"}},"EnvSensor.measurement_time":{k:"method",sig:["measurement_time() -> float"],doc:"Worst-case ms for one measurement at the current oversampling (the datasheet's bound, not the typical time the schedule uses)."},"EnvSensor.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the cached reading was taken."},"EnvSensor.close":{k:"method",sig:["close() -> None"],doc:'Put the BME280 in sleep mode and release the port. Idempotent; every other call then raises `ValueError("environment sensor is closed")`.'},Compass:{k:"class",sig:["Compass(port: int, /)"],doc:"QMC5883L or HMC5883L 3-axis magnetometer (an EVN Standard Peripheral) on I2C port 1..16."},"Compass.raw":{k:"method",sig:["raw() -> Tuple[int, int, int]"],doc:"Sensor-frame counts."},"Compass.field":{k:"method",sig:["field() -> Tuple[float, float, float]"],doc:"Calibrated field in gauss, body frame. A planar calibration (`calibrate(planar=True)`) corrects x and y only: z is then the sensor's own reading, the robot's iron included."},"Compass.heading":{k:"method",sig:["heading() -> float"],doc:"Degrees 0..360 clockwise from north - the direction of the horizontal field, whatever its size. `heading_confidence()` says how far that field can be trusted as the Earth's; read it beside a heading the program acts on."},"Compass.heading_confidence":{k:"method",sig:["heading_confidence() -> float"],doc:"0..1, measured from this sample's field strength: 1 when |field| equals the calibration's fitted radius, falling to 0 at 25 % off it (a motor's magnets 10 cm away cancelled three quarters of the Earth's field on the bench and read 0). After a planar calibration (`calibrate(planar=True)`) the fit is the horizontal circle, so the horizontal part of the field is measured against it: the Earth's vertical field, which the planar fit does not see, does not count. Without a fitted radius (no `calibrate()`, or one installed with `calibration(offset, matrix)`, which carries no radius) only a coarse test is possible: 0.5 when |field| is inside the Earth's 0.25..0.65 G, else 0. `Pose` drops compass samples whose confidence is 0."},"Compass.field_strength":{k:"method",sig:["field_strength() -> float"],doc:'|field| in gauss (calibrated when a calibration is set). The Earth\'s field is 0.25..0.65 G. After a planar calibration it is the horizontal field only (x and y, what the planar fit calibrates; compare it with `stored_calibration()["field"]`), which is smaller: from about 0.1 G at high latitudes to 0.4 G near the equator.'},"Compass.read":{k:"method",sig:["read() -> float"],doc:"Heading after the next new sample."},"Compass.north":{k:"method",sig:["north(heading: float = 0, /) -> None"],doc:"The current direction reads as `heading` from now on.",u:{heading:"deg"}},"Compass.temperature":{k:"method",sig:["temperature() -> float"],doc:"QMC5883L only: relative temperature in degrees Celsius (no factory offset). `ValueError` on an HMC5883L."},"Compass.overflow":{k:"method",sig:["overflow() -> bool"],doc:"The last measurement was out of range for the current `range()`."},"Compass.overrun":{k:"method",sig:["overrun() -> bool"],doc:"A measurement was lost before the last read (the QMC5883L's DOR flag; always `False` on an HMC5883L, which has no such flag)."},"Compass.chip":{k:"method",sig:["chip() -> str"],doc:"`'QMC5883L'` or `'HMC5883L'`."},"Compass.axes":{k:"method",sig:["axes() -> Tuple[str, str]","axes(*, top: Optional[str] = None, front: Optional[str] = None) -> None"],doc:"Sensor axes pointing up and forward (`'x'`, `'y'`, `'z'`, or `'-x'` ...). `None` keeps the current value; two equal axes raise `ValueError`. Setting the axes to what they already are changes nothing; a real change clears the installed calibration."},"Compass.data_rate":{k:"method",sig:["data_rate() -> float","data_rate(hz: float, /) -> None"],doc:"QMC 10/50/100/200 Hz; HMC 0.75/1.5/3/7.5/15/30/75 Hz. The getter is a float on both chips.",u:{hz:"Hz"}},"Compass.range":{k:"method",sig:["range() -> float","range(gauss: float, /) -> None"],doc:"QMC 2 or 8 G; HMC 0.88, 1.3 (default), 1.9, 2.5, 4.0, 4.7, 5.6 or 8.1 G. The getter is a float on both chips. Lowering an HMC below 4.0 G while a `bias()` is set raises `ValueError`.",u:{gauss:"gauss"}},"Compass.oversampling":{k:"method",sig:["oversampling() -> int","oversampling(n: int, /) -> None"],doc:"QMC OSR 64/128/256/512; HMC averages 1/2/4/8."},"Compass.bias":{k:"method",sig:["bias() -> int","bias(mode: int, /) -> None"],doc:"HMC5883L self-test strap: 0 normal, 1 positive, 2 negative. The strap adds about 1.16 Ga and saturates every range under 4.0 G, so a non-zero bias needs `range(4.0)` or higher first (else `ValueError`, whose message names `range(4.0)`) - or use `self_test()`, which sets the datasheet's gain itself."},"Compass.self_test":{k:"method",sig:["self_test(*, negative: bool = False, raw: bool = False) -> Tuple[object, object, object]"],doc:"HMC5883L only (`ValueError` on a QMC): the datasheet's self test, run at the gain the datasheet prescribes with the settings put back afterwards. Returns `(ok_x, ok_y, ok_z)` booleans, or the raw strap counts with `raw=True`; `negative=True` uses the negative strap."},"Compass.calibrate":{k:"method",sig:["calibrate(planar: bool = False) -> None"],doc:"Start collecting samples for the hard/soft-iron fit (`planar=True` fits the horizontal ellipse for a robot that only turns on the floor)."},"Compass.calibrate_progress":{k:"method",sig:["calibrate_progress() -> Tuple[int, float]"],doc:"`(samples, coverage 0..1)`."},"Compass.calibrate_directions":{k:"method",sig:["calibrate_directions() -> Tuple[int, int, bool]"],doc:"`(mask, current, planar)`: the directions seen so far as a bit mask (bit n = cx + 3*cy + 9*cz, each 0/1/2 for below/inside/above the dead band of that axis of the field around its centre, body frame; 26 bits, the 8 with cz = 1 in planar mode), the latest reading's direction (-1 = none) and the mode - for a live coverage view. `ValueError` when no collection runs."},"Compass.calibrate_stop":{k:"method",sig:["calibrate_stop() -> Tuple[float, float, int]"],doc:'Fit and install the calibration, and store it in flash for this port with the date (every later `Compass(port)` with the same axes starts with it); `(residual, coverage, samples)`. `ValueError` when `calibrate()` was not started, and `ValueError("calibration refused: ...")` when there are not enough samples or directions - collection then continues, so turn more and call again.'},"Compass.calibrate_cancel":{k:"method",sig:["calibrate_cancel() -> None"],doc:"End a collection without fitting (the way out of a refused `calibrate_stop()`)."},"Compass.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:`This port's stored calibration: \`{"port", "calibrated", "busy", "stored" (this port's record is in flash), "pending" (this port's change waits for the flash: a motor was driving; another port's waiting write does not count), "stamp", "planar", "coverage" (0..1), "residual", "field" (gauss), "samples", "chip", "top", "front", "offset" (gauss), "error" (why the last calibration was not stored, or None; a failed flash write's note goes once the retry at a later read writes it)}\`.`},"Compass.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget this port's stored calibration and the one in force. `True` when nothing of it is left in flash (also for a port with nothing stored, or a record that never reached flash); `False` while a motor drives and the old record is still in flash, its clear waiting (the next `stored_calibration()` writes it). `RuntimeError` when another calibration waits for the flash (a motor is driving): nothing changes, a collection in progress goes on. `OSError` when the flash write fails: cleared all the same, and the next `stored_calibration()` retries the write."},"Compass.calibration":{k:"method",sig:["calibration() -> Optional[Tuple[Tuple[float, float, float], Tuple[Tuple[float, float, float], Tuple[float, float, float], Tuple[float, float, float]]]]","calibration(offset: Optional[Sequence[float]], matrix: Optional[Sequence[Sequence[float]]] = None, /) -> None"],doc:"Install a stored `(offset, matrix)` or clear it with `calibration(None)`. An offset alone installs the identity matrix (a hard-iron-only calibration)."},"Compass.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the cached reading was taken."},"Compass.close":{k:"method",sig:["close() -> None"],doc:'Put the magnetometer in standby and release the port (the calibration in use and the `north()` reference go with it). Idempotent; every other call then raises `ValueError("Compass is closed")`.'},TouchArray:{k:"class",sig:["TouchArray(port: int, /)"],doc:"Twelve touch pads on I2C port 1 to 16, numbered 0 to 11. A pad feels a finger, and so does a wire or a piece of foil joined to it.",ex:`from evn import TouchArray
+print(sensor.percent())`},"ColorSensor.integration_time":{k:"method",sig:["integration_time() -> float","integration_time(ms: float, /) -> float"],doc:"How long one measurement takes, in milliseconds: 2.4 to 614.4, and 2.4 if you never stored another. Longer gives finer numbers, but fewer of them a second. It gives the time that is set, in steps of 2.4.",u:{ms:"ms"},ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.integration_time(24))  # 24.0`},"ColorSensor.wait_time":{k:"method",sig:["wait_time() -> float","wait_time(ms: float, /) -> float"],doc:"A pause after each measurement, in milliseconds: 0 (none, as the sensor starts) to 7372.8. It gives the pause that is set. You seldom need this: it saves a little power, and new measurements come less often.",u:{ms:"ms"},ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.wait_time(24))  # 24.0`},"ColorSensor.thresholds":{k:"method",sig:["thresholds() -> Tuple[int, int, int]","thresholds(low: int, high: int, persistence: int = 1, /) -> None"],doc:"Give the sensor a range for its brightness, the clear of `raw()`: `interrupt()` turns `True` when it is below `low` or above `high` (0 to 65535), for `persistence` measurements in a row (1 if you do not say). You seldom need this: an `if` does the same.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+sensor.thresholds(100, 900)
+print(sensor.thresholds())`},"ColorSensor.interrupt":{k:"method",sig:["interrupt() -> bool"],doc:"`True` once the brightness has left the range of `thresholds()`, even if it came back since. It stays `True` until `clear_interrupt()`. Set `thresholds()` first, then clear it once: before that it is `True` in any light.",ex:`from evn import ColorSensor, wait
+
+sensor = ColorSensor(1)
+sensor.thresholds(100, 900)
+sensor.clear_interrupt()
+wait(1000)
+print(sensor.interrupt())`},"ColorSensor.clear_interrupt":{k:"method",sig:["clear_interrupt() -> None"],doc:"Make `interrupt()` read `False` again, until the brightness next leaves the range of `thresholds()`.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+sensor.thresholds(100, 900)
+sensor.clear_interrupt()`},"ColorSensor.id":{k:"method",sig:["id() -> int"],doc:"The number inside the chip that says which one it is: 68 or 77. You seldom need this: it is for checking a sensor that you do not know.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.id())`},"ColorSensor.close":{k:"method",sig:["close() -> None"],doc:"Let go of the sensor and free its port, so that another sensor can use the port.",ex:`from evn import ColorSensor
+
+sensor = ColorSensor(1)
+print(sensor.color())
+sensor.close()`},ADC:{k:"class",sig:["ADC(port: int, /)"],doc:"Four pins that measure a voltage, on I2C port 1 to 16: for a sensor that gives a voltage, such as a knob or a light sensor. The pins are 0 to 3, and only pin 0 is on at first: `inputs()` adds others. Never put more than 3.6 V on a pin.",ex:`from evn import ADC
+
+volts = ADC(13)
+print(volts.voltage(0), "V")`},"ADC.raw":{k:"method",sig:["raw(input: Optional[int] = None, /) -> int"],doc:"The newest measurement of pin `input` as the sensor counts it, from -32768 to 32767. The largest is the voltage that `range()` names. It is for a test of the sensor; use `voltage()` in your programs.",ex:`from evn import ADC
+
+volts = ADC(13)
+print(volts.raw(0))`},"ADC.voltage":{k:"method",sig:["voltage(input: Optional[int] = None, /) -> float"],doc:"The voltage on pin `input`, in V, as last measured: 0 to 3 for one pin, or 4 to 7 for the difference between two (see `inputs()`). With no number it takes the first pin that is on.",ex:`from evn import ADC
+
+volts = ADC(13)
+if volts.voltage(0) > 1:
+    print("more than 1 V")`},"ADC.read":{k:"method",sig:["read(input: Optional[int] = None, /) -> float"],doc:"Wait for a new measurement of pin `input`, then give its voltage in V. With no number it takes the first pin that is on.",ex:`from evn import ADC
+
+volts = ADC(13)
+print(volts.read(0), "V")`},"ADC.inputs":{k:"method",sig:["inputs() -> Tuple[int, ...]","inputs(seq: Union[int, Sequence[int]], /) -> None"],doc:"Which pins are measured, in turn: 0 to 3. Only pin 0 is on until you set them. 4 to 7 measure how much higher one pin is than another: 4 is pin 0 less pin 1, 5 is 0 less 3, 6 is 1 less 3, 7 is 2 less 3. More pins make each one slower.",ex:`from evn import ADC
+
+volts = ADC(13)
+volts.inputs((0, 1))
+print(volts.voltage(0), volts.voltage(1))`},"ADC.range":{k:"method",sig:["range() -> float","range(volts: float, /) -> None"],doc:"The highest voltage that it can measure, in V: 4.096 as it starts; choose 6.144, 4.096, 2.048, 1.024, 0.512 or 0.256. A smaller one sees smaller steps, but everything above it reads the same. Whatever you choose, never put more than 3.3 V or less than 0 V on a pin.",u:{volts:"V"},ex:`from evn import ADC
+
+volts = ADC(13)
+volts.range(2.048)
+print(volts.voltage())`},"ADC.data_rate":{k:"method",sig:["data_rate() -> int","data_rate(sps: int, /) -> None"],doc:"About how many times a second it measures: 860 as it starts, or 8, 16, 32, 64, 128, 250 or 475. Fewer is steadier.",u:{sps:"samples/s"},ex:`from evn import ADC
+
+volts = ADC(13)
+volts.data_rate(8)  # slow and steady
+print(volts.read())`},"ADC.continuous":{k:"method",sig:["continuous() -> Optional[int]","continuous(input: Optional[int], /) -> None"],doc:"Measure one pin only, again and again, as fast as it can. The pins of `inputs()` wait until you call it with `None`. With nothing in the brackets it gives the number of that pin, or `None`.",ex:`from evn import ADC
+
+volts = ADC(13)
+volts.continuous(0)
+for n in range(5):
+    print(volts.read())
+volts.continuous(None)`},"ADC.age":{k:"method",sig:["age(input: Optional[int] = None, /) -> int"],doc:"How old the last measurement of pin `input` is, in milliseconds. With no number it takes the first pin that is on.",ex:`from evn import ADC
+
+volts = ADC(13)
+print(volts.age())`},"ADC.close":{k:"method",sig:["close() -> None"],doc:"Stop the sensor and free its port. A program seldom needs this.",ex:`from evn import ADC
+
+volts = ADC(13)
+print(volts.voltage())
+volts.close()`},EnvSensor:{k:"class",sig:["EnvSensor(port: int, /)"],doc:"A sensor for the air, on I2C port 1 to 16: its temperature, its pressure and how damp it is. Leave the small hole in its metal lid open.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+print(air.temperature(), "degrees")
+print(air.humidity(), "%")`},"EnvSensor.temperature":{k:"method",sig:["temperature() -> Optional[float]"],doc:"How warm it is at the sensor, in degrees Celsius. It is `None` only when `oversampling()` has switched the temperature off.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+print(air.temperature(), "degrees")`},"EnvSensor.pressure":{k:"method",sig:["pressure() -> Optional[float]"],doc:"The pressure of the air, in pascals: about 101325 at sea level, and less the higher you are. Divide it by 100 for the hPa of a weather report. It is `None` only when `oversampling()` has switched it, or the temperature, off.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+print(air.pressure() / 100, "hPa")`},"EnvSensor.humidity":{k:"method",sig:["humidity() -> Optional[float]"],doc:"How damp the air is, from 0 to 100 %: 100 is as much water as the air can hold. It is `None` only when `oversampling()` has switched it, or the temperature, off.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+print(air.humidity(), "%")`},"EnvSensor.all":{k:"method",sig:["all() -> Tuple[Optional[float], Optional[float], Optional[float]]"],doc:"All three from one measurement: (temperature, pressure, humidity), in degrees Celsius, pascals and %. It does not wait for a new one: `read()` does.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+print(air.all())`},"EnvSensor.read":{k:"method",sig:["read() -> Tuple[Optional[float], Optional[float], Optional[float]]"],doc:"Wait for a new measurement, then give all three: (temperature, pressure, humidity), in degrees Celsius, pascals and %.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+temperature, pressure, humidity = air.read()
+print(temperature, pressure, humidity)`},"EnvSensor.raw":{k:"method",sig:["raw() -> Tuple[int, int, int]"],doc:"The newest measurement as the sensor counts it: three numbers, for temperature, pressure and humidity, before the board makes degrees, pascals and % of them. They are for a test of the sensor; use `all()` in your programs.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+print(air.raw())`},"EnvSensor.oversampling":{k:"method",sig:["oversampling() -> Tuple[int, int, int]","oversampling(*, temperature: Optional[int] = None, pressure: Optional[int] = None, humidity: Optional[int] = None) -> None"],doc:"How many times the sensor measures for one answer: 1, 2, 4, 8 or 16, or 0 to switch that part off. More is steadier, but slower. It starts at 2 for `temperature`, 16 for `pressure` and 1 for `humidity`. Without `temperature` the other two are `None` too.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+air.oversampling(humidity=4)
+print(air.humidity())`},"EnvSensor.filter":{k:"method",sig:["filter() -> int","filter(coefficient: int, /) -> None"],doc:"How much the sensor smooths temperature and pressure: 0 (not at all), 2, 4, 8 or 16. It starts at 16, the smoothest; with a smaller number you see a change sooner.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+air.filter(4)
+print(air.read())`},"EnvSensor.standby":{k:"method",sig:["standby() -> float","standby(ms: float, /) -> None"],doc:"How long the sensor rests between two measurements, in ms: 0.5 (as it starts), 10, 20, 62.5, 125, 250, 500 or 1000. You seldom need this.",u:{ms:"ms"},ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+air.standby(500)
+print(air.read())`},"EnvSensor.forced":{k:"method",sig:["forced() -> int","forced(interval_ms: int, /) -> None"],doc:"You seldom need this: let the sensor sleep, and measure only once every `interval_ms` milliseconds, up to 2000000. 0, as it starts, measures again and again.",u:{interval_ms:"ms"},ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+air.forced(1000)  # once a second
+print(air.read())`},"EnvSensor.measurement_time":{k:"method",sig:["measurement_time() -> float"],doc:"How long one measurement can take at most, in milliseconds. It grows with `oversampling()`. You seldom need this.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+print(air.measurement_time(), "ms")`},"EnvSensor.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+print(air.age())`},"EnvSensor.close":{k:"method",sig:["close() -> None"],doc:"Stop the sensor and free its port. A program seldom needs this.",ex:`from evn import EnvSensor
+
+air = EnvSensor(12)
+print(air.temperature())
+air.close()`},Compass:{k:"class",sig:["Compass(port: int, /)"],doc:"A compass on I2C port 1 to 16: it tells which way the robot faces, in degrees from north. Magnets and iron disturb it, so mount it away from the motors and calibrate it once on the robot.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.heading())`},"Compass.raw":{k:"method",sig:["raw() -> Tuple[int, int, int]"],doc:"The newest measurement as the sensor counts it: three numbers, one for each of the sensor's own directions x, y and z. They are for a test of the compass; use `heading()` in your programs.",ex:`from evn import Compass
+
+compass = Compass(10)
+x, y, z = compass.raw()
+print(x, y, z)`},"Compass.field":{k:"method",sig:["field() -> Tuple[float, float, float]"],doc:"The magnetic field along three lines, in gauss: (forward, left, up). `heading()` is worked out from the first two.",ex:`from evn import Compass
+
+compass = Compass(10)
+forward, left, up = compass.field()
+print(forward, left, up)`},"Compass.heading":{k:"method",sig:["heading() -> float"],doc:"Which way the robot faces, from 0 to 360 degrees: 0 is north, 90 east, 180 south. After `north()`, 0 is the way that you chose. Keep the compass level, and calibrate it first.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.heading())`},"Compass.heading_confidence":{k:"method",sig:["heading_confidence() -> float"],doc:"How far you can trust `heading()`, from 0 to 1. Near 1 the magnetic field is as strong as when you calibrated; 0 says that something disturbs it, such as a motor or a steel table. Without a calibration it is 0.5 at most.",ex:`from evn import Compass
+
+compass = Compass(10)
+if compass.heading_confidence() == 0:
+    print("do not trust the compass here")`},"Compass.field_strength":{k:"method",sig:["field_strength() -> float"],doc:"How strong the magnetic field is, in gauss. The Earth's is 0.25 to 0.65; much more or much less says that a magnet or iron is near. After a calibration with `planar=True` it is only the level part, which is smaller.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.field_strength(), "gauss")`},"Compass.read":{k:"method",sig:["read() -> float"],doc:"Wait for a new measurement, then give the heading: which way the robot faces, from 0 to 360 degrees.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.read())`},"Compass.north":{k:"method",sig:["north(heading: float = 0, /) -> None"],doc:"Make the way that the robot faces now read 0, or the `heading` you give, in degrees. From then on `heading()` counts from there, until `close()`.",u:{heading:"deg"},ex:`from evn import Compass
+
+compass = Compass(10)
+compass.north()
+print(compass.heading())`},"Compass.temperature":{k:"method",sig:["temperature() -> float"],doc:"How warm the compass chip is, in degrees Celsius, but only roughly: use it to see a change. The EVN compass cannot measure it and stops the program with an error; the other kind of compass can.",ex:`from evn import Compass
+
+compass = Compass(10)
+if compass.chip() == "QMC5883L":
+    print(compass.temperature())`},"Compass.overflow":{k:"method",sig:["overflow() -> bool"],doc:"`True` when the last measurement was more than the compass can measure: a magnet is too near. Move the compass away from it, or choose a larger `range()`.",ex:`from evn import Compass
+
+compass = Compass(10)
+if compass.overflow():
+    print("a magnet is too near")`},"Compass.overrun":{k:"method",sig:["overrun() -> bool"],doc:"`True` when the compass made a measurement that the board did not fetch in time. You seldom need this. On the EVN compass it is always `False`.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.overrun())`},"Compass.chip":{k:"method",sig:["chip() -> str"],doc:"Which chip is in the compass: `'HMC5883L'` in the EVN compass, `'QMC5883L'` in the other kind. A few settings take other numbers on each.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.chip())`},"Compass.axes":{k:"method",sig:["axes() -> Tuple[str, str]","axes(*, top: Optional[str] = None, front: Optional[str] = None) -> None"],doc:"Which of the sensor's own directions point up and forward: `'x'`, `'-x'`, `'y'` and so on, as printed on the compass. Set them with `top=` and `front=` when it is not mounted flat with its x to the front, then calibrate again: a change drops the calibration.",ex:`from evn import Compass
+
+compass = Compass(10)
+top, front = compass.axes()
+print("up:", top, "forward:", front)`},"Compass.data_rate":{k:"method",sig:["data_rate() -> float","data_rate(hz: float, /) -> None"],doc:"How many times a second the compass measures. The EVN compass starts at 75, its most, and takes 0.75, 1.5, 3, 7.5, 15, 30 or 75; the other kind starts at 200 and takes 10, 50, 100 or 200. You seldom need to change it.",u:{hz:"Hz"},ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.data_rate(), "times a second")`},"Compass.range":{k:"method",sig:["range() -> float","range(gauss: float, /) -> None"],doc:"The strongest magnetic field that the compass can measure, in gauss; the Earth's is about half a gauss. The EVN compass starts at 1.3 and takes 0.88, 1.3, 1.9, 2.5, 4, 4.7, 5.6 or 8.1; the other kind takes 2 or 8. Choose a larger one when `overflow()` is `True`.",u:{gauss:"gauss"},ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.range(), "gauss")`},"Compass.oversampling":{k:"method",sig:["oversampling() -> int","oversampling(n: int, /) -> None"],doc:"How much the compass smooths each measurement: more is steadier. The EVN compass takes the average of 1, 2, 4 or 8 measurements and starts at 1; the other kind takes 64, 128, 256 or 512 and starts at 512.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.oversampling())`},"Compass.bias":{k:"method",sig:["bias() -> int","bias(mode: int, /) -> None"],doc:"You seldom need this: the EVN compass can make a small magnetic field of its own, to test itself. 0 is off, 1 and 2 are on, one each way round. `self_test()` does the whole test for you.",ex:`from evn import Compass
+
+compass = Compass(10)
+if compass.chip() == "HMC5883L":
+    print(compass.bias())`},"Compass.self_test":{k:"method",sig:["self_test(*, negative: bool = False, raw: bool = False) -> Tuple[object, object, object]"],doc:"Let the EVN compass test itself. It gives three answers, for x, y and z: `True` when that part works. With `raw=True` you get the numbers it measured instead. The other kind of compass has no such test.",ex:`from evn import Compass
+
+compass = Compass(10)
+if compass.chip() == "HMC5883L":
+    print(compass.self_test())`},"Compass.calibrate":{k:"method",sig:["calibrate(planar: bool = False) -> None"],doc:"Start measuring the iron and the magnets of the robot, so that the compass can leave them out. With `planar=True`, let your program turn the robot round on the floor a few times, as here. Without it, turn the robot every way by hand: onto each side and upside down too. Then call `calibrate_stop()`.",ex:`from evn import Compass, Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+compass = Compass(10)
+compass.calibrate(planar=True)
+robot.turn(720)
+compass.calibrate_stop()`},"Compass.calibrate_progress":{k:"method",sig:["calibrate_progress() -> Tuple[int, float]"],doc:"How far the calibration is: how many measurements it has, and how many of the directions it has seen, from 0 to 1 (1 is all of them).",ex:`from evn import Compass, Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+compass = Compass(10)
+compass.calibrate(planar=True)
+robot.turn(180)
+count, seen = compass.calibrate_progress()
+print("seen:", seen * 100, "%")
+compass.calibrate_cancel()`},"Compass.calibrate_directions":{k:"method",sig:["calibrate_directions() -> Tuple[int, int, bool]"],doc:"Which directions the calibration has seen, for a program that draws them. It gives three answers: a number that adds up the directions seen, the direction seen last (-1 for none) and whether it is a calibration on the floor. You seldom need this: `calibrate_progress()` is simpler.",ex:`from evn import Compass
+
+compass = Compass(10)
+compass.calibrate(planar=True)
+seen, last, on_floor = compass.calibrate_directions()
+print(seen, last, on_floor)
+compass.calibrate_cancel()`},"Compass.calibrate_stop":{k:"method",sig:["calibrate_stop() -> Tuple[float, float, int]"],doc:"End the calibration and use it. Stop the motors first: then the board keeps it for this port, and later programs start with it. It gives three numbers: the error that is left (0.02 is 2 %), how many of the directions it saw (1 is all) and how many measurements. Too few directions stop the program with an error.",ex:`from evn import Compass, Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+compass = Compass(10)
+compass.calibrate(planar=True)
+robot.turn(720)
+error, seen, count = compass.calibrate_stop()
+print("error:", error * 100, "%")`},"Compass.calibrate_cancel":{k:"method",sig:["calibrate_cancel() -> None"],doc:"Give up a calibration that `calibrate()` started. The compass goes on with the one it had before.",ex:`from evn import Compass
+
+compass = Compass(10)
+compass.calibrate(planar=True)
+compass.calibrate_cancel()
+print(compass.heading())`},"Compass.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:'The calibration that the board keeps for this port, as a dictionary. `"calibrated"` is `True` when there is one, `"planar"` says whether it was made on the floor, and `"error"` why the last one was not kept.',ex:`from evn import Compass
+
+compass = Compass(10)
+if not compass.stored_calibration()["calibrated"]:
+    print("calibrate the compass first")`},"Compass.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the calibration of this port, on the board too. Then calibrate again before you trust `heading()`. `True` says that it is gone; `False` that the board still has to erase it, because a motor is running.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.clear_calibration())  # True`},"Compass.calibration":{k:"method",sig:["calibration() -> Optional[Tuple[Tuple[float, float, float], Tuple[Tuple[float, float, float], Tuple[float, float, float], Tuple[float, float, float]]]]","calibration(offset: Optional[Sequence[float]], matrix: Optional[Sequence[Sequence[float]]] = None, /) -> None"],doc:"The correction that the compass uses now: what it takes off, and a table of nine numbers, or `None` with no calibration. You can give the two back to use them again; the board does not keep those. You seldom need this: `calibrate_stop()` does it all.",ex:`from evn import Compass
+
+compass = Compass(10)
+if compass.calibration() is None:
+    print("not calibrated")`},"Compass.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.age())`},"Compass.close":{k:"method",sig:["close() -> None"],doc:"Stop the compass and free its port. It forgets what you gave `north()`; the board keeps the calibration. A program seldom needs this.",ex:`from evn import Compass
+
+compass = Compass(10)
+print(compass.heading())
+compass.close()`},TouchArray:{k:"class",sig:["TouchArray(port: int, /)"],doc:"Twelve touch pads on I2C port 1 to 16, numbered 0 to 11. A pad feels a finger, and so does a wire or a piece of foil joined to it.",ex:`from evn import TouchArray
 
 pads = TouchArray(6)
 if pads.read(0):
@@ -390,7 +991,16 @@ if pads.touched() == 0:
     print("no pad is touched")`},"TouchArray.read":{k:"method",sig:["read(channel: int, /) -> bool"],doc:"`True` while pad `channel` is touched (0 to 11).",ex:`from evn import TouchArray
 
 pads = TouchArray(6)
-print(pads.read(0))`},"TouchArray.pressed":{k:"method",sig:["pressed() -> bool"],doc:"Any electrode touched (the proximity channel excluded)."},"TouchArray.proximity":{k:"method",sig:["proximity() -> bool"],doc:"Needs `electrodes(..., proximity=1|2|3)`."},"TouchArray.events":{k:"method",sig:["events() -> Tuple[int, int]"],doc:"Which pads were touched and which were let go since you last asked: two numbers, added up as in `touched()`. Asking clears them.",ex:`from evn import TouchArray
+print(pads.read(0))`},"TouchArray.pressed":{k:"method",sig:["pressed() -> bool"],doc:"`True` while any of the pads is touched.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+if pads.pressed():
+    print("a pad is touched")`},"TouchArray.proximity":{k:"method",sig:["proximity() -> bool"],doc:"`True` while a hand is near the pads, even if it touches none. Switch it on first with `electrodes(proximity=3)`.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+pads.electrodes(proximity=3)
+if pads.proximity():
+    print("a hand is near")`},"TouchArray.events":{k:"method",sig:["events() -> Tuple[int, int]"],doc:"Which pads were touched and which were let go since you last asked: two numbers, added up as in `touched()`. Asking clears them.",ex:`from evn import TouchArray
 
 pads = TouchArray(6)
 touched, let_go = pads.events()
@@ -398,7 +1008,196 @@ print(touched, let_go)`},"TouchArray.data":{k:"method",sig:["data(channel: int, 
 
 pads = TouchArray(6)
 now, rest = pads.data(0)
-print(rest - now)  # grows with a touch`},"TouchArray.thresholds":{k:"method",sig:["thresholds() -> Tuple[int, int]","thresholds(channel: int, /) -> Tuple[int, int]","thresholds(*, channel: int) -> Tuple[int, int]","thresholds(touch: Optional[int] = None, release: Optional[int] = None, *, channel: Optional[int] = None) -> None"],doc:"No argument: channel 0's `(touch, release)` pair, which an all-channel set applies to every channel."},"TouchArray.debounce":{k:"method",sig:["debounce() -> Tuple[int, int]","debounce(touch: int, release: int, /) -> None"],doc:"0..7 consecutive samples each; one argument alone raises `TypeError`."},"TouchArray.electrodes":{k:"method",sig:["electrodes() -> Tuple[int, int]","electrodes(count: Optional[int] = None, proximity: Optional[int] = None) -> None"],doc:"Scan ELE0..count-1 (1..12); proximity 0 off, 1 = ELE0..1, 2 = ELE0..3, 3 = ELE0..11 summed as channel 12. `None` keeps the current value, so `electrodes(4)` keeps the proximity setting and `electrodes(proximity=3)` keeps the count."},"TouchArray.sampling":{k:"method",sig:["sampling() -> Tuple[int, int, int]","sampling(first: int, second: int, interval_ms: int, /) -> None"],doc:"First filter 6/10/18/34 samples, second filter 4/6/10/18, interval 1/2/4/8/16/32/64/128 ms. Fewer than three arguments raise `TypeError`.",u:{interval_ms:"ms"}},"TouchArray.charge":{k:"method",sig:["charge() -> Tuple[int, float]","charge(current_uA: int, time_us: float, /) -> None"],doc:"Global charge current 0..63 uA and time 0, 0.5, 1, 2, 4, 8, 16 or 32 us. This is what the electrodes run at while auto-configuration is off; with it on the chip's own search overrides it at every start.",u:{current_uA:"uA",time_us:"us"}},"TouchArray.autoconfig":{k:"method",sig:["autoconfig() -> Tuple[bool, bool, int, int, int]","autoconfig(enable: bool, reconfig: Optional[bool] = None, vdd: Optional[float] = None) -> None"],doc:"Auto-configuration of the charge per electrode at every start (`enable`) and re-configuration when an electrode drifts out of range (`reconfig`, follows `enable` unless given). `vdd` (1.71..3.6 V) recomputes the USL / TL / LSL levels. `autoconfig(False)` = the `charge()` setting applies to every electrode and nothing changes it. The getter returns `(enabled, reconfig, usl, tl, lsl)`.",u:{vdd:"V"}},"TouchArray.out_of_range":{k:"method",sig:["out_of_range() -> int"],doc:"Bitmask of channels that failed auto-configuration."},"TouchArray.overcurrent":{k:"method",sig:["overcurrent() -> bool"],doc:"An over-current fault has been seen since the object was opened or `clear_overcurrent()` was called. The driver recovers from the fault by itself (clear, reset, reconfigure), so a fault would otherwise be invisible to a program that was not reading at that instant."},"TouchArray.clear_overcurrent":{k:"method",sig:["clear_overcurrent() -> None"],doc:"Forget a recorded over-current fault, so `overcurrent()` reads False until the next one."},"TouchArray.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the cached reading was taken."},"TouchArray.close":{k:"method",sig:["close() -> None"],doc:'Put the MPR121 in stop mode and release the port. Idempotent; every other call then raises `ValueError("touch array is closed")`.'},GestureSensor:{k:"class",sig:["GestureSensor(port: int, /)"],doc:"APDS-9960 gesture / proximity / colour sensor (an EVN Standard Peripheral) on I2C port 1..16."},"GestureSensor.gesture":{k:"method",sig:["gesture() -> Optional[str]"],doc:"`'up'`, `'down'`, `'left'`, `'right'` (each gesture once) or `None`: the direction the hand moved with the module's label upright (`'up'` = from the bottom edge toward the top edge)."},"GestureSensor.read_gesture":{k:"method",sig:["read_gesture(timeout: Optional[int] = 5000) -> Optional[str]"],doc:'Wait up to `timeout` ms for the next gesture (`None` keeps the 5000 ms default). A negative timeout raises `ValueError("timeout must be >= 0 ms")`.',u:{timeout:"ms: 1000 ms is 1 second"}},"GestureSensor.gesture_detail":{k:"method",sig:["gesture_detail() -> Tuple[Optional[str], Optional[str], Optional[str], int, int, int, bool]"],doc:"`(gesture, up_down, left_right, ud_delta, lr_delta, datasets, overflow)` of the last gesture; the first three are direction names or `None`."},"GestureSensor.proximity":{k:"method",sig:["proximity() -> int"],doc:'0..255, higher = closer. While an object is held still inside the gesture entry threshold the chip stays in gesture mode and this value (and the colour) stops updating until it moves away; `age()` grows and `status()[4]` is `True`; use `engines(gesture=False)` to track a stationary object. With no reading taken yet (the object there from power-up) it raises `OSError("... is in gesture mode ...")` instead of a stale value.'},"GestureSensor.raw":{k:"method",sig:["raw() -> Tuple[int, int, int, int]"],doc:"`(clear, red, green, blue)` counts (needs the colour engine)."},"GestureSensor.rgb":{k:"method",sig:["rgb() -> Tuple[int, int, int]"],doc:"`(r, g, b)` 0..255, each channel relative to the clear channel (needs the colour engine)."},"GestureSensor.hsv":{k:"method",sig:["hsv(normalized: bool = True) -> Color"],doc:"The reading as a `Color` (`.h` 0..359, `.s` 0..100, `.v` 0..100), through the black / white calibration installed on this sensor when it has one (the port's stored record; the reading `color()` classifies), each channel as its % of full scale with none; `normalized=False` is the raw full-scale reading regardless (value = the strongest channel), as `ColorSensor.hsv()`."},"GestureSensor.color":{k:"method",sig:["color() -> Optional[Color]"],doc:"Nearest of `detectable_colors()` to the calibrated reading, or `None` when that set is empty. Call `calibrate_black()` and `calibrate_white()` once first (stored for the port)."},"GestureSensor.color_match":{k:"method",sig:["color_match() -> Tuple[Optional[Color], float]"],doc:"`(color(), confidence)` from one reading, as `ColorSensor.color_match()`: the margin to the runner-up (1.0 on the colour, 0.0 halfway between two)."},"GestureSensor.calibrate_black":{k:"method",sig:["calibrate_black() -> None"],doc:"Take the current colour reading as the black, as `ColorSensor.calibrate_black()`: stored for the port, valid across `gain()` / `integration_time()` changes, the same `ValueError` s. The gesture sensor's LED is infrared, so its colour sees the ROOM light and \"nothing in front\" is its brightest reading: the black is the sensor **covered completely** (a hand or a black card on it). Call `engines(gesture=False)` first: gesture mode freezes the colour reading, and a reading taken in gesture mode, or before the chip last left it (until the next colour cycle ends), or more than two colour cycles old raises `ValueError(\"colour reading is stale: engines(gesture=False) first, or move the card\")`; a long `integration_time()` or `wait_time()` is fine. One colour calibration per port: calibrating a `GestureSensor` on a port replaces a `ColorSensor`'s record there and the reverse; a record of the other chip is not installed but `stored_calibration()['chip']` shows it. Not yet benched (no APDS-9960 on the rig)."},"GestureSensor.calibrate_white":{k:"method",sig:["calibrate_white(auto: Union[None, bool, str] = None, *, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> Optional[dict]"],doc:'Take the current colour reading of a white sheet a few cm in front, in the room light and not shading the module, as the white, as `ColorSensor.calibrate_white()`: the white then reads `s` 0, `v` 100; stored for the port. `engines(gesture=False)` first; a stale reading is refused as for `calibrate_black()`. `auto` meters first and stores the setting with the white, as `ColorSensor.calibrate_white(auto=...)` (in a dim room `"gain"`: a longer integration).',u:{target:"%",min_rate:"samples/s",flicker:"Hz"}},"GestureSensor.exposure":{k:"method",sig:["exposure(mode: Optional[str] = None, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> dict"],doc:'The colour setting in force and the latest reading against it, as `ColorSensor.exposure()` (`"gain"` the colour gain 1, 4, 16 or 64; `"levels"` C, R, G, B).',u:{target:"%",min_rate:"samples/s",flicker:"Hz"}},"GestureSensor.auto_exposure":{k:"method",sig:['auto_exposure(mode: str = "shutter", target: Optional[float] = None, min_rate: float = 100, flicker: int = 0, samples: int = 16) -> dict'],doc:'Meter the white in front and apply the colour gain / integration for this program, as `ColorSensor.auto_exposure()`. Lit by the room, the white is often dim at one cycle: Gain priority (`"gain"`) lengthens the integration past 178 ms to bring it up.',u:{target:"%",min_rate:"samples/s",flicker:"Hz"}},"GestureSensor.store_exposure":{k:"method",sig:["store_exposure() -> None","store_exposure(forget: None, /) -> None"],doc:"Store the colour gain and integration time in force as the port's default, as `ColorSensor.store_exposure()`; `store_exposure(None)` forgets it."},"GestureSensor.calibrate_gains":{k:"method",sig:["calibrate_gains(samples: int = 8) -> Tuple[float, ...]"],doc:"Measure the colour gain multipliers on a dark target (a hand cupped over the sensor, not pressed on it) and store them for the port, as `ColorSensor.calibrate_gains()`."},"GestureSensor.black_reference":{k:"method",sig:["black_reference() -> Optional[Tuple[float, float, float, float]]","black_reference(value: None, /) -> None"],doc:"The black as `(clear, red, green, blue)` counts per 2.78 ms cycle at 1x gain, or `None`; `black_reference(None)` clears it (and the stored one)."},"GestureSensor.white_reference":{k:"method",sig:["white_reference() -> Optional[Tuple[float, float, float, float]]","white_reference(value: None, /) -> None"],doc:"The white as `(clear, red, green, blue)` counts per 2.78 ms cycle at 1x gain, or `None`; `white_reference(None)` clears it (and the stored one)."},"GestureSensor.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:"This port's stored colour calibration, the dict of `evn.color_calibration(port)`: \"chip\" is whose record it is ('APDS9960', 'TCS34725', 'HiTechnic Color V2' / 'V1' or None), \"black\" / \"white\" are `(C, R, G, B)` per cycle at 1x gain - a HiTechnic record's `(R, G, B)` counts - or None."},"GestureSensor.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the port's stored calibration (the stored exposure and gain steps too), then the one in force; `False` while a running motor keeps the clear back and this sensor's old record is still in flash, `True` when nothing of it is left in flash (also for a port with nothing stored, whatever another port waits for). `RuntimeError` (another calibration waits for the flash) changes nothing; `OSError` (the flash write failed) clears both all the same, and the next `stored_calibration()` retries the write."},"GestureSensor.detectable_colors":{k:"method",sig:["detectable_colors() -> Sequence[Color]","detectable_colors(colors: Sequence[Color], /) -> None"],doc:"The colours `color()` chooses from (default: red, yellow, green, blue, white, none); pass a sequence of `Color` to change them. Anything that is not a `Color` raises `TypeError`."},"GestureSensor.ambient":{k:"method",sig:["ambient() -> int"],doc:"Clear channel as a percentage of full scale."},"GestureSensor.engines":{k:"method",sig:["engines() -> Tuple[bool, bool, bool]","engines(*, colour: Optional[bool] = None, proximity: Optional[bool] = None, gesture: Optional[bool] = None) -> None"],doc:"`None` keeps the current state of that engine."},"GestureSensor.gain":{k:"method",sig:["gain() -> Tuple[int, int, int]","gain(*, colour: Optional[int] = None, proximity: Optional[int] = None, gesture: Optional[int] = None) -> None"],doc:"colour 1/4/16/64, proximity 1/2/4/8, gesture 1/2/4/8; `None` keeps the current value."},"GestureSensor.integration_time":{k:"method",sig:["integration_time() -> float","integration_time(ms: float, /) -> float"],doc:"Colour ADC integration 2.78..711.7 ms in 2.78 ms steps; returns the value actually set.",u:{ms:"ms"}},"GestureSensor.led":{k:"method",sig:["led() -> Tuple[float, float, int]","led(*, proximity: Optional[float] = None, gesture: Optional[float] = None, boost: Optional[int] = None) -> None"],doc:"LED current 100/50/25/12.5 mA per engine, boost 100/150/200/300 %; `None` keeps the current value. The getter returns `(proximity_mA, gesture_mA, boost_percent)`.",u:{proximity:"mA",gesture:"mA",boost:"%"}},"GestureSensor.pulses":{k:"method",sig:["pulses() -> Tuple[Tuple[int, int], Tuple[int, int]]","pulses(*, proximity: Optional[Tuple[int, int]] = None, gesture: Optional[Tuple[int, int]] = None) -> None"],doc:"`(count, length_us)` per engine; count 1..64, length 4/8/16/32 us."},"GestureSensor.gesture_config":{k:"method",sig:["gesture_config() -> Tuple[int, int, int, int, float, int, int]","gesture_config(*, entry: Optional[int] = None, exit: Optional[int] = None, fifo_threshold: Optional[int] = None, dimensions: Optional[int] = None, wait: Optional[float] = None, exit_mask: Optional[int] = None, exit_persistence: Optional[int] = None) -> None"],doc:"entry / exit 0..255, fifo_threshold 1/4/8/16 datasets, dimensions 0..3, wait 0/2.8/5.6/8.4/14/22.4/30.8/39.2 ms, exit_mask 0..15, exit_persistence 1/2/4/7. `None` keeps the current value. The getter returns `(entry, exit, fifo_threshold, dimensions, wait_ms, exit_mask, exit_persistence)`.",u:{wait:"ms"}},"GestureSensor.thresholds":{k:"method",sig:["thresholds() -> Tuple[int, int, int, int, int, int]","thresholds(*, als: Optional[Tuple[int, int, int]] = None, proximity: Optional[Tuple[int, int, int]] = None) -> None"],doc:"`(low, high, persistence)` per engine: ALS 0..65535 with persistence 0, 1, 2, 3, 5, 10 .. 60; proximity 0..255 with persistence 0..15. The getter returns the six values in one flat tuple."},"GestureSensor.status":{k:"method",sig:["status() -> Tuple[bool, bool, bool, bool, bool]"],doc:"`(als_int, prox_int, als_saturated, prox_saturated, in_gesture)`; `in_gesture` is the chip's `GCONF4.GMODE` bit - `True` while the chip is decoding a gesture and its proximity and colour engines are suspended."},"GestureSensor.clear_interrupts":{k:"method",sig:["clear_interrupts() -> None"],doc:"Clear the latched ALS and proximity interrupts on the chip (`status()`). `OSError` while the sensor is unplugged."},"GestureSensor.offsets":{k:"method",sig:["offsets() -> Tuple[int, int, int, int, int, int]","offsets(prox_ur: int, prox_dl: int, g_up: int, g_down: int, g_left: int, g_right: int, /) -> None"],doc:"Six sign/magnitude bytes 0..255; any other number of arguments raises `TypeError`."},"GestureSensor.photodiodes":{k:"method",sig:["photodiodes() -> Tuple[int, bool]","photodiodes(mask: Optional[int] = None, compensate: Optional[bool] = None) -> None"],doc:"Proximity diode masking: `mask` 0..15 (U D L R bits disable a diode), `compensate` enables the chip's gain compensation. With neither given this is the getter, which returns `(mask, compensate)`."},"GestureSensor.wait_time":{k:"method",sig:["wait_time() -> float","wait_time(ms: float, /) -> float"],doc:"Pause between ALS / proximity cycles, 0..8540 ms (0 = off); returns the value actually set (the int `0` when off).",u:{ms:"ms"}},"GestureSensor.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the cached reading was taken."},"GestureSensor.id":{k:"method",sig:["id() -> int"],doc:"0xAB, or 0xA8 on the alternate part the EVN module carries."},"GestureSensor.close":{k:"method",sig:["close() -> None"],doc:'Put the APDS-9960 to sleep and release the port. Idempotent; every other call then raises `ValueError("gesture sensor is closed")`.'},DistanceSensor:{k:"class",sig:["DistanceSensor(port: int, /)"],doc:"A distance sensor on I2C port 1 to 16. It sends out light that you cannot see and measures, in mm, how far away the nearest thing in front of it is.",ex:`from evn import DistanceSensor
+print(rest - now)  # grows with a touch`},"TouchArray.thresholds":{k:"method",sig:["thresholds() -> Tuple[int, int]","thresholds(channel: int, /) -> Tuple[int, int]","thresholds(*, channel: int) -> Tuple[int, int]","thresholds(touch: Optional[int] = None, release: Optional[int] = None, *, channel: Optional[int] = None) -> None"],doc:"How far the number of a pad must fall below its rest before it counts as touched (`touch`, 12 at first) and at which smaller distance it is let go (`release`, 6): 0 to 255. Smaller numbers feel a finger through a cover. `channel=` sets one pad only; one number alone reads that pad's two.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+pads.thresholds(8, 4)
+print(pads.thresholds())  # (8, 4)`},"TouchArray.debounce":{k:"method",sig:["debounce() -> Tuple[int, int]","debounce(touch: int, release: int, /) -> None"],doc:"How many measurements one after another must say the same before a touch counts, and before a let-go counts: 0 to 7 each. Both start at 0, the quickest; more helps when a pad flickers.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+pads.debounce(2, 2)
+print(pads.debounce())  # (2, 2)`},"TouchArray.electrodes":{k:"method",sig:["electrodes() -> Tuple[int, int]","electrodes(count: Optional[int] = None, proximity: Optional[int] = None) -> None"],doc:"How many pads are measured, 1 to 12 from pad 0 on, and whether they feel a hand that is near. For that, `proximity` joins pads to one big one: 1 joins pads 0 and 1, 2 joins 0 to 3, 3 joins all twelve, and 0 is off, as at first.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+pads.electrodes(4)  # only pads 0 to 3
+print(pads.electrodes())  # (4, 0)`},"TouchArray.sampling":{k:"method",sig:["sampling() -> Tuple[int, int, int]","sampling(first: int, second: int, interval_ms: int, /) -> None"],doc:"You seldom need this: how much the pads smooth. `first` is 6, 10, 18 or 34 measurements and `second` 4, 6, 10 or 18, one every `interval_ms` milliseconds: 1, 2, 4 and so on, doubling up to 128. It starts at 6, 4 and 1. Larger numbers are steadier but slower.",u:{interval_ms:"ms"},ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+pads.sampling(6, 10, 1)
+print(pads.sampling())  # (6, 10, 1)`},"TouchArray.charge":{k:"method",sig:["charge() -> Tuple[int, float]","charge(current_uA: int, time_us: float, /) -> None"],doc:"You seldom need this: how much electricity a pad gets for each measurement. `current_uA` is 0 to 63 millionths of an ampere; `time_us` is 0, 0.5, 1, 2, 4, 8, 16 or 32 microseconds. The pads find this by themselves, so it counts only after `autoconfig(False)`.",u:{current_uA:"uA",time_us:"us"},ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+pads.autoconfig(False)
+pads.charge(20, 1)
+print(pads.charge())`},"TouchArray.autoconfig":{k:"method",sig:["autoconfig() -> Tuple[bool, bool, int, int, int]","autoconfig(enable: bool, reconfig: Optional[bool] = None, vdd: Optional[float] = None) -> None"],doc:"You seldom need this: do the pads set themselves up for what is joined to them? They do at first. `False` stops it, and then `charge()` counts. `vdd` is the voltage the sensor runs on, 1.71 to 3.6 V. With nothing in the brackets it gives the settings.",u:{vdd:"V"},ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+on = pads.autoconfig()[0]
+print(on)  # True`},"TouchArray.out_of_range":{k:"method",sig:["out_of_range() -> int"],doc:"Which pads could not set themselves up, in one number that adds up as in `touched()`. 0 says that all are good. Look here when a pad with a long wire or a large piece of foil does not work.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+if pads.out_of_range() != 0:
+    print("a pad has too much joined to it")`},"TouchArray.overcurrent":{k:"method",sig:["overcurrent() -> bool"],doc:"`True` when the sensor once took too much current since the program made it, or since `clear_overcurrent()`. The board starts it again by itself. If it happens again, the sensor may be damaged.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+if pads.overcurrent():
+    print("the sensor took too much current")`},"TouchArray.clear_overcurrent":{k:"method",sig:["clear_overcurrent() -> None"],doc:"Make `overcurrent()` say `False` again, until the next time. The sensor starts again with your settings.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+pads.clear_overcurrent()
+print(pads.overcurrent())  # False`},"TouchArray.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+print(pads.age())`},"TouchArray.close":{k:"method",sig:["close() -> None"],doc:"Stop the touch pads and free their port. A program seldom needs this.",ex:`from evn import TouchArray
+
+pads = TouchArray(6)
+print(pads.pressed())
+pads.close()`},GestureSensor:{k:"class",sig:["GestureSensor(port: int, /)"],doc:"A sensor on I2C port 1 to 16 that sees which way a hand waves over it: up, down, left or right. It also measures how near something is, and the colour of the light that falls on it.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.read_gesture())`},"GestureSensor.gesture":{k:"method",sig:["gesture() -> Optional[str]"],doc:"Which way a hand has waved over the sensor since you last asked: `'up'`, `'down'`, `'left'` or `'right'`, or `None` for no new wave. Up is from the bottom edge to the top edge, as you read the label. It does not wait.",ex:`from evn import GestureSensor, wait
+
+hand = GestureSensor(7)
+for i in range(100):
+    way = hand.gesture()
+    if way is not None:
+        print(way)
+    wait(20)`},"GestureSensor.read_gesture":{k:"method",sig:["read_gesture(timeout: Optional[int] = 5000) -> Optional[str]"],doc:"Wait for a wave over the sensor, then say which way it went: `'up'`, `'down'`, `'left'` or `'right'`. It waits at most `timeout` milliseconds, 5000 if you do not say, and then gives `None`. A wave that you have not asked about yet counts too.",u:{timeout:"ms: 1000 ms is 1 second"},ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print("wave now")
+way = hand.read_gesture(timeout=3000)
+if way == "left":
+    print("to the left")`},"GestureSensor.gesture_detail":{k:"method",sig:["gesture_detail() -> Tuple[Optional[str], Optional[str], Optional[str], int, int, int, bool]"],doc:"How the sensor worked out the last wave, for testing: the wave, its up or down, its left or right, how strong each of the two was, how many measurements it had, and `True` when some were lost. `gesture()` is what a program needs.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.gesture_detail())`},"GestureSensor.proximity":{k:"method",sig:["proximity() -> int"],doc:"How near something is, from 0 to 255: bigger is nearer. It is not a distance in mm. The number stops changing while something stays close, because the sensor waits for the end of a wave. Switch the waves off, as here, and it goes on.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.engines(gesture=False)
+if hand.proximity() > 50:
+    print("something is close")`},"GestureSensor.raw":{k:"method",sig:["raw() -> Tuple[int, int, int, int]"],doc:"The newest colour measurement as the sensor counts it: (clear, red, green, blue). Clear is all the light. More light gives a bigger number: up to 1025 as the sensor starts, and more with a longer `integration_time()`.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+clear, red, green, blue = hand.raw()
+print(clear)`},"GestureSensor.rgb":{k:"method",sig:["rgb() -> Tuple[int, int, int]"],doc:"The red, the green and the blue, each from 0 to 255: how big a part it is of all the light. So they say which colour it is, and not how bright.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+red, green, blue = hand.rgb()
+if red > green and red > blue:
+    print("mostly red")`},"GestureSensor.hsv":{k:"method",sig:["hsv(normalized: bool = True) -> Color"],doc:"What the sensor sees as hue, saturation and value: `.h` is which colour (0 to 359 degrees), `.s` how strong it is (0 to 100 %) and `.v` how bright (0 to 100 %).",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.hsv())`},"GestureSensor.color":{k:"method",sig:["color() -> Optional[Color]"],doc:"The colour that comes nearest to what the sensor sees, one of `detectable_colors()`. Compare it with `==`. Calibrate the sensor once first.",ex:`from evn import GestureSensor, Color
+
+hand = GestureSensor(7)
+if hand.color() == Color.RED:
+    print("red")`},"GestureSensor.color_match":{k:"method",sig:["color_match() -> Tuple[Optional[Color], float]"],doc:"The nearest colour, and how sure that is: 1 is right on it, 0 is half way between two colours.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.color_match())`},"GestureSensor.calibrate_black":{k:"method",sig:["calibrate_black() -> None"],doc:"Take what the sensor sees now as black: cover it completely with your hand or something black. `hsv()` and `color()` then count from there. The board keeps it for this port, after power-off too, so stop the motors first. Switch the waves off first, as here.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.engines(gesture=False)
+hand.calibrate_black()
+print(hand.black_reference())`},"GestureSensor.calibrate_white":{k:"method",sig:["calibrate_white(auto: Union[None, bool, str] = None, *, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> Optional[dict]"],doc:"Take what the sensor sees now as white: put white paper a few cm in front, in the light of the room, where it will read colours. `hsv()` and `color()` then use it. The board keeps it for this port, after power-off too, so stop the motors first. Switch the waves off first, as here.",u:{target:"%",min_rate:"samples/s",flicker:"Hz"},ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.engines(gesture=False)
+hand.calibrate_white()
+print(hand.white_reference())`},"GestureSensor.exposure":{k:"method",sig:["exposure(mode: Optional[str] = None, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> dict"],doc:'Does the light suit the sensor? It gives the answer in named parts: `"gain"`, `"integration_time"` in ms, `"levels"` (clear, red, green, blue, in % of the most that it can measure) and `"saturated"`, which is `True` when the light is too bright. It changes nothing.',u:{target:"%",min_rate:"samples/s",flicker:"Hz"},ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.exposure())`},"GestureSensor.auto_exposure":{k:"method",sig:['auto_exposure(mode: str = "shutter", target: Optional[float] = None, min_rate: float = 100, flicker: int = 0, samples: int = 16) -> dict'],doc:'Set the sensor for the light that there is. Hold white paper a few cm in front, with the waves switched off. With `"gain"` the gain stays, and in a dim room it measures for longer; without it, it looks for the best gain. This ends with the program: `store_exposure()` keeps it.',u:{target:"%",min_rate:"samples/s",flicker:"Hz"},ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.engines(gesture=False)
+hand.auto_exposure("gain")
+print(hand.integration_time())`},"GestureSensor.store_exposure":{k:"method",sig:["store_exposure() -> None","store_exposure(forget: None, /) -> None"],doc:"Keep the colour gain and the `integration_time()` that are set now: every later program starts with them on this port, after power-off too. Stop the motors first. `store_exposure(None)` forgets them.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.gain(colour=16)
+hand.store_exposure()`},"GestureSensor.calibrate_gains":{k:"method",sig:["calibrate_gains(samples: int = 8) -> Tuple[float, ...]"],doc:"Measure how many times each gain really strengthens the light, and keep that for this port. Switch the waves off and cup a hand over the sensor, without touching it. You seldom need this: with it, white still reads as white after your program changes the gain.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.engines(gesture=False)
+print(hand.calibrate_gains())`},"GestureSensor.black_reference":{k:"method",sig:["black_reference() -> Optional[Tuple[float, float, float, float]]","black_reference(value: None, /) -> None"],doc:"The black that `calibrate_black()` took: (clear, red, green, blue), as at gain 1, so smaller than in `raw()`. `None` when there is none. `black_reference(None)` forgets it, on the board too.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+if hand.black_reference() is None:
+    print("calibrate the black first")`},"GestureSensor.white_reference":{k:"method",sig:["white_reference() -> Optional[Tuple[float, float, float, float]]","white_reference(value: None, /) -> None"],doc:"The white that `calibrate_white()` took: (clear, red, green, blue), as at gain 1, so smaller than in `raw()`. `None` when there is none. `white_reference(None)` forgets it, on the board too.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+if hand.white_reference() is None:
+    print("calibrate the white first")`},"GestureSensor.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:'What the board has kept for this port, each with its name. `"calibrated"` is `True` when there is a black or a white, `"black"` and `"white"` are the two, and `"chip"` is the kind of sensor that took them: a port keeps them for one sensor only. `"error"` says why the last one was not kept.',ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.stored_calibration())`},"GestureSensor.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the black and the white of this port, and the gain settings kept with them. Stop the motors first. It gives `True` when the board has nothing of them left, and `False` when a motor still drives: then call `stored_calibration()` after it has stopped.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.clear_calibration())`},"GestureSensor.detectable_colors":{k:"method",sig:["detectable_colors() -> Sequence[Color]","detectable_colors(colors: Sequence[Color], /) -> None"],doc:"The colours that `color()` chooses from. With none given it shows them; give a list and it chooses from those alone.",ex:`from evn import GestureSensor, Color
+
+hand = GestureSensor(7)
+hand.detectable_colors([Color.RED, Color.GREEN, Color.NONE])
+print(hand.color())`},"GestureSensor.ambient":{k:"method",sig:["ambient() -> int"],doc:"How much light of the room reaches the sensor, from 0 to 100 %: 100 is the most that it can measure.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.ambient())`},"GestureSensor.engines":{k:"method",sig:["engines() -> Tuple[bool, bool, bool]","engines(*, colour: Optional[bool] = None, proximity: Optional[bool] = None, gesture: Optional[bool] = None) -> None"],doc:"Switch the three jobs of the sensor on or off with `True` or `False`: `colour`, `proximity` and `gesture` (the waves). All three are on at the start. With nothing given it shows them, in that order.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.engines(gesture=False)
+print(hand.engines())`},"GestureSensor.gain":{k:"method",sig:["gain() -> Tuple[int, int, int]","gain(*, colour: Optional[int] = None, proximity: Optional[int] = None, gesture: Optional[int] = None) -> None"],doc:"How many times the sensor strengthens what it measures: 1, 4, 16 or 64 for `colour`, and 1, 2, 4 or 8 for `proximity` and `gesture`. With nothing given it shows the three, which are 4 each unless you stored another for the colour.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.gain(colour=16)  # for a dim room
+print(hand.raw())`},"GestureSensor.integration_time":{k:"method",sig:["integration_time() -> float","integration_time(ms: float, /) -> float"],doc:"How long one colour measurement takes, in milliseconds: 2.78 to 711.7, and 2.78 if you never stored another. Longer gives finer numbers, but fewer of them a second. It gives the time that is set, in steps of 2.78.",u:{ms:"ms"},ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.integration_time(100))`},"GestureSensor.led":{k:"method",sig:["led() -> Tuple[float, float, int]","led(*, proximity: Optional[float] = None, gesture: Optional[float] = None, boost: Optional[int] = None) -> None"],doc:"How strongly the sensor shines the light that you cannot see: 100, 50, 25 or 12.5 mA for `proximity` and for `gesture`, and `boost` makes both stronger, 100, 150, 200 or 300 %. More light sees a hand from further away. With nothing given it shows the three.",u:{proximity:"mA",gesture:"mA",boost:"%"},ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.led(proximity=50)
+print(hand.led())`},"GestureSensor.pulses":{k:"method",sig:["pulses() -> Tuple[Tuple[int, int], Tuple[int, int]]","pulses(*, proximity: Optional[Tuple[int, int]] = None, gesture: Optional[Tuple[int, int]] = None) -> None"],doc:"How many flashes of light the sensor sends for one measurement, 1 to 64, and how long each is: 4, 8, 16 or 32 microseconds. Give both for `proximity` or for `gesture`. More light sees further. You seldom need this.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.pulses(proximity=(16, 16))
+print(hand.pulses())`},"GestureSensor.gesture_config":{k:"method",sig:["gesture_config() -> Tuple[int, int, int, int, float, int, int]","gesture_config(*, entry: Optional[int] = None, exit: Optional[int] = None, fifo_threshold: Optional[int] = None, dimensions: Optional[int] = None, wait: Optional[float] = None, exit_mask: Optional[int] = None, exit_persistence: Optional[int] = None) -> None"],doc:"When a wave begins and ends: it begins when `proximity()` is above `entry` (30 as the sensor starts) and ends when what the sensor sees falls below `exit` (20), each from 0 to 255. The other settings are for testing. You seldom need this.",u:{wait:"ms"},ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.gesture_config(entry=60)  # only hands that are nearer
+print(hand.gesture_config())`},"GestureSensor.thresholds":{k:"method",sig:["thresholds() -> Tuple[int, int, int, int, int, int]","thresholds(*, als: Optional[Tuple[int, int, int]] = None, proximity: Optional[Tuple[int, int, int]] = None) -> None"],doc:"The chip's own alarm, for testing: a lowest number, a highest number and how many measurements in a row, for the light (`als`) or for `proximity`. The alarm may never go off on this board, so use an `if` with `proximity()` instead.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.thresholds(proximity=(0, 50, 2))
+print(hand.thresholds())`},"GestureSensor.status":{k:"method",sig:["status() -> Tuple[bool, bool, bool, bool, bool]"],doc:"Five answers, each `True` or `False`, for testing: the alarm for light, the alarm for nearness, too much light for the colours, too much light for the nearness, and is it watching a wave now?",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print("watching a wave:", hand.status()[4])`},"GestureSensor.clear_interrupts":{k:"method",sig:["clear_interrupts() -> None"],doc:"Make both alarms of `thresholds()` show `False` again in `status()`, until the next time. You seldom need this.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.clear_interrupts()
+print(hand.status())`},"GestureSensor.offsets":{k:"method",sig:["offsets() -> Tuple[int, int, int, int, int, int]","offsets(prox_ur: int, prox_dl: int, g_up: int, g_down: int, g_left: int, g_right: int, /) -> None"],doc:"Six corrections for a sensor that sits behind a cover, where the cover throws some light back: two for nearness, four for the waves. 1 to 127 corrects one way, 129 to 255 the other, 0 not at all. With none given it shows them. You seldom need this.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.offsets(10, 10, 0, 0, 0, 0)
+print(hand.offsets())`},"GestureSensor.photodiodes":{k:"method",sig:["photodiodes() -> Tuple[int, bool]","photodiodes(mask: Optional[int] = None, compensate: Optional[bool] = None) -> None"],doc:"Which of the four eyes of the sensor do not measure nearness: `mask` is 0 for none (as it starts), and 1, 2, 4 or 8 for one of them, or their sum. `compensate=True` makes up for the missing ones. You seldom need this.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+hand.photodiodes(1, True)
+print(hand.photodiodes())`},"GestureSensor.wait_time":{k:"method",sig:["wait_time() -> float","wait_time(ms: float, /) -> float"],doc:"A pause after each measurement of colour and nearness, in milliseconds: 0 (none, as the sensor starts) to 8540. It gives the pause that is set. You seldom need this: it saves a little power, and new measurements come less often.",u:{ms:"ms"},ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.wait_time(100))`},"GestureSensor.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds. It grows while something stays close above the sensor: it then waits for the end of a wave, and measures nothing else.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.age())`},"GestureSensor.id":{k:"method",sig:["id() -> int"],doc:"The number inside the chip that says which one it is: 171 or 168. You seldom need this: it is for checking a sensor that you do not know.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.id())`},"GestureSensor.close":{k:"method",sig:["close() -> None"],doc:"Let go of the sensor and free its port, so that another sensor can use the port.",ex:`from evn import GestureSensor
+
+hand = GestureSensor(7)
+print(hand.color())
+hand.close()`},DistanceSensor:{k:"class",sig:["DistanceSensor(port: int, /)"],doc:"A distance sensor on I2C port 1 to 16. It sends out light that you cannot see and measures, in mm, how far away the nearest thing in front of it is.",ex:`from evn import DistanceSensor
 
 front = DistanceSensor(5)
 print(front.distance())`},"DistanceSensor.distance":{k:"method",sig:["distance() -> Optional[int]"],doc:"How far away the thing in front is, in mm, or `None` when the sensor has no good measurement. Often nothing is near enough then, but `None` does not promise that the way is free. Ask for `None` first: Python cannot compare it with a number.",ex:`from evn import DistanceSensor
@@ -409,23 +1208,77 @@ if gap is not None and gap < 100:
     print("closer than 10 cm")`},"DistanceSensor.read":{k:"method",sig:["read() -> Optional[int]"],doc:"Wait for a new measurement, then give it: the distance in mm, or `None` when the measurement was not good.",ex:`from evn import DistanceSensor
 
 front = DistanceSensor(5)
-print(front.read())`},"DistanceSensor.raw":{k:"method",sig:["raw() -> Tuple[int, str, int, float, float, float]"],doc:"`(range_mm, status_name, device_status, signal_rate_mcps, ambient_rate_mcps, spad_count)`."},"DistanceSensor.status":{k:"method",sig:["status() -> str"],doc:"Was the last measurement good? `'valid'` says yes. Every other word says why there is no distance.",ex:`from evn import DistanceSensor
+print(front.read())`},"DistanceSensor.raw":{k:"method",sig:["raw() -> Tuple[int, str, int, float, float, float]"],doc:"The newest measurement as the sensor gives it, good or not: the distance in mm, the word of `status()`, the sensor's own status number, how much light came back, how much other light there was, and how many of its light cells it used. It is for a test of the sensor; use `distance()` in your programs.",ex:`from evn import DistanceSensor
+
+front = DistanceSensor(5)
+print(front.raw())`},"DistanceSensor.status":{k:"method",sig:["status() -> str"],doc:"Was the last measurement good? `'valid'` says yes. Every other word says why there is no distance.",ex:`from evn import DistanceSensor
 
 front = DistanceSensor(5)
 if front.status() != "valid":
-    print("no distance:", front.status())`},"DistanceSensor.timing_budget":{k:"method",sig:["timing_budget() -> float","timing_budget(ms: float, /) -> None"],doc:"20..1000 ms per measurement (longer = more accurate). The getter is a float.",u:{ms:"ms"}},"DistanceSensor.signal_rate_limit":{k:"method",sig:["signal_rate_limit() -> float","signal_rate_limit(mcps: float, /) -> None"],doc:"0..511.99 MCPS (lower = longer range, more false readings)."},"DistanceSensor.vcsel_periods":{k:"method",sig:["vcsel_periods() -> Tuple[int, int]","vcsel_periods(pre: int, final: int, /) -> None"],doc:"`pre` 12/14/16/18, `final` 8/10/12/14 PCLKs; one argument alone raises `TypeError`."},"DistanceSensor.inter_measurement":{k:"method",sig:["inter_measurement() -> int","inter_measurement(ms: int, /) -> None"],doc:"Pause between ranges, 0..60000 ms (0 = back to back).",u:{ms:"ms"}},"DistanceSensor.profile":{k:"method",sig:["profile(name: str, /) -> None"],doc:"How the sensor measures: `'default'`, `'high_speed'` (sooner, less exact), `'high_accuracy'` (later, more exact) or `'long_range'` (farther).",ex:`from evn import DistanceSensor
+    print("no distance:", front.status())`},"DistanceSensor.timing_budget":{k:"method",sig:["timing_budget() -> float","timing_budget(ms: float, /) -> None"],doc:"How long one measurement takes, in ms: 33 as the sensor starts, and you can choose 20 to 1000. Longer is more exact, but gives fewer measurements.",u:{ms:"ms"},ex:`from evn import DistanceSensor
+
+front = DistanceSensor(5)
+front.timing_budget(200)  # slow and exact
+print(front.read())`},"DistanceSensor.signal_rate_limit":{k:"method",sig:["signal_rate_limit() -> float","signal_rate_limit(mcps: float, /) -> None"],doc:"How much light must come back before a distance counts, in million counts a second: 0.25 as the sensor starts, and you can choose 0 to 511.99. With a smaller number it sees farther, but gives more wrong distances. You seldom need this: `profile()` sets it for you.",ex:`from evn import DistanceSensor
+
+front = DistanceSensor(5)
+front.signal_rate_limit(0.1)
+print(front.read())`},"DistanceSensor.vcsel_periods":{k:"method",sig:["vcsel_periods() -> Tuple[int, int]","vcsel_periods(pre: int, final: int, /) -> None"],doc:'The time between the sensor\'s light pulses, in ticks of its own clock, for its two steps. The first takes 12, 14, 16 or 18, the second 8, 10, 12 or 14; it starts at 14 and 10. Longer sees farther. You seldom need this: `profile("long_range")` sets it for you.',ex:`from evn import DistanceSensor
+
+front = DistanceSensor(5)
+front.vcsel_periods(18, 14)
+print(front.read())`},"DistanceSensor.inter_measurement":{k:"method",sig:["inter_measurement() -> int","inter_measurement(ms: int, /) -> None"],doc:"The time from the start of one measurement to the start of the next, in ms: 0 to 60000. 0, as the sensor starts, measures without a pause. With 100 it measures 10 times a second. You seldom need this.",u:{ms:"ms"},ex:`from evn import DistanceSensor
+
+front = DistanceSensor(5)
+front.inter_measurement(100)  # 10 times a second
+print(front.read())`},"DistanceSensor.profile":{k:"method",sig:["profile(name: str, /) -> None"],doc:"How the sensor measures: `'default'`, `'high_speed'` (sooner, less exact), `'high_accuracy'` (later, more exact) or `'long_range'` (farther).",ex:`from evn import DistanceSensor
 
 front = DistanceSensor(5)
 front.profile("high_accuracy")
 print(front.read())`},"DistanceSensor.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import DistanceSensor
 
 front = DistanceSensor(5)
-print(front.age())`},"DistanceSensor.close":{k:"method",sig:["close() -> None"],doc:'Stop ranging (software standby) and release the port. Idempotent; every other call then raises `ValueError("distance sensor is closed")`.'},IMU:{k:"class",sig:["IMU(port: int, *, calibrate: bool = False)"],doc:"A motion sensor on I2C port 1 to 16: it knows which way the robot faces and how it leans. Keep the robot still until `ready()` is `True`.",ex:`from evn import IMU, wait
+print(front.age())`},"DistanceSensor.sample_time":{k:"method",sig:["sample_time() -> int"],doc:"When the last distance that you read was measured, in microseconds on the clock of `time.ticks_us()`. You need it only for `pose.correct()`, which takes it as `at=`. Read a distance first.",ex:`from evn import DistanceSensor
+
+front = DistanceSensor(5)
+print(front.distance())
+print(front.sample_time())`},"DistanceSensor.close":{k:"method",sig:["close() -> None"],doc:"Stop the sensor and free its port. A program seldom needs this.",ex:`from evn import DistanceSensor
+
+front = DistanceSensor(5)
+print(front.distance())
+front.close()`},IMU:{k:"class",sig:["IMU(port: int, *, calibrate: bool = False)"],doc:"A motion sensor on I2C port 1 to 16: it knows which way the robot faces and how it leans. Keep the robot still until `ready()` is `True`.",ex:`from evn import IMU, wait
 
 imu = IMU(8)
 while not imu.ready():
     wait(10)
-print(imu.heading())`,init:"`calibrate=True` measures the sensor again first: about 2 seconds, with the robot still on a level floor. The board keeps the result, so later programs do not need it."},"IMU.calibrate":{k:"method",sig:["calibrate(wait: bool = True, *, pose: int = 0) -> Optional[dict]"],doc:"About 2 s with the robot still on a level surface: measures the gyro bias, the accelerometer offsets and which sensor axis points up, stores them in flash for this port with the date and applies them at once (every later `IMU(port)` starts with them). On a running IMU the gyro bias the DMP had learnt under the old offsets is dropped with them, which should keep `tilt()` steady and bring `ready()` back within about a second of stillness (it used to swing `tilt()` by up to ~18 degrees and hold `ready()` False ~11 s; the board check is still to come). `axes()` follows: top from gravity, front kept where it still fits - check it. Returns `calibration()`; raises `RuntimeError(\"IMU calibration failed: ...\")` only when it moved. Off level it calibrates what it can - over 8 degrees the gyro and the up axis, over 30 the gyro alone - and says what it left out in `warning`. `wait=False` returns `None` at once; `calibration()` reports `busy` and finishes it. `pose=1`, then turn the robot about half a turn on the same spot on its wheels, then `pose=2`: the two-pose calibration, which leaves a sloped surface out (up to 20 degrees, reported as `slope`) and stores only the sensor's and the mount's error."},"IMU.calibration":{k:"method",sig:["calibration() -> dict"],doc:`This port's stored calibration: \`{"port", "calibrated", "busy", "stored", "stamp" (seconds since 1970 UTC, 0 = the clock was not set), "gyro" (deg/s bias, sensor axes), "accel" (g error, sensor axes), "top", "front", "temperature", "error" (why the last calibration failed or was not stored, else None; a failed flash write's note goes once the retry at a later read writes it), "pending" (this port's change waits for the flash: a motor was driving; another port's waiting write does not count), "accel_calibrated", "tilt" (degrees off level the accelerometer was calibrated at, None when it was not), "warning" (what the last calibration left out, or a caution; else None), "two_pose", "slope" (degrees a two-pose calibration left out this session, else None), "waiting" (between pose=1 and pose=2)}\`.`},"IMU.find_front":{k:"method",sig:["find_front() -> str"],doc:'Find the front axis from one nose-down tip (the front gravity cannot see on a level robot). Call it after `calibrate()` on a level surface (the one-click "level + front"): it waits while you tip the robot **nose-down** 20-45 degrees (lift its back, the nose stays on the table) and hold it still about 2 s, then picks the sensor axis pointing forward, sign included, puts it into force as `axes(front=...)` and stores it with this port\'s calibration (when it has one on the same top axis; otherwise it stands until `close()`; while a motor drives it is written to the flash by the next `calibration()` once no motor drives: `calibration()["pending"]` until then; a power-off before that loses it). It answers once the robot holds still: a tip still changing by more than about 2 degrees a second is waited out, so the answer comes about 2 s (at most about 3.5 s) after the robot comes to rest. A finished `calibrate(wait=False)` is stored and applied first, as `calibration()` does; `ValueError` while a calibration runs or a `pose=1` waits for its `pose=2`. Returns the axis (`\'x\'`, `\'-y\'` ...). Raises `RuntimeError("IMU find_front: ...")` in plain words: tipped less than 20 degrees ("tip it further"), more than 60 ("calibrate() on a level surface first" when the top axis is wrong), tipped diagonally ("tip it nose-down, not sideways"), or not held still within 30 s. A tip straight sideways, or nose-up, cannot be told apart from gravity alone: it names that side as the front - tip it nose-down. Ctrl-C cancels it; nothing changes.'},"IMU.cancel_calibration":{k:"method",sig:["cancel_calibration() -> None"],doc:"Drop a calibration in progress (a `wait=False` run, or a first pose waiting for its turn); nothing is stored."},"IMU.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget this port's calibration: back to the factory trim; `axes()` stays. `True` when nothing of it is left in flash (also for a port with nothing stored, or a record that never reached flash); `False` while a motor drives and the old record is still in flash, its clear waiting (the next `calibration()` writes it). `RuntimeError` when another calibration waits for the flash (a motor is driving): nothing changes, a calibration in progress goes on. `OSError` when the flash write fails: cleared all the same, and the next `calibration()` retries the write."},"IMU.quaternion":{k:"method",sig:["quaternion() -> Tuple[float, float, float, float]"],doc:"`(w, x, y, z)`, unit (DMP mode only)."},"IMU.heading":{k:"method",sig:["heading() -> float"],doc:"Which way the robot faces, in degrees. It starts at 0; a turn to the right counts up, a turn to the left down, and it goes on past 360. Wait for `ready()` first.",ex:`from evn import IMU, wait
+print(imu.heading())`,init:"`calibrate=True` measures the sensor again first: about 2 seconds, with the robot still on a level floor. The board keeps the result, so later programs do not need it."},"IMU.calibrate":{k:"method",sig:["calibrate(wait: bool = True, *, pose: int = 0) -> Optional[dict]"],doc:'Measure the sensor\'s own errors: about 2 seconds, with the robot still on a level floor. The board keeps the result for this port, so later programs start with it. It gives the same answer as `calibration()`. With `wait=False` the program goes on at once: then ask `calibration()` until `"busy"` is `False`, or nothing is kept.',ex:`from evn import IMU
+
+imu = IMU(8)
+print("keep still")
+imu.calibrate()
+print("done")`},"IMU.calibration":{k:"method",sig:["calibration() -> dict"],doc:'The calibration that the board keeps for this port, as a dictionary. `"calibrated"` is `True` when there is one, `"busy"` while `calibrate(wait=False)` still measures. `"error"` says why the last one failed, `"warning"` what it had to leave out.',ex:`from evn import IMU
+
+imu = IMU(8)
+if not imu.calibration()["calibrated"]:
+    print("calibrate the sensor first")`},"IMU.find_front":{k:"method",sig:["find_front() -> str"],doc:"Find which way the sensor faces on the robot. Call `calibrate()` first, on a level floor. Then, when this waits, tip the robot nose down by 20 to 45 degrees and hold it still for 2 seconds. It gives the sensor's direction that points forward, such as `'x'`, and the board keeps it with the calibration.",ex:`from evn import IMU
+
+imu = IMU(8)
+imu.calibrate()
+print("lift the back of the robot and hold it still")
+print(imu.find_front())`},"IMU.cancel_calibration":{k:"method",sig:["cancel_calibration() -> None"],doc:"Give up a calibration that `calibrate(wait=False)` started. The sensor goes on with the one it had before.",ex:`from evn import IMU
+
+imu = IMU(8)
+imu.calibrate(wait=False)
+imu.cancel_calibration()`},"IMU.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the calibration of this port, on the board too. The robot must then stand still for longer before `ready()`. `True` says that it is gone; `False` that the board still has to erase it, because a motor is running.",ex:`from evn import IMU
+
+imu = IMU(8)
+print(imu.clear_calibration())  # True`},"IMU.quaternion":{k:"method",sig:["quaternion() -> Tuple[float, float, float, float]"],doc:"How the robot stands, as four numbers from -1 to 1: (w, x, y, z). You seldom need this: it is for programs that calculate in three dimensions. `heading()` and `tilt()` say the same in degrees.",ex:`from evn import IMU, wait
+
+imu = IMU(8)
+while not imu.ready():
+    wait(10)
+w, x, y, z = imu.quaternion()
+print(w, x, y, z)`},"IMU.heading":{k:"method",sig:["heading() -> float"],doc:"Which way the robot faces, in degrees. It starts at 0; a turn to the right counts up, a turn to the left down, and it goes on past 360. Wait for `ready()` first.",ex:`from evn import IMU, wait
 
 imu = IMU(8)
 while not imu.ready():
@@ -436,39 +1289,716 @@ imu = IMU(8)
 while not imu.ready():
     wait(10)
 imu.reset_heading()
-print(imu.heading())  # about 0`},"IMU.up":{k:"method",sig:["up() -> int"],doc:"The `Side` that faces up (`Side.TOP` when level)."},"IMU.stationary":{k:"method",sig:["stationary() -> bool"],doc:"True while angular velocity and acceleration vary less than the `settings()` thresholds over the last 250 ms of readings (as many readings as 250 ms holds at the IMU's rate). A raw-mode IMU no `Pose` reads is read in turn with the other devices, so with many open those readings span longer (about 1.2 s with nine devices at 1 kHz) and `stationary()` turns True up to about 2.5 s after a motion stops (about 0.6 s otherwise)."},"IMU.ready":{k:"method",sig:["ready() -> bool"],doc:"`True` once the sensor has settled and `heading()` can be trusted. Until then keep the robot still, with its motors stopped. With no stored calibration that can take half a minute.",ex:`from evn import IMU, wait
+print(imu.heading())  # about 0`},"IMU.up":{k:"method",sig:["up() -> int"],doc:"Which side of the robot is up now, as a `Side`: `Side.TOP` when it stands on its wheels, `Side.LEFT` when it lies on its right side.",ex:`from evn import IMU, Side, wait
+
+imu = IMU(8)
+while not imu.ready():
+    wait(10)
+if imu.up() == Side.TOP:
+    print("on its wheels")`},"IMU.stationary":{k:"method",sig:["stationary() -> bool"],doc:"`True` when the robot has stood still for the last quarter of a second. `settings()` says what counts as still.",ex:`from evn import IMU, wait
+
+imu = IMU(8)
+while not imu.stationary():
+    wait(10)
+print("it stands still")`},"IMU.ready":{k:"method",sig:["ready() -> bool"],doc:"`True` once the sensor has settled and `heading()` can be trusted. Until then keep the robot still, with its motors stopped. With no stored calibration that can take half a minute.",ex:`from evn import IMU, wait
 
 imu = IMU(8)
 print("keep still")
 while not imu.ready():
     wait(10)
-print("ready")`},"IMU.heading_confidence":{k:"method",sig:["heading_confidence() -> float"],doc:"How far `heading()` can be trusted not to creep, read from the IMU's state: `0` not `ready()`; `0.5` `ready()`, but the gyro bias is not measured yet - the DMP has not calibrated its gyro, or raw mode runs on a stored calibration until its own average lands at the first rest (the heading may creep); `1` calibrated."},"IMU.settings":{k:"method",sig:["settings() -> Tuple[float, float, float]","settings(*, angular_velocity_threshold: Optional[float] = None, acceleration_threshold: Optional[float] = None, heading_correction: Optional[float] = None) -> None"],doc:'`angular_velocity_threshold` deg/s (2), `acceleration_threshold` mm/s^2 (2500) for `stationary()`; `heading_correction` = degrees reported per true full turn (360), clamped to 1..3600. A non-positive value raises `ValueError("settings must be positive")`.',u:{angular_velocity_threshold:"deg/s",acceleration_threshold:"mm/s^2",heading_correction:"deg"}},"IMU.tilt":{k:"method",sig:["tilt() -> Tuple[float, float]"],doc:"How the robot leans, in degrees: (pitch, roll). Pitch is above 0 with the nose up, roll with the left side up. Both are 0 on a level floor.",ex:`from evn import IMU, wait
+print("ready")`},"IMU.heading_confidence":{k:"method",sig:["heading_confidence() -> float"],doc:"How steady `heading()` is: 0 before `ready()`, 0.5 when it may still creep a little, 1 when the sensor has measured its own error. For the best heading, keep the robot still until it is 1, for up to 30 seconds, then call `reset_heading()`.",ex:`from evn import IMU, StopWatch, wait
+
+imu = IMU(8)
+watch = StopWatch()
+while imu.heading_confidence() < 1 and watch.time() < 30000:
+    wait(10)
+imu.reset_heading()
+print(imu.heading_confidence())`},"IMU.settings":{k:"method",sig:["settings() -> Tuple[float, float, float]","settings(*, angular_velocity_threshold: Optional[float] = None, acceleration_threshold: Optional[float] = None, heading_correction: Optional[float] = None) -> None"],doc:"What counts as still, and a correction for turns. The first two numbers are how much a still robot's readings may change: 2 degrees a second, and 2500 mm a second each second, until you set them. `heading_correction` is what `heading()` really read after one full turn, in degrees: 360 until you set it.",u:{angular_velocity_threshold:"deg/s",acceleration_threshold:"mm/s^2",heading_correction:"deg"},ex:`from evn import IMU
+
+imu = IMU(8)
+imu.settings(heading_correction=362)
+print(imu.settings())`},"IMU.tilt":{k:"method",sig:["tilt() -> Tuple[float, float]"],doc:"How the robot leans, in degrees: (pitch, roll). Pitch is above 0 with the nose up, roll with the left side up. Both are 0 on a level floor.",ex:`from evn import IMU, wait
 
 imu = IMU(8)
 while not imu.ready():
     wait(10)
 pitch, roll = imu.tilt()
-print(pitch, roll)`},"IMU.euler":{k:"method",sig:["euler() -> Tuple[float, float, float]"],doc:"`(yaw, pitch, roll)` degrees; yaw is the heading wrapped into -180..180. DMP mode only."},"IMU.acceleration":{k:"method",sig:["acceleration() -> Tuple[float, float, float]"],doc:"How hard the robot is pushed along three lines: (forward, left, up), in mm/s\xB2. Standing still on a level floor it reads about 9800 up: that is gravity.",ex:`from evn import IMU, wait
+print(pitch, roll)`},"IMU.euler":{k:"method",sig:["euler() -> Tuple[float, float, float]"],doc:"How the robot stands, as three angles in degrees: (yaw, pitch, roll). Yaw is `heading()`, but only from -180 to 180: above 0 is to the right. Pitch is above 0 with the nose up, roll with the left side up.",ex:`from evn import IMU, wait
+
+imu = IMU(8)
+while not imu.ready():
+    wait(10)
+yaw, pitch, roll = imu.euler()
+print(yaw, pitch, roll)`},"IMU.acceleration":{k:"method",sig:["acceleration() -> Tuple[float, float, float]"],doc:"How hard the robot is pushed along three lines: (forward, left, up), in mm/s\xB2. Standing still on a level floor it reads about 9800 up: that is gravity.",ex:`from evn import IMU, wait
 
 imu = IMU(8)
 while not imu.ready():
     wait(10)
 forward, left, up = imu.acceleration()
-print(up)`},"IMU.linear_acceleration":{k:"method",sig:["linear_acceleration() -> Tuple[float, float, float]"],doc:"mm/s^2 with gravity removed (DMP mode only)."},"IMU.gravity":{k:"method",sig:["gravity() -> Tuple[float, float, float]"],doc:"Unit vector in the body frame (DMP mode only)."},"IMU.angular_velocity":{k:"method",sig:["angular_velocity() -> Tuple[float, float, float]"],doc:"How fast the robot turns round three lines, in degrees a second: (x, y, z). The third is turning on the floor: above 0 is to the left.",ex:`from evn import IMU, wait
+print(up)`},"IMU.linear_acceleration":{k:"method",sig:["linear_acceleration() -> Tuple[float, float, float]"],doc:"How hard the robot speeds up along three lines, without the Earth's pull: (forward, left, up), in mm/s\xB2. All three are near 0 while it stands still, and also while it drives straight on at one speed.",ex:`from evn import IMU, wait
+
+imu = IMU(8)
+while not imu.ready():
+    wait(10)
+forward, left, up = imu.linear_acceleration()
+print(forward)`},"IMU.gravity":{k:"method",sig:["gravity() -> Tuple[float, float, float]"],doc:"Which way is up, seen from the robot: three numbers from -1 to 1, (forward, left, up). On a level floor they are 0, 0 and 1; with the nose straight up, 1, 0 and 0.",ex:`from evn import IMU, wait
+
+imu = IMU(8)
+while not imu.ready():
+    wait(10)
+forward, left, up = imu.gravity()
+print(up)  # about 1`},"IMU.angular_velocity":{k:"method",sig:["angular_velocity() -> Tuple[float, float, float]"],doc:"How fast the robot turns round three lines, in degrees a second: (x, y, z). The third is turning on the floor: above 0 is to the left.",ex:`from evn import IMU, wait
 
 imu = IMU(8)
 while not imu.ready():
     wait(10)
 x, y, z = imu.angular_velocity()
-print(z)`},"IMU.raw":{k:"method",sig:["raw() -> Tuple[Tuple[int, int, int], Tuple[int, int, int]]"],doc:"`((ax, ay, az), (gx, gy, gz))` counts."},"IMU.read":{k:"method",sig:["read() -> Union[Tuple[float, float, float], Tuple[Tuple[float, float, float], Tuple[float, float, float]]]"],doc:"Wait for the next sample: `(yaw, pitch, roll)` in DMP mode, `((ax, ay, az) g, (gx, gy, gz) deg/s)` in raw mode. The rate is the DMP rate (`sample_rate()`)."},"IMU.temperature":{k:"method",sig:["temperature() -> float"],doc:"Die temperature in degrees Celsius."},"IMU.tap":{k:"method",sig:["tap() -> Optional[Tuple[str, int]]"],doc:"`(direction, count)` of a tap not yet returned, e.g. `('z up', 1)`; a firm tap is needed (250 mg/ms), and the DMP counts a double tap (`count` 2) only when it reads both impulses in the same direction within 500 ms. Taps are in the body frame."},"IMU.screen_orientation":{k:"method",sig:["screen_orientation() -> Optional[str]"],doc:"`'portrait'`, `'landscape'`, `'reverse portrait'` or `'reverse landscape'` of an orientation change not yet returned, else `None` - each event is reported once, as `tap()` does. **The DMP's own x/y**, which `axes()` does not remap (taps are remapped): the sensor's x and y for a module that started upright, its x and -y for one that started upside down, and for one that started on its side the frame turned up from that side (x up: -z and y; -x up: z and y; y up: x and -z; -y up: x and z)."},"IMU.calibrate_gyro":{k:"method",sig:["calibrate_gyro(samples: int = 500, /) -> Optional[Tuple[int, int, int]]"],doc:"Average `samples` (1..65535) still readings and subtract the bias; returns the bias in counts, or `None` while the DMP's own gyro calibration owns the bias (`dmp(True)` with its default `gyro_cal=True`); with `dmp(True, gyro_cal=False)` it measures and returns it. One reading per new sample read, so with many devices open a raw IMU collects them more slowly than its rate; it waits while readings keep coming and raises `OSError` only when none has come for three periods plus the other devices' turns plus 0.1 s. Unlike the automatic average of raw mode and `dmp(True, gyro_cal=False)` (see `ready()`) it is not judged on motion or motors: the way to a bias while a motor has to keep driving - keeping the robot still is then up to you."},"IMU.ranges":{k:"method",sig:["ranges() -> Tuple[int, int]","ranges(*, gyro: Optional[int] = None, accel: Optional[int] = None) -> None"],doc:"gyro 250/500/1000/2000 dps, accel 2/4/8/16 g (raw mode). In DMP mode anything but 2000 dps / 2 g raises `ValueError`; `None` keeps the current value.",u:{gyro:"deg/s",accel:"g"}},"IMU.filter":{k:"method",sig:["filter() -> Tuple[int, int]","filter(*, gyro: Optional[int] = None, accel: Optional[int] = None) -> None"],doc:"Digital low-pass: gyro 184/92/41/20/10/5 Hz, accel 460/184/92/41/20/10/5 Hz. The gyro's 250 Hz and 3600 Hz settings are **not** offered (they switch the chip to its 8 kHz internal rate and break the DMP's time base). `None` keeps the current value.",u:{gyro:"Hz",accel:"Hz"}},"IMU.sample_rate":{k:"method",sig:["sample_rate() -> int","sample_rate(hz: int, /) -> None"],doc:"DMP mode 12..200 Hz, raw mode 4..1000 Hz. In DMP mode the change is live: the orientation, `heading()` and `ready()` carry on. The DMP runs at 200 Hz divided by a whole number (200, 100, 66.7, 50, 40, ... 12.5): another rate runs at the next of these up (150 at 200, 12 at 12.5), and `sample_rate()` returns the rate asked for. Raw mode asks the chip once a period, in turn with the other open devices (the DMP's readings go ahead of them, raw ones only while a `Pose` reads the IMU): at the default 1000 Hz a busy loop beside the IMU alone kept about 12-14 % of its speed on the bench board (12.8 % on 0.2.59). A lower rate gives the time back.",u:{hz:"Hz"}},"IMU.dmp":{k:"method",sig:["dmp() -> bool","dmp(enable: bool, *, rate: Optional[int] = None, tap: bool = True, orientation: bool = True, gyro_cal: bool = True) -> None"],doc:"Is the sensor's own motion processor (the DMP) on? `dmp(False)` switches it off: `heading()` then adds up the turning speed, and there is no `tilt()`.",u:{rate:"Hz"},ex:`from evn import IMU, wait
+print(z)`},"IMU.raw":{k:"method",sig:["raw() -> Tuple[Tuple[int, int, int], Tuple[int, int, int]]"],doc:"The newest measurement as the sensor counts it: three numbers for the push and three for the turning, each along the robot's forward, left and up, as `axes()` says the sensor sits. They are for a test of the sensor; use `acceleration()` and `angular_velocity()` in your programs.",ex:`from evn import IMU
+
+imu = IMU(8)
+push, turning = imu.raw()
+print(push)
+print(turning)`},"IMU.read":{k:"method",sig:["read() -> Union[Tuple[float, float, float], Tuple[Tuple[float, float, float], Tuple[float, float, float]]]"],doc:"Wait for a new measurement, then give how the robot stands, in degrees: (yaw, pitch, roll), as `euler()` does. After `dmp(False)` it gives two groups of three instead: the push along three lines (1 is the Earth's pull) and the turning in degrees a second.",ex:`from evn import IMU, wait
 
 imu = IMU(8)
 while not imu.ready():
     wait(10)
-print(imu.dmp())  # True`},"IMU.axes":{k:"method",sig:["axes() -> Tuple[str, str]","axes(*, top: Optional[str] = None, front: Optional[str] = None) -> None"],doc:"Which chip axes point up and forward (`'x'`, `'y'`, `'z'`, `'-x'` ...); `None` keeps the current value, two equal axes raise `ValueError`. On a module mounted upside down or on its side, `top` must name the face that is up: `heading()`, a `Pose` and `DriveBase.use_gyro(True)` take the turn about it (see `IMU`)."},"IMU.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the sensor measured the cached reading (in DMP mode, when the chip produced the packet - after a busy moment the queued packets are read a little late and `age()` says so)."},"IMU.close":{k:"method",sig:["close() -> None"],doc:'Put the MPU-6500 to sleep and release the port. Idempotent; every other call then raises `ValueError("IMU is closed")`. On an object a newer `IMU(port)` replaced it does nothing: the IMU is the newer object\'s.'},MatrixLED:{k:"class",sig:["MatrixLED(port: int, addr: Optional[int] = None)"],doc:"EVN 8x8 LED matrix (HT16K33, an EVN Standard Peripheral) on I2C port 1..16.",init:"`addr=None` uses the EVN matrix's 0x71."},"MatrixLED.brightness":{k:"method",sig:["brightness() -> int","brightness(level: int, /) -> None"],doc:"1..16."},"MatrixLED.blink":{k:"method",sig:["blink() -> float","blink(hz: float, /) -> None"],doc:"0 (off), 2, 1 or 0.5 Hz.",u:{hz:"Hz"}},"MatrixLED.on":{k:"method",sig:["on(enable: bool = True, /) -> None"],doc:"Display enable (the chip's, not the frame)."},"MatrixLED.off":{k:"method",sig:["off() -> None"],doc:"Display off (the chip's enable; the frame is kept and `on()` shows it again)."},"MatrixLED.clear":{k:"method",sig:["clear() -> None"],doc:"Every pixel off."},"MatrixLED.fill":{k:"method",sig:["fill() -> None"],doc:"Every pixel on."},"MatrixLED.show":{k:"method",sig:["show() -> None"],doc:"Push the frame to the chip now."},"MatrixLED.raw":{k:"method",sig:["raw() -> bytes","raw(frame: bytes, /) -> None","raw(led: int, on: bool, /) -> None"],doc:"The 16 display-RAM bytes."},"MatrixLED.keys":{k:"method",sig:["keys() -> bytes","keys(enable: bool, /) -> None"],doc:'The six key-scan bytes; `ValueError("key scan is off: keys(True)")` until `keys(True)`, and after it until the first scan has completed.'},"MatrixLED.pixel":{k:"method",sig:["pixel(row: int, column: int, brightness: Union[int, float, bool] = 100) -> None"],doc:"Pybricks order: row 0..7 from the top, column 0..7 from the left; 0 / 0.0 / False turns the pixel off (the chip has one global brightness, so any non-zero value lights it)."},"MatrixLED.get":{k:"method",sig:["get(row: int, column: int, /) -> bool"],doc:"True when the frame's pixel at `row`, `column` (0..7) is on."},"MatrixLED.hline":{k:"method",sig:["hline(row: int, col0: int, col1: int, on: bool = True, /) -> None"],doc:"Horizontal line on `row` from `col0` to `col1` (0..7); `on=False` erases."},"MatrixLED.vline":{k:"method",sig:["vline(column: int, row0: int, row1: int, on: bool = True, /) -> None"],doc:"Vertical line in `column` from `row0` to `row1` (0..7); `on=False` erases."},"MatrixLED.rect":{k:"method",sig:["rect(row0: int, col0: int, row1: int, col1: int, on: bool = True, /) -> None"],doc:"Filled rectangle."},"MatrixLED.bitmap":{k:"method",sig:["bitmap(rows: Union[bytes, Sequence[int], Sequence[Sequence[int]]], /) -> None"],doc:"8 bytes, one per row, bit 7 = leftmost pixel (or 8 rows of 8 values, non-zero = on)."},"MatrixLED.image":{k:"method",sig:["image(matrix: Union[bytes, Sequence[int], Sequence[Sequence[int]]], /) -> None"],doc:"Same as `bitmap()` (the Pybricks name)."},"MatrixLED.icon":{k:"method",sig:["icon(icon: bytes, /) -> None"],doc:"Show an `Icon` member (or any 8-row bitmap)."},"MatrixLED.char":{k:"method",sig:["char(char: str, /) -> None"],doc:"One 8x8 glyph; a string that is not one character raises `ValueError`."},"MatrixLED.number":{k:"method",sig:["number(number: int, /) -> None"],doc:'-99..99 in 3x5 digits (a dash / a corner pixel marks negative); outside that raises `ValueError("number must be -99..99")`.'},"MatrixLED.text":{k:"method",sig:["text(text: str, on: int = 500, off: int = 50, *, wait: bool = True) -> None"],doc:'One character at a time, `on` ms lit then `off` ms blank, blank at the end; `wait=False` returns at once (`animating()` tells when it is over). `on` below 1 ms raises `ValueError("on must be >= 1 ms")`, a negative `off` raises `ValueError`, and the text is limited to 63 characters.',u:{on:"ms",off:"ms"}},"MatrixLED.animate":{k:"method",sig:["animate(matrices: Sequence[Union[bytes, Sequence[int], Sequence[Sequence[int]]]], interval: int, /) -> None"],doc:"Cycle 1..32 images forever, `interval` ms (>= 1) each, in the background; any drawing call ends it.",u:{interval:"ms"}},"MatrixLED.animating":{k:"method",sig:["animating() -> bool"],doc:"True while an `animate()` or `text(wait=False)` sequence is running."},"MatrixLED.stop":{k:"method",sig:["stop() -> None"],doc:"End an animation or text sequence, leaving the frame as it is."},"MatrixLED.orientation":{k:"method",sig:["orientation() -> Union[int, Tuple[bool, bool, bool]]","orientation(up: int, /) -> None","orientation(*, invert_x: bool = False, invert_y: bool = False, swap_xy: bool = False) -> None"],doc:"The `Side` that is up, or `(invert_x, invert_y, swap_xy)` when the transform is not a rotation."},"MatrixLED.close":{k:"method",sig:["close() -> None"],doc:'Display and oscillator off (standby) and release the port. Idempotent; every other call then raises `ValueError("MatrixLED is closed")`.'},SevenSegmentLED:{k:"class",sig:["SevenSegmentLED(port: int, addr: Optional[int] = None)"],doc:"EVN 4-digit seven-segment display (HT16K33, an EVN Standard Peripheral) on I2C port 1..16.",init:"`addr=None` uses the EVN seven-segment board's 0x74."},"SevenSegmentLED.brightness":{k:"method",sig:["brightness() -> int","brightness(level: int, /) -> None"],doc:"1..16."},"SevenSegmentLED.blink":{k:"method",sig:["blink() -> float","blink(hz: float, /) -> None"],doc:"0 (off), 2, 1 or 0.5 Hz.",u:{hz:"Hz"}},"SevenSegmentLED.on":{k:"method",sig:["on(enable: bool = True, /) -> None"],doc:"Display enable (the chip's, not the frame); `on(False)` is `off()`."},"SevenSegmentLED.off":{k:"method",sig:["off() -> None"],doc:"Display off (the frame is kept and `on()` shows it again)."},"SevenSegmentLED.clear":{k:"method",sig:["clear() -> None"],doc:"Every segment off."},"SevenSegmentLED.fill":{k:"method",sig:["fill() -> None"],doc:"Every segment on."},"SevenSegmentLED.show":{k:"method",sig:["show() -> None"],doc:"Push the frame to the chip now."},"SevenSegmentLED.raw":{k:"method",sig:["raw() -> bytes","raw(frame: bytes, /) -> None","raw(led: int, on: bool, /) -> None"],doc:"Direct display RAM: no argument returns the 16 bytes, `raw(frame)` writes all 16, `raw(led, on)` sets one of the 128 LEDs (0..127)."},"SevenSegmentLED.keys":{k:"method",sig:["keys() -> bytes","keys(enable: bool, /) -> None"],doc:'As `MatrixLED.keys()`: `ValueError("key scan is off: keys(True)")` until `keys(True)` and its first completed scan.'},"SevenSegmentLED.digit":{k:"method",sig:["digit(position: int, value: int, /) -> None"],doc:"`position` 0..3, `value` 0..9."},"SevenSegmentLED.char":{k:"method",sig:["char(position: int, letter: str, /) -> None"],doc:"A character with a seven-segment glyph: a digit 0-9 or A B C D E F G H J L N O P R T U Y (upper or lower case, shown the same) - _ space; anything else raises `ValueError`. Only the first character of `letter` is used."},"SevenSegmentLED.text":{k:"method",sig:["text(text: str, /) -> None"],doc:"Up to 4 characters, left aligned; a `'.'` after a character lights its point."},"SevenSegmentLED.number":{k:"method",sig:["number(value: Union[int, float], /) -> None"],doc:'A float with the point after the integer part (the EVN Arduino layout); an int goes to the integer layout. Outside -999..9999 an int raises `ValueError("number must be -999..9999")` and NaN / infinity raise `ValueError("number must be a finite value")`; a float outside the range still falls back to the documented layout (99999.0 shows 9999).'},"SevenSegmentLED.integer":{k:"method",sig:["integer(value: int, /) -> None"],doc:"-999..9999, right aligned."},"SevenSegmentLED.point":{k:"method",sig:["point(position: int, on: bool = True, /) -> None"],doc:"Light (or with `on=False` clear) the decimal point of digit `position` 0..3."},"SevenSegmentLED.colon":{k:"method",sig:["colon(on: bool = True, /) -> None"],doc:"Light (or with `on=False` clear) the colon."},"SevenSegmentLED.segments":{k:"method",sig:["segments(position: int, mask: int, /) -> None"],doc:"Raw segments: a..g = bits 0..6, point = bit 7 (0..255)."},"SevenSegmentLED.clear_position":{k:"method",sig:["clear_position(position: int, clear_point: bool = True, /) -> None"],doc:"Blank digit `position` 0..3, and its decimal point unless `clear_point=False`."},"SevenSegmentLED.close":{k:"method",sig:["close() -> None"],doc:'Display and oscillator off (standby) and release the port. Idempotent; every other call then raises `ValueError("SevenSegmentLED is closed")`.'},Display:{k:"class",sig:["Display(port: int, addr: int = 0x3C, *, flip: bool = False)"],doc:"EVN 128x64 OLED (SSD1306 / SSD1315, an EVN Standard Peripheral) on I2C port 1..16."},"Display.write":{k:"method",sig:["write(row: int, text: object, /) -> None"],doc:"A whole row 0..7 (padded to 16 characters); resets the row's label."},"Display.label":{k:"method",sig:["label(row: int, text: object, /) -> None"],doc:"The row's prefix; `data()` writes after it."},"Display.data":{k:"method",sig:["data(row: int, value: object, /) -> None"],doc:"Text after the label; the rest of the row is cleared."},"Display.text":{k:"method",sig:["text(col: int, row: int, text: object, invert: bool = False) -> int"],doc:"Characters at a grid position (col 0..15, row 0..7), no padding; returns how many characters were written. `invert` may be given positionally or as a keyword."},"Display.clear":{k:"method",sig:["clear() -> None"],doc:"Clear the frame and home the `print()` cursor."},"Display.clear_row":{k:"method",sig:["clear_row(row: int, /) -> None"],doc:"Clear text row 0..7 and its label."},"Display.pixel":{k:"method",sig:["pixel(x: int, y: int, /) -> bool","pixel(x: int, y: int, on: bool, /) -> None"],doc:"`pixel(x, y)` reads the frame's pixel (x 0..127, y 0..63); `pixel(x, y, on)` sets it."},"Display.line":{k:"method",sig:["line(x0: int, y0: int, x1: int, y1: int, on: bool = True, /) -> None"],doc:"Every coordinate must be on the screen (x 0..127, y 0..63)."},"Display.rect":{k:"method",sig:["rect(x0: int, y0: int, x1: int, y1: int, on: bool = True, *, fill: bool = False) -> None"],doc:"Rectangle from `(x0, y0)` to `(x1, y1)` (on the screen: x 0..127, y 0..63); `fill=True` (keyword) fills it, `on=False` erases."},"Display.width":{k:"attribute",t:"int",doc:"128 (pixels)."},"Display.height":{k:"attribute",t:"int",doc:"64 (pixels)."},"Display.draw_pixel":{k:"method",sig:["draw_pixel(x: int, y: int, color: Union[Color, bool] = True) -> None"],doc:"EV3 screen names: `True` (the default) or `Color.BLACK` (the EV3 ink) lights a pixel; `Color.NONE` (value 0) and any grey with value >= 50 (`Color.WHITE`, `Color.GRAY`) erase, as does `False`. Coordinates off the screen are clipped, not refused; an off-screen point draws nothing and keeps the EVN mark the display opened with."},"Display.draw_line":{k:"method",sig:["draw_line(x1: int, y1: int, x2: int, y2: int, width: int = 1, color: Union[Color, bool] = True) -> None"],doc:"`width` 1..64."},"Display.draw_box":{k:"method",sig:["draw_box(x1: int, y1: int, x2: int, y2: int, r: int = 0, fill: bool = False, color: Union[Color, bool] = True) -> None"],doc:"Rectangle with corner radius `r` (>= 0)."},"Display.draw_circle":{k:"method",sig:["draw_circle(x: int, y: int, r: int, fill: bool = False, color: Union[Color, bool] = True) -> None"],doc:"`r` 0..255."},"Display.draw_text":{k:"method",sig:["draw_text(x: int, y: int, text: object, text_color: Union[Color, bool] = True, background_color: Union[Color, bool, None] = None) -> None"],doc:"Text at a pixel position in the font `set_font()` chose (8x8 by default, or the small 4x6); `background_color=None` is transparent."},"Display.set_font":{k:"method",sig:["set_font(font: str, /) -> None"],doc:"The font of `draw_text()`: `'normal'` (8x8, 8 pixels a character, the default) or `'small'` (the 4x6 Tom Thumb font, 4 pixels a character, 6 rows). `write()`, `label()`, `data()`, `text()`, `print()` and the mirror stay 8x8 on the 16x8 grid. Opening the display again, or a soft reset, puts `'normal'` back; the EVN mark stays until the next drawing call. Any other font raises `ValueError`."},"Display.print":{k:"method",sig:['print(*args: object, sep: str = " ", end: str = "\\n") -> None'],doc:"Like the builtin `print()` on the 16x8 text grid: wraps, scrolls up at the bottom; `clear()` homes the cursor."},"Display.mirror":{k:"method",sig:["mirror() -> bool","mirror(enable: bool, /) -> None"],doc:"Copy the board's stdout - the REPL, every print(), tracebacks - to this display's console, with or without a USB host. One display at a time; `mirror(False)`, `close()` or a soft reset (Ctrl-D) ends it. Each mirrored line costs a scroll of the frame, so a program that prints steadily keeps the panel busy. `mirror(True)` alone keeps the EVN mark, and so does mirrored output with nothing printable in it (a bare newline); the first mirrored printable character clears it. On this display `mirror(True)` ends `ports()`."},"Display.ports":{k:"method",sig:["ports() -> bool","ports(enable: bool, /) -> None"],doc:"Show the state of the 16 I2C ports on this display, in a small 4x6 font: ports 1-8 down the left half, 9-16 down the right. A plain number means nothing answers on that port; a number in a lit box means a device does. Beside it: `?` for a device the firmware does not know, the name of a known device no program has open (`VL53L0X`, `VL53L1X`, `TCS34725`, `TCS34727`, `TCS3430`, `APDS9960`, `HMC5883L`, `QMC5883L`, `MPU6500`, `LSM6DSV`, `OLED`, `HT COLOR`, `HT COMPASS`, `BME280`, `ADS1115`, `MPR121`, `HT16K33`; `BAT` on port 16 is the board's charger; a HuskyLens shows `?` until a program opens it), and for a device the program has open its newest reading, live, whether or not the program reads it (`123 mm`, `C 1234`, `px 40`, `h 271`, `23.5 C`, `3.30 V`, `t 3`, `# 12`, `obj 2`; `---` before the first, `lost` when it stops answering); `I2C` for a port the program uses through `evn.I2C`. The firmware identifies one port every 0.1 s by its ID register (a pass over all 16 takes 1.6 s), never one a program has open, and never waits; while the map is on a busy loop runs about 2-2.5 % slower. Reading an ID register writes its register number first, so a chip that is not an EVN device but answers at an address an EVN device uses receives those bytes about every 1.6 s while the map is on: one byte at 0x01, 0x0D, 0x1E, 0x39, 0x5A-0x5D, 0x68-0x6B and 0x76-0x77; two (0x02, then 0x03) at 0x48-0x4B; and at 0x29 up to four in three writes (0xC0, 0x92, then 0x01 0x0F, which writes 0x0F into register 0x01 of a chip with 8-bit registers). A port expander takes them as data. One display at a time; `ports(False)`, `close()` or a soft reset (Ctrl-D) ends it and blanks the screen; `ports(True)` again changes nothing, and on this display `ports(True)` ends `mirror()` and the reverse. The map owns the screen: it repaints the whole screen every 0.2 s, so anything drawn while it runs is overwritten. `ports()` says whether this display shows the map."},"Display.frame":{k:"method",sig:["frame() -> bytes","frame(data: bytes, /) -> None"],doc:"The page-major frame buffer; exactly 1024 bytes."},"Display.splash":{k:"method",sig:["splash() -> None"],doc:"Show the EVN mark again, as when the display was opened; the next drawing call clears it."},"Display.show":{k:"method",sig:["show() -> None"],doc:"Push every pending change now and wait for it (about 30 ms for a whole new picture). While an `IMU` or a `Compass` runs, their reads go between the picture's 16 chunks, so the IMU is never left a whole picture behind; the picture then takes a few ms longer."},"Display.contrast":{k:"method",sig:["contrast() -> int","contrast(value: int, /) -> None"],doc:"1..255."},"Display.flip":{k:"method",sig:["flip() -> bool","flip(enable: bool, /) -> None"],doc:"Rotate the panel 180 degrees. The frame is repainted (the segment re-map only affects data written after it, SSD1306 10.1.8): about 30 ms with `show()`."},"Display.invert":{k:"method",sig:["invert() -> bool","invert(enable: bool, /) -> None"],doc:"Inverted panel (`True`: unlit pixels light and lit ones go dark) or normal (`False`, default); the frame is untouched."},"Display.on":{k:"method",sig:["on(enable: bool = True, /) -> None"],doc:"Panel on (`on(False)` is `off()`); the frame is kept."},"Display.off":{k:"method",sig:["off() -> None"],doc:"Panel off (sleep); the frame is kept and `on()` shows it again."},"Display.scroll":{k:"method",sig:["scroll(left: bool = False, rows: Optional[Tuple[int, int]] = None, speed: int = 0, vertical: int = 0) -> None"],doc:"Hardware scroll: `rows` `(first, last)` of 0..7 ascending (`None` = the whole screen), `speed` 0..7 (a frame-interval code), `vertical` -63..63. While it runs the frame is not written to the panel; the next drawing call stops it and repaints."},"Display.scroll_stop":{k:"method",sig:["scroll_stop() -> None"],doc:"Stop a hardware `scroll()`; the next drawing call repaints the frame."},"Display.fade":{k:"method",sig:["fade(mode: str, interval: int = 0, /) -> None"],doc:"`'off'`, `'fade'` or `'blink'` with the frame-interval code 0..15."},"Display.zoom":{k:"method",sig:["zoom(enable: bool = True, /) -> None"],doc:"The panel's zoom-in mode (SSD1306 command 0xD6): each row shown twice as tall; `zoom(False)` ends it."},"Display.all_on":{k:"method",sig:["all_on(enable: bool = True, /) -> None"],doc:"Light every pixel (the panel's entire-display-on command; the frame is untouched)."},"Display.command":{k:"method",sig:["command(data: bytes, /) -> None"],doc:"Raw command bytes (1..32) for anything not wrapped."},"Display.close":{k:"method",sig:["close() -> None"],doc:'Panel off and release the port (a `mirror()` or `ports()` on this display ends). Idempotent; every other call then raises `ValueError("Display is closed")`.'},RGBLED:{k:"class",sig:["RGBLED(port: int, count: int = 8, *, invert: bool = False)"],doc:"WS2812B strip / EVN RGB LED module on servo port 1..4 (an EVN Standard Peripheral).",init:"`invert` is keyword-only."},"RGBLED.set":{k:"method",sig:["set(led: int, r: int, g: int, b: int, /) -> None","set(led: int, color: Union[Color, Tuple[int, int, int]], /) -> None"],doc:"Colour of LED `led` (0..count-1): `r, g, b` 0..255, an `(r, g, b)` tuple or a `Color`. The strip is updated at the next poll (about a millisecond), or at once by `show()`."},"RGBLED.fill":{k:"method",sig:["fill(r: int, g: int, b: int, /) -> None","fill(color: Union[Color, Tuple[int, int, int]], /) -> None"],doc:"Every LED the same colour: `r, g, b` 0..255, an `(r, g, b)` tuple or a `Color`."},"RGBLED.range":{k:"method",sig:["range(first: int, last: int, r: int, g: int, b: int, /) -> None","range(first: int, last: int, color: Union[Color, Tuple[int, int, int]], /) -> None"],doc:"LEDs `first` to `last` (inclusive) the same colour: `r, g, b`, an `(r, g, b)` tuple or a `Color`."},"RGBLED.clear":{k:"method",sig:["clear() -> None"],doc:"Every LED off."},"RGBLED.get":{k:"method",sig:["get(led: int, /) -> Tuple[int, int, int]"],doc:"The stored `(r, g, b)` of LED `led` (before `brightness()` scaling)."},"RGBLED.brightness":{k:"method",sig:["brightness() -> int","brightness(value: int, /) -> None"],doc:"Global scale 0..255 (the stored colours keep their full values)."},"RGBLED.count":{k:"method",sig:["count() -> int","count(n: int, /) -> None"],doc:"1..64. Growing the count turns the newly exposed LEDs off until they are set; LEDs beyond a smaller count are no longer sent, so they keep showing their last colour (turn them off first). `close()` blacks out only `count()` LEDs."},"RGBLED.invert":{k:"method",sig:["invert() -> bool","invert(enable: bool, /) -> None"],doc:"`True` numbers the LEDs from the far end (a module mounted the other way round)."},"RGBLED.show":{k:"method",sig:["show() -> None"],doc:"Start the transfer now instead of at the next poll. It waits only for a frame still going out (at most 20 ms, else `OSError(ETIMEDOUT)`) and returns once the transfer has started; the strip has the frame 30 us per LED + 340 us later."},"RGBLED.hsv":{k:"method",sig:["hsv(h: int, s: int, v: int, /) -> Tuple[int, int, int]"],doc:"h (wrapped into 0..359), s and v 0..100 -> `(r, g, b)`.",u:{h:"deg",s:"%",v:"%"}},"RGBLED.on":{k:"method",sig:["on(color: Union[Color, Tuple[int, int, int], Sequence[Union[Color, Tuple[int, int, int], None]], None], /) -> None"],doc:"Every LED the colour (Pybricks `hub.light.on`), or a list with one colour per LED (`ColorLightMatrix`); `None` turns the strip off."},"RGBLED.off":{k:"method",sig:["off() -> None"],doc:"Every LED off (ends a pattern)."},"RGBLED.blink":{k:"method",sig:["blink(color: Union[Color, Tuple[int, int, int]], durations: Sequence[int], /) -> None"],doc:"On / off for `[on1, off1, on2, off2, ...]` ms, forever, in the background. 2..16 entries, an even number of them, each at least 2 ms (the pattern is stepped by the 1 kHz poll)."},"RGBLED.animate":{k:"method",sig:["animate(colors: Sequence[Union[Color, Tuple[int, int, int], None]], interval: int, /) -> None"],doc:"The colours one after another for `interval` ms each (at least 2 ms), forever, in the background. 1..16 colours.",u:{interval:"ms"}},"RGBLED.pattern":{k:"method",sig:["pattern() -> Optional[str]"],doc:"`'blink'`, `'animate'` or `None`."},"RGBLED.stop":{k:"method",sig:["stop() -> None"],doc:"End the pattern, keeping the current colours."},"RGBLED.close":{k:"method",sig:["close() -> None"],doc:'Push a black frame and hand the servo channel back (the strip is dark about a millisecond later). Idempotent; every other call then raises `ValueError("RGBLED is closed")`, even after a new `RGBLED(n)` has opened the same port, and a second `close()` never touches the new object\'s strip.'},Bluetooth:{k:"class",sig:["Bluetooth(port: int, baud: Optional[int] = None, name: Optional[str] = None, mode: Optional[str] = None, addr: Optional[str] = None, *, stay_in_command: bool = False, wait: bool = True, rxbuf: Optional[int] = None)"],doc:"EVN Bluetooth module (HC-05, an EVN Standard Peripheral) on Serial 1 or 2.",init:"`None` means not given. `baud=None`: 230400, or the port's own baud when the module already carries the REPL. When the module is programmed (its button held), `name=None` writes \"EVN Bluetooth\" and `mode=None` writes `'remote'` (the name and role are always written, so a module renamed before is renamed back); `addr=None` sends no binding (a module keeps the address it was bound to). In data mode none of them is sent. `rxbuf`: `None` or up to 255 is the port's 255-byte receive buffer (about 11 ms of data at 230400 baud); 256..16384 a buffer of that many bytes on the heap, freed by `close()` (`MemoryError` when the heap has no room, `ValueError` above 16384)."},"Bluetooth.write":{k:"method",sig:["write(data: bytes, /) -> int"],doc:"Queues every byte (never lossy): returns `len(data)`; waits only while the port's 1 KiB transmit queue is full. Keep the module at 230400 or below so a large single write is not lost inside the module. `OSError(EIO)` if the module leaves data mode meanwhile."},"Bluetooth.read":{k:"method",sig:["read(n: int = -1, timeout: Optional[int] = 0) -> bytes"],doc:'Up to `n` bytes (all buffered when -1). `timeout=0` returns at once, `None` waits for `n` bytes, a value in ms waits at most that long and returns what arrived. A negative timeout raises `ValueError("timeout must be >= 0 ms or None")`.',u:{timeout:"ms: 1000 ms is 1 second"}},"Bluetooth.readline":{k:"method",sig:["readline(timeout: int = 5000) -> Optional[bytes]"],doc:'The next line, without its trailing `b"\\n"` and without a `b"\\r"` in front of it, or `None` on timeout (or if the module leaves data mode). Only the line leaves the receive buffer, so whatever arrived behind it is still there for `read()`. `timeout=0` returns a line only if one is already complete and never waits; a negative timeout raises `ValueError("timeout must be >= 0 ms")`. A line longer than the receive buffer (255 bytes, or `rxbuf`) never completes: this times out and `overflow()` counts what was dropped.',u:{timeout:"ms: 1000 ms is 1 second"}},"Bluetooth.read_all":{k:"method",sig:["read_all() -> bytes"],doc:"Everything buffered, at once."},"Bluetooth.any":{k:"method",sig:["any() -> int"],doc:"Bytes buffered."},"Bluetooth.waiting":{k:"method",sig:["waiting() -> int"],doc:"Bytes buffered (the Pybricks `UARTDevice` name of `any()`)."},"Bluetooth.overflow":{k:"method",sig:["overflow() -> int"],doc:"Bytes the port's receive ring (255 bytes, or `rxbuf`) had to drop since the last call because the program read too slowly. Read and clear: zero means nothing was lost."},"Bluetooth.clear":{k:"method",sig:["clear() -> None"],doc:"Drop buffered input."},"Bluetooth.wait_until":{k:"method",sig:["wait_until(pattern: bytes, timeout: Optional[int] = None) -> bool"],doc:"Wait for the byte sequence (1..32 bytes), discarding everything up to and including it; `False` on timeout, `OSError(EIO)` if the module leaves data mode.",u:{timeout:"ms: 1000 ms is 1 second"}},"Bluetooth.set_baudrate":{k:"method",sig:["set_baudrate(baud: int, /) -> None"],doc:"The board port's speed in data mode, 1200..1382400 (the module's own baud is set by the constructor). Queued bytes leave at the old speed first; data mode only."},"Bluetooth.state":{k:"method",sig:["state() -> str"],doc:"`'probing'`, `'configuring'`, `'resetting'`, `'command'`, `'data'`, `'absent'` (nothing on the header: no answer and its receive line not driven; `wait=False` only, as `wait=True` raises) or `'closed'`."},"Bluetooth.ready":{k:"method",sig:["ready() -> bool"],doc:"The port is open and the module is in data mode, or in command mode with no command in flight. The module has no STATE line on the header, so this does **not** mean a peer is connected."},"Bluetooth.repl":{k:"method",sig:["repl() -> bool","repl(enable: bool, /) -> None"],doc:'`repl(True)`: the board\'s REPL (prompt, print(), tracebacks, Ctrl-C) on this module as well as USB, so a PC paired with the module reaches the board through its "Standard Serial over Bluetooth" COM port (mpremote, the VS Code extension). `repl()` tells whether it is on. Bytes the REPL consumes never reach `read()`. Data mode only (`ValueError("repl needs data mode")` otherwise). Survives a soft reboot; put it in boot.py to have it after a hard reset.'},"Bluetooth.config_errors":{k:"method",sig:["config_errors() -> Tuple[str, ...]"],doc:'The configuration commands the module did not answer OK (`"AT+ROLE"`, ...) followed by its last reply (`"ERROR:(n)"`, `"FAIL"` or `""` for a timeout); empty when everything was accepted.'},"Bluetooth.configured":{k:"method",sig:["configured() -> bool"],doc:"True when the module was in command mode and every setting was accepted."},"Bluetooth.in_command_mode":{k:"method",sig:["in_command_mode() -> bool"],doc:"True while the module is in AT command mode (it was powered with its button held)."},"Bluetooth.command":{k:"method",sig:["command(cmd: str, /) -> Tuple[bool, str]"],doc:"Run one AT command (command mode only): `(ok, payload)`."},"Bluetooth.address":{k:"method",sig:["address() -> Optional[str]"],doc:"`AT+ADDR?` (command mode only); `None` when the module did not answer."},"Bluetooth.version":{k:"method",sig:["version() -> Optional[str]"],doc:"`AT+VERSION?` (command mode only)."},"Bluetooth.exit_command_mode":{k:"method",sig:["exit_command_mode() -> bool"],doc:"`AT+RESET`, after which the port runs at the data baud."},"Bluetooth.factory_reset":{k:"method",sig:["factory_reset() -> bool"],doc:'`AT+ORGL` (name "HC-05", 9600 baud, slave).'},"Bluetooth.startup_time":{k:"method",sig:["startup_time() -> int"],doc:"ms the module took to reach data mode."},"Bluetooth.close":{k:"method",sig:["close() -> None"],doc:'Release the serial port (the REPL is taken off it if it was on); the port keeps running for an `evn.UART` object. Every other call then raises `ValueError("Bluetooth is closed")`, even after a new `Bluetooth(n)` has opened the same port, and a second `close()` is a no-op that never touches the new object\'s module.'},UART:{k:"class",sig:["UART(id: int, /, baudrate: int = 115200, bits: int = 8, parity: Optional[int] = None, stop: int = 1, *, timeout: int = 0, timeout_char: int = 0, invert: int = 0, txbuf: int = 1023, rxbuf: int = 255)"],doc:"A cable to another computer: serial port 1 or 2 sends and receives bytes. `baudrate` is how many bits go in a second, and both ends need the same one.",ex:`from evn import UART
+yaw, pitch, roll = imu.read()
+print(yaw, pitch, roll)`},"IMU.temperature":{k:"method",sig:["temperature() -> float"],doc:"How warm the sensor's chip is, in degrees Celsius. It warms itself a little, so this is not the temperature of the room.",ex:`from evn import IMU
+
+imu = IMU(8)
+print(imu.temperature())`},"IMU.tap":{k:"method",sig:["tap() -> Optional[Tuple[str, int]]"],doc:"Was the sensor tapped? It gives the direction, such as `'z up'`, and 1 or 2 taps, or `None` when there was no new one. x is forward, y left and z up. Tap it firmly. Each tap is told once.",ex:`from evn import IMU, StopWatch, wait
+
+imu = IMU(8)
+watch = StopWatch()
+while watch.time() < 5000:  # for five seconds
+    tap = imu.tap()
+    if tap is not None:
+        print(tap)
+    wait(10)`},"IMU.screen_orientation":{k:"method",sig:["screen_orientation() -> Optional[str]"],doc:"Which way round a screen on the sensor would be, as on a phone: `'portrait'`, `'landscape'`, `'reverse portrait'` or `'reverse landscape'`. It tells each change once, and is `None` when nothing changed. You seldom need this on a robot: `up()` says which side is up.",ex:`from evn import IMU, StopWatch, wait
+
+imu = IMU(8)
+watch = StopWatch()
+while watch.time() < 5000:  # for five seconds
+    way = imu.screen_orientation()
+    if way is not None:
+        print(way)
+    wait(10)`},"IMU.calibrate_gyro":{k:"method",sig:["calibrate_gyro(samples: int = 500, /) -> Optional[Tuple[int, int, int]]"],doc:"You seldom need this: only after `dmp(False)`. With the robot still, it measures how much the sensor turns by mistake and takes that off from then on. `samples` is how many measurements it uses, 1 to 65535. Without `dmp(False)` the sensor does this by itself, and the answer is `None`.",ex:`from evn import IMU
+
+imu = IMU(8)
+imu.dmp(False)
+print("keep still")
+print(imu.calibrate_gyro(500))`},"IMU.ranges":{k:"method",sig:["ranges() -> Tuple[int, int]","ranges(*, gyro: Optional[int] = None, accel: Optional[int] = None) -> None"],doc:"The most that the sensor can measure: turning in degrees a second, and push in times the Earth's pull. It starts at 2000 and 2. `dmp(False)` makes them 2000 and 16, and only after it can you choose: 250, 500, 1000 or 2000 for `gyro`, and 2, 4, 8 or 16 for `accel`. You seldom need this.",u:{gyro:"deg/s",accel:"g"},ex:`from evn import IMU
+
+imu = IMU(8)
+imu.dmp(False)
+imu.ranges(gyro=500, accel=4)
+print(imu.ranges())  # (500, 4)`},"IMU.filter":{k:"method",sig:["filter() -> Tuple[int, int]","filter(*, gyro: Optional[int] = None, accel: Optional[int] = None) -> None"],doc:"How much the sensor smooths its readings. It leaves out what shakes faster than this many times a second: 184 at the start, and a smaller number is smoother but later. `gyro` takes 184, 92, 41, 20, 10 or 5; `accel` takes those and 460. You seldom need this.",u:{gyro:"Hz",accel:"Hz"},ex:`from evn import IMU
+
+imu = IMU(8)
+imu.filter(gyro=92, accel=41)
+print(imu.filter())  # (92, 41)`},"IMU.sample_rate":{k:"method",sig:["sample_rate() -> int","sample_rate(hz: int, /) -> None"],doc:"How many times a second the sensor measures. It starts at 200 and takes 12 to 200. After `dmp(False)` it starts at 1000 and takes 4 to 1000; there a smaller number leaves the program more time. You seldom need to change it.",u:{hz:"Hz"},ex:`from evn import IMU
+
+imu = IMU(8)
+print(imu.sample_rate())  # 200`},"IMU.dmp":{k:"method",sig:["dmp() -> bool","dmp(enable: bool, *, rate: Optional[int] = None, tap: bool = True, orientation: bool = True, gyro_cal: bool = True) -> None"],doc:"Is the sensor's own motion processor (the DMP) on? `dmp(False)` switches it off: `heading()` then adds up the turning speed, and there is no `tilt()`.",u:{rate:"Hz"},ex:`from evn import IMU, wait
+
+imu = IMU(8)
+while not imu.ready():
+    wait(10)
+print(imu.dmp())  # True`},"IMU.axes":{k:"method",sig:["axes() -> Tuple[str, str]","axes(*, top: Optional[str] = None, front: Optional[str] = None) -> None"],doc:"Which of the sensor's own directions point up and forward: `'x'`, `'-x'`, `'y'` and so on, as printed on the sensor. Set them with `top=` and `front=` when it is mounted upside down, on its side or turned round: `heading()` needs the right `top`.",ex:`from evn import IMU
+
+imu = IMU(8)
+top, front = imu.axes()
+print("up:", top, "forward:", front)`},"IMU.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import IMU
+
+imu = IMU(8)
+print(imu.age())`},"IMU.close":{k:"method",sig:["close() -> None"],doc:"Stop the motion sensor and free its port. The board keeps the calibration. A program seldom needs this.",ex:`from evn import IMU
+
+imu = IMU(8)
+print(imu.temperature())
+imu.close()`},MatrixLED:{k:"class",sig:["MatrixLED(port: int, addr: Optional[int] = None)"],doc:"A square of 8 by 8 small lights on I2C port 1 to 16. It shows a picture, a number, or a text one letter at a time. Rows count from the top and columns from the left, both from 0 to 7.",ex:`from evn import MatrixLED, Icon
+
+matrix = MatrixLED(9)
+matrix.icon(Icon.HAPPY)`,init:"`addr=None` uses the EVN matrix's 0x71."},"MatrixLED.brightness":{k:"method",sig:["brightness() -> int","brightness(level: int, /) -> None"],doc:"How bright the whole matrix is, from 1 to 16. It starts at 16, the brightest. With nothing in the brackets it gives the number now.",ex:`from evn import MatrixLED, Icon
+
+matrix = MatrixLED(9)
+matrix.icon(Icon.HEART)
+matrix.brightness(4)
+print(matrix.brightness())  # 4`},"MatrixLED.blink":{k:"method",sig:["blink() -> float","blink(hz: float, /) -> None"],doc:"Let the whole picture blink by itself: 2, 1 or 0.5 times a second. 0 ends it. With nothing in the brackets it gives the number that is set.",u:{hz:"Hz"},ex:`from evn import MatrixLED, Icon, wait
+
+matrix = MatrixLED(9)
+matrix.icon(Icon.HEART)
+matrix.blink(2)
+wait(3000)
+matrix.blink(0)`},"MatrixLED.on":{k:"method",sig:["on(enable: bool = True, /) -> None"],doc:"Switch the matrix on again after `off()`. The picture comes back, with what you drew in the meantime.",ex:`from evn import MatrixLED, Icon, wait
+
+matrix = MatrixLED(9)
+matrix.icon(Icon.HEART)
+matrix.off()
+wait(1000)
+matrix.on()`},"MatrixLED.off":{k:"method",sig:["off() -> None"],doc:"Make the matrix dark but keep its picture: `on()` shows it again. To wipe the picture, use `clear()`.",ex:`from evn import MatrixLED, Icon, wait
+
+matrix = MatrixLED(9)
+matrix.icon(Icon.HEART)
+wait(1000)
+matrix.off()`},"MatrixLED.clear":{k:"method",sig:["clear() -> None"],doc:"Wipe the picture: every light goes off.",ex:`from evn import MatrixLED, Icon, wait
+
+matrix = MatrixLED(9)
+matrix.icon(Icon.HEART)
+wait(1000)
+matrix.clear()`},"MatrixLED.fill":{k:"method",sig:["fill() -> None"],doc:"Light every light of the matrix.",ex:`from evn import MatrixLED, wait
+
+matrix = MatrixLED(9)
+matrix.fill()
+wait(1000)
+matrix.clear()`},"MatrixLED.show":{k:"method",sig:["show() -> None"],doc:"Send the picture to the matrix now, and wait until it is there. You seldom need this: what you draw appears by itself, a moment later.",ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+matrix.pixel(3, 4)
+matrix.show()`},"MatrixLED.raw":{k:"method",sig:["raw() -> bytes","raw(frame: bytes, /) -> None","raw(led: int, on: bool, /) -> None"],doc:"You seldom need this: the lights as the matrix's chip numbers them, 0 to 127, whichever edge is up. `raw(5, True)` lights number 5, `raw()` gives all of them as 16 bytes, and `raw(frame)` sets them all. For a light in a row and a column, use `pixel()`.",ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+matrix.raw(5, True)
+print(len(matrix.raw()))  # 16`},"MatrixLED.keys":{k:"method",sig:["keys() -> bytes","keys(enable: bool, /) -> None"],doc:"You seldom need this: the matrix's chip can also read push buttons, but the EVN matrix has none, so all 6 bytes are 0. For a board with buttons, call `keys(True)` first, and `keys()` a moment later.",ex:`from evn import MatrixLED, wait
+
+matrix = MatrixLED(9)
+matrix.keys(True)
+wait(100)
+print(matrix.keys())`},"MatrixLED.pixel":{k:"method",sig:["pixel(row: int, column: int, brightness: Union[int, float, bool] = 100) -> None"],doc:"Light one light: `row` is 0 to 7 from the top, `column` 0 to 7 from the left. A `brightness` of 0 switches it off. Every other number lights it fully: only the whole matrix can be dimmed, with `brightness()`.",ex:`from evn import MatrixLED, wait
+
+matrix = MatrixLED(9)
+matrix.pixel(0, 7)  # the top right corner
+wait(1000)
+matrix.pixel(0, 7, 0)`},"MatrixLED.get":{k:"method",sig:["get(row: int, column: int, /) -> bool"],doc:"`True` when the light in this row and column of your picture is on. Both count from 0 to 7, the row from the top and the column from the left.",ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+matrix.pixel(2, 5)
+print(matrix.get(2, 5))  # True
+print(matrix.get(5, 2))  # False`},"MatrixLED.hline":{k:"method",sig:["hline(row: int, col0: int, col1: int, on: bool = True, /) -> None"],doc:"Draw a line across: in row `row`, from column `col0` to column `col1`, all from 0 to 7. `False` at the end switches those lights off.",ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+matrix.hline(3, 0, 7)  # row 3, from edge to edge`},"MatrixLED.vline":{k:"method",sig:["vline(column: int, row0: int, row1: int, on: bool = True, /) -> None"],doc:"Draw a line down: in column `column`, from row `row0` to row `row1`, all from 0 to 7. `False` at the end switches those lights off.",ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+matrix.vline(0, 2, 7)  # column 0, a bar 6 lights high`},"MatrixLED.rect":{k:"method",sig:["rect(row0: int, col0: int, row1: int, col1: int, on: bool = True, /) -> None"],doc:"Light a filled rectangle, from the corner in row `row0` and column `col0` to the corner in row `row1` and column `col1`, all from 0 to 7. `False` at the end switches those lights off.",ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+matrix.rect(1, 1, 6, 6)
+matrix.rect(3, 3, 4, 4, False)  # a hole in the middle`},"MatrixLED.bitmap":{k:"method",sig:["bitmap(rows: Union[bytes, Sequence[int], Sequence[Sequence[int]]], /) -> None"],doc:"Show your own picture: 8 rows from the top, each with 8 digits from the left. Write a row as `0b` and its digits: 1 is a light that is on, 0 one that is off.",ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+matrix.bitmap([0b00111100,
+               0b01000010,
+               0b10100101,
+               0b10000001,
+               0b10100101,
+               0b10011001,
+               0b01000010,
+               0b00111100])`},"MatrixLED.image":{k:"method",sig:["image(matrix: Union[bytes, Sequence[int], Sequence[Sequence[int]]], /) -> None"],doc:"Show your own picture. It does the same as `bitmap()`: 8 rows from the top, each written as `0b` and 8 digits, 1 for a light that is on.",ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+stripes = [0b11111111, 0b00000000] * 4
+matrix.image(stripes)`},"MatrixLED.icon":{k:"method",sig:["icon(icon: bytes, /) -> None"],doc:"Show a picture from `Icon`, such as a heart, a face or an arrow. It replaces what was there.",ex:`from evn import MatrixLED, Icon, wait
+
+matrix = MatrixLED(9)
+matrix.icon(Icon.HEART)
+wait(1000)
+matrix.icon(Icon.ARROW_UP)`},"MatrixLED.char":{k:"method",sig:["char(char: str, /) -> None"],doc:"Show one letter, digit or sign. For a whole word, use `text()`.",ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+matrix.char("A")`},"MatrixLED.number":{k:"method",sig:["number(number: int, /) -> None"],doc:"Show a whole number from -99 to 99. Below 0 a small dash stands before one digit, and a single light at the left edge before two.",ex:`from evn import MatrixLED, wait
+
+matrix = MatrixLED(9)
+for number in range(3, -1, -1):
+    matrix.number(number)
+    wait(1000)`},"MatrixLED.text":{k:"method",sig:["text(text: str, on: int = 500, off: int = 50, *, wait: bool = True) -> None"],doc:"Show a text of up to 63 characters, one character at a time. Each is lit for `on` milliseconds (ms), with `off` ms of dark after it. The program waits for the end; with `wait=False` it goes on at once.",u:{on:"ms",off:"ms"},ex:`from evn import MatrixLED
+
+matrix = MatrixLED(9)
+matrix.text("GO")
+matrix.text("EVN", on=300, off=100)`},"MatrixLED.animate":{k:"method",sig:["animate(matrices: Sequence[Union[bytes, Sequence[int], Sequence[Sequence[int]]]], interval: int, /) -> None"],doc:"Show up to 32 pictures in turn, over and over, each for `interval` milliseconds (ms). The program goes on at once. The next thing you draw ends it, and so does `stop()`.",u:{interval:"ms"},ex:`from evn import MatrixLED, Icon, wait
+
+matrix = MatrixLED(9)
+matrix.animate([Icon.HAPPY, Icon.SAD], 500)
+wait(3000)
+matrix.clear()`},"MatrixLED.animating":{k:"method",sig:["animating() -> bool"],doc:"`True` while `animate()` or a `text()` with `wait=False` is still running.",ex:`from evn import MatrixLED, wait
+
+matrix = MatrixLED(9)
+matrix.text("EVN", wait=False)
+while matrix.animating():
+    wait(10)
+print("done")`},"MatrixLED.stop":{k:"method",sig:["stop() -> None"],doc:"End `animate()` or a running `text()`. The picture that shows at that moment stays.",ex:`from evn import MatrixLED, Icon, wait
+
+matrix = MatrixLED(9)
+matrix.animate([Icon.HAPPY, Icon.SAD], 500)
+wait(3000)
+matrix.stop()`},"MatrixLED.orientation":{k:"method",sig:["orientation() -> Union[int, Tuple[bool, bool, bool]]","orientation(up: int, /) -> None","orientation(*, invert_x: bool = False, invert_y: bool = False, swap_xy: bool = False) -> None"],doc:"Say which edge of the matrix is up on your robot: `Side.TOP`, `Side.RIGHT`, `Side.BOTTOM` or `Side.LEFT`. What you draw after it stands upright. With nothing in the brackets it gives the edge that is set.",ex:`from evn import MatrixLED, Icon, Side
+
+matrix = MatrixLED(9)
+matrix.orientation(Side.RIGHT)
+matrix.icon(Icon.HAPPY)`},"MatrixLED.close":{k:"method",sig:["close() -> None"],doc:"Switch the matrix off and free its port, so that another `MatrixLED` can use the port.",ex:`from evn import MatrixLED, Icon, wait
+
+matrix = MatrixLED(9)
+matrix.icon(Icon.HEART)
+wait(1000)
+matrix.close()`},SevenSegmentLED:{k:"class",sig:["SevenSegmentLED(port: int, addr: Optional[int] = None)"],doc:"Four large digits on I2C port 1 to 16, like those of a digital clock: for a number, a time or a short word. The places count from 0 at the left to 3 at the right.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.number(2027)`,init:"`addr=None` uses the EVN seven-segment board's 0x74."},"SevenSegmentLED.brightness":{k:"method",sig:["brightness() -> int","brightness(level: int, /) -> None"],doc:"How bright all the digits are, from 1 to 16. They start at 16, the brightest. With nothing in the brackets it gives the number now.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.number(10)
+digits.brightness(4)`},"SevenSegmentLED.blink":{k:"method",sig:["blink() -> float","blink(hz: float, /) -> None"],doc:"Let all the digits blink by themselves: 2, 1 or 0.5 times a second. 0 ends it. With nothing in the brackets it gives the number that is set.",u:{hz:"Hz"},ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.number(0)
+digits.blink(2)
+wait(3000)
+digits.blink(0)`},"SevenSegmentLED.on":{k:"method",sig:["on(enable: bool = True, /) -> None"],doc:"Switch the digits on again after `off()`. What they showed comes back, with what you changed in the meantime.",ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.number(10)
+digits.off()
+wait(1000)
+digits.on()`},"SevenSegmentLED.off":{k:"method",sig:["off() -> None"],doc:"Make the digits dark but keep what they show: `on()` shows it again. To wipe it, use `clear()`.",ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.number(10)
+wait(1000)
+digits.off()`},"SevenSegmentLED.clear":{k:"method",sig:["clear() -> None"],doc:"Wipe everything: the digits, the points and the colon go off.",ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.number(10)
+wait(1000)
+digits.clear()`},"SevenSegmentLED.fill":{k:"method",sig:["fill() -> None"],doc:"Light everything: all four digits as 8, the points and the colon.",ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.fill()
+wait(1000)
+digits.clear()`},"SevenSegmentLED.show":{k:"method",sig:["show() -> None"],doc:"Send the digits to the display now, and wait until they are there. You seldom need this: what you change appears by itself, a moment later.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.number(10)
+digits.show()`},"SevenSegmentLED.raw":{k:"method",sig:["raw() -> bytes","raw(frame: bytes, /) -> None","raw(led: int, on: bool, /) -> None"],doc:"You seldom need this: the bars as the chip of the digits numbers them, 0 to 127. `raw(5, True)` lights number 5, `raw()` gives all of them as 16 bytes, and `raw(frame)` sets them all. For the bars of one digit, use `segments()`.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.raw(5, True)
+print(digits.raw())`},"SevenSegmentLED.keys":{k:"method",sig:["keys() -> bytes","keys(enable: bool, /) -> None"],doc:"You seldom need this: the chip of the digits can also read push buttons, but the EVN display has none, so all 6 bytes are 0. For a board with buttons, call `keys(True)` first, and `keys()` a moment later.",ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.keys(True)
+wait(100)
+print(digits.keys())`},"SevenSegmentLED.digit":{k:"method",sig:["digit(position: int, value: int, /) -> None"],doc:"Show one digit, 0 to 9, at one place: `position` 0 is the left one and 3 the right one. The other places stay as they are.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.digit(0, 7)
+digits.digit(3, 2)`},"SevenSegmentLED.char":{k:"method",sig:["char(position: int, letter: str, /) -> None"],doc:"Show one letter, digit, `-` or `_` at one place: `position` 0 is the left one and 3 the right one. The letters I, K, M, Q, S, V, W, X and Z have no shape here: they stop the program with an error.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.char(0, "P")
+digits.digit(3, 1)`},"SevenSegmentLED.text":{k:"method",sig:["text(text: str, /) -> None"],doc:"Show up to 4 characters, from the left. A `.` lights the point of the character before it. The letters I, K, M, Q, S, V, W, X and Z have no shape here: they stop the program with an error.",ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.text("GO")
+wait(1000)
+digits.text("12.5")`},"SevenSegmentLED.number":{k:"method",sig:["number(value: Union[int, float], /) -> None"],doc:"Show a number. A whole number from -999 to 9999 stands at the right. One with a point fills all four places: 12.5 shows as 12.50, and digits that do not fit are cut off, not rounded.",ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.number(42)
+wait(1000)
+digits.number(3.14159)  # shows 3.141`},"SevenSegmentLED.integer":{k:"method",sig:["integer(value: int, /) -> None"],doc:"Show a whole number from -999 to 9999, at the right. `number()` does the same with a whole number, and takes one with a point too.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.integer(-42)`},"SevenSegmentLED.point":{k:"method",sig:["point(position: int, on: bool = True, /) -> None"],doc:"Light the point after one digit: `position` 0 is the left one and 3 the right one. `False` at the end switches it off. `number()` sets the points itself.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.integer(125)
+digits.point(2)  # shows 12.5`},"SevenSegmentLED.colon":{k:"method",sig:["colon(on: bool = True, /) -> None"],doc:"Light the colon in the middle, for a time such as 12:34. `False` switches it off. Call it after `number()`, which switches it off too.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.number(1234)
+digits.colon()  # shows 12:34`},"SevenSegmentLED.segments":{k:"method",sig:["segments(position: int, mask: int, /) -> None"],doc:"Light the bars of one digit as you like, for a sign of your own. Add up their numbers: top 1, upper right 2, lower right 4, bottom 8, lower left 16, upper left 32, middle 64, point 128. `position` is 0 (left) to 3.",ex:`from evn import SevenSegmentLED
+
+digits = SevenSegmentLED(14)
+digits.segments(0, 1 + 8 + 64)  # three bars across`},"SevenSegmentLED.clear_position":{k:"method",sig:["clear_position(position: int, clear_point: bool = True, /) -> None"],doc:"Wipe one digit and its point: `position` 0 is the left one and 3 the right one. With `False` at the end its point stays. The other digits stay as they are.",ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.number(1234)
+wait(1000)
+digits.clear_position(0)`},"SevenSegmentLED.close":{k:"method",sig:["close() -> None"],doc:"Switch the digits off and free their port, so that another `SevenSegmentLED` can use the port.",ex:`from evn import SevenSegmentLED, wait
+
+digits = SevenSegmentLED(14)
+digits.number(10)
+wait(1000)
+digits.close()`},Display:{k:"class",sig:["Display(port: int, addr: int = 0x3C, *, flip: bool = False)"],doc:"A small screen on I2C port 1 to 16: 128 pixels wide and 64 high. It holds 8 rows of 16 characters, and it draws lines, boxes and circles too. The EVN sign shows until your program draws something.",ex:`from evn import Display
+
+screen = Display(11)
+screen.write(0, "Hello")`},"Display.write":{k:"method",sig:["write(row: int, text: object, /) -> None"],doc:"Write `text`, or a number, on row `row`: 0 is the top row and 7 the bottom one. It replaces the whole row, and 16 characters fit.",ex:`from evn import Display, battery
+
+screen = Display(11)
+screen.write(0, "Battery in mV:")
+screen.write(1, battery.voltage())`},"Display.label":{k:"method",sig:["label(row: int, text: object, /) -> None"],doc:'Write a name at the start of row `row` (0 to 7), such as "Angle: ". `data()` then writes its value after the name, as often as you like. `write()` on that row takes the label away.',ex:`from evn import Display
+
+screen = Display(11)
+screen.label(0, "Laps: ")
+for lap in range(1, 4):
+    screen.data(0, lap)`},"Display.data":{k:"method",sig:["data(row: int, value: object, /) -> None"],doc:"Write a value after the label of row `row` (0 to 7), and wipe what was left of the old value. In a loop only the value changes, and the label stays. `label()` writes the label.",ex:`from evn import Display, Motor
+
+arm = Motor(3)
+screen = Display(11)
+screen.label(1, "Angle: ")
+arm.run_angle(200, 90)
+screen.data(1, arm.angle())`},"Display.text":{k:"method",sig:["text(col: int, row: int, text: object, invert: bool = False) -> int"],doc:"Write `text` from column `col` (0 to 15) of row `row` (0 to 7), and leave the rest of the row as it is. With `invert=True` the letters are dark on a lit ground. It gives how many characters it wrote.",ex:`from evn import Display
+
+screen = Display(11)
+screen.text(0, 2, "Lap")
+screen.text(5, 2, 3, invert=True)`},"Display.clear":{k:"method",sig:["clear() -> None"],doc:"Wipe the whole screen, its labels too. The next `print()` of the screen starts at the top left again.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Ready")
+wait(1000)
+screen.clear()`},"Display.clear_row":{k:"method",sig:["clear_row(row: int, /) -> None"],doc:"Wipe one row, 0 (the top) to 7, and its label. The other rows stay.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Score")
+screen.write(1, "Goal")
+wait(1000)
+screen.clear_row(1)`},"Display.pixel":{k:"method",sig:["pixel(x: int, y: int, /) -> bool","pixel(x: int, y: int, on: bool, /) -> None"],doc:"Light one pixel with `True`, or make it dark with `False`. `x` is 0 to 127 from the left, `y` 0 to 63 from the top. Without the last value it answers: `True` when that pixel is lit.",ex:`from evn import Display
+
+screen = Display(11)
+screen.pixel(64, 32, True)
+print(screen.pixel(64, 32))`},"Display.line":{k:"method",sig:["line(x0: int, y0: int, x1: int, y1: int, on: bool = True, /) -> None"],doc:"Draw a thin line from (`x0`, `y0`) to (`x1`, `y1`), in pixels: x is 0 to 127 from the left, y 0 to 63 from the top. `False` at the end rubs the line out.",ex:`from evn import Display
+
+screen = Display(11)
+screen.line(0, 0, 127, 63)
+screen.line(0, 63, 127, 0)`},"Display.rect":{k:"method",sig:["rect(x0: int, y0: int, x1: int, y1: int, on: bool = True, *, fill: bool = False) -> None"],doc:"Draw a rectangle from corner (`x0`, `y0`) to corner (`x1`, `y1`), in pixels: x is 0 to 127 from the left, y 0 to 63 from the top. `fill=True` fills it, and `on=False` rubs it out.",ex:`from evn import Display
+
+screen = Display(11)
+screen.rect(0, 0, 127, 63)
+screen.rect(20, 20, 60, 40, fill=True)`},"Display.width":{k:"attribute",t:"int",doc:"How wide the screen is: 128 pixels. `x` goes from 0 to 127.",ex:`from evn import Display
+
+screen = Display(11)
+middle = screen.width // 2
+screen.draw_circle(middle, 32, 20)`},"Display.height":{k:"attribute",t:"int",doc:"How high the screen is: 64 pixels. `y` goes from 0 at the top to 63 at the bottom.",ex:`from evn import Display
+
+screen = Display(11)
+middle = screen.height // 2
+screen.draw_circle(64, middle, 20)`},"Display.draw_pixel":{k:"method",sig:["draw_pixel(x: int, y: int, color: Union[Color, bool] = True) -> None"],doc:"Light the pixel at `x` from the left and `y` from the top. `color=False` makes it dark. A place that is not on the screen is left out, without an error: `pixel()` stops the program there.",ex:`from evn import Display
+
+screen = Display(11)
+for x in range(0, 128, 4):
+    screen.draw_pixel(x, 32)`},"Display.draw_line":{k:"method",sig:["draw_line(x1: int, y1: int, x2: int, y2: int, width: int = 1, color: Union[Color, bool] = True) -> None"],doc:"Draw a line from (`x1`, `y1`) to (`x2`, `y2`), in pixels from the top left. `width` is how thick it is, 1 to 64 pixels. `color=False` rubs it out. What lies off the screen is left out.",ex:`from evn import Display
+
+screen = Display(11)
+screen.draw_line(10, 50, 117, 50, width=4)`},"Display.draw_box":{k:"method",sig:["draw_box(x1: int, y1: int, x2: int, y2: int, r: int = 0, fill: bool = False, color: Union[Color, bool] = True) -> None"],doc:"Draw a box from corner (`x1`, `y1`) to corner (`x2`, `y2`), in pixels from the top left of the screen. `r` makes the corners round, by that many pixels. `fill=True` fills the box, and `color=False` rubs it out.",ex:`from evn import Display
+
+screen = Display(11)
+screen.draw_box(10, 10, 60, 40, r=5)
+screen.draw_box(70, 10, 120, 40, fill=True)`},"Display.draw_circle":{k:"method",sig:["draw_circle(x: int, y: int, r: int, fill: bool = False, color: Union[Color, bool] = True) -> None"],doc:"Draw a circle around (`x`, `y`), in pixels from the top left. `r` is its radius, 0 to 255 pixels. `fill=True` fills it, and `color=False` rubs it out.",ex:`from evn import Display
+
+screen = Display(11)
+screen.draw_circle(64, 32, 30)
+screen.draw_circle(64, 32, 10, fill=True)`},"Display.draw_text":{k:"method",sig:["draw_text(x: int, y: int, text: object, text_color: Union[Color, bool] = True, background_color: Union[Color, bool, None] = None) -> None"],doc:"Write `text` at any pixel: the first letter's top left corner is at (`x`, `y`). `set_font()` chooses the size of the letters. For text in rows, `write()` is easier.",ex:`from evn import Display
+
+screen = Display(11)
+screen.draw_box(0, 0, 127, 63)
+screen.draw_text(44, 28, "Hello")`},"Display.set_font":{k:"method",sig:["set_font(font: str, /) -> None"],doc:"Choose the letters of `draw_text()`: `'normal'`, 8 pixels wide, or `'small'`, 4 pixels wide, so that twice as many fit on a line. Everything else that writes, such as `write()`, stays normal.",ex:`from evn import Display
+
+screen = Display(11)
+screen.set_font("small")
+screen.draw_text(0, 0, "Small letters: 32 fit on a line")`},"Display.print":{k:"method",sig:['print(*args: object, sep: str = " ", end: str = "\\n") -> None'],doc:"Print on the screen as `print()` does on the computer: each call starts a new line. A long line goes on in the next row, and when the screen is full, everything moves up.",ex:`from evn import Display
+
+screen = Display(11)
+for number in range(1, 11):
+    screen.print("Line", number)`},"Display.mirror":{k:"method",sig:["mirror() -> bool","mirror(enable: bool, /) -> None"],doc:"`True` shows everything that the program prints on the screen too, error messages included: useful when the robot drives without its cable. `False` ends it. With nothing in the brackets it tells whether it is on.",ex:`from evn import Display
+
+screen = Display(11)
+screen.mirror(True)
+print("You can read this on the robot")`},"Display.ports":{k:"method",sig:["ports() -> bool","ports(enable: bool, /) -> None"],doc:"`True` turns the screen into a map of the 16 I2C ports: a number in a lit box has something plugged in, with its name or its newest measurement beside it. Use it to find a loose cable or a wrong port. `False` ends it. With nothing in the brackets it tells whether the map is on.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.ports(True)
+wait(10000)
+screen.ports(False)`},"Display.frame":{k:"method",sig:["frame() -> bytes","frame(data: bytes, /) -> None"],doc:"You seldom need this: the whole picture at once, as 1024 bytes. With nothing in the brackets it gives the picture, and with a picture it shows that one. So a program can keep a picture and put it back.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Menu")
+menu = screen.frame()
+screen.clear()
+wait(1000)
+screen.frame(menu)`},"Display.splash":{k:"method",sig:["splash() -> None"],doc:"Show the EVN sign again, as when the program made the screen. The next thing you draw wipes it.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "The end")
+wait(1000)
+screen.splash()`},"Display.show":{k:"method",sig:["show() -> None"],doc:"Send the picture to the screen now, and wait until it is there. You seldom need this: what you draw appears by itself, a moment later.",ex:`from evn import Display
+
+screen = Display(11)
+screen.write(0, "Start")
+screen.show()`},"Display.contrast":{k:"method",sig:["contrast() -> int","contrast(value: int, /) -> None"],doc:"How bright the lit pixels are, from 1 to 255. It starts at 207. With nothing in the brackets it gives the number now.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Hello")
+wait(1000)
+screen.contrast(20)`},"Display.flip":{k:"method",sig:["flip() -> bool","flip(enable: bool, /) -> None"],doc:"`True` turns the picture upside down, for a screen that is mounted the other way up. `False` turns it back. With nothing in the brackets it tells which one it is.",ex:`from evn import Display
+
+screen = Display(11)
+screen.flip(True)
+screen.write(0, "Upside down")`},"Display.invert":{k:"method",sig:["invert() -> bool","invert(enable: bool, /) -> None"],doc:"`True` swaps light and dark on the whole screen: dark letters on a lit ground. `False` swaps them back. With nothing in the brackets it tells which one it is.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Look here")
+screen.invert(True)
+wait(500)
+screen.invert(False)`},"Display.on":{k:"method",sig:["on(enable: bool = True, /) -> None"],doc:"Switch the screen on again after `off()`. The picture comes back, with what you drew in the meantime.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Hello")
+screen.off()
+wait(1000)
+screen.on()`},"Display.off":{k:"method",sig:["off() -> None"],doc:"Make the screen dark but keep its picture: `on()` shows it again. To wipe the picture, use `clear()`.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Hello")
+wait(1000)
+screen.off()`},"Display.scroll":{k:"method",sig:["scroll(left: bool = False, rows: Optional[Tuple[int, int]] = None, speed: int = 0, vertical: int = 0) -> None"],doc:"Let the picture slide to the right, round and round, or to the left with `left=True`. `rows=(0, 1)` moves only rows 0 to 1. `speed` is a code from 0 to 7, not a rate: try which one you like. The next thing you draw ends it.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Hello")
+screen.scroll(rows=(0, 1))
+wait(3000)
+screen.scroll_stop()`},"Display.scroll_stop":{k:"method",sig:["scroll_stop() -> None"],doc:"End `scroll()`. The picture goes back to its place.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Hello")
+screen.scroll(left=True)
+wait(3000)
+screen.scroll_stop()`},"Display.fade":{k:"method",sig:["fade(mode: str, interval: int = 0, /) -> None"],doc:"Let the screen itself dim the picture: `'fade'` until it is dark, `'blink'` down and up again and again. `'off'` ends it. `interval` is how slowly, a code from 0 to 15: 15 is the slowest.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Look here")
+screen.fade("blink")
+wait(5000)
+screen.fade("off")`},"Display.zoom":{k:"method",sig:["zoom(enable: bool = True, /) -> None"],doc:"Show everything twice as high, so that only half of the picture fits. `False` ends it.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(2, "Goal")
+screen.zoom()
+wait(2000)
+screen.zoom(False)`},"Display.all_on":{k:"method",sig:["all_on(enable: bool = True, /) -> None"],doc:"Light every pixel, to see whether one is broken. `False` shows your picture again.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Hello")
+screen.all_on()
+wait(2000)
+screen.all_on(False)`},"Display.command":{k:"method",sig:["command(data: bytes, /) -> None"],doc:"You seldom need this: it sends 1 to 32 bytes straight to the chip of the screen, for a setting that has no name here. The chip's datasheet lists them.",ex:`from evn import Display
+
+screen = Display(11)
+screen.command(bytes([0xA7]))  # light and dark swapped`},"Display.close":{k:"method",sig:["close() -> None"],doc:"Switch the screen off and free its port, so that another `Display` can use the port.",ex:`from evn import Display, wait
+
+screen = Display(11)
+screen.write(0, "Bye")
+wait(1000)
+screen.close()`},RGBLED:{k:"class",sig:["RGBLED(port: int, count: int = 8, *, invert: bool = False)"],doc:"A row of colour lights on servo port 1 to 4: 8 on the EVN module, or give `count`, up to 64. Each light can have its own colour, and they count from 0. While the lights use a servo port, no servo can.",ex:`from evn import RGBLED, Color, wait
+
+lights = RGBLED(2)
+lights.on(Color.GREEN)
+wait(1000)
+lights.off()`,init:"`invert` is keyword-only."},"RGBLED.set":{k:"method",sig:["set(led: int, r: int, g: int, b: int, /) -> None","set(led: int, color: Union[Color, Tuple[int, int, int]], /) -> None"],doc:"Give one light its colour: a `Color`, or how much red, green and blue, each from 0 to 255. `led` counts from 0, so the last of 8 lights is 7.",ex:`from evn import RGBLED, Color
+
+lights = RGBLED(2)
+lights.set(0, Color.RED)
+lights.set(7, 0, 255, 0)  # green`},"RGBLED.fill":{k:"method",sig:["fill(r: int, g: int, b: int, /) -> None","fill(color: Union[Color, Tuple[int, int, int]], /) -> None"],doc:"Give every light the same colour: a `Color`, or how much red, green and blue, each from 0 to 255.",ex:`from evn import RGBLED, Color, wait
+
+lights = RGBLED(2)
+lights.fill(Color.YELLOW)
+wait(1000)
+lights.fill(0, 0, 255)  # blue`},"RGBLED.range":{k:"method",sig:["range(first: int, last: int, r: int, g: int, b: int, /) -> None","range(first: int, last: int, color: Union[Color, Tuple[int, int, int]], /) -> None"],doc:"Give the lights `first` to `last` the same colour, both of them included: a `Color`, or how much red, green and blue, each from 0 to 255. The other lights stay as they are.",ex:`from evn import RGBLED, Color
+
+lights = RGBLED(2)
+lights.range(0, 3, Color.RED)
+lights.range(4, 7, Color.GREEN)`},"RGBLED.clear":{k:"method",sig:["clear() -> None"],doc:"Switch every light off: it does the same as `off()`.",ex:`from evn import RGBLED, Color, wait
+
+lights = RGBLED(2)
+lights.fill(Color.RED)
+wait(1000)
+lights.clear()`},"RGBLED.get":{k:"method",sig:["get(led: int, /) -> Tuple[int, int, int]"],doc:"The colour that one light was given, as (red, green, blue), each from 0 to 255. `brightness()` does not change these numbers. `led` counts from 0.",ex:`from evn import RGBLED
+
+lights = RGBLED(2)
+lights.set(0, 255, 0, 0)
+print(lights.get(0))  # (255, 0, 0)`},"RGBLED.brightness":{k:"method",sig:["brightness() -> int","brightness(value: int, /) -> None"],doc:"How bright all the lights are, from 0 (dark) to 255. They start at 255, which is very bright: 40 is plenty in a room. With nothing in the brackets it gives the number now.",ex:`from evn import RGBLED, Color
+
+lights = RGBLED(2)
+lights.brightness(40)
+lights.on(Color.WHITE)
+print(lights.brightness())  # 40`},"RGBLED.count":{k:"method",sig:["count() -> int","count(n: int, /) -> None"],doc:"How many lights there are, from 1 to 64. Give the number for a longer or shorter strip than the 8 lights of the EVN module, here or as `RGBLED(2, count=30)`.",ex:`from evn import RGBLED
+
+lights = RGBLED(2)
+print(lights.count())  # 8`},"RGBLED.invert":{k:"method",sig:["invert() -> bool","invert(enable: bool, /) -> None"],doc:"`True` counts the lights from the other end, for a module that is mounted the other way round: light 0 is then the one farthest from the plug. With nothing in the brackets it tells which one it is.",ex:`from evn import RGBLED, Color
+
+lights = RGBLED(2)
+lights.invert(True)
+lights.set(0, Color.RED)`},"RGBLED.show":{k:"method",sig:["show() -> None"],doc:"Send the colours to the lights now. You seldom need this: what you change appears by itself, about a millisecond (ms) later.",ex:`from evn import RGBLED, Color
+
+lights = RGBLED(2)
+lights.set(3, Color.RED)
+lights.show()`},"RGBLED.hsv":{k:"method",sig:["hsv(h: int, s: int, v: int, /) -> Tuple[int, int, int]"],doc:"Work out the red, green and blue of a colour, each from 0 to 255. `h` is its place on the colour wheel in degrees: 0 is red, 120 green, 240 blue. `s` is how strong and `v` how bright it is, both 0 to 100 %. It changes no light.",u:{h:"deg",s:"%",v:"%"},ex:`from evn import RGBLED
+
+lights = RGBLED(2)
+for led in range(8):
+    red, green, blue = lights.hsv(led * 45, 100, 50)
+    lights.set(led, red, green, blue)  # a rainbow`},"RGBLED.on":{k:"method",sig:["on(color: Union[Color, Tuple[int, int, int], Sequence[Union[Color, Tuple[int, int, int], None]], None], /) -> None"],doc:"Give every light this colour. With a list, each light gets its own, from light 0 on; `None` in the list leaves that light dark, and lights after the end of the list stay as they are. `on(None)` switches them all off.",ex:`from evn import RGBLED, Color, wait
+
+lights = RGBLED(2)
+lights.on(Color.BLUE)
+wait(1000)
+lights.on([Color.RED, None, Color.GREEN])`},"RGBLED.off":{k:"method",sig:["off() -> None"],doc:"Switch every light off. It also ends `blink()` and `animate()`.",ex:`from evn import RGBLED, Color, wait
+
+lights = RGBLED(2)
+lights.on(Color.RED)
+wait(1000)
+lights.off()`},"RGBLED.blink":{k:"method",sig:["blink(color: Union[Color, Tuple[int, int, int]], durations: Sequence[int], /) -> None"],doc:"Let all the lights blink in one colour, over and over, while the program goes on. The list says for how many milliseconds (ms) they are on, then off: `[500, 500]`, or `[200, 200, 200, 800]` for a double blink. The next colour you set ends it.",ex:`from evn import RGBLED, Color, wait
+
+lights = RGBLED(2)
+lights.blink(Color.YELLOW, [500, 500])
+wait(4000)
+lights.off()`},"RGBLED.animate":{k:"method",sig:["animate(colors: Sequence[Union[Color, Tuple[int, int, int], None]], interval: int, /) -> None"],doc:"Show up to 16 colours in turn on all the lights, over and over, each for `interval` milliseconds (ms). The program goes on at once. The next colour you set ends it.",u:{interval:"ms"},ex:`from evn import RGBLED, Color, wait
+
+lights = RGBLED(2)
+lights.animate([Color.RED, Color.GREEN, Color.BLUE], 500)
+wait(4000)
+lights.off()`},"RGBLED.pattern":{k:"method",sig:["pattern() -> Optional[str]"],doc:"What the lights do by themselves now: `'blink'`, `'animate'`, or `None` when neither is running.",ex:`from evn import RGBLED, Color
+
+lights = RGBLED(2)
+lights.blink(Color.RED, [500, 500])
+print(lights.pattern())
+lights.off()`},"RGBLED.stop":{k:"method",sig:["stop() -> None"],doc:"End `blink()` or `animate()`. The lights stay as they are at that moment, on or off.",ex:`from evn import RGBLED, Color, wait
+
+lights = RGBLED(2)
+lights.animate([Color.RED, Color.BLUE], 500)
+wait(3000)
+lights.stop()`},"RGBLED.close":{k:"method",sig:["close() -> None"],doc:"Switch the lights off and free their servo port, so that a `Servo` or another `RGBLED` can use the port.",ex:`from evn import RGBLED, Color, wait
+
+lights = RGBLED(2)
+lights.on(Color.BLUE)
+wait(1000)
+lights.close()`},Bluetooth:{k:"class",sig:["Bluetooth(port: int, baud: Optional[int] = None, name: Optional[str] = None, mode: Optional[str] = None, addr: Optional[str] = None, *, stay_in_command: bool = False, wait: bool = True, rxbuf: Optional[int] = None)"],doc:"The EVN Bluetooth module on serial port 1 or 2. Once a computer, or another robot's module, has connected to it, the two send each other text without a cable.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2)
+phone.write(b"hello\\n")
+print(phone.readline())`,init:"`port` is the serial port, 1 or 2: often all that you need. `baud` always counts: the speed that the module was set to, 230400 without it. These count only when you hold the module's button while you switch the board on: `name` is what a computer sees, `mode` `'remote'` (it waits) or `'host'` (it connects to `addr`)."},"Bluetooth.write":{k:"method",sig:["write(data: bytes, /) -> int"],doc:"Send bytes to the other side: a text with `b` before its quotes. End a line with `\\n`, so that the other side knows where it stops. With nobody connected they are lost. It gives how many bytes it sent.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2)
+phone.write(b"hello\\n")
+phone.write(b"%d degrees\\n" % 90)`},"Bluetooth.read":{k:"method",sig:["read(n: int = -1, timeout: Optional[int] = 0) -> bytes"],doc:'Give what has come in, as bytes: all of it, or at most `n` bytes. It does not wait, and gives `b""` when nothing came. With a `timeout` it waits up to that many milliseconds (ms) for `n` bytes, and `None` waits as long as it takes.',u:{timeout:"ms: 1000 ms is 1 second"},ex:`from evn import Bluetooth, wait
+
+phone = Bluetooth(2)
+wait(2000)
+print(phone.read())
+print(phone.read(1, timeout=3000))`},"Bluetooth.readline":{k:"method",sig:["readline(timeout: int = 5000) -> Optional[bytes]"],doc:"Wait for the next line from the other side and give it as bytes, without its line end. `None` means that no whole line came within `timeout` milliseconds (ms): 5000 when you name none. With `timeout=0` it does not wait.",u:{timeout:"ms: 1000 ms is 1 second"},ex:`from evn import Bluetooth
+
+phone = Bluetooth(2)
+line = phone.readline(timeout=10000)
+if line is not None:
+    print("got", line.decode())`},"Bluetooth.read_all":{k:"method",sig:["read_all() -> bytes"],doc:'Give everything that has come in, as bytes, without waiting: `b""` when nothing came.',ex:`from evn import Bluetooth, wait
+
+phone = Bluetooth(2)
+wait(2000)
+print(phone.read_all())`},"Bluetooth.any":{k:"method",sig:["any() -> int"],doc:"How many bytes have come in that your program has not read yet. 0 means that there is nothing to read.",ex:`from evn import Bluetooth, wait
+
+phone = Bluetooth(2)
+wait(2000)
+if phone.any() > 0:
+    print(phone.read())`},"Bluetooth.waiting":{k:"method",sig:["waiting() -> int"],doc:"How many bytes have come in that your program has not read yet: it does the same as `any()`.",ex:`from evn import Bluetooth, wait
+
+phone = Bluetooth(2)
+wait(2000)
+print(phone.waiting())`},"Bluetooth.overflow":{k:"method",sig:["overflow() -> int"],doc:"How many bytes were lost since you last asked, because your program did not read them soon enough. 0 is good. If it is more, read more often, or make more room with `Bluetooth(2, rxbuf=1024)`.",ex:`from evn import Bluetooth, wait
+
+phone = Bluetooth(2)
+wait(5000)
+print(phone.read())
+print("lost:", phone.overflow())`},"Bluetooth.clear":{k:"method",sig:["clear() -> None"],doc:"Throw away everything that has come in and was not read yet, so that the next `readline()` gives a new line.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2)
+phone.clear()
+phone.write(b"Ready?\\n")
+print(phone.readline())`},"Bluetooth.wait_until":{k:"method",sig:["wait_until(pattern: bytes, timeout: Optional[int] = None) -> bool"],doc:"Wait until these bytes come in, and throw away everything up to them. It gives `True` when they came, or `False` after `timeout` milliseconds (ms). Without a `timeout` it waits as long as it takes.",u:{timeout:"ms: 1000 ms is 1 second"},ex:`from evn import Bluetooth, Motor
+
+arm = Motor(3)
+phone = Bluetooth(2)
+if phone.wait_until(b"go", timeout=20000):
+    arm.run_angle(200, 90)`},"Bluetooth.set_baudrate":{k:"method",sig:["set_baudrate(baud: int, /) -> None"],doc:"You seldom need this: the speed at which the board talks to the module, in bits a second, from 1200 to 1382400. It must be the speed that the module was set up with, and it does not change the module.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2)
+phone.set_baudrate(230400)
+phone.write(b"hello\\n")`},"Bluetooth.state":{k:"method",sig:["state() -> str"],doc:"You seldom need this: what the module is doing, as a word. `'data'` is the usual one: it passes on what you send. `'command'` means that it waits for settings, and `'absent'` that no module is plugged in.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2)
+print(phone.state())`},"Bluetooth.ready":{k:"method",sig:["ready() -> bool"],doc:"`True` when the module can be used. It does not say that somebody is connected: the board cannot know that. You need it only after `wait=False`, as `Bluetooth(2)` waits for the module by itself.",ex:`from evn import Bluetooth, wait
+
+phone = Bluetooth(2, wait=False)
+while not phone.ready() and phone.state() != "absent":
+    wait(10)
+print(phone.state())`},"Bluetooth.repl":{k:"method",sig:["repl() -> bool","repl(enable: bool, /) -> None"],doc:"`True` lets a computer work with the board over Bluetooth as it does over the USB cable: start and stop programs, and see what they print. `read()` then gets nothing. It stays on until `False`, `close()`, or until the board starts again. With nothing in the brackets it tells whether it is on.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2)
+phone.repl(True)
+print("You can read this over Bluetooth")`},"Bluetooth.config_errors":{k:"method",sig:["config_errors() -> Tuple[str, ...]"],doc:"Which settings the module refused when it was set up with its button held, and its last answer. `()` means that it refused none, or that it was not set up this time.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2, name="Robot 7")
+print(phone.config_errors())`},"Bluetooth.configured":{k:"method",sig:["configured() -> bool"],doc:"`True` when this program set the module up: it was switched on with its button held, and it took every setting. `False` is usual on every other day, as the module keeps its settings.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2, name="Robot 7")
+if phone.configured():
+    print("The module has its new name")`},"Bluetooth.in_command_mode":{k:"method",sig:["in_command_mode() -> bool"],doc:"`True` while the module waits for settings instead of passing on what you send. For that, hold its button while you switch the board on, and make the `Bluetooth` with `stay_in_command=True`. That also sets its name back to \"EVN Bluetooth\" and its mode to `'remote'`, unless you give others.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2, stay_in_command=True)
+print(phone.in_command_mode())`},"Bluetooth.command":{k:"method",sig:["command(cmd: str, /) -> Tuple[bool, str]"],doc:"You seldom need this: send the module one of its own commands, which its manual lists. It gives two things: `True` when the module said OK, and its answer as text. The module must be waiting for settings: see `in_command_mode()`.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2, stay_in_command=True)
+if phone.in_command_mode():
+    ok, answer = phone.command("AT+NAME?")
+    print(ok, answer)`},"Bluetooth.address":{k:"method",sig:["address() -> Optional[str]"],doc:"The module's own Bluetooth address, as text, or `None` when it answers with an error. Another robot's module needs it as `addr` to connect to this one. The module must be waiting for settings: see `in_command_mode()`.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2, stay_in_command=True)
+if phone.in_command_mode():
+    print(phone.address())`},"Bluetooth.version":{k:"method",sig:["version() -> Optional[str]"],doc:"You seldom need this: the version of the module's own program, as text, or `None` when it answers with an error. The module must be waiting for settings: see `in_command_mode()`.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2, stay_in_command=True)
+if phone.in_command_mode():
+    print(phone.version())`},"Bluetooth.exit_command_mode":{k:"method",sig:["exit_command_mode() -> bool"],doc:"Start the module again, so that it passes on what you send instead of waiting for settings. It gives `True` when the module agreed. It is ready about a second later: ask `ready()`.",ex:`from evn import Bluetooth, wait
+
+phone = Bluetooth(2, stay_in_command=True)
+phone.exit_command_mode()
+while not phone.ready():
+    wait(10)
+phone.write(b"hello\\n")`},"Bluetooth.factory_reset":{k:"method",sig:["factory_reset() -> bool"],doc:"For a repair: give the module the settings back that it left its factory with, its speed too. Afterwards switch the board off, hold the module's button while you switch it on, and run a program with `Bluetooth(2)`: that sets the module up again.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2, stay_in_command=True)
+if phone.in_command_mode():
+    print(phone.factory_reset())`},"Bluetooth.startup_time":{k:"method",sig:["startup_time() -> int"],doc:"You seldom need this: how many milliseconds (ms) passed from making the `Bluetooth` until the module could be used.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2)
+print(phone.startup_time(), "ms")`},"Bluetooth.close":{k:"method",sig:["close() -> None"],doc:"Stop using the module and free its serial port, so that another `Bluetooth` or a `UART` can use the port.",ex:`from evn import Bluetooth
+
+phone = Bluetooth(2)
+phone.write(b"bye\\n")
+phone.close()`},UART:{k:"class",sig:["UART(id: int, /, baudrate: int = 115200, bits: int = 8, parity: Optional[int] = None, stop: int = 1, *, timeout: int = 0, timeout_char: int = 0, invert: int = 0, txbuf: int = 1023, rxbuf: int = 255)"],doc:"A cable to another computer: serial port 1 or 2 sends and receives bytes. `baudrate` is how many bits go in a second, and both ends need the same one.",ex:`from evn import UART
 
 port = UART(1, 115200)
-port.write("hello\\n")`,u:{timeout:"ms",timeout_char:"ms"}},"UART.INV_TX":{k:"constant",t:"int",doc:"= 1 invert the TX line (it idles low)"},"UART.INV_RX":{k:"constant",t:"int",doc:"= 2 invert the RX line (it idles low; the pad is pulled down)"},"UART.init":{k:"method",sig:["init(baudrate: int = ..., bits: int = ..., parity: Optional[int] = ..., stop: int = ..., *, timeout: int = ..., timeout_char: int = ..., invert: int = ..., txbuf: int = ..., rxbuf: int = ...) -> None"],doc:"Re-configure the port: every setting left out stays as it is (`init(9600)` changes the baud only). Waits until the bytes already queued have been sent (at most the `flush()` bound, else `OSError(ETIMEDOUT)`), then changes only what differs; nothing queued or received is dropped. `timeout_char` is raised to one character time + 1 ms at the new baud. `rxbuf=` resizes the receive ring (the bytes received move across, oldest first, as many as it holds). Not after `deinit()`.",u:{timeout:"ms",timeout_char:"ms"}},"UART.deinit":{k:"method",sig:["deinit() -> None"],doc:'Release the port so a `Bluetooth` object (or another `UART` object) can take it; the port itself keeps running and keeps its queued bytes, and the REPL is taken off it; a heap receive ring (`rxbuf` above 255) is freed. Idempotent; every other method then raises `ValueError("UART is closed")`; build a new object to use it again.'},"UART.close":{k:"method",sig:["close() -> None"],doc:"The same as `deinit()` (EVN's name before 0.2.60)."},"UART.write":{k:"method",sig:["write(buf: Union[bytes, bytearray, memoryview, str], /) -> int"],doc:"Send text or bytes. It sends every one, and gives how many there were.",ex:`from evn import UART
+port.write("hello\\n")`,u:{timeout:"ms",timeout_char:"ms"}},"UART.INV_TX":{k:"constant",t:"int",doc:"= 1 invert the TX line (it idles low)"},"UART.INV_RX":{k:"constant",t:"int",doc:"= 2 invert the RX line (it idles low; the pad is pulled down)"},"UART.init":{k:"method",sig:["init(baudrate: int = ..., bits: int = ..., parity: Optional[int] = ..., stop: int = ..., *, timeout: int = ..., timeout_char: int = ..., invert: int = ..., txbuf: int = ..., rxbuf: int = ...) -> None"],doc:"Change the port's settings while it is open: `baudrate` is how many bits go in a second, `timeout` how long a read waits for its first byte, in milliseconds. What you leave out stays as it is. What you wrote before is sent first.",u:{timeout:"ms",timeout_char:"ms"},ex:`from evn import UART
+
+link = UART(1)
+link.init(baudrate=9600, timeout=100)
+link.write("hello\\n")`},"UART.deinit":{k:"method",sig:["deinit() -> None"],doc:"Let go of the serial port, so that another `UART` or a `Bluetooth` can use it. What you wrote before is still sent. It is the same as `close()`.",ex:`from evn import UART
+
+link = UART(1)
+link.write("hello\\n")
+link.deinit()`},"UART.close":{k:"method",sig:["close() -> None"],doc:"Let go of the serial port, so that another `UART` or a `Bluetooth` can use it. What you wrote before is still sent. It is the same as `deinit()`.",ex:`from evn import UART
+
+link = UART(1)
+link.write("hello\\n")
+link.close()`},"UART.write":{k:"method",sig:["write(buf: Union[bytes, bytearray, memoryview, str], /) -> int"],doc:"Send text or bytes. It sends every one, and gives how many there were.",ex:`from evn import UART
 
 port = UART(1, 115200)
 port.write("hello\\n")`},"UART.read":{k:"method",sig:["read(nbytes: Optional[int] = None, /) -> Optional[bytes]"],doc:"The bytes that have come, at most `nbytes` of them, or `None` when nothing came. They are bytes, not text: `.decode()` makes text of them.",ex:`from evn import UART
@@ -476,18 +2006,425 @@ port.write("hello\\n")`},"UART.read":{k:"method",sig:["read(nbytes: Optional[int
 port = UART(1, 115200)
 data = port.read()
 if data:
-    print(data.decode())`},"UART.readinto":{k:"method",sig:["readinto(buf: Union[bytearray, memoryview], nbytes: int = ..., /) -> Optional[int]"],doc:"Read into `buf` (at most `nbytes`, else `len(buf)`) with the `read()` waits (a burst that stops short is followed by one more wait of up to `timeout`): the number of bytes stored, or `None` when nothing came."},"UART.readline":{k:"method",sig:["readline(size: int = -1, *, timeout: Optional[int] = None) -> Optional[bytes]"],doc:'The next line that has come, with its `b"\\n"` at the end, or `None` when nothing came. When the rest of a line comes too late you get the part that came, with no `b"\\n"`. `timeout=` is how long to wait for each byte, in ms.',u:{timeout:"ms"},ex:`from evn import UART
+    print(data.decode())`},"UART.readinto":{k:"method",sig:["readinto(buf: Union[bytearray, memoryview], nbytes: int = ..., /) -> Optional[int]"],doc:"Put the bytes that have come into `buf`, a `bytearray` that you made before: as many as fit in it, or at most `nbytes`. It gives how many came, or `None` when nothing came. `read()` is easier; this one needs no new memory each time.",ex:`from evn import UART
+
+link = UART(1)
+buf = bytearray(8)
+count = link.readinto(buf)
+if count is not None:
+    print(buf[:count])`},"UART.readline":{k:"method",sig:["readline(size: int = -1, *, timeout: Optional[int] = None) -> Optional[bytes]"],doc:'The next line that has come, with its `b"\\n"` at the end, or `None` when nothing came. When the rest of a line comes too late you get the part that came, with no `b"\\n"`. `timeout=` is how long to wait for each byte, in ms.',u:{timeout:"ms"},ex:`from evn import UART
 
 port = UART(1, 115200)
 line = port.readline(timeout=100)
 if line and line.endswith(b"\\n"):  # a whole one
-    print(line.decode().strip())`},"UART.flush":{k:"method",sig:["flush() -> None"],doc:"Wait until everything queued has been sent (ring, FIFO and shift register); `OSError(ETIMEDOUT)` past (33 + 1024) x 26 bit times (0.24 s at 115200, 92 s at 300 baud)."},"UART.txdone":{k:"method",sig:["txdone() -> bool"],doc:"`True` when nothing is left to send; `False` while bytes are queued or on the wire."},"UART.sendbreak":{k:"method",sig:["sendbreak() -> None"],doc:"Send a break: the queued bytes go out first, then TX is held low for two frames (2.1 ms at 9600 8N1)."},"UART.any":{k:"method",sig:["any() -> int"],doc:"Bytes that can be read without waiting."},"UART.overflow":{k:"method",sig:["overflow() -> int"],doc:"How many bytes were lost since you last asked, because the program did not read them in time. 0 is good.",ex:`from evn import UART
+    print(line.decode().strip())`},"UART.flush":{k:"method",sig:["flush() -> None"],doc:"Wait until everything that you wrote has been sent.",ex:`from evn import UART
+
+link = UART(1)
+link.write("hello\\n")
+link.flush()
+print("sent")`},"UART.txdone":{k:"method",sig:["txdone() -> bool"],doc:"`True` when everything that you wrote has been sent. It does not wait, as `flush()` does.",ex:`from evn import UART, wait
+
+link = UART(1)
+link.write("hello\\n")
+while not link.txdone():
+    wait(1)
+print("sent")`},"UART.sendbreak":{k:"method",sig:["sendbreak() -> None"],doc:'You seldom need this: send a break, a signal longer than any byte, which some devices take as "start again". What you wrote before is sent first.',ex:`from evn import UART
+
+link = UART(1, 9600)
+link.sendbreak()
+link.write("hello\\n")`},"UART.any":{k:"method",sig:["any() -> int"],doc:"How many bytes have come and wait to be read: 0 when there are none. Ask it before `read()`.",ex:`from evn import UART, wait
+
+link = UART(1)
+wait(1000)
+if link.any() > 0:
+    print(link.read())`},"UART.overflow":{k:"method",sig:["overflow() -> int"],doc:"How many bytes were lost since you last asked, because the program did not read them in time. 0 is good.",ex:`from evn import UART
 
 port = UART(1, 115200)
 print(port.overflow())`},"UART.flush_rx":{k:"method",sig:["flush_rx() -> None"],doc:"Throw away everything that has come and was not read yet.",ex:`from evn import UART
 
 port = UART(1, 115200)
-port.flush_rx()`},"UART.repl":{k:"method",sig:["repl() -> bool","repl(enable: bool, /) -> None"],doc:"The MicroPython REPL on this serial port as well as USB (a USB-serial adapter on the header); `evn.Bluetooth.repl()` is the same switch for the module. Survives a soft reboot. EVN's."},Flash:{k:"class",sig:["Flash()"],doc:"LittleFS block device backing the filesystem mounted at `/`."},HiTechnicColorSensor:{k:"class",sig:["HiTechnicColorSensor(port: int, /)"],doc:"HiTechnic NXT Color Sensor V1 or V2 (an EVN Extended Peripheral) on I2C port 1..16."},"HiTechnicColorSensor.version":{k:"method",sig:["version() -> int"],doc:'1 (V1, type "Color") or 2 (V2, type "ColorPD").'},"HiTechnicColorSensor.firmware":{k:"method",sig:["firmware() -> str"],doc:"The sensor's firmware text, e.g. `'V1.5'`."},"HiTechnicColorSensor.calibrate_black":{k:"method",sig:["calibrate_black() -> None"],doc:'Take the current active-mode `(R, G, B)` as the black reference: nothing in front of the sensor (or a black target) where the colours will be read. A V2 is switched to active mode first. **Stored for the port** (flash, survives a reboot and a re-plug; every later `HiTechnicColorSensor(port)` starts with it); V1 and V2 (a record is used only by the version that made it). `ValueError("the black reading is too bright: nothing (or a black target) in front")` when a channel reads 230 or more; `ValueError("this black is as bright as the white reference: the white was cleared, calibrate_white() again")` when it leaves the white no room (the black is taken and stored, the white cleared). One colour calibration per port: calibrating a `ColorSensor` or `GestureSensor` on the port replaces this record and the reverse.'},"HiTechnicColorSensor.calibrate_white":{k:"method",sig:["calibrate_white() -> None"],doc:'Take the current active-mode `(R, G, B)` of a white target as the reference white. From then on each channel is (reading - black) / (white - black), clamped 0..100 %, before `hsv()`, `color()` and `color_match()`. A V2 is switched to active mode first. Stored for the port like `calibrate_black()`. `ValueError("the white target is too dark or not brighter than the black reference: hold a white sheet in front")` when a channel is under 20 counts or not at least 10 % above the black.'},"HiTechnicColorSensor.exposure":{k:"method",sig:["exposure() -> dict"],doc:'The latest reading against its full scale, in the shape of `ColorSensor.exposure()`: the sensor fixes its own exposure, so `"gain"`, `"gains"`, `"integration_time"`, `"rate"`, `"default"` and `"gain_steps"` are `None`; `"full_scale"` 255, `"levels"` R, G, B in %, `"saturated"`.'},"HiTechnicColorSensor.black_reference":{k:"method",sig:["black_reference() -> Optional[Tuple[float, float, float]]","black_reference(value: None, /) -> None"],doc:"The black reference as `(R, G, B)` in active-mode counts 0..255, or `None` when none is taken; `black_reference(None)` clears it (and the stored one). Any other argument raises `ValueError` (use `calibrate_black()`)."},"HiTechnicColorSensor.white_reference":{k:"method",sig:["white_reference() -> Optional[Tuple[float, float, float]]","white_reference(value: None, /) -> None"],doc:"The reference white as `(R, G, B)` in active-mode counts 0..255, or `None` when none is taken; `white_reference(None)` clears it (and the stored one). Any other argument raises `ValueError` (use `calibrate_white()`)."},"HiTechnicColorSensor.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:'This port\'s stored colour calibration, as `evn.color_calibration(port)`: `{"port", "calibrated", "chip" (\'HiTechnic Color V2\' / \'HiTechnic Color V1\', or another colour sensor\'s chip), "stored", "pending", "stamp", "black", "white" (`(R, G, B)` counts or None), "error"}`.'},"HiTechnicColorSensor.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the port's stored calibration, then the one in force; `False` while a running motor keeps the clear back and this sensor's old record is still in flash (the next `stored_calibration()` writes it once the motors stop); `True` when nothing of this sensor's is left in flash. A record another colour sensor made on the port is left alone. `RuntimeError` when another calibration waits for the flash (a motor is driving): nothing changes. `OSError` when the flash write fails: cleared all the same (stored and in force), and the next `stored_calibration()` retries the write."},"HiTechnicColorSensor.color":{k:"method",sig:["color() -> Optional[Color]"],doc:"The `detectable_colors()` entry nearest the reading's HSV (Pybricks' matcher; calibrated after `calibrate_black()` / `calibrate_white()`), or `None` when that set is empty."},"HiTechnicColorSensor.color_match":{k:"method",sig:["color_match() -> Tuple[Optional[Color], float]"],doc:"`(color(), confidence)` from one reading: the confidence is `1 - d_best / d_second` (1.0 on the chosen colour, 0.0 halfway between two). `(None, 0.0)` with no detectable colours."},"HiTechnicColorSensor.detectable_colors":{k:"method",sig:["detectable_colors() -> Sequence[Color]","detectable_colors(colors: Sequence[Color], /) -> None"],doc:"The colours `color()` chooses from. Default `(Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE, Color.WHITE, Color.NONE)`; anything that is not a `Color` raises `TypeError`."},"HiTechnicColorSensor.color_number":{k:"method",sig:["color_number() -> int"],doc:"The sensor's own colour number 0..17 (HiTechnic chart: 0 black ... 17 white; a V1's is returned as read, its chart unverified). The sensor gives no confidence with it; `color_match()` is the classifier with one."},"HiTechnicColorSensor.color_index":{k:"method",sig:["color_index() -> int"],doc:"V2 only: the sensor's colour index 0..63, a 6-bit number of three 2-bit levels - bits 5-4 red, 3-2 green, 1-0 blue (`(i >> 4) & 3` is the red level 0..3). Active mode."},"HiTechnicColorSensor.rgb":{k:"method",sig:["rgb() -> Tuple[int, int, int]"],doc:"`(r, g, b)` 0..255, LED on, ambient light cancelled (V2)."},"HiTechnicColorSensor.normalized_rgb":{k:"method",sig:["normalized_rgb() -> Tuple[int, int, int]"],doc:"V2 only: the sensor's normalised `(r, g, b)`: the strongest of the three set to 255 and the other two in proportion - the colour without its brightness. Active mode."},"HiTechnicColorSensor.hsv":{k:"method",sig:["hsv() -> Color"],doc:"The active reading as a `Color` (`.h` 0..359, `.s` 0..100, `.v` 0..100), through the black / white references when they are taken (`rgb()` stays the sensor's own 0..255)."},"HiTechnicColorSensor.reflection":{k:"method",sig:["reflection() -> float"],doc:"Reflected light 0..100 %: V2 the white channel / 255, V1 the mean of R, G, B / 255."},"HiTechnicColorSensor.ambient":{k:"method",sig:["ambient() -> int"],doc:"V2 only: the white channel with the LED off (passive mode), 16-bit counts."},"HiTechnicColorSensor.ambient_raw":{k:"method",sig:["ambient_raw() -> Tuple[int, int, int, int]"],doc:"V2 only: `(r, g, b, white)` 16-bit counts with the LED off (passive mode): the colour of the light falling on the sensor. `ambient()` is its white."},"HiTechnicColorSensor.raw":{k:"method",sig:["raw() -> Tuple[int, int, int, int]"],doc:"V2 only: `(r, g, b, white)` 16-bit counts, LED on, no ambient cancellation."},"HiTechnicColorSensor.mains":{k:"method",sig:["mains(hz: int, /) -> None"],doc:"V2 only: 50 or 60, the mains frequency whose flicker the sensor cancels. Stored by the sensor itself and **not readable back**; anything else raises `ValueError`.",u:{hz:"Hz"}},"HiTechnicColorSensor.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the cached reading was taken."},"HiTechnicColorSensor.close":{k:"method",sig:["close() -> None"],doc:"Leave the V2 in passive mode (LED off), set the port back to 400 kHz and release it."},HiTechnicCompass:{k:"class",sig:["HiTechnicCompass(port: int, /)"],doc:"HiTechnic NXT Compass Sensor (NMC1034, an EVN Extended Peripheral) on I2C port 1..16."},"HiTechnicCompass.heading":{k:"method",sig:["heading() -> float"],doc:"0..359 degrees clockwise, relative to the direction set by `north()`."},"HiTechnicCompass.north":{k:"method",sig:["north(heading: float = 0, /) -> None"],doc:"From now the direction the sensor points at reads `heading` (kept while the object is open).",u:{heading:"deg"}},"HiTechnicCompass.calibrate":{k:"method",sig:["calibrate() -> None"],doc:'Start the sensor\'s hard-iron calibration: turn the robot level through a little more than one full turn, taking at least 20 s, then call `calibrate_stop()`. Until then `heading()` and `north()` raise `ValueError("HiTechnicCompass is calibrating: call calibrate_stop() first")`; `age()` still answers.'},"HiTechnicCompass.calibrate_stop":{k:"method",sig:["calibrate_stop() -> bool"],doc:'End the calibration: `True` when the sensor accepted it, `False` when it rejected it. `ValueError("not calibrating: call calibrate() first")` outside a calibration.'},"HiTechnicCompass.calibrating":{k:"method",sig:["calibrating() -> bool"],doc:"`True` between `calibrate()` and `calibrate_stop()`."},"HiTechnicCompass.firmware":{k:"method",sig:["firmware() -> str"],doc:"The sensor's firmware text, e.g. `'V1.23'`."},"HiTechnicCompass.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the cached reading was taken. During `calibrate()` the sensor gives no heading, so this is the age of the last reading before it, growing, like every sensor's `age()`."},"HiTechnicCompass.close":{k:"method",sig:["close() -> None"],doc:"Set the port back to 400 kHz and release it (a compass closed mid-calibration is put back in measure mode)."},HuskyLens:{k:"class",sig:["HuskyLens(port: int, /)"],doc:"DFRobot HuskyLens AI camera (an EVN Extended Peripheral) on I2C port 1..16."},"HuskyLens.FACE_RECOGNITION":{k:"constant",t:"int"},"HuskyLens.OBJECT_TRACKING":{k:"constant",t:"int"},"HuskyLens.OBJECT_RECOGNITION":{k:"constant",t:"int"},"HuskyLens.LINE_TRACKING":{k:"constant",t:"int"},"HuskyLens.COLOR_RECOGNITION":{k:"constant",t:"int"},"HuskyLens.TAG_RECOGNITION":{k:"constant",t:"int"},"HuskyLens.OBJECT_CLASSIFICATION":{k:"constant",t:"int"},"HuskyLens.algorithm":{k:"method",sig:["algorithm() -> Optional[int]","algorithm(n: int, /) -> None"],doc:"Switch the camera to algorithm `n` (0..6, the class constants) and wait for its OK. The getter returns the algorithm last set through this driver, or `None` until one is: **the camera cannot report it**."},"HuskyLens.blocks":{k:"method",sig:["blocks(id: Optional[int] = None, /) -> List[Tuple[int, int, int, int, int]]"],doc:"The blocks of the latest frame, all or only `id`: `[(x, y, width, height, id), ...]` with `x`, `y` the block's centre on the 320 x 240 screen; id 0 = seen but not learned."},"HuskyLens.arrows":{k:"method",sig:["arrows(id: Optional[int] = None, /) -> List[Tuple[int, int, int, int, int]]"],doc:"The arrows of the latest frame (line tracking), all or only `id`: `[(x_origin, y_origin, x_target, y_target, id), ...]`."},"HuskyLens.count":{k:"method",sig:["count() -> int"],doc:"How many objects the camera saw in the latest frame (`blocks()` / `arrows()` hold at most 16)."},"HuskyLens.learned":{k:"method",sig:["learned() -> int"],doc:"How many IDs the current algorithm has learned."},"HuskyLens.frame":{k:"method",sig:["frame() -> int"],doc:"The camera's frame number of the latest result (wraps at 65536)."},"HuskyLens.learn":{k:"method",sig:["learn(id: int = 1, /) -> None"],doc:"Learn what the camera frames now as `id` (1..65535)."},"HuskyLens.forget":{k:"method",sig:["forget() -> None"],doc:"Forget everything learned in the current algorithm."},"HuskyLens.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the latest result was received."},"HuskyLens.close":{k:"method",sig:["close() -> None"],doc:"Release the port (nothing is written to the camera: its algorithm and learned objects stay)."},VL53L1X:{k:"class",sig:["VL53L1X(port: int, /)"],doc:"ST VL53L1X time-of-flight distance sensor, up to 4 m (an EVN Extended Peripheral) on I2C port 1..16."},"VL53L1X.distance":{k:"method",sig:["distance() -> Optional[int]"],doc:"The distance in mm, or `None` when the measurement is not valid (`status()` says why) or, under a `distance_threshold()`, when the latest measurement did not meet it."},"VL53L1X.status":{k:"method",sig:["status() -> str"],doc:"ST's range status of the latest measurement: `'valid'`, `'sigma fail'`, `'signal fail'`, `'min range fail'`, `'out of bounds'`, `'hardware fail'`, `'valid, no wrap check'`, `'wrap around'`, `'crosstalk fail'`, `'synchronisation'`, `'merged pulse'`, `'too close'`, `'roi fail'` or `'unknown'`; under a `distance_threshold()` also `'not detected'` (no measurement met it). Only `'valid'` gives a `distance()`. `'roi fail'`: a `roi()` the chip cannot select (ST's status 13, UM2555 section 4.2; `raw()[1]` is 13) - shrink it or move its centre one SPAD inwards; firmware 0.2.62 and earlier read it `'min range fail'`, as status 3."},"VL53L1X.raw":{k:"method",sig:["raw() -> Tuple[int, int, int, int]"],doc:"`(distance mm, status number, signal kcps, ambient kcps)` of the latest measurement, whatever the status (status 0 = valid; 254 = not detected under a `distance_threshold()`, the other three 0)."},"VL53L1X.distance_mode":{k:"method",sig:["distance_mode() -> str","distance_mode(mode: str, /) -> None"],doc:"`'short'` (up to ~1.3 m, copes better with sunlight) or `'long'` (up to ~4 m in the dark, the default); waits for the first reading under the new mode. Switching to `'long'` with a 15 ms budget raises `ValueError` (15 ms is short mode only: set `timing_budget(20)` first); anything else than the two names raises `ValueError`."},"VL53L1X.timing_budget":{k:"method",sig:["timing_budget() -> int","timing_budget(ms: int, /) -> None"],doc:"The time per measurement in ms: 15 (short mode only), 20, 33 (the default), 50, 100, 200 or 500. Longer = more precise and longer range, fewer readings. Waits for the first reading under the new budget; a value that does not exist in the current mode raises `ValueError` (15 ms in long mode: call `distance_mode('short')` first), and so does a budget longer than a non-zero `inter_measurement()` (ST: the period is at least the budget).",u:{ms:"ms"}},"VL53L1X.inter_measurement":{k:"method",sig:["inter_measurement() -> int","inter_measurement(ms: int, /) -> None"],doc:"The time from the start of one measurement to the start of the next, in ms: 0 (the default) = back to back, a new one every `timing_budget()`; otherwise `timing_budget()`..60000 (ST's rule: never shorter than the budget; `ValueError` else). A longer period gives fewer readings, each as precise as the budget makes it: `timing_budget(33)` with `inter_measurement(100)` measures 10 times a second.",u:{ms:"ms"}},"VL53L1X.roi":{k:"method",sig:["roi() -> Tuple[int, int, int]","roi(width: int, height: int, center: Optional[int] = None, /) -> None"],doc:"The region of interest: the part of the 16 x 16 SPAD array that measures, `width` and `height` 4..16 (the default 16 x 16, the whole ~27 degree field of view; a smaller region narrows it and receives less signal). `center` is the SPAD at its middle, numbered as in ST's UM2555 table (the whole array's middle is 199; for an even size the SPAD to the right of / above the middle); left out (or `None`), ST's rule: 199 above 10 SPADs, else the sensor's own optical centre. `roi()` returns `(width, height, center)` with the centre in force. `ValueError` for a size outside 4..16, a centre outside 0..255, or a region that would leave the array."},"VL53L1X.signal_threshold":{k:"method",sig:["signal_threshold() -> int","signal_threshold(kcps: int, /) -> None"],doc:"The weakest return signal accepted, in kcps (`raw()`'s signal unit): 0..65535, stored in ST's steps of 8 (the value read back is rounded down), default 1024. A weaker measurement reads `'signal fail'` and `distance()` `None`; lower it for dark or far targets."},"VL53L1X.sigma_threshold":{k:"method",sig:["sigma_threshold() -> int","sigma_threshold(mm: int, /) -> None"],doc:"The largest estimated measurement spread (sigma) accepted, in mm: 0..16383, default 90 (ST's configuration). A noisier measurement reads `'sigma fail'`; raise it to accept noisier readings.",u:{mm:"mm"}},"VL53L1X.distance_threshold":{k:"method",sig:["distance_threshold() -> Optional[Tuple[Union[str, int], ...]]","distance_threshold(window: None, /) -> None","distance_threshold(window: str, distance: int, /) -> None","distance_threshold(window: str, low: int, high: int, /) -> None"],doc:"ST's window detection, done by the sensor: `'below'` / `'above'` one distance in mm, or `'outside'` / `'inside'` a `low` < `high` window; `None` (the default) reports every measurement again. Under a threshold the sensor reports the measurements that meet it; one that does not becomes a reading with `status()` `'not detected'` (`distance()` `None`), so a reading still comes every measurement and `age()` stays short. A measurement the sensor itself flags (`'signal fail'`, `'sigma fail'`, ...) can still be reported under a threshold: it reads its own status and never counts as detected. With nothing in range nothing is detected, under `'above'` and `'outside'` too (ST's manual: no object found, no report; not yet benched in open air): waiting for a clear path needs a surface the sensor can see, or no threshold and `status() != 'valid' or distance() > mm`. `detected()` answers whether the latest one met it. The getter returns `None`, `('below', mm)`, `('above', mm)` or `('inside' | 'outside', low, high)`. `TypeError` for the wrong number of distances; `ValueError` for another window name, below 0, above 65535 or low >= high. Under a threshold, silence is never an error: a sensor that stops measuring but keeps its settings reads `'not detected'`, and only a failed transaction (an unplug) raises `OSError`.",u:{distance:"mm",low:"mm",high:"mm"}},"VL53L1X.detected":{k:"method",sig:["detected() -> bool"],doc:"Under a `distance_threshold()`: `True` when the latest measurement met it and is valid. The sensor decides whether a measurement meets the threshold; only a valid one counts, the same measurements `distance()` gives a number for, so a measurement the sensor flags (a missing target's) cannot trip `'below'`. With nothing in range it stays `False`, for `'above'` too (ST's manual; not yet benched in open air). `ValueError` without a threshold."},"VL53L1X.calibrate_offset":{k:"method",sig:["calibrate_offset(target_mm: int, /) -> int"],doc:"ST's offset calibration (`CalibrateOffset`): hold a flat target (ST: grey, 17 % reflectance) square to the sensor at exactly `target_mm` (1..4000; ST recommends 100) with nothing else in view, then call it. The sensor's own offsets are set to 0, 50 valid measurements are taken (under the settings in force, the `distance_threshold()` lifted and back to back while it measures; a flagged one is left out, at most 100), and the offset `target_mm` minus their mean (mm, rounded) is applied and **stored for this I2C port** - a new `VL53L1X` object on the port, after a reboot or a re-plug, starts with it. Returns the offset in mm. Takes 50 budgets (about 2 s at 33 ms). `ValueError` when fewer than 50 of 100 measurements were valid (no target, or the wrong distance) or the offset would pass +-1023 mm; `RuntimeError` while a motor drives and another calibration waits for the flash. While a motor drives the record waits in RAM, in force at once, and is written to flash by the next `stored_calibration()` (or calibration change) once the motors have stopped (`stored_calibration()[\"pending\"]` until then). Ctrl-C or `close()` puts the values before back: `close()` at once, Ctrl-C by the sensor's next reading (within about one timing budget). A hard reset of the board (the RESET button, the watchdog, a flash, `evn.reset()`) while it calibrates a port with no calibration stored, or right after a Ctrl-C stopped that, leaves the powered sensor on the calibration's zeros: `clear_calibration()` puts its own values back - unless the port's record never reached flash (a motor was driving when the calibration started; `part_offset` is `None` in `stored_calibration()` after the reset): then power the sensor off and on (unplug and replug it) before calibrating or setting it again, or its zeros are kept as its own values. The same holds for a port's first `offset(mm)` / `crosstalk(cps)` set by hand while a motor drove: a hard reset before its record reached flash leaves the sensor on the value set, which the next calibration or setting would keep as its own - unplug and replug it first.",u:{target_mm:"mm"}},"VL53L1X.calibrate_crosstalk":{k:"method",sig:["calibrate_crosstalk(target_mm: int, /) -> int"],doc:"ST's crosstalk calibration (`CalibrateXtalk`), for a cover window in front of the sensor: hold the target (grey 17 %) at `target_mm`, the distance where the sensor starts to read short because of the light the window reflects (ST: the \"inflection point\"). 50 valid measurements with the crosstalk compensation off; crosstalk = 512 x signal x (1 - distance / target) / SPADs (ST's formula, 0 when the target reads at or beyond `target_mm`), applied and stored for this port like `calibrate_offset()`. Returns it in cps (counts per second per SPAD). Without a window it measures about 0. Calibrate the offset first.",u:{target_mm:"mm"}},"VL53L1X.offset":{k:"method",sig:["offset() -> Optional[int]","offset(mm: Optional[int], /) -> None"],doc:"The offset correction in mm the port's calibration applies (ST's `SetOffset` / `GetOffset`), or `None` while the sensor runs on its own factory offset. `offset(mm)` sets it, -1023..1023, stored for the port; `offset(None)` puts the sensor's own offset back. Waits for the first reading under it.",u:{mm:"mm"}},"VL53L1X.crosstalk":{k:"method",sig:["crosstalk() -> Optional[int]","crosstalk(cps: Optional[int], /) -> None"],doc:"The crosstalk compensation in cps the port's calibration applies (ST's `SetXtalk` / `GetXtalk`), or `None` while the sensor runs on its own. `crosstalk(cps)` sets it, 0..127999, in ST's steps of 1.95 cps (the value read back is rounded down), stored for the port; `crosstalk(None)` puts the sensor's own back."},"VL53L1X.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:'This port\'s stored calibration (`evn.vl53l1x_calibration(port)`): `{"port", "calibrated", "stored" (in flash), "pending" (this port\'s change waits for the flash: a motor is driving; this call writes it once they have stopped), "stamp", "offset", "offset_target", "offset_sd", "crosstalk", "crosstalk_target", "crosstalk_sd", "part_offset", "part_crosstalk"}` - the `*_target` a calibration\'s distance (`None` when the value was set by hand), `*_sd` the spread (standard deviation, mm) of the 50 distances it came from: the calibration\'s confidence; `part_*` the sensor\'s own values, read before the port was first calibrated and put back by `clear_calibration()`.'},"VL53L1X.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Put the sensor's own offset and crosstalk back and erase the port's stored calibration. `True` when nothing of it is left in flash; `False` while a motor drives (the next `stored_calibration()` writes it once they stop). `RuntimeError` when a motor drives and another calibration waits for the flash: stop the motors and call it again - until it succeeds the port's calibration may still be in force (on the sensor and in the record). `OSError` when the write fails. Nothing identifies the module: after swapping sensors on a calibrated port, clear the calibration and power the new sensor off and on to get its own values."},"VL53L1X.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the cached measurement was taken."},"VL53L1X.close":{k:"method",sig:["close() -> None"],doc:"Stop ranging and release the port."},TCS3430:{k:"class",sig:["TCS3430(port: int, /)"],doc:"ams-OSRAM TCS3430 XYZ tristimulus colour / ambient light sensor with two IR channels (an EVN Extended Peripheral) on I2C port 1..16."},"TCS3430.calibrate_black":{k:"method",sig:["calibrate_black() -> None"],doc:"Take the current reading as the black reference: nothing in front of the sensor (or a black target) where the colours will be read. It is subtracted per channel from every reading and from the white. **Stored for the port** (flash, survives a reboot and a re-plug; every later `TCS3430(port)` starts with it), valid across `gain()` and `integration_time()` changes. One colour calibration per port: calibrating a `TCS3430` on a port replaces a `ColorSensor`'s or `GestureSensor`'s record there and the reverse. Uncalibrated, nothing in front reads `Color.BLUE`. `ValueError` when the reading is saturated (lower `gain()`); `ValueError(\"this black is as bright as the white reference: the white was cleared, calibrate_white() again\")` when it leaves the white no room (the black is taken, the white cleared)."},"TCS3430.calibrate_white":{k:"method",sig:["calibrate_white(auto: Union[None, bool, str] = None, *, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> Optional[dict]"],doc:"Take the current reading of a white target, under the module's own LED, as the reference white: each channel is divided by the white's and scaled to D65, so the white target reads `s` 0, `v` 100. Uncalibrated, the warm LED makes a white sheet read `Color.YELLOW`. Stored for the port like `calibrate_black()`, valid across `gain()` / `integration_time()` changes. `ValueError` when the reading is saturated (lower `gain()`) or a channel is not at least 10 % above the black (not brighter than the black reference). `auto` meters first and stores the setting with the white, as `ColorSensor.calibrate_white(auto=...)`.",u:{target:"%",min_rate:"samples/s",flicker:"Hz"}},"TCS3430.exposure":{k:"method",sig:["exposure(mode: Optional[str] = None, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> dict"],doc:'The setting in force and the latest reading against it, as `ColorSensor.exposure()` (`"gain"` 1, 4, 16, 64 or 128; `"levels"`, `"black_levels"`, `"white_levels"` X, Y, Z - the white as the chip reads it, net plus black). IR1 counts in `"saturated"` and in the meter\'s peak.',u:{target:"%",min_rate:"samples/s",flicker:"Hz"}},"TCS3430.auto_exposure":{k:"method",sig:['auto_exposure(mode: str = "shutter", target: Optional[float] = None, min_rate: float = 100, flicker: int = 0, samples: int = 16) -> dict'],doc:"Meter the target in front and apply the setting for this program, as `ColorSensor.auto_exposure()`.",u:{target:"%",min_rate:"samples/s",flicker:"Hz"}},"TCS3430.store_exposure":{k:"method",sig:["store_exposure() -> None","store_exposure(forget: None, /) -> None"],doc:"Store the gain and integration time in force as the port's default, as `ColorSensor.store_exposure()`; `store_exposure(None)` forgets it."},"TCS3430.calibrate_gains":{k:"method",sig:["calibrate_gains(samples: int = 8) -> Tuple[float, ...]"],doc:"Measure the module's gain multipliers on a dark target (a black card at the sensor's height) and store them for the port, as `ColorSensor.calibrate_gains()`."},"TCS3430.black_reference":{k:"method",sig:["black_reference() -> Optional[Tuple[float, float, float]]","black_reference(value: None, /) -> None"],doc:"The black reference as `(X, Y, Z)` per 1x-gain cycle, or `None` when none is taken; `black_reference(None)` clears it (and the stored one). Any other argument raises `ValueError` (use `calibrate_black()`)."},"TCS3430.white_reference":{k:"method",sig:["white_reference() -> Optional[Tuple[float, float, float]]","white_reference(value: None, /) -> None"],doc:"The reference white as `(X, Y, Z)` per 1x-gain cycle, net of the black, or `None` when none is taken; `white_reference(None)` clears it (and the stored one). Any other argument raises `ValueError` (use `calibrate_white()`)."},"TCS3430.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:'This port\'s stored colour calibration, as `evn.color_calibration(port)`: `"chip"` is `\'TCS3430\'` for a record this sensor made, and `"black"` / `"white"` are then its `(X, Y, Z)` - exactly `black_reference()` / `white_reference()`.'},"TCS3430.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the port's stored calibration (the stored exposure and gain steps too), then the one in force (both references); `False` while a running motor keeps the clear back and this sensor's old record is still in flash (the next `stored_calibration()` writes it once the motors stop); `True` when nothing of this sensor's is left in flash. A `ColorSensor` / `GestureSensor` record on the port is left alone. `RuntimeError` when another calibration waits for the flash (a motor is driving): nothing changes. `OSError` when the flash write fails: cleared all the same (stored and in force), and the next `stored_calibration()` retries the write."},"TCS3430.color":{k:"method",sig:["color() -> Optional[Color]"],doc:"The `detectable_colors()` entry the reading's `hsv()` matches - the same matcher as `ColorSensor` (Pybricks' rule) - or `None` when that set is empty. Calibrate first (once per port: `calibrate_black()`, `calibrate_white()`)."},"TCS3430.color_match":{k:"method",sig:["color_match() -> Tuple[Optional[Color], float]"],doc:"`(color(), confidence)` from one reading: the confidence is 1.0 on the chosen colour and 0.0 halfway between two (the shared `ColorSensor` definition). `(None, 0.0)` with no detectable colours."},"TCS3430.detectable_colors":{k:"method",sig:["detectable_colors() -> Sequence[Color]","detectable_colors(colors: Sequence[Color], /) -> None"],doc:"The colours `color()` chooses from. Default `(Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE, Color.WHITE, Color.NONE)`; anything that is not a `Color` raises `TypeError`. A `Color` read from `hsv()` over a real target can be taught the same way."},"TCS3430.hsv":{k:"method",sig:["hsv() -> Color"],doc:"The reading as a `Color` (`.h` 0..359, `.s` 0..100, `.v` 0..100): X, Y, Z net of the black reference, relative to the reference white (without one, to the full scale against D65), mapped to RGB with the sRGB standard's matrix and clamped to 0..100 %."},"TCS3430.xyz":{k:"method",sig:["xyz() -> Tuple[int, int, int]"],doc:"`(X, Y, Z)` raw counts."},"TCS3430.raw":{k:"method",sig:["raw() -> Tuple[int, int, int, int]"],doc:"`(X, Y, Z, IR1)` raw counts."},"TCS3430.ir":{k:"method",sig:["ir() -> int"],doc:"The IR1 channel (687..830 nm at half response), raw counts."},"TCS3430.ir2":{k:"method",sig:["ir2() -> int"],doc:"The IR2 channel (from 827 nm), raw counts, **measured now**: the chip reads X and IR2 through one ADC, so the firmware switches it to IR2 for one cycle and back. It returns after about two cycles plus a few ms (~12 ms at the default 2.78 ms, ~0.2 s at 100 ms); `xyz()` keeps its last reading meanwhile. Every call measures again; a call straight after another first lets one X reading through, so it takes about four cycles plus a few ms (~25 ms at 2.78 ms) and `xyz()` gets a new reading at least that often (up to ~30 ms apart at 2.78 ms), even with `ir2()` in a loop. No clip flag of its own (`saturated()` is about the X / Y / Z / IR1 reading): an IR2 at the full scale (`integration_time()`) is clipped."},"TCS3430.xy":{k:"method",sig:["xy() -> Optional[Tuple[float, float]]"],doc:"`(x, y)` = X / (X + Y + Z), Y / (X + Y + Z) of the raw counts - **uncalibrated** chromaticity (no per-unit matrix) - or `None` in the dark."},"TCS3430.saturated":{k:"method",sig:["saturated() -> bool"],doc:"`True` when the latest reading clipped (analog saturation or a channel at the digital full scale): lower `gain()` or shorten `integration_time()`."},"TCS3430.gain":{k:"method",sig:["gain() -> int","gain(n: int, /) -> None"],doc:"The analog gain: 1, 4, 16, 64 (the default) or 128 (typical ratios 1 : 4 : 16 : 66 : 137); anything else raises `ValueError`. Waits for the first reading at the new gain."},"TCS3430.integration_time":{k:"method",sig:["integration_time() -> float","integration_time(ms: float, /) -> float"],doc:"The integration time in ms, 2.78..711.7 in 2.78 ms steps (`ValueError` outside): the nearest step is set and returned. Full scale is (steps x 1024 - 1) counts, 65535 from 178 ms up. Waits for the first reading under the new time.",u:{ms:"ms"}},"TCS3430.wait_time":{k:"method",sig:["wait_time() -> float","wait_time(ms: float, /) -> float"],doc:"A pause between cycles, 0 (off, the default) .. 8540 ms: 2.78 ms steps up to 711.68 ms, then the chip's long wait in 33.36 ms steps. A reading comes every integration + wait. Returns the value set (the int `0` when off); `ValueError` outside the range. Waits for the first reading under it.",u:{ms:"ms"}},"TCS3430.autozero":{k:"method",sig:["autozero() -> Tuple[int, int]","autozero(nth: int, mode: int = 0, /) -> None"],doc:"The chip's auto-zero (the ADC offset search, AZ_CONFIG): `nth` 127 = only at the first cycle after a start (the default), 1..126 = every nth cycle, 0 = never; `mode` 0 = each search starts from zero, 1 = from the last offset (faster on average, slower in the worst case). The getter returns `(nth, mode)`. Out of range: `ValueError`. Waits for the first reading under it."},"TCS3430.thresholds":{k:"method",sig:["thresholds() -> Tuple[int, int, int]","thresholds(low: int, high: int, persistence: int = 1, /) -> None"],doc:"A window on the **Z** channel (CH0, the channel the chip's own ALS thresholds watch): Z below `low` or above `high` for `persistence` consecutive cycles (0 = every cycle, 1, 2, 3, 5, 10 .. 60) latches `interrupt()` until `clear_interrupt()`. The chip's rule, applied by the firmware to every cycle it reads (the chip's own would take away the flag that marks a new reading, and its INT pin is not wired). Setting them clears the flag. Defaults 0, 0, 0 (the chip's). `thresholds(low)` alone raises `TypeError`; values outside 0..65535 or another persistence raise `ValueError`."},"TCS3430.interrupt":{k:"method",sig:["interrupt() -> bool"],doc:'The thresholds\' latched flag. At the default persistence of 0 ("every cycle") it is set on every cycle whatever the thresholds are, as the chip\'s: pass a persistence of 1 or more for a flag that means "Z left the window". `OSError` while the sensor is unplugged.'},"TCS3430.clear_interrupt":{k:"method",sig:["clear_interrupt() -> None"],doc:"Clear the latched `interrupt()` flag."},"TCS3430.age":{k:"method",sig:["age() -> int"],doc:"Milliseconds since the cached reading was taken."},"TCS3430.close":{k:"method",sig:["close() -> None"],doc:"Power the chip down and release the port."},core1_status:{k:"function",sig:["core1_status() -> Optional[Tuple[int, int, int, int, int, int]]"],doc:"`(ticks, period_min_us, period_max_us, exec_max_us, missed, late)` of the 1 kHz motion engine, or `None` when it is not running. `missed` = deadlines lost to a gap (a flash write parks the motion core: the deadlines it skipped, and one a delayed tick then ran into); `late` = loop-body overruns, the deadlines a tick that ran past its 1 ms dropped - the count `exec_max_us` alone cannot give. Both must stay 0 while the motors run."},stop_all:{k:"function",sig:["stop_all() -> None"],doc:"Let every motor go at once: they roll to a stop. A good last line for a program.",ex:`from evn import Motor, wait, stop_all
+port.flush_rx()`},"UART.repl":{k:"method",sig:["repl() -> bool","repl(enable: bool, /) -> None"],doc:"With `True` you can type Python to the board through this serial port, as you can over USB. `False` ends that. With no value it says whether it is on.",ex:`from evn import UART
+
+link = UART(1)
+link.repl(True)
+print(link.repl())
+link.repl(False)`},Flash:{k:"class",sig:["Flash()"],doc:"You seldom need this: the memory where the board keeps your files, for programs that work on it directly. To read or write a file use `open()`. The board writes no file while a motor drives: stop the motors first.",ex:`from evn import Flash
+
+flash = Flash()
+print(flash)`},HiTechnicColorSensor:{k:"class",sig:["HiTechnicColorSensor(port: int, /)"],doc:"HiTechnic's colour sensor for the NXT, version 1 or 2, on I2C port 1 to 16 with an adapter for its cable. It shines light on what is in front of it, and measures the red, the green and the blue that come back.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.color())
+print(sensor.reflection())`},"HiTechnicColorSensor.version":{k:"method",sig:["version() -> int"],doc:"Which HiTechnic colour sensor it is: 1 for the older one, 2 for the newer. Version 1 has no `ambient()`, `ambient_raw()`, `raw()`, `color_index()`, `normalized_rgb()` or `mains()`.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.version())`},"HiTechnicColorSensor.firmware":{k:"method",sig:["firmware() -> str"],doc:"The version of the program inside the sensor, as text: for example `'V1.5'`. You seldom need this.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.firmware())`},"HiTechnicColorSensor.calibrate_black":{k:"method",sig:["calibrate_black() -> None"],doc:"Take what the sensor sees now as black: have nothing in front of it, or something black, where it will read colours. `hsv()` and `color()` then count from there. The board keeps it for this port, after power-off too, so stop the motors first. Do `calibrate_white()` as well.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+sensor.calibrate_black()
+print(sensor.black_reference())`},"HiTechnicColorSensor.calibrate_white":{k:"method",sig:["calibrate_white() -> None"],doc:"Take what the sensor sees now as white: put white paper in front, where it will read colours. `hsv()` and `color()` then use it. The board keeps it for this port, after power-off too, so stop the motors first.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+sensor.calibrate_white()
+print(sensor.white_reference())`},"HiTechnicColorSensor.exposure":{k:"method",sig:["exposure() -> dict"],doc:'Does the light suit the sensor? It gives the answer in named parts: `"levels"` (red, green, blue, in % of the most that it can measure) and `"saturated"`, which is `True` when the light is too bright. This sensor sets itself, so `"gain"` and `"integration_time"` are `None`.',ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.exposure())`},"HiTechnicColorSensor.black_reference":{k:"method",sig:["black_reference() -> Optional[Tuple[float, float, float]]","black_reference(value: None, /) -> None"],doc:"The black that `calibrate_black()` took: (red, green, blue), each from 0 to 255. `None` when there is none. `black_reference(None)` forgets it, on the board too.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+if sensor.black_reference() is None:
+    print("calibrate the black first")`},"HiTechnicColorSensor.white_reference":{k:"method",sig:["white_reference() -> Optional[Tuple[float, float, float]]","white_reference(value: None, /) -> None"],doc:"The white that `calibrate_white()` took: (red, green, blue), each from 0 to 255. `None` when there is none. `white_reference(None)` forgets it, on the board too.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+if sensor.white_reference() is None:
+    print("calibrate the white first")`},"HiTechnicColorSensor.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:'What the board has kept for this port, each with its name. `"calibrated"` is `True` when there is a black or a white, `"black"` and `"white"` are the two, and `"chip"` is the kind of sensor that took them: a port keeps them for one sensor only. `"error"` says why the last one was not kept.',ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.stored_calibration())`},"HiTechnicColorSensor.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the black and the white of this port. Stop the motors first. It gives `True` when the board has nothing of them left, and `False` when a motor still drives: then call `stored_calibration()` after it has stopped.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.clear_calibration())`},"HiTechnicColorSensor.color":{k:"method",sig:["color() -> Optional[Color]"],doc:"The colour that comes nearest to what the sensor sees, one of `detectable_colors()`. Compare it with `==`. Calibrate the sensor once first.",ex:`from evn import HiTechnicColorSensor, Color
+
+sensor = HiTechnicColorSensor(13)
+if sensor.color() == Color.RED:
+    print("red")`},"HiTechnicColorSensor.color_match":{k:"method",sig:["color_match() -> Tuple[Optional[Color], float]"],doc:"The nearest colour, and how sure that is: 1 is right on it, 0 is half way between two colours.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.color_match())`},"HiTechnicColorSensor.detectable_colors":{k:"method",sig:["detectable_colors() -> Sequence[Color]","detectable_colors(colors: Sequence[Color], /) -> None"],doc:"The colours that `color()` chooses from. With none given it shows them; give a list and it chooses from those alone.",ex:`from evn import HiTechnicColorSensor, Color
+
+sensor = HiTechnicColorSensor(13)
+sensor.detectable_colors([Color.RED, Color.GREEN, Color.NONE])
+print(sensor.color())`},"HiTechnicColorSensor.color_number":{k:"method",sig:["color_number() -> int"],doc:"The number that the sensor itself gives to the colour, from 0 to 17: 0 is black and 17 is white. It does not use your calibration; `color()` does, and gives you a name.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.color_number())`},"HiTechnicColorSensor.color_index":{k:"method",sig:["color_index() -> int"],doc:"The colour as one number from 0 to 63. Red, green and blue each get a level from 0 to 3, and the number is 16 times the red, 4 times the green and the blue together. Only a version 2 has this.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+index = sensor.color_index()
+print("red level:", index // 16)`},"HiTechnicColorSensor.rgb":{k:"method",sig:["rgb() -> Tuple[int, int, int]"],doc:"The red, the green and the blue that come back from what is in front, each from 0 to 255. A bright thing gives bigger numbers than a dark one. They do not use your calibration.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+red, green, blue = sensor.rgb()
+if red > green and red > blue:
+    print("mostly red")`},"HiTechnicColorSensor.normalized_rgb":{k:"method",sig:["normalized_rgb() -> Tuple[int, int, int]"],doc:"The red, the green and the blue, with the strongest of them made 255 and the others in proportion. So they say which colour it is, and not how bright. Only a version 2 has this.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.normalized_rgb())`},"HiTechnicColorSensor.hsv":{k:"method",sig:["hsv() -> Color"],doc:"What the sensor sees as hue, saturation and value: `.h` is which colour (0 to 359 degrees), `.s` how strong it is (0 to 100 %) and `.v` how bright (0 to 100 %).",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.hsv())`},"HiTechnicColorSensor.reflection":{k:"method",sig:["reflection() -> float"],doc:"How much of its own light comes back to the sensor, from 0 to 100 %. White paper gives a big number and a black line a small one. It does not use your calibration.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.reflection())`},"HiTechnicColorSensor.ambient":{k:"method",sig:["ambient() -> int"],doc:"How much light there is around the sensor, with its own lamp off: 0 to 65535, and bigger is brighter. The lamp needs a moment to go off and on again, so do not mix this with `color()` in a fast loop. Only a version 2 has this.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.ambient())`},"HiTechnicColorSensor.ambient_raw":{k:"method",sig:["ambient_raw() -> Tuple[int, int, int, int]"],doc:"The light around the sensor, with its own lamp off: (red, green, blue, white), each from 0 to 65535. It says which colour the light of the room has. Only a version 2 has this.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+red, green, blue, white = sensor.ambient_raw()
+print(white)`},"HiTechnicColorSensor.raw":{k:"method",sig:["raw() -> Tuple[int, int, int, int]"],doc:"The measurement as the sensor counts it, with its lamp on and the light of the room still in it: (red, green, blue, white), each from 0 to 65535. For testing: `rgb()` takes the light of the room away. Only a version 2 has this.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+red, green, blue, white = sensor.raw()
+print(white)`},"HiTechnicColorSensor.mains":{k:"method",sig:["mains(hz: int, /) -> None"],doc:"Tell the sensor how often the lamps of your country flicker, so that it can leave that out: `hz` is 50 or 60 times a second, as your mains electricity. The sensor keeps it, so do it once. Only a version 2 has this.",u:{hz:"Hz"},ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+sensor.mains(50)`},"HiTechnicColorSensor.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.age())`},"HiTechnicColorSensor.close":{k:"method",sig:["close() -> None"],doc:"Let go of the sensor and free its port, so that another sensor can use the port. The light of a version 2 goes out.",ex:`from evn import HiTechnicColorSensor
+
+sensor = HiTechnicColorSensor(13)
+print(sensor.color())
+sensor.close()`},HiTechnicCompass:{k:"class",sig:["HiTechnicCompass(port: int, /)"],doc:"The HiTechnic compass for the NXT, on I2C port 1 to 16: it tells which way the robot faces, in whole degrees from north. Magnets and iron disturb it, so mount it level and away from the motors.",ex:`from evn import HiTechnicCompass
+
+compass = HiTechnicCompass(12)
+print(compass.heading())`},"HiTechnicCompass.heading":{k:"method",sig:["heading() -> float"],doc:"Which way the robot faces, in degrees from 0 up to 360: 0 is north, 90 east, 180 south. After `north()`, 0 is the way that you chose. Keep the compass level.",ex:`from evn import HiTechnicCompass
+
+compass = HiTechnicCompass(12)
+print(compass.heading())`},"HiTechnicCompass.north":{k:"method",sig:["north(heading: float = 0, /) -> None"],doc:"Make the way that the robot faces now read 0, or the `heading` you give, in degrees. From then on `heading()` counts from there, until `close()`.",u:{heading:"deg"},ex:`from evn import HiTechnicCompass
+
+compass = HiTechnicCompass(12)
+compass.north()
+print(compass.heading())`},"HiTechnicCompass.calibrate":{k:"method",sig:["calibrate() -> None"],doc:"Start measuring the iron and the magnets of the robot, so that the compass can leave them out. Then turn the robot a little more than once round on a level floor, in 20 seconds or more, and call `calibrate_stop()`. Until then there is no heading.",ex:`from evn import HiTechnicCompass, Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+robot.settings(turn_rate=15)  # slowly
+compass = HiTechnicCompass(12)
+compass.calibrate()
+robot.turn(400)
+print(compass.calibrate_stop())`},"HiTechnicCompass.calibrate_stop":{k:"method",sig:["calibrate_stop() -> bool"],doc:"End the calibration. `True` says that it worked: the sensor itself keeps the result, not the board. `False` says that it did not: calibrate again.",ex:`from evn import HiTechnicCompass, Motor, DriveBase, Direction
+
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178)
+robot.settings(turn_rate=15)  # slowly
+compass = HiTechnicCompass(12)
+compass.calibrate()
+robot.turn(400)
+if not compass.calibrate_stop():
+    print("calibrate again")`},"HiTechnicCompass.calibrating":{k:"method",sig:["calibrating() -> bool"],doc:"`True` from `calibrate()` until `calibrate_stop()`. Meanwhile the compass gives no heading.",ex:`from evn import HiTechnicCompass
+
+compass = HiTechnicCompass(12)
+if compass.calibrating():
+    compass.calibrate_stop()
+print(compass.heading())`},"HiTechnicCompass.firmware":{k:"method",sig:["firmware() -> str"],doc:"Which version of its own program the sensor has, as text. You seldom need this: it helps when you ask somebody about a sensor that does not work.",ex:`from evn import HiTechnicCompass
+
+compass = HiTechnicCompass(12)
+print(compass.firmware())`},"HiTechnicCompass.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import HiTechnicCompass
+
+compass = HiTechnicCompass(12)
+print(compass.age())`},"HiTechnicCompass.close":{k:"method",sig:["close() -> None"],doc:"Stop the compass and free its port. It forgets what you gave `north()`; the sensor keeps its calibration. A program seldom needs this.",ex:`from evn import HiTechnicCompass
+
+compass = HiTechnicCompass(12)
+print(compass.heading())
+compass.close()`},HuskyLens:{k:"class",sig:["HuskyLens(port: int, /)"],doc:"A camera on I2C port 1 to 16 that finds faces, things, lines, colours or tags by itself, and says where they are in its picture. First set its Protocol Type to I2C, in the camera's own menu.",ex:`from evn import HuskyLens
+
+camera = HuskyLens(11)
+camera.algorithm(HuskyLens.COLOR_RECOGNITION)
+print(camera.blocks())`},"HuskyLens.FACE_RECOGNITION":{k:"constant",t:"int",doc:"find faces, and know the ones it has learned"},"HuskyLens.OBJECT_TRACKING":{k:"constant",t:"int",doc:"follow one thing that the camera has learned"},"HuskyLens.OBJECT_RECOGNITION":{k:"constant",t:"int",doc:"find things of the kinds that the camera knows"},"HuskyLens.LINE_TRACKING":{k:"constant",t:"int",doc:"follow a line on the floor: `arrows()` says where it goes"},"HuskyLens.COLOR_RECOGNITION":{k:"constant",t:"int",doc:"find patches of a colour that it has learned"},"HuskyLens.TAG_RECOGNITION":{k:"constant",t:"int",doc:"find printed tags: square black and white patterns"},"HuskyLens.OBJECT_CLASSIFICATION":{k:"constant",t:"int",doc:"tell apart whole pictures that it has learned"},"HuskyLens.algorithm":{k:"method",sig:["algorithm() -> Optional[int]","algorithm(n: int, /) -> None"],doc:"Choose what the camera looks for, such as `HuskyLens.LINE_TRACKING` or `HuskyLens.FACE_RECOGNITION`. With nothing in the brackets it gives the number of the last one chosen on this port, also by the program before if it left the camera open, or `None` when none was: the camera cannot tell.",ex:`from evn import HuskyLens
+
+camera = HuskyLens(11)
+camera.algorithm(HuskyLens.OBJECT_TRACKING)`},"HuskyLens.blocks":{k:"method",sig:["blocks(id: Optional[int] = None, /) -> List[Tuple[int, int, int, int, int]]"],doc:"The things that the camera sees, as a list of (x, y, width, height, id). `x` and `y` are the middle of the thing, in pixels from the top left of a picture 320 wide and 240 high. `id` is the number it was learned as, 0 for one not learned. `blocks(1)` gives only number 1.",ex:`from evn import HuskyLens
+
+camera = HuskyLens(11)
+for x, y, width, height, id in camera.blocks():
+    if x < 160:
+        print("number", id, "is on the left")`},"HuskyLens.arrows":{k:"method",sig:["arrows(id: Optional[int] = None, /) -> List[Tuple[int, int, int, int, int]]"],doc:"The lines that the camera sees with `LINE_TRACKING`, as a list of (x start, y start, x end, y end, id), in pixels from the top left of a picture 320 wide and 240 high. `arrows(1)` gives only the line learned as number 1.",ex:`from evn import HuskyLens
+
+camera = HuskyLens(11)
+camera.algorithm(HuskyLens.LINE_TRACKING)
+for x0, y0, x1, y1, id in camera.arrows():
+    print("the line goes from", x0, "to", x1)`},"HuskyLens.count":{k:"method",sig:["count() -> int"],doc:"How many things the camera sees in its newest picture. 0 means that it found nothing.",ex:`from evn import HuskyLens
+
+camera = HuskyLens(11)
+if camera.count() > 0:
+    print("I can see something")`},"HuskyLens.learned":{k:"method",sig:["learned() -> int"],doc:"How many different things the camera has learned for what it is looking for now.",ex:`from evn import HuskyLens
+
+camera = HuskyLens(11)
+camera.algorithm(HuskyLens.FACE_RECOGNITION)
+print(camera.learned(), "faces learned")`},"HuskyLens.frame":{k:"method",sig:["frame() -> int"],doc:"The number of the camera's newest picture. When it has changed, the camera has looked again. After 65535 it starts again at 0.",ex:`from evn import HuskyLens, wait
+
+camera = HuskyLens(11)
+before = camera.frame()
+wait(100)
+if camera.frame() != before:
+    print("a new picture")`},"HuskyLens.learn":{k:"method",sig:["learn(id: int = 1, /) -> None"],doc:"Let the camera learn what it has in view now, and give it the number `id`, from 1 on. `blocks()` and `arrows()` then name it by that number. The camera keeps it after your program ends.",ex:`from evn import HuskyLens, wait
+
+camera = HuskyLens(11)
+camera.algorithm(HuskyLens.COLOR_RECOGNITION)
+print("Hold the red ball in front of the camera")
+wait(5000)
+camera.learn(1)`},"HuskyLens.forget":{k:"method",sig:["forget() -> None"],doc:"Let the camera forget everything that it learned for what it is looking for now. What it learned for the others stays.",ex:`from evn import HuskyLens
+
+camera = HuskyLens(11)
+camera.algorithm(HuskyLens.COLOR_RECOGNITION)
+camera.forget()`},"HuskyLens.age":{k:"method",sig:["age() -> int"],doc:"How old the last result of the camera is, in milliseconds.",ex:`from evn import HuskyLens
+
+camera = HuskyLens(11)
+print(camera.age())`},"HuskyLens.close":{k:"method",sig:["close() -> None"],doc:"Free the camera's port, so that another part can use the port. The camera keeps what it has learned.",ex:`from evn import HuskyLens
+
+camera = HuskyLens(11)
+print(camera.count())
+camera.close()`},VL53L1X:{k:"class",sig:["VL53L1X(port: int, /)"],doc:"A distance sensor that sees far, on I2C port 1 to 16. It sends out light that you cannot see and measures, in mm, how far away the thing in front of it is: up to about 4 m in the dark, less in bright light.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+print(far.distance())`},"VL53L1X.distance":{k:"method",sig:["distance() -> Optional[int]"],doc:"How far away the thing in front is, in mm, or `None` when the sensor has no good measurement; `status()` says why. `None` does not promise that the way is free. Ask for `None` first: Python cannot compare it with a number.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+gap = far.distance()
+if gap is not None and gap < 1000:
+    print("closer than 1 m")`},"VL53L1X.status":{k:"method",sig:["status() -> str"],doc:"Was the last measurement good? `'valid'` says yes. Every other word says why there is no distance: `'signal fail'`, for example, that too little light came back, and `'not detected'` that the thing is not where `distance_threshold()` looks.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+if far.status() != "valid":
+    print("no distance:", far.status())`},"VL53L1X.raw":{k:"method",sig:["raw() -> Tuple[int, int, int, int]"],doc:"The newest measurement as the sensor gives it, good or not: the distance in mm, the number of its status (0 is good), how much light came back and how much other light there was. It is for a test of the sensor; use `distance()` in your programs.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+gap, status, light, other = far.raw()
+print(gap, status, light, other)`},"VL53L1X.distance_mode":{k:"method",sig:["distance_mode() -> str","distance_mode(mode: str, /) -> None"],doc:"How far the sensor looks. `'long'`, as it starts, sees up to about 4 m in the dark; `'short'` sees up to about 1.3 m, and does better in bright light.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+far.distance_mode("short")
+print(far.distance())`},"VL53L1X.timing_budget":{k:"method",sig:["timing_budget() -> int","timing_budget(ms: int, /) -> None"],doc:'How long one measurement takes, in ms: 33 as the sensor starts, and you can choose 20, 33, 50, 100, 200 or 500, or 15 after `distance_mode("short")`. Longer is more exact and sees farther, but gives fewer measurements.',u:{ms:"ms"},ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+far.timing_budget(200)  # slow and exact
+print(far.distance())`},"VL53L1X.inter_measurement":{k:"method",sig:["inter_measurement() -> int","inter_measurement(ms: int, /) -> None"],doc:"The time from the start of one measurement to the start of the next, in ms. 0, as the sensor starts, measures without a pause; otherwise choose from the `timing_budget()` up to 60000. With 100 it measures 10 times a second. You seldom need this.",u:{ms:"ms"},ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+far.inter_measurement(100)  # 10 times a second
+print(far.distance())`},"VL53L1X.roi":{k:"method",sig:["roi() -> Tuple[int, int, int]","roi(width: int, height: int, center: Optional[int] = None, /) -> None"],doc:"How wide the sensor looks. It has 16 rows of 16 light cells; `width` and `height` say how many of them measure, 4 to 16 each. All of them see about 27 degrees; fewer see a narrower part, but get less light. `center` is the number of the cell in the middle, 0 to 255: you seldom need it.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+far.roi(8, 8)  # look at a narrower part
+print(far.distance())`},"VL53L1X.signal_threshold":{k:"method",sig:["signal_threshold() -> int","signal_threshold(kcps: int, /) -> None"],doc:"How much light must come back before a distance counts, in thousand counts a second: 1024 as the sensor starts, and you can choose 0 to 65535. With a smaller number it sees dark and far things better, but gives more wrong distances. You seldom need this.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+far.signal_threshold(512)
+print(far.distance())`},"VL53L1X.sigma_threshold":{k:"method",sig:["sigma_threshold() -> int","sigma_threshold(mm: int, /) -> None"],doc:"How unsure a distance may be and still count, in mm: 90 as the sensor starts, and you can choose 0 to 16383. With a smaller number only the surer distances count, and you get `None` more often. You seldom need this.",u:{mm:"mm"},ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+far.sigma_threshold(30)
+print(far.distance())`},"VL53L1X.distance_threshold":{k:"method",sig:["distance_threshold() -> Optional[Tuple[Union[str, int], ...]]","distance_threshold(window: None, /) -> None","distance_threshold(window: str, distance: int, /) -> None","distance_threshold(window: str, low: int, high: int, /) -> None"],doc:"Let the sensor look only for things at the distance you name, in mm: `'below'` or `'above'` one distance, `'inside'` or `'outside'` two (`low`, then `high`). Then `detected()` says whether there is one, and `distance()` is `None` for all others. `None` ends it.",u:{distance:"mm",low:"mm",high:"mm"},ex:`from evn import VL53L1X, wait
+
+far = VL53L1X(15)
+far.distance_threshold("below", 200)
+while not far.detected():
+    wait(10)
+print("something is closer than 20 cm")
+far.distance_threshold(None)`},"VL53L1X.detected":{k:"method",sig:["detected() -> bool"],doc:"`True` when there is something at the distance that `distance_threshold()` names; call that first. With nothing in front of the sensor it stays `False`, also for `'above'`.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+far.distance_threshold("inside", 300, 500)
+if far.detected():
+    print("something is 30 to 50 cm away")`},"VL53L1X.calibrate_offset":{k:"method",sig:["calibrate_offset(target_mm: int, /) -> int"],doc:"Measure how many mm the sensor is wrong, and put it right. Hold a flat grey or white card straight in front of it, exactly `target_mm` away (100 mm is good), with nothing else in view. It takes about 2 seconds. The board keeps the result for this port and gives it to you, in mm.",u:{target_mm:"mm"},ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+print("hold a card 100 mm in front of the sensor")
+print("mm put right:", far.calibrate_offset(100))`},"VL53L1X.calibrate_crosstalk":{k:"method",sig:["calibrate_crosstalk(target_mm: int, /) -> int"],doc:"You seldom need this: only when the sensor looks through a window and then measures too short. Call `calibrate_offset()` first. Then hold a grey card `target_mm` away, in mm: the distance where it begins to measure too short. The board keeps the result for this port.",u:{target_mm:"mm"},ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+print("hold a grey card 600 mm in front of the sensor")
+print(far.calibrate_crosstalk(600))`},"VL53L1X.offset":{k:"method",sig:["offset() -> Optional[int]","offset(mm: Optional[int], /) -> None"],doc:"How many mm the calibration adds to each distance, or `None` when the sensor goes by the one from its factory. You can also set it, from -1023 to 1023 mm, and the board keeps it for this port; `None` puts the factory's back. `calibrate_offset()` finds the right number for you.",u:{mm:"mm"},ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+print(far.offset())`},"VL53L1X.crosstalk":{k:"method",sig:["crosstalk() -> Optional[int]","crosstalk(cps: Optional[int], /) -> None"],doc:"You seldom need this: only when the sensor looks through a window, which sends some light straight back. It is how much of that light it takes off, in counts a second for each light cell: 0 to 127999, or `None` for what the factory set. `calibrate_crosstalk()` finds the number for you.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+print(far.crosstalk())`},"VL53L1X.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:'The calibration that the board keeps for this port, as a dictionary. `"calibrated"` is `True` when there is one, `"offset"` is what it adds to each distance, in mm, and `"stored"` says whether it stays without power.',ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+print(far.stored_calibration())`},"VL53L1X.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the calibration of this port, on the board too. The sensor then goes by the one from its factory. `True` says that it is gone; `False` that the board still has to erase it, because a motor is running.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+print(far.clear_calibration())`},"VL53L1X.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+print(far.age())`},"VL53L1X.close":{k:"method",sig:["close() -> None"],doc:"Stop the sensor and free its port. The board keeps the calibration. A program seldom needs this.",ex:`from evn import VL53L1X
+
+far = VL53L1X(15)
+print(far.distance())
+far.close()`},TCS3430:{k:"class",sig:["TCS3430(port: int, /)"],doc:"A colour sensor on I2C port 1 to 16 that measures light much as your eye does, and infrared as well: light that you cannot see. Calibrate it once on its port, with `calibrate_black()` and `calibrate_white()`; before that, white paper looks yellow to it.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.color())
+print(sensor.hsv())`},"TCS3430.calibrate_black":{k:"method",sig:["calibrate_black() -> None"],doc:"Take what the sensor sees now as black: have nothing in front of it, or something black, where it will read colours. `hsv()` and `color()` then count from there. The board keeps it for this port, after power-off too, so stop the motors first. Do `calibrate_white()` as well.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+sensor.calibrate_black()
+print(sensor.black_reference())`},"TCS3430.calibrate_white":{k:"method",sig:["calibrate_white(auto: Union[None, bool, str] = None, *, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> Optional[dict]"],doc:"Take what the sensor sees now as white: put white paper in front, where it will read colours. `hsv()` and `color()` then use it. The board keeps it for this port, after power-off too, so stop the motors first. With `auto=True` it finds the best gain first and keeps that too.",u:{target:"%",min_rate:"samples/s",flicker:"Hz"},ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+sensor.calibrate_white()
+print(sensor.white_reference())`},"TCS3430.exposure":{k:"method",sig:["exposure(mode: Optional[str] = None, target: Optional[float] = None, min_rate: float = 100, flicker: int = 0) -> dict"],doc:'Does the light suit the sensor? It gives the answer in named parts: `"gain"`, `"integration_time"` in ms, `"levels"` (X, Y, Z, in % of the most that it can measure) and `"saturated"`, which is `True` when the light is too bright. It changes nothing.',u:{target:"%",min_rate:"samples/s",flicker:"Hz"},ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.exposure())`},"TCS3430.auto_exposure":{k:"method",sig:['auto_exposure(mode: str = "shutter", target: Optional[float] = None, min_rate: float = 100, flicker: int = 0, samples: int = 16) -> dict'],doc:"Find the best gain for the light that there is. Hold something white in front: it takes the highest gain at which white is not too bright. This ends with the program: `store_exposure()` keeps it.",u:{target:"%",min_rate:"samples/s",flicker:"Hz"},ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+sensor.auto_exposure()
+print(sensor.gain())`},"TCS3430.store_exposure":{k:"method",sig:["store_exposure() -> None","store_exposure(forget: None, /) -> None"],doc:"Keep the gain and the `integration_time()` that are set now: every later program starts with them on this port, after power-off too. Stop the motors first. `store_exposure(None)` forgets them.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+sensor.gain(4)
+sensor.store_exposure()`},"TCS3430.calibrate_gains":{k:"method",sig:["calibrate_gains(samples: int = 8) -> Tuple[float, ...]"],doc:"Measure how many times each gain really strengthens the light, and keep that for this port. Hold something black still in front of the sensor. You seldom need this: with it, white still reads as white after your program changes the gain.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.calibrate_gains())`},"TCS3430.black_reference":{k:"method",sig:["black_reference() -> Optional[Tuple[float, float, float]]","black_reference(value: None, /) -> None"],doc:"The black that `calibrate_black()` took: (X, Y, Z), as at gain 1, so smaller than in `raw()`. `None` when there is none. `black_reference(None)` forgets it, on the board too.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+if sensor.black_reference() is None:
+    print("calibrate the black first")`},"TCS3430.white_reference":{k:"method",sig:["white_reference() -> Optional[Tuple[float, float, float]]","white_reference(value: None, /) -> None"],doc:"The white that `calibrate_white()` took: (X, Y, Z), as at gain 1, so smaller than in `raw()` and without the black. `None` when there is none. `white_reference(None)` forgets it, on the board too.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+if sensor.white_reference() is None:
+    print("calibrate the white first")`},"TCS3430.stored_calibration":{k:"method",sig:["stored_calibration() -> dict"],doc:'What the board has kept for this port, each with its name. `"calibrated"` is `True` when there is a black or a white, `"black"` and `"white"` are the two, and `"chip"` is the kind of sensor that took them: a port keeps them for one sensor only. `"error"` says why the last one was not kept.',ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.stored_calibration())`},"TCS3430.clear_calibration":{k:"method",sig:["clear_calibration() -> bool"],doc:"Forget the black and the white of this port, and the gain settings kept with them. Stop the motors first. It gives `True` when the board has nothing of them left, and `False` when a motor still drives: then call `stored_calibration()` after it has stopped.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.clear_calibration())`},"TCS3430.color":{k:"method",sig:["color() -> Optional[Color]"],doc:"The colour that comes nearest to what the sensor sees, one of `detectable_colors()`. Compare it with `==`. Calibrate the sensor once first.",ex:`from evn import TCS3430, Color
+
+sensor = TCS3430(16)
+if sensor.color() == Color.RED:
+    print("red")`},"TCS3430.color_match":{k:"method",sig:["color_match() -> Tuple[Optional[Color], float]"],doc:"The nearest colour, and how sure that is: 1 is right on it, 0 is half way between two colours.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.color_match())`},"TCS3430.detectable_colors":{k:"method",sig:["detectable_colors() -> Sequence[Color]","detectable_colors(colors: Sequence[Color], /) -> None"],doc:"The colours that `color()` chooses from. With none given it shows them; give a list and it chooses from those alone.",ex:`from evn import TCS3430, Color
+
+sensor = TCS3430(16)
+sensor.detectable_colors([Color.RED, Color.GREEN, Color.NONE])
+print(sensor.color())`},"TCS3430.hsv":{k:"method",sig:["hsv() -> Color"],doc:"What the sensor sees as hue, saturation and value: `.h` is which colour (0 to 359 degrees), `.s` how strong it is (0 to 100 %) and `.v` how bright (0 to 100 %).",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.hsv())`},"TCS3430.xyz":{k:"method",sig:["xyz() -> Tuple[int, int, int]"],doc:"The newest measurement as the sensor counts it: (X, Y, Z). X is mostly the red light, Y mostly the green and Z the blue. `raw()` gives the infrared too.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+x, y, z = sensor.xyz()
+print(y)`},"TCS3430.raw":{k:"method",sig:["raw() -> Tuple[int, int, int, int]"],doc:"The newest measurement as the sensor counts it: (X, Y, Z, infrared). X is mostly the red light, Y mostly the green and Z the blue. More light gives a bigger number: up to 1023 as the sensor starts, and more with a longer `integration_time()`.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+x, y, z, infrared = sensor.raw()
+print(y)`},"TCS3430.ir":{k:"method",sig:["ir() -> int"],doc:"How much infrared the sensor sees, as it counts it: light that lies next to red, which you cannot see. A bigger number is more.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.ir())`},"TCS3430.ir2":{k:"method",sig:["ir2() -> int"],doc:"How much of a second kind of infrared the sensor sees, further away from red than that of `ir()`. A bigger number is more. It measures when you ask, so it takes longer than the others.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.ir2())`},"TCS3430.xy":{k:"method",sig:["xy() -> Optional[Tuple[float, float]]"],doc:"Which colour the light has, without how bright it is: the x and the y of the colour chart that scientists use, each from 0 to 1. `None` in the dark. It does not use your calibration, so take it for comparing only.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.xy())`},"TCS3430.saturated":{k:"method",sig:["saturated() -> bool"],doc:"`True` when the light was too bright for the last measurement, so that its numbers are wrong. Use a lower `gain()`.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+if sensor.saturated():
+    sensor.gain(16)
+print(sensor.color())`},"TCS3430.gain":{k:"method",sig:["gain() -> int","gain(n: int, /) -> None"],doc:"How many times the sensor strengthens the light it measures: 1, 4, 16, 64 or 128. With no number it gives the gain now, 64 if you never stored another. More helps in the dark; too much, and `saturated()` is `True`.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+sensor.gain(16)  # for a bright floor
+print(sensor.raw())`},"TCS3430.integration_time":{k:"method",sig:["integration_time() -> float","integration_time(ms: float, /) -> float"],doc:"How long one measurement takes, in milliseconds: 2.78 to 711.7, and 2.78 if you never stored another. Longer gives finer numbers, but fewer of them a second. It gives the time that is set, in steps of 2.78.",u:{ms:"ms"},ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.integration_time(100))`},"TCS3430.wait_time":{k:"method",sig:["wait_time() -> float","wait_time(ms: float, /) -> float"],doc:"A pause after each measurement, in milliseconds: 0 (none, as the sensor starts) to 8540. It gives the pause that is set. You seldom need this: it saves a little power, and new measurements come less often.",u:{ms:"ms"},ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.wait_time(100))`},"TCS3430.autozero":{k:"method",sig:["autozero() -> Tuple[int, int]","autozero(nth: int, mode: int = 0, /) -> None"],doc:"How often the sensor measures its own zero again. `nth` is 127 for once at the start (as it comes), 1 to 126 for once in so many measurements, 0 for never. With no number it shows the setting. You seldom need this.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+sensor.autozero(100)
+print(sensor.autozero())`},"TCS3430.thresholds":{k:"method",sig:["thresholds() -> Tuple[int, int, int]","thresholds(low: int, high: int, persistence: int = 1, /) -> None"],doc:"Give the sensor a range for its blue light, the Z of `raw()`: `interrupt()` turns `True` when it is below `low` or above `high` (0 to 65535), for `persistence` measurements in a row (1 if you do not say). You seldom need this: an `if` does the same.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+sensor.thresholds(100, 900)
+print(sensor.thresholds())`},"TCS3430.interrupt":{k:"method",sig:["interrupt() -> bool"],doc:"`True` once the blue light has left the range of `thresholds()`, even if it came back since. It stays `True` until `clear_interrupt()`. Set `thresholds()` first: before that it is `True` in any light.",ex:`from evn import TCS3430, wait
+
+sensor = TCS3430(16)
+sensor.thresholds(100, 900)
+wait(1000)
+print(sensor.interrupt())`},"TCS3430.clear_interrupt":{k:"method",sig:["clear_interrupt() -> None"],doc:"Make `interrupt()` read `False` again, until the blue light next leaves the range of `thresholds()`.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+sensor.thresholds(100, 900)
+sensor.clear_interrupt()`},"TCS3430.age":{k:"method",sig:["age() -> int"],doc:"How old the last measurement is, in milliseconds.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.age())`},"TCS3430.close":{k:"method",sig:["close() -> None"],doc:"Let go of the sensor and free its port, so that another sensor can use the port.",ex:`from evn import TCS3430
+
+sensor = TCS3430(16)
+print(sensor.color())
+sensor.close()`},core1_status:{k:"function",sig:["core1_status() -> Optional[Tuple[int, int, int, int, int, int]]"],doc:"You seldom need this: does the board keep time for the motors? It gives six whole numbers, or `None` when the motors' control does not run. The last two count the steps that were missed and those that came late: both should stay 0 while a motor runs.",ex:`import evn
+
+status = evn.core1_status()
+if status is not None:
+    print("missed:", status[4], "late:", status[5])`},stop_all:{k:"function",sig:["stop_all() -> None"],doc:"Let every motor go at once: they roll to a stop. A good last line for a program.",ex:`from evn import Motor, wait, stop_all
 
 arm = Motor(3)
 arm.run(200)
@@ -495,9 +2432,40 @@ wait(1000)
 stop_all()`},set_stop_button:{k:"function",sig:["set_stop_button(button: Union[Type[button], Tuple[Type[button], ...], List[Type[button]], Set[Type[button]], None], /) -> None"],doc:"`None`: a press of the board's button no longer stops the program, so your program can use it. `evn.button`: a press stops it again, as at every program's start.",ex:`import evn
 
 evn.set_stop_button(None)
-print(evn.button.pressed())`},configure_motor:{k:"function",sig:["configure_motor(port: int, model: Optional[str], *, counts_per_rev: Optional[float] = None, rated_voltage: int = 0, no_load_speed: Optional[float] = None) -> None"],doc:'Say what is on motor port 1..4 and store it on the board, so a plain `Motor(port)` runs that motor from any host and after every reboot. `model`: `"EV3 Large"`, `"EV3 Medium"`, `"NXT"`, `"JGA25-370 6V 77RPM"` (`"jga25"`: a 6 V, 77 rpm, 1:78 gearmotor with an 11 cpr hall encoder, 3432 counts per revolution, rated 6 V but not capped (`Motor.settings(max_voltage=6000)` holds it to its rating), EV3 Large control class, limits its no-load speed at the cap in force (about 600 deg/s on the pack) and 2400 deg/s^2), `"Pololu 25D 9.7:1 HP 12V"` (`"pololu25d_9_7"`: Pololu #4842, a 12 V high-power 9.68:1 gearmotor with a 48 CPR encoder, 464.64 counts per revolution, 1000 rpm no-load at 12 V - about 3500 deg/s on the pack -, EV3 Medium control class, limits 3000 deg/s and 20000 deg/s^2; its stall current is above the port\'s 3 A rating, so never hold it stalled), `"CHR-GM16-030PA 9V 1:63"` (`"chr16_63"`: a 16 mm 9 V gearmotor, 1:63, with a 7 ppr hall encoder on the motor shaft, 1764 counts per revolution, 215 rpm = 1290 deg/s no-load at 9 V, not capped (9 V is above the 2S pack), EV3 Large control class, limits 900 deg/s and 10000 deg/s^2; another ratio of the family (1:10 to 1:360) is a custom motor with 7 x 4 x the ratio counts) or `"CM22-2230 12V 1:49"` (`"cm22_49"`: a 22 mm 12 V planetary gearmotor, 1:49, with a 16 ppr hall encoder on the motor shaft, 3136 counts per revolution, 185 rpm = 1110 deg/s no-load at 12 V - about 760 deg/s on the pack -, not capped (12 V is above the pack), EV3 Large control class, limits 700 deg/s and 5000 deg/s^2; do not hold it stalled: on a full pack its stall reaches the gearbox\'s 8.5 kg.cm maximum and about 5x its rated current; its figures were measured on two bare motors and its 1:49 checked by turning the shaft against a mark; another ratio of the family (1:3.5 to 1:510) is a custom motor with 16 x 4 x the ratio counts) for a library motor; `"custom"` for any other DC motor with a quadrature encoder, described by `counts_per_rev` (encoder edges per OUTPUT revolution = one channel\'s pulses x 4 x the gear ratio; a LEGO motor is 720), `rated_voltage` (mV, the port\'s voltage cap; 0 = none) and `no_load_speed` (deg/s at the rated voltage, 0 = not known: it sets the speed limit, 100 % and the control\'s first guess until `calibrate()` measures the motor); `None` removes the stored configuration and puts the port back to the firmware\'s fallback (EV3 Large on 1-2, EV3 Medium on 3-4). A change to a different motor clears the port\'s calibration (the old motor\'s numbers must not run the new one): `calibrate()` afterwards - it also finds which way the motor\'s encoder counts, so a custom, JGA25, Pololu 25D, CHR-GM16 or CM22-2230 motor is only fully trusted once calibrated. Nothing moves. The port must be free (`OSError(EBUSY)` while a Motor holds it: `close()` it first) and every motor stopped (the flash write); `RuntimeError` says why a refused change did nothing, `ValueError` what was wrong with the model or the numbers - checked before the port, so a wrong spec raises `ValueError` even while a Motor holds it.',u:{rated_voltage:"mV",no_load_speed:"deg/s"}},motor_config:{k:"function",sig:["motor_config(port: int, /) -> dict"],doc:`What motor port 1..4 runs now: \`{"port", "model" ('EV3 Large' / 'EV3 Medium' / 'NXT' / 'JGA25-370 6V 77RPM' / 'Pololu 25D 9.7:1 HP 12V' / 'CHR-GM16-030PA 9V 1:63' / 'CM22-2230 12V 1:49' / 'custom'), "custom" (bool), "control_class" (the standard model the control starts from: a custom motor's, or a library motor's own - the JGA25, the CHR-GM16 and the CM22-2230 run the EV3 Large class, the Pololu 25D the EV3 Medium class), "counts_per_rev", "rated_voltage" (mV, the motor's rating - a custom motor's rated voltage is also its voltage cap; a library motor's is no cap -: the JGA25's 6000, the CHR-GM16's 9000, the Pololu 25D's and the CM22-2230's 12000, 0 for a LEGO motor), "no_load_speed" (deg/s at that voltage, at 9 V when uncapped; 0 = a custom motor gave none), "stored" (True when it is in flash and the port runs it), "session" (True while a program's \`Motor(port, model=)\` runs a standard model in its place until the next reboot)}\`.`},compass_calibration:{k:"function",sig:["compass_calibration(port: int, /) -> dict"],doc:"The stored compass calibration of I2C port 1..16 (`Compass.calibrate_stop()`), without opening a Compass: the same dict as `Compass.stored_calibration()`."},color_calibration:{k:"function",sig:["color_calibration(port: int, /) -> dict"],doc:'The stored colour calibration of I2C port 1..16 (`ColorSensor` / `GestureSensor` / `TCS3430` / `HiTechnicColorSensor` `calibrate_black()` / `calibrate_white()`), without opening a sensor: `{"port", "calibrated", "chip" (\'TCS34725\' / \'APDS9960\' / \'TCS3430\' / \'HiTechnic Color V2\' / \'HiTechnic Color V1\' / None), "stored", "pending", "stamp", "black", "white", "error", "exposure", "gain_steps"}`, the same dict as `stored_calibration()`; `black` / `white` are `(C, R, G, B)` per cycle at 1x gain, the TCS3430\'s `(X, Y, Z)`, a HiTechnic\'s `(R, G, B)` counts; `exposure` the stored `{"gain", "integration_time", "mode"}` the sensor starts at (or None), `gain_steps` its measured gain multipliers (or None); `calibrated` means a black or a white. One colour calibration per port: calibrating another colour sensor on a port replaces the record there; `"chip"` says whose it is.'},imu_calibration:{k:"function",sig:["imu_calibration(port: int, /) -> dict"],doc:"The stored IMU calibration of I2C port 1..16 (`IMU.calibrate()`), without building an IMU: the same dict as `IMU.calibration()`."},vl53l1x_calibration:{k:"function",sig:["vl53l1x_calibration(port: int, /) -> dict"],doc:"The stored VL53L1X offset / crosstalk calibration of I2C port 1..16 (`VL53L1X.calibrate_offset()`, `calibrate_crosstalk()`, `offset(mm)`, `crosstalk(cps)`), without opening a sensor: the same dict as `VL53L1X.stored_calibration()`."},calibration:{k:"function",sig:["calibration(port: int, /) -> dict"],doc:'What the board measured when it calibrated the motor on `port`, each with its name. `"calibrated"` is `True` once that was done.',ex:`import evn
+print(evn.button.pressed())`},configure_motor:{k:"function",sig:["configure_motor(port: int, model: Optional[str], *, counts_per_rev: Optional[float] = None, rated_voltage: int = 0, no_load_speed: Optional[float] = None) -> None"],doc:'Tell the board which motor is on `port` (1 to 4). It keeps that, so later programs need only `Motor(port)`. `model` is a name such as `"EV3 Large"`, `"EV3 Medium"` or `"NXT"`. For `"custom"` add `counts_per_rev`, and if you know them `rated_voltage` (mV) and `no_load_speed` (degrees a second). Calibrate a new motor afterwards. No `Motor` may use the port now.',u:{rated_voltage:"mV",no_load_speed:"deg/s"},ex:`import evn
 
-print(evn.calibration(3)["calibrated"])`},clock:{k:"function",sig:["clock(seconds: Optional[int] = None, /) -> int"],doc:"The board's wall clock as seconds since 1970-01-01 UTC; 0 until a host sets it (no battery-backed clock, no epoch time in the build). With an argument it is set first (a date in 2025..2105, else `ValueError`). The extension's console sets it at every connect; `calibration(port)[\"stamp\"]` is this clock at the time of the calibration.",u:{seconds:"s"}},clear_calibration:{k:"function",sig:["clear_calibration(port: int, /) -> None"],doc:"Forget motor port 1..4's calibration, record and running numbers: the port goes back to its motor's compiled defaults as if `calibrate()` had never run. Nothing moves. Port free (`OSError(EBUSY)` while a Motor holds it) and every motor stopped; `RuntimeError` says why a refusal changed nothing."},reset_cause:{k:"function",sig:["reset_cause() -> str"],doc:'`"watchdog"` after a watchdog reboot, else `"normal"`.'},bootloader:{k:"function",sig:["bootloader() -> None"],doc:"Coast the motors and reboot into BOOTSEL (the RPI-RP2 drive) for flashing."},reset:{k:"function",sig:["reset(*, start: bool = False) -> None"],doc:"Coast the motors and reboot the board. After the reboot `main.py` waits for a press of the user button as after a power-on; `start=True` makes that one boot run it at once (what the extension's *Upload and run now* does)."},autostart:{k:"function",sig:["autostart(on: Optional[bool] = None, /) -> bool"],doc:"Whether `main.py` starts at boot without the user-button press (default `False`: the board waits, LED double-blinking, and runs `main.py` again at the next press once it has ended). Not stored: put `evn.autostart(True)` in `boot.py` for a board that must run unattended."},wait:{k:"function",sig:["wait(time: float) -> None"],doc:"Wait for `time` milliseconds before the next line: 1000 is one second. The motors go on with what they were told.",u:{time:"ms: 1000 ms is 1 second"},ex:`from evn import Motor, wait
+evn.configure_motor(3, "EV3 Medium")
+print(evn.motor_config(3)["model"])`},motor_config:{k:"function",sig:["motor_config(port: int, /) -> dict"],doc:'What the board has set for the motor on `port` (1 to 4), each with its name: `"model"` is the motor\'s name, and `"stored"` is `True` when the board keeps it after the power is off.',ex:`import evn
+
+config = evn.motor_config(3)
+print(config["model"])`},compass_calibration:{k:"function",sig:["compass_calibration(port: int, /) -> dict"],doc:'What the board keeps from calibrating the compass on I2C port 1 to 16, each with its name. `"calibrated"` is `True` once that was done. Your program need not make the `Compass` for it.',ex:`import evn
+
+print(evn.compass_calibration(10)["calibrated"])`},color_calibration:{k:"function",sig:["color_calibration(port: int, /) -> dict"],doc:'What the board keeps from calibrating the colour sensor on I2C port 1 to 16, each with its name. `"calibrated"` is `True` once black or white was measured. Your program need not make the `ColorSensor` for it.',ex:`import evn
+
+print(evn.color_calibration(1)["calibrated"])`},imu_calibration:{k:"function",sig:["imu_calibration(port: int, /) -> dict"],doc:'What the board keeps from calibrating the motion sensor on I2C port 1 to 16, each with its name. `"calibrated"` is `True` once that was done. Your program need not make the `IMU` for it.',ex:`import evn
+
+print(evn.imu_calibration(8)["calibrated"])`},vl53l1x_calibration:{k:"function",sig:["vl53l1x_calibration(port: int, /) -> dict"],doc:'What the board keeps from calibrating the `VL53L1X` distance sensor on I2C port 1 to 16, each with its name. `"calibrated"` is `True` once that was done. Your program need not make the `VL53L1X` for it.',ex:`import evn
+
+print(evn.vl53l1x_calibration(15)["calibrated"])`},calibration:{k:"function",sig:["calibration(port: int, /) -> dict"],doc:'What the board measured when it calibrated the motor on `port`, each with its name. `"calibrated"` is `True` once that was done.',ex:`import evn
+
+print(evn.calibration(3)["calibrated"])`},clock:{k:"function",sig:["clock(seconds: Optional[int] = None, /) -> int"],doc:"The date and the time as one number: the seconds since the start of 1970, in world time (UTC). It is 0 until a computer has set it, because the board forgets the time when it is switched off. With a number you set it.",u:{seconds:"s"},ex:`import evn
+
+seconds = evn.clock()
+if seconds == 0:
+    print("the clock is not set")
+else:
+    print(seconds)`},clear_calibration:{k:"function",sig:["clear_calibration(port: int, /) -> None"],doc:"Make the board forget what it measured when it calibrated the motor on `port` (1 to 4). Use it before you put another motor on that port, then calibrate the new one. Nothing turns. The port must be free: no `Motor` may use it.",ex:`import evn
+
+evn.clear_calibration(3)`},reset_cause:{k:"function",sig:["reset_cause() -> str"],doc:"Why the board started last: `'watchdog'` when it hung and started itself again, `'normal'` for every other start.",ex:`import evn
+
+if evn.reset_cause() == "watchdog":
+    print("the board hung and started again")`},bootloader:{k:"function",sig:["bootloader() -> None"],doc:"Let the motors go and restart the board so that it takes new firmware: it then shows up on your computer as a drive, `RPI-RP2`. Your program ends there. To get back without new firmware, switch the board off and on.",ex:`import evn
+
+evn.bootloader()`},reset:{k:"function",sig:["reset(*, start: bool = False) -> None"],doc:"Let the motors go and start the board again, as if you switched it off and on. Then `main.py` waits for a press of the button; with `start=True` it runs at once.",ex:`import evn
+
+evn.reset()`},autostart:{k:"function",sig:["autostart(on: Optional[bool] = None, /) -> bool"],doc:"With `True`, `main.py` runs as soon as the board is switched on, without a press of the button. The board does not keep it: write it in the file `boot.py`, which runs at every start. It gives what is set now.",ex:`import evn
+
+evn.autostart(True)`},wait:{k:"function",sig:["wait(time: float) -> None"],doc:"Wait for `time` milliseconds before the next line: 1000 is one second. The motors go on with what they were told.",u:{time:"ms: 1000 ms is 1 second"},ex:`from evn import Motor, wait
 
 arm = Motor(3)
 arm.run(200)
@@ -510,20 +2478,67 @@ print(watch.time())  # about 500`},"StopWatch.time":{k:"method",sig:["time() -> 
 
 watch = StopWatch()
 while watch.time() < 2000:  # for two seconds
-    wait(10)`},"StopWatch.pause":{k:"method",sig:["pause() -> None"],doc:"Stop counting; `time()` holds its value until `resume()`."},"StopWatch.resume":{k:"method",sig:["resume() -> None"],doc:"Continue counting after `pause()` (no effect while running)."},"StopWatch.reset":{k:"method",sig:["reset() -> None"],doc:"Set the stopwatch back to 0. It goes on running (one that you paused stays paused).",ex:`from evn import StopWatch, wait
+    wait(10)`},"StopWatch.pause":{k:"method",sig:["pause() -> None"],doc:"Stop the stopwatch for a while: `time()` stays the same until `resume()`.",ex:`from evn import StopWatch, wait
+
+watch = StopWatch()
+wait(500)
+watch.pause()
+wait(1000)  # this second does not count
+print(watch.time())  # about 500`},"StopWatch.resume":{k:"method",sig:["resume() -> None"],doc:"Let the stopwatch go on after `pause()`, from the time where it stopped.",ex:`from evn import StopWatch, wait
+
+watch = StopWatch()
+wait(500)
+watch.pause()
+wait(1000)  # this second does not count
+watch.resume()
+wait(500)
+print(watch.time())  # about 1000`},"StopWatch.reset":{k:"method",sig:["reset() -> None"],doc:"Set the stopwatch back to 0. It goes on running (one that you paused stays paused).",ex:`from evn import StopWatch, wait
 
 watch = StopWatch()
 wait(500)
 watch.reset()
-print(watch.time())  # about 0`},Pose:{k:"class",sig:["Pose(left: Optional[int] = None, right: Optional[int] = None, wheel_diameter: Optional[float] = None, axle_track: Optional[float] = None, *, gear_ratio: float = 1.0, imu: Optional[int] = None, compass: Optional[int] = None, reverse_left: bool = False, reverse_right: bool = False, declination: float = 0.0, imu_offset: Optional[Tuple[float, float]] = None)"],doc:"The robot's planar pose from any subset of the two drive encoders, an `IMU` and a `Compass`.",u:{wheel_diameter:"mm: across one wheel",axle_track:"mm: between the two wheels, middle to middle",declination:"deg"}},"Pose.position":{k:"method",sig:["position() -> Tuple[float, float]"],doc:"Where the robot is, in mm from where it started: (x, y). `y` is how far forward and `x` how far to the right, as the robot stood at the start. With a compass `y` is north and `x` east.",ex:`from evn import Pose
+print(watch.time())  # about 0`},Pose:{k:"class",sig:["Pose(left: Optional[int] = None, right: Optional[int] = None, wheel_diameter: Union[None, float, Tuple[float, float]] = None, axle_track: Optional[float] = None, *, gear_ratio: float = 1.0, imu: Optional[int] = None, compass: Optional[int] = None, reverse_left: bool = False, reverse_right: bool = False, declination: float = 0.0, imu_offset: Optional[Tuple[float, float]] = None)"],doc:"Works out where the robot is on the floor, from its two wheels, and from an `IMU` and a `Compass` when you give their ports. Give the ports of the left and the right motor, then `wheel_diameter` and `axle_track` in mm. `reverse_left=True`: the left motor is built in the other way round. A `DriveBase` with `imu=` has one already: `robot.pose`.",ex:`from evn import Pose
+
+pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+print(pose.position())
+print(pose.heading())`,u:{wheel_diameter:"mm: across one wheel",axle_track:"mm: between the two wheels, middle to middle",declination:"deg"}},"Pose.position":{k:"method",sig:["position() -> Tuple[float, float]"],doc:"Where the robot is, in mm from where it started: (x, y). `y` is how far forward and `x` how far to the right, as the robot stood at the start. With a compass `y` is north and `x` east.",ex:`from evn import Pose
 
 pose = Pose(1, 2, 62.4, 178, reverse_left=True)
 x, y = pose.position()
-print(x, y)`},"Pose.heading":{k:"method",sig:["heading() -> float"],doc:"Degrees clockwise from north, 0..360."},"Pose.velocity":{k:"method",sig:["velocity() -> Tuple[float, float]"],doc:"(forward speed mm/s, yaw rate deg/s clockwise)."},"Pose.state":{k:"method",sig:["state() -> Tuple[float, float, float, float, float]"],doc:"(x, y, heading, speed, yaw rate)."},"Pose.covariance":{k:"method",sig:["covariance() -> Tuple[float, float, float]"],doc:"How unsure the place is: in x (mm), in y (mm) and in which way it faces (degrees). The numbers grow while it drives.",ex:`from evn import Pose
+print(x, y)`},"Pose.heading":{k:"method",sig:["heading() -> float"],doc:"Which way the robot faces, in degrees from 0 to 360. 0 is how it stood at the start, and 90 is a quarter turn to the right of that; after a full turn it is 0 again. With a compass 0 is north.",ex:`from evn import Motor, DriveBase, Direction, IMU
+
+imu = IMU(8)
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178,
+                  imu=8)
+robot.turn(90)
+print(robot.pose.heading())  # about 90`},"Pose.velocity":{k:"method",sig:["velocity() -> Tuple[float, float]"],doc:"How fast the robot moves: forward in mm a second, and turning in degrees a second (above 0: to the right).",ex:`from evn import Motor, DriveBase, Direction, IMU, wait
+
+imu = IMU(8)
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178,
+                  imu=8)
+robot.drive(100, 0)
+wait(1000)
+print(robot.pose.velocity())
+robot.stop()`},"Pose.state":{k:"method",sig:["state() -> Tuple[float, float, float, float, float]"],doc:"Five numbers at once: `x` and `y` in mm, which way the robot faces in degrees, how fast it drives in mm a second, and how fast it turns in degrees a second (above 0: to the right).",ex:`from evn import Pose
+
+pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+x, y, heading, speed, turning = pose.state()
+print(x, y, heading)`},"Pose.covariance":{k:"method",sig:["covariance() -> Tuple[float, float, float]"],doc:"How unsure the place is: in x (mm), in y (mm) and in which way it faces (degrees). The numbers grow while it drives.",ex:`from evn import Pose
 
 pose = Pose(1, 2, 62.4, 178, reverse_left=True)
 sx, sy, turned = pose.covariance()
-print(sx, sy)`},"Pose.parameters":{k:"method",sig:["parameters() -> Tuple[float, float, float]"],doc:"(r_left, r_right, track) in mm: the wheel geometry the filter runs on, starting from the geometry the pose was given (the constructor's, the DriveBase's or `settings()`). With the wheels and a compass WITHOUT an IMU the compass heading refines it as the robot drives. With an IMU it stays as given, except that a compass can nudge it slightly after a time gap (a program that stalled) or while the IMU is silent, the steps where the wheels carry the heading. Without a compass nothing changes it."},"Pose.settings":{k:"method",sig:["settings() -> Tuple[float, float]","settings(*, wheel_diameter: Optional[float] = None, axle_track: Optional[float] = None, gyro_noise: Optional[float] = None, compass_noise: Optional[float] = None, accel_noise: Optional[float] = None, lateral_noise: Optional[float] = None, gyro_bias_walk: Optional[float] = None, accel_bias_walk: Optional[float] = None) -> None"],doc:"`settings()` -> (wheel_diameter mm, axle_track mm); `noise()` reads the noise figures below.",u:{wheel_diameter:"mm",axle_track:"mm",gyro_noise:"deg/s",compass_noise:"deg",accel_noise:"mm/s^2",lateral_noise:"mm/s^2"}},"Pose.noise":{k:"method",sig:["noise() -> Tuple[float, float, float, float, float, float]"],doc:"How much error the pose expects of each sensor, as six numbers: they decide which one it believes more.",ex:`from evn import Pose
+print(sx, sy)`},"Pose.parameters":{k:"method",sig:["parameters() -> Tuple[float, float, float]"],doc:"The sizes that the pose works with now, in mm: half the width of the left wheel, half that of the right wheel, and the distance between the wheels. They are the ones you gave; with a compass and no motion sensor the pose makes them better while the robot drives.",ex:`from evn import Pose
+
+pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+print(pose.parameters())`},"Pose.settings":{k:"method",sig:["settings() -> Tuple[float, float]","settings(*, wheel_diameter: Union[None, float, Tuple[float, float]] = None, axle_track: Optional[float] = None, gyro_noise: Optional[float] = None, compass_noise: Optional[float] = None, accel_noise: Optional[float] = None, lateral_noise: Optional[float] = None, gyro_bias_walk: Optional[float] = None, accel_bias_walk: Optional[float] = None) -> None"],doc:"With no numbers it gives `wheel_diameter` and `axle_track` in mm. With names it sets them, until the program ends: only for a pose without a `DriveBase`, which has its own sizes. The other names are for experts: how far the pose trusts each sensor, as `noise()` shows them.",u:{wheel_diameter:"mm",axle_track:"mm",gyro_noise:"deg/s",compass_noise:"deg",accel_noise:"mm/s^2",lateral_noise:"mm/s^2"},ex:`from evn import Pose
+
+pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+pose.settings(axle_track=180)
+print(pose.settings())`},"Pose.noise":{k:"method",sig:["noise() -> Tuple[float, float, float, float, float, float]"],doc:"How much error the pose expects of each sensor, as six numbers: they decide which one it believes more.",ex:`from evn import Pose
 
 pose = Pose(1, 2, 62.4, 178, reverse_left=True)
 print(pose.noise())`},"Pose.bounded":{k:"method",sig:["bounded() -> bool"],doc:"`False` when what it has cannot hold a place, as with an IMU alone: the place then runs away.",ex:`from evn import Pose
@@ -532,7 +2547,42 @@ pose = Pose(1, 2, 62.4, 178, reverse_left=True)
 print(pose.bounded())  # True: it has the wheels`},"Pose.sources":{k:"method",sig:["sources() -> Tuple[str, ...]"],doc:"What the place is worked out from now: `'wheels'`, `'imu'`, `'compass'`, those that are there.",ex:`from evn import Pose
 
 pose = Pose(1, 2, 62.4, 178, reverse_left=True)
-print(pose.sources())  # ('wheels',)`},"Pose.configured":{k:"method",sig:["configured() -> Tuple[str, ...]"],doc:"The sources the object was built with."},"Pose.reset":{k:"method",sig:["reset(x: float = 0, y: float = 0, heading: float = 0) -> None"],doc:"Set the pose (mm, mm, degrees clockwise from north); biases and wheel parameters are kept. A reset is a re-framing, never a command: a `DriveBase` with `use_gyro(True)` re-anchors its ideal robot on the new pose and nothing moves - to close an offset an outside reference revealed, follow the reset with an explicit `straight()`/`turn()`. With a compass the new frame is kept: the compass is re-referenced to it from up to 16 readings taken while the heading is still the reset's and the robot stands still (for 0.3 s its wheels not commanded to move and within about one encoder step of where they were: a motor holding its position and hunting a step back and forth is still) - at once from those taken before the reset (a turn may follow at once, and a straight driven since does not spoil them), else from the next ones (about 0.6 s after the robot stops). A robot that never stands still that long takes the readings it took cruising straight after 5 s, `sources()` without the compass until then. Only when the robot turns before any such reading are the ones it took cruising straight at a steady speed used instead, and a drive motor's field, if it reaches the compass, is then in the frame: let the robot stand still for a second before or after `reset()` (a robot that turns before any reading at all waits for its heading to come back, 5 s at most, then takes them where it is, the gyro's error on that turn in the frame). The compass then corrects the heading's drift in the frame, so `reset(heading=0)` gives a heading that starts at 0 and stays within the compass's local accuracy of it. Reset where the compass reads the Earth's field (away from steel): a disturbance there is taken into the frame. A new compass frame under a running Pose (`Compass.north()`, a calibration) leaves a frame `reset()` chose alone. A program run again from the user button does `reset()` by itself to a Pose an imported module kept (its own, or its `DriveBase`'s): x, y and the heading 0, with a compass among its sources too (the compass then keeps the new frame); its sources, settings and what it has learnt are kept. Raises `OSError` (EIO) when the motor core did not answer.",u:{x:"mm",y:"mm",heading:"deg"}},"Pose.close":{k:"method",sig:["close() -> None"],doc:'Stop the pose service and release it, so a new `Pose` can be made. Idempotent; every other call then raises `ValueError("Pose is closed")`.'},DataLog:{k:"class",sig:["DataLog(*headers: str, name: str = 'log', timestamp: bool = True, extension: str = 'csv', append: bool = False, size: int = 32768, autosave: bool = True, on_full: str = 'halve')"],doc:"Keeps measurements while the robot runs and writes them to a file afterwards. `add()` says what to measure, then `start()`, `stop()` and `save()`. A program's own numbers go in with `log()`.",ex:`from evn import Motor, DataLog, wait
+print(pose.sources())  # ('wheels',)`},"Pose.configured":{k:"method",sig:["configured() -> Tuple[str, ...]"],doc:"What the pose was made with: `'wheels'`, `'imu'`, `'compass'`, those that you gave it. `sources()` says which of them it uses now.",ex:`from evn import Pose
+
+pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+print(pose.configured())`},"Pose.reset":{k:"method",sig:["reset(x: float = 0, y: float = 0, heading: float = 0) -> None"],doc:"Say where the robot is now: `x` and `y` in mm, and `heading` in degrees. What you leave out becomes 0. The robot does not move.",u:{x:"mm",y:"mm",heading:"deg"},ex:`from evn import Pose
+
+pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+pose.reset(x=100, y=200, heading=90)
+print(pose.position())`},"Pose.correct":{k:"method",sig:["correct(x: Optional[float] = None, y: Optional[float] = None, heading: Optional[float] = None, *, position_error: float = 1.0, heading_error: float = 0.5, at: Optional[int] = None, point: Optional[Tuple[float, float]] = None) -> None"],doc:"Tell the pose what you know better: the robot is at `x` or `y` (mm) or faces `heading` (degrees), because it stands at a wall or a line. What you leave out you did not measure. The robot does not jump there: only the pose changes, and `use_gyro(True)` then steers it back to its path.",u:{x:"mm",y:"mm",heading:"deg",position_error:"mm",heading_error:"deg"},ex:`from evn import Motor, DriveBase, Direction, IMU
+
+imu = IMU(8)
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178,
+                  imu=8)
+robot.straight(300)
+robot.pose.correct(y=305)  # measured on the floor: 305 mm
+print(robot.pose.position())`},"Pose.correct_line":{k:"method",sig:['correct_line(eye: ColorSensor, /, *, x: Optional[float] = None, y: Optional[float] = None, point: Tuple[float, float], level: float = 50, edge: str = "dark") -> Optional[float]'],doc:"Put the pose right when a calibrated colour sensor crosses the edge of a line. Give the edge's place, `x=` or `y=`, and `point`, where the sensor is: how far ahead of the axle's middle and how far to its left, all in mm. It gives `None` until the edge has passed, then how sure it is (mm).",u:{x:"mm",y:"mm",point:"mm: forward, left",level:"%: 0 is black, 100 is white"},ex:`from evn import Motor, DriveBase, Direction, IMU, ColorSensor
+
+imu = IMU(8)
+sensor = ColorSensor(1)
+left = Motor(1, Direction.COUNTERCLOCKWISE)
+right = Motor(2)
+robot = DriveBase(left, right, wheel_diameter=62.4, axle_track=178,
+                  imu=8)
+if robot.straight(400, until=(sensor, 50)):  # stop at the line
+    print(robot.pose.correct_line(sensor, y=300, point=(60, 0)))`},"Pose.correct_wall":{k:"method",sig:["correct_wall(sonic: DistanceSensor, /, *, x: Optional[float] = None, y: Optional[float] = None, point: Tuple[float, float], facing: float = 0, position_error: Optional[float] = None) -> Optional[float]"],doc:"Put the pose right by the distance to a wall. Give the wall's place, `x=` or `y=`, and `point`, how far the sensor is ahead of the axle's middle and to its left, all in mm. `facing=90` (degrees) when it looks to the right. It gives how sure it is, in mm, or `None` with nothing new to measure.",u:{x:"mm",y:"mm",point:"mm: forward, left",facing:"deg: 0: ahead, 90: to the right",position_error:"mm"},ex:`from evn import Pose, DistanceSensor
+
+front = DistanceSensor(5)
+pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+front.read()
+print(pose.correct_wall(front, y=800, point=(60, 0)))
+print(pose.position())`},"Pose.close":{k:"method",sig:["close() -> None"],doc:"End the pose, so that your program can make another one. It takes no more questions after that.",ex:`from evn import Pose
+
+pose = Pose(1, 2, 62.4, 178, reverse_left=True)
+print(pose.position())
+pose.close()`},DataLog:{k:"class",sig:["DataLog(*headers: str, name: str = 'log', timestamp: bool = True, extension: str = 'csv', append: bool = False, size: int = 32768, autosave: bool = True, on_full: str = 'halve')"],doc:"Keeps measurements while the robot runs and writes them to a file afterwards. `add()` says what to measure, then `start()`, `stop()` and `save()`. A program's own numbers go in with `log()`.",ex:`from evn import Motor, DataLog, wait
 
 arm = Motor(3)
 log = DataLog()
@@ -545,7 +2595,10 @@ print(log.save())`},"DataLog.add":{k:"method",sig:["add(source: Union[Motor, Typ
 
 arm = Motor(3)
 log = DataLog()
-log.add(arm, "angle", rate=50)`},"DataLog.quantities":{k:"method",sig:["quantities(source: Union[Motor, Type[battery], Type[button], ColorSensor, DistanceSensor, GestureSensor, EnvSensor, Compass, IMU, TouchArray, ADC, TCS3430, HiTechnicColorSensor, HiTechnicCompass, VL53L1X], /) -> Tuple[str, ...]"],doc:"The quantity names `add()` takes for this source, e.g. `('angle', 'speed', 'load', 'stalled')` for a `Motor` (a staticmethod: `DataLog.quantities(motor)`); for a HiTechnic Color V1 only the ones it has (`color`, `color_number`, `rgb`, `hsv`, `reflection`)."},"DataLog.start":{k:"method",sig:["start() -> Optional[float]"],doc:"Begin a new recording. The one before it is gone, so save that first. It gives the seconds that fit before the log keeps only every second sample.",ex:`from evn import Motor, DataLog, wait
+log.add(arm, "angle", rate=50)`},"DataLog.quantities":{k:"method",sig:["quantities(source: Union[Motor, Type[battery], Type[button], ColorSensor, DistanceSensor, GestureSensor, EnvSensor, Compass, IMU, TouchArray, ADC, TCS3430, HiTechnicColorSensor, HiTechnicCompass, VL53L1X], /) -> Tuple[str, ...]"],doc:"What the log can measure of a part: the names that `add()` takes for it. Call it on `DataLog` itself, before you make a log.",ex:`from evn import Motor, DataLog
+
+arm = Motor(3)
+print(DataLog.quantities(arm))`},"DataLog.start":{k:"method",sig:["start() -> Optional[float]"],doc:"Begin a new recording. The one before it is gone, so save that first. It gives the seconds that fit before the log keeps only every second sample.",ex:`from evn import Motor, DataLog, wait
 
 arm = Motor(3)
 log = DataLog()
@@ -559,13 +2612,21 @@ log = DataLog()
 log.add(arm, "angle")
 log.start()
 arm.run_angle(200, 360)
-log.stop()`},"DataLog.running":{k:"method",sig:["running() -> bool"],doc:"True while recording."},"DataLog.log":{k:"method",sig:["log(*values: Union[float, bool, None]) -> None"],doc:"Write one row of your own numbers: one for each name you gave to `DataLog()`. It starts the log if you have not.",ex:`from evn import DataLog
+log.stop()`},"DataLog.running":{k:"method",sig:["running() -> bool"],doc:"`True` while the log records: from `start()` to `stop()`.",ex:`from evn import Motor, DataLog
+
+arm = Motor(3)
+log = DataLog()
+log.add(arm, "angle")
+log.start()
+arm.run_angle(200, 90)
+print(log.running())  # True
+log.stop()`},"DataLog.log":{k:"method",sig:["log(*values: Union[float, bool, None]) -> None"],doc:"Write one row of your own numbers: one for each name you gave to `DataLog()`. It starts the log if you have not.",ex:`from evn import DataLog
 
 log = DataLog("try", "speed")
 for n in range(3):
     log.log(n, n * 100)
 log.stop()
-print(log.save())`},"DataLog.info":{k:"method",sig:["info() -> dict"],doc:'What the log holds, each with its name: `"running"`, the `"seconds"` recorded, and the `"channels"` with their samples.',ex:`from evn import Motor, DataLog, wait
+print(log.save())`},"DataLog.info":{k:"method",sig:["info() -> dict"],doc:'What the log holds, each with its name: `"running"`, the `"seconds"` recorded, and the `"channels"`, with how many samples each has.',ex:`from evn import Motor, DataLog, wait
 
 arm = Motor(3)
 log = DataLog()
@@ -582,4 +2643,14 @@ log.start()
 arm.run_angle(200, 360)
 arm.stop()
 log.stop()
-print(log.save())`},"DataLog.close":{k:"method",sig:["close() -> None"],doc:"Stop and free the RAM, WITHOUT saving (`save()` first to keep the samples). Idempotent."}}};var p=a(async()=>"","evnApiReady"),g=a(()=>i,"evnApi");
+print(log.save())`},"DataLog.close":{k:"method",sig:["close() -> None"],doc:"End the log and free its memory. It does not save: call `save()` first, or the recording is gone.",ex:`from evn import Motor, DataLog
+
+arm = Motor(3)
+log = DataLog()
+log.add(arm, "angle")
+log.start()
+arm.run_angle(200, 90)
+arm.stop()
+log.stop()
+print(log.save())
+log.close()`}}};var u=s(async()=>"","evnApiReady"),f=s(()=>a,"evnApi");

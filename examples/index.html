@@ -112,7 +112,7 @@
     <div class="go"><a class="btn btn-ghost" href="04_pose/pose_minimal.py" download>Python</a> <a class="btn btn-ghost" href="04_pose/pose_minimal.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=04_pose/pose_minimal.py" aria-label="Open in the browser IDE: pose_minimal.py">Open in the browser IDE</a></div>
   </li>
   <li class="ex-row">
-    <div class="t"><strong>Pose: the whole API</strong><span class="ex-file">pose_complete.py &middot; pose_complete.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead and to the right. A compass on I2C port 14, calibrated on the robot (Compass.calibrate()), is used when it is there. Keep the robot still while the program starts: the IMU calibrates its gyro 8 to 25 s into stillness.</span></div>
+    <div class="t"><strong>Pose: the whole API</strong><span class="ex-file">pose_complete.py &middot; pose_complete.evnblocks</span><span class="ex-needs">Needs: a robot: left wheel motor on port 1 (mounted mirrored), right on port 2, 62.4 mm wheels 178 mm apart, an EVN IMU on I2C port 3 fixed flat to the chassis, and 40 cm of clear floor ahead and to the right. A compass on I2C port 14, calibrated on the robot (Compass.calibrate()), is used when it is there; so are a colour sensor on port 5 (black and white calibrated) and a distance sensor on port 2, both looking from the robot's front. Keep the robot still while the program starts: the IMU calibrates its gyro 8 to 25 s into stillness.</span></div>
     <div class="go"><a class="btn btn-ghost" href="04_pose/pose_complete.py" download>Python</a> <a class="btn btn-ghost" href="04_pose/pose_complete.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=04_pose/pose_complete.py" aria-label="Open in the browser IDE: pose_complete.py">Open in the browser IDE</a></div>
   </li>
 </ul>
@@ -156,7 +156,7 @@
     <div class="go"><a class="btn btn-ghost" href="08_environment_sensor/environment_sensor_minimal.py" download>Python</a> <a class="btn btn-ghost" href="08_environment_sensor/environment_sensor_minimal.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=08_environment_sensor/environment_sensor_minimal.py" aria-label="Open in the browser IDE: environment_sensor_minimal.py">Open in the browser IDE</a></div>
   </li>
   <li class="ex-row">
-    <div class="t"><strong>Environment sensor: the whole API</strong><span class="ex-file">environment_sensor_complete.py &middot; environment_sensor_complete.evnblocks</span><span class="ex-needs">Needs: the environment sensor (BME280) on I2C port 1, with its small vent hole left uncovered.</span></div>
+    <div class="t"><strong>Environment sensor: the whole API</strong><span class="ex-file">environment_sensor_complete.py &middot; environment_sensor_complete.evnblocks</span><span class="ex-needs">Needs: the environment sensor (BME280) on I2C port 1, with its small vent hole left uncovered; you breathe on it when the program asks, and see the humidity rise.</span></div>
     <div class="go"><a class="btn btn-ghost" href="08_environment_sensor/environment_sensor_complete.py" download>Python</a> <a class="btn btn-ghost" href="08_environment_sensor/environment_sensor_complete.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=08_environment_sensor/environment_sensor_complete.py" aria-label="Open in the browser IDE: environment_sensor_complete.py">Open in the browser IDE</a></div>
   </li>
 </ul>
@@ -329,7 +329,7 @@
 <h3>HiTechnic colour sensor <small>HiTechnic NXT Color Sensor V1 / V2 (NXT cable adapter, 100 kHz)</small></h3>
 <ul class="ex-list">
   <li class="ex-row">
-    <div class="t"><strong>HiTechnic colour sensor: minimal</strong><span class="ex-file">hitechnic_color_minimal.py &middot; hitechnic_color_minimal.evnblocks</span><span class="ex-needs">Needs: a HiTechnic NXT Color Sensor (V1 or V2) on I2C port 8, through an NXT cable adapter</span></div>
+    <div class="t"><strong>HiTechnic colour sensor: minimal</strong><span class="ex-file">hitechnic_color_minimal.py &middot; hitechnic_color_minimal.evnblocks</span><span class="ex-needs">Needs: a HiTechnic NXT Color Sensor (V1 or V2) on I2C port 8, through an NXT cable adapter, and a few coloured things</span></div>
     <div class="go"><a class="btn btn-ghost" href="extended_peripherals/01_hitechnic_color/hitechnic_color_minimal.py" download>Python</a> <a class="btn btn-ghost" href="extended_peripherals/01_hitechnic_color/hitechnic_color_minimal.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=extended_peripherals/01_hitechnic_color/hitechnic_color_minimal.py" aria-label="Open in the browser IDE: hitechnic_color_minimal.py">Open in the browser IDE</a></div>
   </li>
   <li class="ex-row">
@@ -351,7 +351,7 @@
 <h3>HuskyLens <small>DFRobot HuskyLens AI camera (I2C mode)</small></h3>
 <ul class="ex-list">
   <li class="ex-row">
-    <div class="t"><strong>HuskyLens: minimal</strong><span class="ex-file">huskylens_minimal.py &middot; huskylens_minimal.evnblocks</span><span class="ex-needs">Needs: a DFRobot HuskyLens set to Protocol Type I2C on I2C port 11</span></div>
+    <div class="t"><strong>HuskyLens: minimal</strong><span class="ex-file">huskylens_minimal.py &middot; huskylens_minimal.evnblocks</span><span class="ex-needs">Needs: a DFRobot HuskyLens set to Protocol Type I2C on I2C port 11, and something in front of it that it can see</span></div>
     <div class="go"><a class="btn btn-ghost" href="extended_peripherals/03_huskylens/huskylens_minimal.py" download>Python</a> <a class="btn btn-ghost" href="extended_peripherals/03_huskylens/huskylens_minimal.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=extended_peripherals/03_huskylens/huskylens_minimal.py" aria-label="Open in the browser IDE: huskylens_minimal.py">Open in the browser IDE</a></div>
   </li>
   <li class="ex-row">
@@ -373,7 +373,7 @@
 <h3>TCS3430 colour sensor <small>ams-OSRAM TCS3430 XYZ colour and light sensor</small></h3>
 <ul class="ex-list">
   <li class="ex-row">
-    <div class="t"><strong>TCS3430 colour sensor: minimal</strong><span class="ex-file">tcs3430_minimal.py &middot; tcs3430_minimal.evnblocks</span><span class="ex-needs">Needs: an ams-OSRAM TCS3430 colour sensor on I2C port 16</span></div>
+    <div class="t"><strong>TCS3430 colour sensor: minimal</strong><span class="ex-file">tcs3430_minimal.py &middot; tcs3430_minimal.evnblocks</span><span class="ex-needs">Needs: an ams-OSRAM TCS3430 colour sensor on I2C port 16, a white sheet of paper, and a few coloured things</span></div>
     <div class="go"><a class="btn btn-ghost" href="extended_peripherals/05_tcs3430/tcs3430_minimal.py" download>Python</a> <a class="btn btn-ghost" href="extended_peripherals/05_tcs3430/tcs3430_minimal.evnblocks" download>Blocks</a> <a class="btn btn-ghost" href="../ide/?example=extended_peripherals/05_tcs3430/tcs3430_minimal.py" aria-label="Open in the browser IDE: tcs3430_minimal.py">Open in the browser IDE</a></div>
   </li>
   <li class="ex-row">

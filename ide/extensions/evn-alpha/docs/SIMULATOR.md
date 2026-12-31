@@ -40,22 +40,23 @@ A real board plugged in while the simulator is open is listed too; **EVN: Select
 board in BOOTSEL mode can be flashed while the simulator is open.
 
 The simulator needs no Python and no mpremote on your computer (a real board does), and it runs in the browser IDE
-as it does on the desktop. It is free until the end of 2026; from 2027 it has a 14-day trial, then opens with a licence
+as it does on the desktop. From 1 January 2027 it has a 14-day trial, then opens with a licence
 key ([Licence](#licence)).
 
 ## Licence
 
-The simulator is **free until 31 December 2026**. From 1 January 2027 it is free for **14 days from the first time it
-opens** (the trial), and after that it opens with a **licence key**.
+From 1 January 2027 the simulator is free for **14 days from the first time it opens** on a computer or in a browser
+(the trial), and after that it opens with a **licence key**. Days before 1 January 2027 do not count.
+The last day counts whole: the simulator opens until midnight on your computer's clock.
 
 The simulator and the lessons together are **EVN Learn**. An EVN Learn licence key opens both.
 The 14 free days are for the simulator. The lessons need a key from the first day; their preview pages need none.
 
-The panel's header shows which: *Free until 31 Dec 2026*, or the trial's days left. Click it to see the licence. The
+The panel's header shows the trial's days left. Click them to see the licence. The
 *Simulator* row of the *Board* view shows it too, in its tooltip while the panel is open. A panel that is open when the
 trial ends stays open: the next opening asks for the key.
 
-- **Entering a key.** Once the trial is over, opening the simulator asks for one: press **Enter licence key** and paste
+- **Entering a key.** From 1 January 2027 the first opening asks for one, and so does every opening after the trial: press **Enter licence key** and paste
   the key. **EVN: Enter a licence key** does the same at any time.
   - A key is one line of text that starts with `EVNSIM1.`. You can paste the whole key file or mail: EVN finds the key in it
     and keeps the key alone. With two keys in it, EVN names them, and you paste the one you want. On the lessons site, paste the
@@ -65,7 +66,7 @@ trial ends stays open: the next opening asks for the key.
   - Is a key refused that you copied whole? Update the EVN extension first; in the browser, reload the page. An older
     version cannot read every newer key.
 - **Your licence.** **EVN: Show the licence** says who the licence is for and its last day (or that it does
-  not end). Without a licence, it says until when the simulator is free, or the trial's days left. **EVN: Remove the
+  not end). Without a licence, it says the trial's days left. **EVN: Remove the
   licence key** takes the key off this computer.
 - **Getting a licence.** Buy EVN Learn, with a learner, a class or a school licence, at
   https://evn.coresg.tech/buy/. A school that pays through Vendors@Gov, or needs a purchase order or an
@@ -284,6 +285,10 @@ A challenge is always scored with it off: a practice Run with it ticked says "no
 - The board's button starts `main.py` only while the board waits for it after a boot, before a computer speaks to it
   (then it is the REPL's), and again after `main.py` ends. The simulator's starts it whenever no program runs.
 - The simulator's button does not stop a program (`set_stop_button()` changes nothing here): Stop does.
+- The simulator's button does not bounce, so `evn.button.pressed()` follows it at once. On the board it changes 20 ms later, once the
+  contact is steady, and a tap shorter than that is not seen. On both, one press reads as one press.
+- The simulator goes on counting a shaft that turns while its port is closed (`Motor.close()`). The board does not: a new
+  `Motor(port, reset_angle=False)` carries on from the angle at the `close()`.
 
 </details>
 
@@ -3282,8 +3287,7 @@ robot with four wheels does not run on the WRO tables yet.
 <details>
 <summary>Advanced: what is left out</summary>
 
-The model is `vscode-evn-alpha/docs/SIMULATOR_FOUR_WHEELS_DESIGN.md`. The robot's frame twists, so all four wheels stay on
-the floor. The robot does not slide sideways as a whole, braking throws no weight forward, and a wheel that meets a bump
+The robot's frame twists, so all four wheels stay on the floor. The robot does not slide sideways as a whole, braking throws no weight forward, and a wheel that meets a bump
 loses no speed at the knock. A slippery patch is felt under the middle of each side, not under each wheel.
 
 The 3D view draws
@@ -3317,8 +3321,7 @@ robot = DriveBase(left, right, wheel_diameter=62.6, axle_track=176.7)
 On the real robot, calibrate the axle track with one turn in place against a mark: a robot turns about its tyres'
 contact patches, a little inside the 176.7 mm between their middles.
 
-The numbers are measured from the robot's LDraw model (`tools/wro/extract_drivebase.py`; how and why each one:
-`docs/SIMULATOR_WRO_DESIGN.md` §13). The 3D view draws it as any configured robot, from these numbers.
+The numbers are measured from the robot's LDraw model (`tools/wro/extract_drivebase.py`). The 3D view draws it as any configured robot, from these numbers.
 
 ## Cameras
 
@@ -3639,7 +3642,8 @@ and errors:
   `full_speed()` (and `full_speed(deg_s)`), `settings()`.
 
   A second `Motor(port)` takes the port over, as on the board. A port without a wheel has a free motor of the default
-  model on it (EV3 Large on 1-2, EV3 Medium on 3-4).
+  model on it (EV3 Large on 1-2, EV3 Medium on 3-4). So a wrong port number gives no error here: on the board a move on
+  a port with no motor mostly stops with `RuntimeError: Motor(3) does not answer`.
 
 <details>
 <summary>Advanced: dc(0)</summary>
@@ -3689,6 +3693,8 @@ When a move is done:
 - `run_time()` with `then=Stop.NONE` is done (and a `wait=True` call returns) once `time` is up.
 - `run_angle()` / `run_target()` with `then=Stop.NONE` are done once they reach the target and run on.
 - A `wait=True` move returns at the 1 ms tick it is done, never before its `time`.
+- `run_time()` on a shaft that something holds back: a board takes `Stop.COAST`, `Stop.BRAKE` or `Stop.NONE` when `time` is up. In the
+  simulator a slowed shaft takes it late, at its target, and on a blocked shaft the motor pushes on until your next command.
 - `run_time(0, t)`, and a `run_time` with a time of 0 (no distance), holds the motor where it is and is done when `t` is
   up, as on the board.
 
@@ -3756,11 +3762,13 @@ simulated motor's controller is the simulator's own and does not use it. `contro
 `control.law()` are not there: the firmware has none.
 
 `control.state()` and `model.state()` read the measured angle and speed in deg/s (no observer estimates, current 0).
+`control.state(measured=True)` adds the measured angle as an eighth item, as on the board.
 
 </details>
 
 - `DriveBase`: `straight`, `turn`, `curve`, `arc`, `drive` (deg/s or `SpeedUnit.PERCENT` steering), `stop`,
-  `brake`, `hold`, `distance`, `angle`, `state`, `reset`, `done`, `stalled`, `settings()`.
+  `brake`, `hold`, `distance`, `angle`, `state`, `reset`, `done`, `stalled`, `settings()`, `square_up`, `calibrate`,
+  `calibrate_distance`, `calibration`, `clear_calibration`, `store` and `DriveBase.stored()`.
 
   `curve(0, angle)` turns on the spot, as on the board. Two drive bases (on four motors) run at once, as the firmware
   allows.
@@ -3787,13 +3795,14 @@ The constructor refuses its wheels as the board does, both ends of a range exclu
 </details>
 
 - `ColorSensor`: `normalized`, `percent`, `raw`, `read`, `rgb`, `hsv`, `color`, `color_match`,
-  `detectable_colors`, `ambient`, `lux`, `age`, `gain`, `integration_time`, `wait_time`, `ranges`,
-  `calibrate_black`, `calibrate_white`, `clear_calibration`.
+  `detectable_colors`, `ambient`, `lux`, `color_temperature`, `age`, `sample_time`, `gain`, `integration_time`,
+  `wait_time`, `ranges`, `calibrate_black`, `calibrate_white`, `clear_calibration`.
 
   Each port's stored calibration is the course's own black and white, so `normalized()` reads about 0 on the line and
-  100 on the floor.
+  100 on the floor. So `robot.straight(until=)` and `correct_line()` work here without `calibrate_black()` and
+  `calibrate_white()`. On a new board they raise `ValueError` until you have called both.
 - `DistanceSensor`: `distance`, `read`, `raw`, `status`, `timing_budget`, `signal_rate_limit`, `vcsel_periods`,
-  `inter_measurement`, `profile`, `age`, `close`.
+  `inter_measurement`, `profile`, `age`, `sample_time`, `close`.
 
   It gives a range (mm) once a timing budget (33 ms), with the VL53L0X's noise. With nothing within 1.2 m (2 m in the
   long-range profile) it gives `None` and `'phase fail'`.
@@ -4139,8 +4148,10 @@ should resync, as on the robot.
 - **Read timeouts** are simulated milliseconds with rp2's rules (a short `read(n)` waits one more `timeout`).
 - **Receiving.** The 255-byte receive ring drops and counts what it cannot take. `overflow()` is read-and-clear: 300
   unread bytes keep 255 and count 45.
-- **Lost bytes.** A byte at another baud, width, parity or polarity is lost uncounted, as a framing error is on the
-  board.
+- **Another format.** A device that sends with parity to a port without it, or with the other parity, is read as on
+  the board: right, but for a zero byte with even parity into a port without it, which is a break. At another
+  baud, width or polarity, or without the parity the port expects, the board reads wrong bytes, or none; here nothing arrives, and `overflow()` does not count it. While the REPL is on the port, or no `UART`
+  object has it, a byte with an error is dropped, as on the board.
 
 `rxbuf=` is the board's from 0.2.75:
 
@@ -4275,7 +4286,8 @@ distance sensors, an IMU, a compass, servos, touch arrays, ADCs, LED matrices an
 
 **`evn.Pose`** is the board's estimator. `DriveBase(..., imu=port)` builds the base's `Pose` from its geometry, and
 `pose=` takes yours: read it as `robot.pose`. Its arguments, refusals, `state()`, `covariance()`, `parameters()`,
-`sources()`, `reset()`, `settings()` and `noise()` are the board's.
+`sources()`, `reset()`, `correct()`, `settings()` and `noise()` are the board's. So are `correct_line()`,
+`correct_wall()`, `robot.square_up()` and `robot.straight(until=)`: the board's own arithmetic runs on the simulated sensors and wheels.
 
 So is the rule of one `Pose` per robot: a second on the same sources takes the first over. A closed `IMU` leaves its
 `Pose` on the wheels (`sources()`), as the board's parked driver does.
@@ -4454,7 +4466,19 @@ the two Pythons:
 - the order of a dictionary: here a loop over one follows the order it was written in, and on the board it can start
   at any entry. Where the order matters, use a list of pairs, `sorted(d)` or a `collections.OrderedDict`;
 - the special methods of a built-in type, called by name: `list.__iter__(self)` works here and is an AttributeError on
-  the board. Keep the list in an attribute of your class and use that.
+  the board. Keep the list in an attribute of your class and use that;
+- numbers with a decimal point. They have about 16 digits here and about 7 on the board: there `16777216.0 + 1` is
+  `16777216.0`, and `math.cos(math.radians(90))` is `-4.37e-08` where it is `6.1e-17` here. The board's largest is
+  about 3.4e38, and a sum past it is `inf`; `10.0 ** 400` is `inf` there too, and an `OverflowError` here. So compare
+  with a small margin, never with `==`;
+- a number halfway between two: `"%.0f" % 2.5` is `2` here and `3` on the board;
+- sorting: things with the same key keep their order here, and may not on the board. Give the key a second value,
+  `key=lambda p: (p[1], p[0])`, where their order matters;
+- `random.seed(1)` starts another list of numbers here than on the board. In each, the same seed gives the same list;
+- a function that calls itself: the board stops it after far fewer calls inside calls.
+
+As on the board, a program cannot give a number, a text or a list to a name of a module, a motor or a sensor, nor make a
+new name there: `evn.wait = 500` and `motor.run = 500` stop with an `AttributeError`. The calls are `evn.wait(500)` and `motor.run(500)`.
 
 #### What the robot's Python has not
 

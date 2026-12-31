@@ -1,11 +1,12 @@
 # Third-party notices
 
 The EVN ALPHA firmware bundled with this extension (`firmware/EVN_ALPHA_MicroPython.uf2`) and published on
-the EVN site is built from the components below, and this file carries their notices: the Raspberry Pi pico-sdk,
-MicroPython (with the libraries of its tree the firmware compiles in), ST's VL53L1X ultra lite driver, and the
-Fixed4x6 bitmap font (the OLED's small font). Which
-licence governs the ST material is still an open question for the EVN owner (item 22 of `docs/OPEN_QUESTIONS.md`
-in the firmware repository); the ST entry below is a precaution until it is settled. The extension's own
+the EVN site is built from the components below, and this file carries their notices: the Raspberry Pi pico-sdk and
+pico-examples, MicroPython (with the libraries of its tree the firmware compiles in), newlib's maths functions, ST's
+VL53L1X ultra lite driver, the tuning table of ST's VL53L0X API, parts of Pybricks, InvenSense's DMP image (proprietary,
+not MIT), and the Fixed4x6 bitmap font (the OLED's small font). Which
+licence governs ST's VL53L1X material is still an open question for the EVN owner (item 22 of `docs/OPEN_QUESTIONS.md`
+in the firmware repository); the VL53L1X entry below is a precaution until it is settled. The extension's own
 third-party files, the Blockly block editor (Apache License 2.0), the Jost typeface (SIL Open Font License 1.1),
 Pyodide 0.28.3 - CPython 3.13 compiled to WebAssembly, the robot simulator's Python (Mozilla Public License 2.0;
 CPython itself: the PSF License Agreement) - pdf.js 6.4.299, the simulator's renderer of a WRO mat (Apache License
@@ -49,6 +50,14 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 The SDK's USB stack, TinyUSB (<https://github.com/hathach/tinyusb>, the copy in the SDK's `lib/tinyusb`), is
 "Copyright (c) 2018, hathach (tinyusb.org)" under the MIT License, whose text is the one reproduced for
 MicroPython below with that copyright line.
+
+## Raspberry Pi pico-examples
+
+The PIO programs `pio/quadrature.pio` (from `quadrature_encoder_substep.pio`), `pio/ws2812.pio` (from `ws2812.pio`) and
+`pio/servo.pio` (after `pwm.pio`), and the encoder's position and speed estimate in `hal/hal_encoder.c` (from
+`quadrature_encoder_substep.c`), are from Raspberry Pi's pico-examples (<https://github.com/raspberrypi/pico-examples>),
+some of them changed by EVN: "Copyright (c) 2020 Raspberry Pi (Trading) Ltd." and "Copyright (c) 2023 Raspberry Pi
+(Trading) Ltd.", BSD-3-Clause, with the conditions and the disclaimer reproduced for the pico-sdk above.
 
 ## MicroPython
 
@@ -133,6 +142,96 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## newlib's maths functions
+
+The firmware links single-precision maths functions of newlib (<https://sourceware.org/newlib/>), the C library of the
+Arm GNU Toolchain: `erff`, `erfcf`, `lgammaf`, `tgammaf`, and the logarithm, exponential, sine and cosine kernels under
+them. The files of these functions carry this notice:
+
+```
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunPro, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+```
+
+## ST VL53L0X API (STSW-IMG005): the tuning table
+
+The table `s_tuning` in `hal/hal_vl53l0x.c` is `DefaultTuningSettings` of ST's VL53L0X API (`vl53l0x_tuning.h`):
+
+```
+Copyright 2016, STMicroelectronics International N.V.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+        * Redistributions of source code must retain the above copyright
+          notice, this list of conditions and the following disclaimer.
+        * Redistributions in binary form must reproduce the above copyright
+          notice, this list of conditions and the following disclaimer in the
+          documentation and/or other materials provided with the distribution.
+        * Neither the name of STMicroelectronics nor the
+          names of its contributors may be used to endorse or promote products
+          derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+NON-INFRINGEMENT OF INTELLECTUAL PROPERTY RIGHTS ARE DISCLAIMED.
+IN NO EVENT SHALL STMICROELECTRONICS INTERNATIONAL N.V. BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Pybricks
+
+These parts of the firmware, and the simulator's copies of the colour distances (`media/sim/evn.py`,
+`src/sim/engine/datalogSensors.ts`), are ported from Pybricks (<https://github.com/pybricks/pybricks-micropython>), and
+changed by EVN: the motor state observer in `motion/observer.c` and `motion/observer.h`, from `lib/pbio/src/observer.c`
+(2019-2023); the two colour distances in `hal/hal_color.c`, from `lib/pbio/src/color/util.c` (2018-2022). EVN is not made,
+sponsored or endorsed by Pybricks. Licence:
+
+```
+MIT License
+
+Copyright (c) 2018-2026 The Pybricks Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+`observer.c` also names a second holder and licence: "SPDX-License-Identifier: BSD-3-Clause, Copyright (c)
+2020-2023 LEGO System A/S". Its conditions and disclaimer are those of the BSD 3-clause licence reproduced for the
+pico-sdk above, with this copyright line.
+
+## InvenSense Embedded MotionDriver 6.12 (the DMP image)
+
+The firmware holds the DMP image of InvenSense's Embedded MotionDriver 6.12, which the MPU-6500 motion sensor's own
+processor runs (`hal/hal_mpu6500_dmp.h`), and that driver's byte tables and memory addresses for it (in
+`hal/hal_mpu6500.c`). Copyright (C) 2011-2012 InvenSense Corporation, All Rights Reserved. **It is proprietary to InvenSense
+and is not under the MIT licence.** It is for use solely and exclusively with InvenSense products.
+
 ## Fixed4x6 bitmap font (tom-thumb.bdf)
 
 The OLED's small font - the port map's text and `Display.set_font('small')` - is the ASCII part (32..126) of a BDF
@@ -183,7 +282,7 @@ upstream file named. One file is changed: `python_stdlib.zip` holds every file o
 
 ## The notebook's packages (the browser IDE's notebook)
 
-The notebook (`docs/NOTEBOOK_DESIGN.md`) loads Pyodide 0.28.3's own builds of NumPy, SciPy, Matplotlib and the packages
+The notebook loads Pyodide 0.28.3's own builds of NumPy, SciPy, Matplotlib and the packages
 they need, in the browser IDE also OpenCV (BCAM-2, `docs/design/BCAM.md` §3: the desktop never downloads it, OQ 694),
 and Pyodide's unvendored standard-library modules, each wheel exactly as Pyodide publishes it (its sha256 is the
 one in `pyodide-lock.json`). They ship in the browser IDE in `media/pyodide/`, with these licence texts beside them in
@@ -272,7 +371,7 @@ beside them, each copied verbatim from the upstream file named:
 | compiler-rt (Emscripten's runtime builtins) | Apache License 2.0 with LLVM Exceptions | `LICENSE-compiler-rt.txt` | Emscripten 6.0.13 `system/lib/compiler-rt/LICENSE.TXT` |
 | musl libc (Emscripten's C library) | MIT | `COPYRIGHT-musl.txt` | Emscripten 6.0.13 `system/lib/libc/musl/COPYRIGHT` |
 
-## musl's expf (the simulator's controller module)
+## musl's maths functions (the simulator's controller, pose and compass modules)
 
 The simulator's `evn.ADRC` and `evn.PID` run the firmware's own controller code compiled to WebAssembly
 (`src/sim/engine/ctrlWasm.ts`, built by `tools/simwasm/ctrl/build.py` in the firmware repository;
@@ -282,6 +381,21 @@ links musl 1.2.5's single-precision `expf` and its table (`src/math/expf.c`, `ex
 `tools/simwasm/libm/musl/` (its `README.md` names the release and its hash). The module ships inside the simulator's
 script, in the extension and in the browser IDE, which also ship Pyodide's files; musl's licence text ships beside
 those as `media/pyodide/COPYRIGHT-musl.txt` (the same file as `licenses/COPYRIGHT-musl.txt`, musl's `COPYRIGHT`).
+
+The pose module (`src/sim/engine/poseWasm.ts`) links musl's `sinf`, `cosf`, `scalbn` and `fmaxf` with their kernels, and
+the compass module (`src/sim/engine/compassWasm.ts`) its `atan2f`, `atanf`, `fmodf` and `powf` with their tables, vendored
+unchanged in `tools/simwasm/libm/musl_trig/` and `tools/simwasm/libm/musl_atan/`, under the same licence. Their sine,
+cosine and arctangent files are "Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.", with the permission
+reproduced for newlib above; `powf` is Copyright (c) 2017-2018, Arm Limited; MIT.
+
+## MicroPython's compiler, as WebAssembly (the settings under `evn.run`)
+
+`src/mpyc/mpycWasm.ts` is the compiler of MicroPython v1.26.1 (its `py/` folder; MIT, Copyright (c) 2013-2025 Damien P. George
+and others, the licence under "MicroPython" above) with EVN's changes (`micropython/patches/py-*.patch` in the firmware
+repository), built to WebAssembly by `tools/mpyc/build.py`. It links parts of wasi-sdk 34's C library: musl's string,
+number and maths functions (MIT; `COPYRIGHT-musl.txt`, as above), dlmalloc (Doug Lea; public domain, CC0), and LLVM's
+runtime (Apache License 2.0 with LLVM Exceptions; `LICENSE-compiler-rt.txt` in `media/jolt/`). It ships in the
+extension and in the browser IDE.
 
 ## pdf.js (the simulator's renderer of a WRO mat)
 
@@ -310,7 +424,7 @@ the npm package's own, unchanged, and each folder holds the package's licence:
 
 ## OpenCV's ArUco dictionary (the simulator's printed tags)
 
-The simulator draws ArUco tags (a course's `prints`, docs/COURSE_CONTENT_DESIGN.md §4) from the dictionary `DICT_4X4_50`
+The simulator draws ArUco tags (a course's `prints`) from the dictionary `DICT_4X4_50`
 of OpenCV 4.10.0 (<https://github.com/opencv/opencv/tree/4.10.0>), licensed under the Apache License, Version 2.0, so a
 tag the simulator draws is the one `cv2.aruco` detects. The 50 markers' bytes, as OpenCV stores them, ship as
 `media/sim/aruco_4x4_50.js` (in the extension and in the browser IDE), written by `scripts/aruco_dict.py` from the

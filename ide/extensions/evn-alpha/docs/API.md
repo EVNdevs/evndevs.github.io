@@ -31,7 +31,7 @@ Objects that can be calibrated link to [Calibrating your robot](CALIBRATION.md),
 
 [The board](BOARD.md) says what each button, light and pin is.
 
-Units: angle **deg**, speed **deg/s**, acceleration **deg/s²**, time **ms**, duty **%**, torque **mNm**, voltage **mV**, PID gains **µNm/deg**, **µNm/(deg·s)**, **µNm/(deg/s)**. Measurements return `int` unless a row says otherwise. A robot's distances are **mm** and its headings **degrees, clockwise positive** seen from above.
+Units: angle **deg**, speed **deg/s**, acceleration **deg/s²**, time **ms**, duty **%**, torque **mNm**, voltage **mV**. Measurements return `int` unless a row says otherwise. A robot's distances are **mm** and its headings **degrees, clockwise positive** seen from above.
 
 **Coming from Pybricks:** the names and arguments are Pybricks' wherever Pybricks has the same function. The differences that matter first: motor ports are numbers; `reset_angle()` with no argument makes the current position 0; motors coast when a program ends; there is no import from `pybricks` — `wait` and `StopWatch` come from `evn`. The whole list is in [Deviations from Pybricks](#deviations-from-pybricks).
 
@@ -74,4 +74,4 @@ Each part is a page of its own; every object keeps its complete section, with it
 | Absolute angle range | unbounded | unbounded (64-bit) |
 | `settings()` | may return more fields | `(max_voltage, stall_timeout)` — the stall timeout is EVN's own (a `wait=True` move returns once `stalled()` has held that long; 0 = wait for ever, as Pybricks) |
 | Program end | motors stop | the same for a program run from the extension and for `main.py`: every motor coasts when it ends or raises. Lines typed at the REPL have no program end: motors keep their last command until Ctrl-C, Ctrl-D, `evn.stop_all()` or a connecting tool coasts them |
-| `DataLog` | Pybricks writes each `log()` row to its file at once | rows and samples wait in RAM and reach the file at `save()` or autosave (when `main.py` ends, the editor's Run finishes, the board soft-reboots or a `with` block ends, once the motors coast): the flash is not written while a motor drives (`save()` raises `OSError(EBUSY)` then). `add()` records motors and sensors on the board at their own rates; values are in physical units (never `SpeedUnit.PERCENT`), motor angles unrounded |
+| `DataLog` | Pybricks writes each `log()` row to its file at once | rows and samples wait in RAM and reach the file at `save()` or autosave (when `main.py` ends, the editor's Run finishes, the board soft-reboots or a `with` block ends, once the motors coast): the flash is not written while a motor drives (`save()` raises `OSError(EBUSY)` then, and a `with` block that ends then loses the samples). `add()` records motors and sensors on the board at their own rates; values are in physical units (never `SpeedUnit.PERCENT`), motor angles unrounded |

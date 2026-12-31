@@ -24,9 +24,10 @@
     "Done for 0.2.82 (relmerge-1216): released set with the release; it had no release items.",
     "Done for 0.2.83 (rel83-1222p): released set with the release; it had no release items.",
     "Done for 0.2.84 (open464-1223p): released set with the release; it had no release items.",
+    "Done for 0.2.85 (rel84prep455-1223p, tree494-1223p): released set with the release; it had no release items.",
     "A 'Coming soon' item the owner strikes (docs/session/2026-11-10_site76/owner_items.md) is deleted here."
   ],
-  "released": "0.2.84",
+  "released": "0.2.85",
   "audiences": [
     { "id": "students", "title": "Students",
       "line": "Learn to program a robot, in blocks or in Python.",

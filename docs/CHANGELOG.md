@@ -1,5 +1,252 @@
 # Changelog
 
+## 0.2.85 (2026-12-31)
+
+Most of this version is on the board itself. [What's new](docs/WHATS_NEW.md), "Before you update", says in which order to update and to flash:
+**every computer first, then lift the robot's wheels, then flash.** The user button, stopping the motors,
+and the colour, distance and compass sensors were tried on a board. The other sensors were not all tried on this version, and a robot that
+measures itself, lines and walls have not been tried on a floor yet.
+The stored robot, lines and walls work in the simulator too; `robot.use_gyro(True)` does not run there yet.
+
+### Your robot measures itself, and the board remembers it
+- **Set up drive base: Measure.** With an IMU, the robot turns on the spot, drives out and back, and finds its axle track and the
+  difference between its two wheels. It needs about 1 m of clear floor (#390).
+- **Store on the board** keeps the robot in the board's memory. A program is then one line, `robot = DriveBase.stored()`, or the block **use
+  the stored robot**. The Board view shows the stored robot (#64).
+- **The same from a program:** `robot.calibrate()` measures and stores, `robot.calibrate_distance(mm)` corrects the length from one
+  tape reading, and `robot.store()` keeps a robot whose sizes you typed. `DriveBase(left, right)` then needs no sizes. A size
+  you type still wins. `calibration()` shows what is stored and `clear_calibration()` forgets it
+  ([The drive base](docs/API_ROBOT.md#let-the-robot-measure-itself-calibrate)).
+- **Read from my board**, in the simulator's Configure robot, also fills in the wheel ports and the axle track of the stored robot, and the
+  wheel size when both wheels have the same one.
+- **The simulator takes each wheel's own diameter too:** `wheel_diameter=(62.4, 62.1)`, left then right.
+- **With an IMU, the wizard also says which way the gyro saw the robot turn.**
+
+### Lines and walls put the robot's position right
+- **`robot.straight(900, until=(eye, 50))`** stops after a line that a `ColorSensor` sees. It gives `True` when it saw the line, and `False` when it did not. Calibrate the sensor
+  once first, with `eye.calibrate_black()` and `eye.calibrate_white()`. At full
+  speed it stops 10 to 20 cm past it: drive slower for a short stop (#394).
+- **`pose.correct_line()` and `pose.correct_wall()`** correct the position from a line or a wall whose place you know.
+- **`robot.square_up()`** drives into a wall until the robot is square to it.
+- **`pose.correct(x, y, heading, at=...)`** takes a position from anything else that knows where the robot is, a camera for example. Leave
+  out what was not measured. `sample_time()` of a `ColorSensor` or a `DistanceSensor` gives the time of the reading that you read last: use it as `at=`.
+  `point=(60, 20)` says that the sensor is 60 mm ahead of the middle of the axle and 20 mm to the left. **Do not call `correct()` while the IMU is
+  unplugged:** when its plug is back, the position can drift away by metres. Then start the program again.
+- **`Pose(wheel_diameter=(left, right))`** takes two wheel sizes. **Changed:** a `DriveBase` with two sizes needs a Pose with the same two
+  sizes, or none of your own ([Lines and walls](docs/API_ROBOT.md#lines-and-walls)).
+- **A `Pose` with a compass and no IMU stays with the robot.** After 5 to 30 minutes of turns it could jump metres away, and a `DriveBase`
+  with `use_gyro(True)` then drove off its path.
+
+### Switching on, and `main.py`
+- **Locked out by your own `boot.py`?** Hold the user button while you switch on, until the LED blinks: `boot.py` is now skipped too, not
+  only `main.py`. The restart after a 2 s hold of that button mostly skips both too. `boot.py` stays off until the board restarts (Ctrl-D
+  does not count): delete or mend it before that. A Bluetooth console that `boot.py` starts is off for that time, so use the USB cable
+  ([main.py](docs/MAIN_PY.md#if-the-program-misbehaves)).
+- **When `main.py` stops with an error away from the computer,** the user LED shows one long and one short flash, and the console shows the
+  error when you connect the cable. Leave the board switched on until then, and do not press its button: that starts the program again, and
+  the error is gone (#508).
+- **You can start a program with a long log again and again with the button.** Before, the second press could end in `MemoryError`, because the
+  last run's log was still there. Lists, tuples, dictionaries, arrays, texts and `DataLog`s under your `main.py`'s own names are now let go
+  before the next run; numbers, motors and sensors stay, and so does a list that holds a motor or a sensor. **Changed:** a program that kept such a list for its next run must save it to a file
+  ([main.py](docs/MAIN_PY.md)) (#509). A very large log can still end in `MemoryError` at the second press, for example when the program also
+  uses a display: then make the log smaller.
+- **While the board waits for its button, it says so every 2 seconds**, so a terminal on a Bluetooth or serial link shows it too. The live
+  console over Bluetooth can still miss it, and then connecting ends the wait (#65). An extension of 0.2.84 or before repeats the line in
+  a paused console. A low battery shows during that wait
+  too, with its three short flashes (#460).
+- **After *Upload and run now* you can pull the cable** and start the program again with the button.
+- **A `main.py` that ends with `sys.exit()` no longer starts again by itself** after *Upload and run now*, *Start main.py* or
+  `evn.reset(start=True)`: a robot could drive off with nobody at the button. The board now waits for the button. With
+  `evn.autostart(True)` such a program still starts again (*Not mended yet*, below), but no longer after you stopped it with the button or
+  Ctrl-C.
+- **One press of the button reads as one press.** `evn.button.pressed()` read the bare contact, which bounces, so a program could take one
+  press for two and skip a step. It now changes once the button has been down, or up, for 20 ms (#515).
+
+### Safer when something goes wrong
+- **Stop says what the board answered.** With a program that catches every error, the editor could say that the motors had coasted while the
+  robot drove on. Now **Stop** says so only when the board has answered. If not, a box says so: press the user button on the robot, or switch it off.
+  Such a robot still drives on after Stop, as before.
+- **A motor stopped during its calibration stays stopped.** Before, `stop()` after `calibrate(wait=False)`, or **Stop** in the Board view, let
+  the calibration go on and turn the motor again, for up to about 12 seconds. A command that moves or holds the motor ends the calibration too.
+- **In the Board view *Stop* on a port's row stops that port's motor.** After `m1 = evn.Motor(2)` typed at the prompt, it stopped port 2 and port 1 drove on. *Run* and
+  a servo's angle went to the wrong port the same way.
+- **In the browser IDE, the motors could go on after an error whose text has a bracket in a name,** as `getattr(robot, 'go(')` gives. Now
+  they coast, as after every other error.
+- **A motor command that comes just after Stop no longer starts the motor.** Before, `print(x)` and then `motor.run(500)` could start it again,
+  if you pressed **Stop** (or Ctrl-C) while `print()` was waiting for the computer. A servo command had the same fault.
+- **The errors of the new functions say what to do next:** a `calibrate()` number out of range or a calibration to repeat, a
+  `pose.correct(at=)` in milliseconds or too old, a word where `until=` wants a level, and `DriveBase.stored()` of a robot with `gears=`.
+- **When the motor core does not answer a `Pose`, the error says what to do:** call `evn.reset()`, or switch the board off and on. It no
+  longer says `[Errno 5] EIO` alone.
+- **When a program waits for a move on a port with no motor, it usually stops with an error that names the port.** Before, it could wait for
+  ever. **Changed:** a stronger robot that pushes yours back for a second can end your program too, though the motor is plugged in. Your own loops, such as `while not robot.done()`, do not look for it ([Known limitations](docs/KNOWN_LIMITATIONS.md)).
+- **When the firmware itself crashes, the motors coast at once and the board restarts by itself, in nearly every case.** `main.py` stays off
+  then, also when you press the button, until you switch the board off and on. Before, the motors kept their last power for up to 3 seconds; a board that freezes
+  without a crash still can: then switch it off.
+  If only the part that runs the motors crashes, the motors coast too, as before, and the error tells you to call `evn.reset()`. An error in your program is not this: it ends the
+  program as it always did (#133).
+- **A board that cannot open its storage at the first try now tries again** before it sets the storage up new. Before, one failed try was enough, and that
+  erases every file on the board. We found this in the code; nobody has told us that it happened.
+- **A program that logs while it drives runs out of memory far less often:** `wait()` and `time.sleep()` tidy the memory when the wait is
+  long enough, about 10 ms. A `Motor` or `DriveBase` that no name holds any more now stops sooner: keep it in a variable (#506).
+- **When the computer stops reading, the board now says how many printed lines it dropped.** A program still waits half a second, then drops
+  the lines, and later prints how many: `[evn: 12 lines not shown - the computer was not reading]`. **Changed:** a program of your own on the
+  computer that reads what the board prints must read without a pause, or save on the board (#381).
+- **A program that runs for more than 35 minutes no longer finds a part standing still.** Before, what had rested that long could stop for up to another 35
+  minutes: Bluetooth's `write()`, a light's next colour, a HiTechnic or gesture sensor, a sensor or display plugged in again. The heading of an
+  IMU that had waited that long between two programs could drift. A `DataLog` of more than 71 minutes could have wrong times. Now its times are
+  correct when less than an hour lies between two rows, and between `start()` and the first (#530). `info()["seconds"]` still starts again
+  at 0 after 71 minutes.
+
+### Sensors, servos and the light
+- **`ColorSensor.lux()` gives one number at every `gain()` and `integration_time()`.** **The numbers change:** a limit you tuned on the
+  old ones needs a new value. `lux()` is `inf` when the light is too bright for the setting (at the defaults, a lit white sheet close
+  up): use a lower `gain()` and an `integration_time()` of 150 ms or less. A data log leaves that cell empty (#473).
+- **`color_temperature()` is 0** when red, green or blue is at its limit, where it gave a wrong number.
+- **`adc.continuous(input)` no longer gives a reading twice.** Each `read()` is a new measurement. At slow and middle rates they come up to
+  20 % less often than before (#481).
+- **A touch array with a loose cable comes back.** When its power dipped for an instant, `touched()` read "no touch" for the rest of the
+  program, with no error. Now the board notices, in about 50 ms, and sets the module up again (#518).
+- **So do the compass, the colour sensor and the environment sensor.** After such a dip the compass and the colour sensor kept their last
+  reading, and the environment sensor gave `None`, for the rest of the program (#518).
+- **The IMU, the TCS3430 colour sensor and the ADC too.** With `imu.dmp(False)`, up to 50 ms of readings are wrong before the IMU says so.
+  With `adc.continuous(input)`, such a dip gave 0 V for the rest of the program (#518).
+- **The OLED display too:** a panel that lost its power for a moment stayed dark while the program drew more than ten times a
+  second. Now its picture comes back (#518).
+- **A `DistanceSensor` (VL53L0X) that is plugged in again keeps its `vcsel_periods()`,** and so `profile('long_range')`. Before, the
+  periods went back to 14 and 10 without a word.
+- **An IMU that loses power for a moment during `calibrate_gyro()` no longer leaves a wrong bias.**
+- **After `imu.ranges(gyro=...)` with `imu.dmp(False)`, a robot that stands still keeps its heading.** Before, `heading()` could turn by itself for the
+  rest of the program while `ready()` was `True`.
+- **A ° takes one cell on the OLED and the LED matrix.** On the OLED it took two, so a full row lost its last character, and
+  `matrix.char("°")` raised. The cell is blank: the font has no ° (#523).
+- **Every row of the OLED gets its turn.** While a program changed the top row all the time, a row drawn once below it could stay old.
+- **A dimmed RGB LED keeps its colour.** At `brightness(2)`, `Color.ORANGE` was red and `Color.GRAY` was off (#489).
+- **`servo.angle(deg, True)` no longer makes the next `move()` jump.** `angle()` reports where the servo stands, `move()` sweeps from
+  there at the speed you ask, and `set_range()` keeps the servo at the same angle, measured with the new range (#457).
+- **Not-a-number and infinity are refused.** A sensor setting, a heading or a calibration that is not a finite number raises a `ValueError`
+  that names the argument, and changes nothing. So do `Color * x` and `Color / x`; `Color / 0` raises `ZeroDivisionError`. A setting that takes
+  a whole number raises a `TypeError` instead (#406).
+
+### Bluetooth and serial
+- **`bt.read(n)` works for more than 255 bytes.** `bt.read(1000, timeout=None)` never returned. Ctrl-C during the wait loses the bytes
+  taken so far (#470).
+- **`UART.read()` now gives a byte that came with a framing or parity error,** as MicroPython does. A device that sends with parity to a
+  port without it used to lose about half its bytes. Set `parity=` to the device's format all the same: without it a zero byte from an
+  even-parity device is still lost. `UART.repl(True)` now throws away the bytes not read yet (#512).
+
+### Motors and data logs
+- **`run_time()` lets go of a shaft that something holds.** With `then=Stop.COAST` or `Stop.BRAKE` it now stops the motor when its time is up, also when a
+  gripper or a door has reached its end stop. Before, the motor kept pushing at full power until the next command. `then=Stop.HOLD`, the
+  default, still pushes on. A motor that a load only slows down stops at its time too, short of its way and perhaps still turning; before, it
+  finished its way late and came to rest. The simulator does not do this yet (#546).
+- **A `reset_angle()` during a `DataLog` recording now moves the logged angle with it.** Before, the log kept the angle from before the reset
+  to its end (#492).
+- **A log file that holds several runs** (`DataLog(append=True)`): each save now begins with its own `#` lines, so you can see where
+  each run begins. A program of your own that reads such a file must skip every line that starts with `#` (#505).
+- **`control.state(measured=True)`** adds the angle that the encoder measured, to a thousandth of a degree and from the same instant as the
+  other values. Without it `state()` gives its seven values, as before (#384).
+- **A motor's `calibrate()` borrows 5,600 bytes of the program's memory while it runs**, and gives them back. A program with less than that free in one
+  piece gets a `MemoryError` before the motor moves: `del` a large list, call `gc.collect()`, and calibrate again.
+- **A second large `DataLog` kept in the same variable now starts.** After `log.stop()` without a save, a new `log = DataLog(...)` could end the program with
+  `MemoryError` at its `start()`: the board still held the first log's memory.
+- **Two data logs saved within one second are two files.** Before, the second one overwrote the first when the board knew the time. Now it gets `_1` after its name.
+- **Changed: the board may not count a motor that turns while no program uses it:** before `Motor(port)`, and after `motor.close()`. You see it only with
+  `Motor(port, reset_angle=False)`, which goes on from the old angle (#396).
+
+### The live console
+- **It connects sooner.** The board keeps a copy of the console's helper in a hidden folder, `/.evn` (about 43 KB, written again
+  only when a new version of the extension changes it, or when you deleted it) (#382).
+- **After a reset, a replug or Start now** the console opens the same board as soon as it is back; in the browser, about a second later (#382).
+- **Over USB the live view updates up to 10 times a second** when the board has time for it, and less often when many sensors are
+  watched, so that the sensors come first. It was always 4 (#383).
+- **An error that arrives while the console is still connecting is shown too.**
+- **The data logger says when samples were lost** on the way to the computer, in a message and in the file.
+
+### The simulator
+- **The last of the simulator's 14 free days now counts whole:** it opens until midnight by the computer's clock.
+- **Run works on an iPhone and an iPad with iOS 27 or iPadOS 27.** Every Run stopped at once with `SuspendError: trying to suspend JS frames`. A notebook's cells
+  run there too. Not tried on a real iPhone or iPad yet.
+- **It stops where the board stops.** `evn.wait = 500` or `motor.run = 500` (meant: `evn.wait(500)`) is an `AttributeError` in the
+  simulator too; it passed without a word, and the robot stood still. `math.exp(1000)` is the board's `ValueError`. Errors have the
+  names that the board has ([What differs](docs/SIMULATOR.md#what-the-simulated-board-has)).
+- **The Simulator panel remembers how you set it out:** Say events, Dock readouts, More, the end line's box and which readouts are folded,
+  when you close it and open it again (#513).
+- **An older EVN ALPHA no longer damages your own maps that a newer one saved,** for example in a browser tab that was not reloaded. It works when the older one
+  is 0.2.85 or later.
+- **`matrix.text()` and `matrix.char()` count an é, a ° or an emoji as one character,** as the board does (#523).
+
+### The editor
+- **Ctrl+F5 (on a Mac, Ctrl+Cmd+R) runs your program wherever you clicked last:** in the status bar, a side bar or the terminal too. It no longer opens
+  Run and Debug after you choose the simulator.
+- **More than one computer? Keep this order.** (1) Update EVN ALPHA on the teacher's computer. (2) Update every other computer, those with 0.2.84 too. (3) Then
+  lift each robot's wheels off the table and put this firmware on its board: a program that starts by itself moves the motors at once. An extension of 0.2.84 or before can save only a part of a file from such a board while the live console is off, and it says
+  nothing. If you flash a board from there, the old firmware comes back. Such an extension does not know the block **use the stored robot**. On a computer that is not
+  updated, connect the live console before you download, and check that the copy is as big as the file on the board before you delete that one. This version
+  saves the whole file or says that it could not.
+- **A board with a newer firmware than your extension** is told in the Board view: update the extension (in the browser IDE: reload the page).
+- **A program that asks for something newer than the board's firmware gets a hint that says so:** `DriveBase.stored()`, `robot.square_up()` or
+  `until=` on older firmware names the firmware it needs. For another name that the board does not know, and the editor lists, the hint also says to
+  update the board's firmware. A named value that a function does not take has a hint too.
+- ***Check my program* can judge a program whose error has a bracket in a name.** Before, it could not.
+- **In the browser a program is not sent when you close its terminal before the sending has begun.** It could run on, the motors too, with no terminal left
+  to stop it. Closed a moment later, it can still run on: choose *Stop all motors*. Not tried on a board yet.
+- **Flash MicroPython firmware says when the board has a newer firmware** than the one it would write. The Board view must have read that board.
+- **Download all data logs goes on after a log that comes short,** and says at the end which ones to download again.
+- **A projects folder that two versions of EVN ALPHA share keeps the newer one's help for `evn`.** An older version (0.2.84 and before) writes its own over it
+  each time it starts, and the editor then marked newer names as wrong. This version puts its own back.
+- **An update renews the help for `simtrail` too,** and the `.pylintrc` that EVN put into the folder: a folder made before 0.2.83 did not know
+  `simtrail.believed()`. **A file in `typings/` that you changed yourself stays as you left it.** EVN tells you once
+  for each version that it kept your file, and can take the new one and keep yours beside it. *EVN: Check Python setup* names an older copy in a folder you
+  set up yourself, and renews it (#528).
+- **The help over an `evn` name is in plain words,** for all 684 names, with a short program that runs for each but the plain
+  constants. The snippets use the lessons' names and ports (#436).
+
+### Notebooks
+- **The number beside a notebook cell counts that notebook's own cells** and starts at 1 again when its Python starts again, as in Jupyter. It
+  used to run on across every open notebook and every restart (#516).
+
+### Lessons
+- **"Start a new program" no longer empties a program you have.** It could when the same lesson was open in two tabs and both asked.
+- **A right answer printed with an f-string counts.** The check of a program could refuse `print(f"{math.pi * D} mm")` where it took `print(math.pi * D)`.
+- **A Junior program that does not open is never written over.** When its file was damaged, or saved by a newer EVN, the next edit replaced it.
+  Now the page is empty, says so, and saves nothing until a program is open.
+- **Grade 8, dead reckoning, lesson 2:** the replayable square runs on every press of the robot's button.
+
+### Documents
+- **The download is about 1 MB smaller:** fourteen of EVN's own design notes are no longer packed with it. No page of the documentation is gone.
+- **`help()` on the board shows the class robot:** left motor on port 1, right motor on port 2, wheels 62.4 mm, 178 mm apart (#421).
+- **The list of other people's work in EVN ALPHA is longer:** `THIRD_PARTY_NOTICES.md` names eleven parts that it left out before.
+
+### Not mended yet, and older than this version
+- **With `evn.autostart(True)`, a `main.py` that ends with `sys.exit()` starts again by itself, over and over,** with nobody at the button. Leave
+  the `sys.exit()` out: a program that just ends waits for the button.
+- **A `main.py` that makes a `UART`, a `Bluetooth` or an `RGBLED` can stop at the second press of the button,** with `serial port 1 is already
+  open` or `servo port 1 already has an RGBLED strip`. Close it in a `finally:` at the end of the program, so that it also runs after a stop or an
+  error: `uart.deinit()`, `bt.close()` or `leds.close()`. Or switch the board off and on.
+- **Stop the motors before a second `DataLog` starts.** While a motor drives, the first log is not saved.
+- **Two large `DataLog`s in two variables, such as `log1` and `log2`, need memory for both.** Stop the motors, then call `log1.stop()`,
+  `log1.save()` and `log1.close()` before the second one starts.
+- **A program whose loop catches every error (`except:` with no error name) also catches Stop, and the robot drives on.** Write `except Exception:` or the error's
+  name. **Stop** says then that the robot did not answer: press the user button on it, or switch it off.
+- **Two robots on one computer: Stop stops only the one that the editor is using.** Another one drives on, with its cable in or out: press the
+  user button on it, or switch it off.
+- **A move of ten minutes or more on a motor that is not LEGO's can stop more than a degree off its target,** and then a move that waits never ends.
+  Make shorter moves.
+- **`run_until_stalled()` may never return when a callback stops or moves the same motor.** Do not command that motor from a callback.
+- **A very wide line that ends thousands of points off the display can restart the board:** `draw_line()` with a width near 64. Keep both ends
+  near the display.
+- **A display can keep the `zoom()` or the `fade()` of the program before.** Call `oled.zoom(False)` and `oled.fade('off')` at the start of your program.
+
+[Known limitations](docs/KNOWN_LIMITATIONS.md) has the whole list.
+
+### Already in 0.2.84, and missing from its list below
+- **A new blocks program and the set-up wizard start with the lessons' robot:** left motor on port 1, right motor on port 2, wheels 178 mm
+  apart (they were 4, 3 and 170 mm). Your saved programs keep their robot. Is your robot wired to 4 and 3? In a new program, change
+  those numbers in *set up robot*, and change the 1 in *set up motor* to 4.
+- **A computer that still has 0.2.83** cannot check six
+  new levels, and does not open a track, a program with *colour sensor how sure*, or all parts of a new robot.
+
 ## 0.2.84 (2026-12-28)
 
 ### EVN Learn is on sale
